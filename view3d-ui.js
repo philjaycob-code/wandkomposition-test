@@ -1,0 +1,191 @@
+// ============================================================
+// WANDKOMPOSITION — 3D view: toggle, lazy loading, state → scene
+// ============================================================
+// The 3D view (wall3d.js, an ES module on Three.js) is a way to LOOK at
+// the wall. The 2D canvas stays the measuring tool and the only place
+// frames are moved; nothing in here writes layout data.
+//
+//   toolbar "2D | 3D"  →  Wand3D.setViewMode('3d')
+//     first time: import('./wall3d.js') pulls in Three.js (~700 KB, vendored)
+//     — like pdf-lib it is not part of the normal page load
+//   render() in app.js calls Wand3D.requestSync() → the scene follows every
+//     change (drag in 2D is not possible while 3D is shown, but lists, the
+//     inspector, undo, variants, arrow keys all are)
+//
+// Things the data model does not know get defaults here (DEFAULTS): frame
+// depth and profile width, furniture depth, room depth, floor. The wall
+// colour is the one setting, stored as projectSettings.wallColor.
+// The view mode itself is not saved: a project always opens in 2D.
+// ============================================================
+
+window.Wand3D = window.Wand3D || {};
+
+Wand3D.DEFAULTS = {
+  frameDepthCm: 2,
+  frameProfileCm: 2,
+  frameProfileColor: '#2b2b2e',
+  furnitureDepthCm: 45,
+  roomDepthCm: 900,        // long enough that the camera always stands inside the room
+  floorColor: '#c9a77d',
+  wallColor: '#f5f3ee',
+};
+
+Wand3D.active = false;
+Wand3D.view = null;          // Wall3D instance once loaded
+Wand3D._module = null;
+Wand3D._loading = null;
+Wand3D._syncQueued = false;
+
+Wand3D.wallColor = function () {
+  const c = state.projectSettings && state.projectSettings.wallColor;
+  return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : Wand3D.DEFAULTS.wallColor;
+};
+
+/** Plain description of the scene, in cm and app coordinates (y down from the ceiling). */
+Wand3D.buildSceneModel = function () {
+  const D = Wand3D.DEFAULTS;
+  const W = state.wall.width, H = state.wall.height;
+  const model = {
+    wall: { width: W, height: H, color: Wand3D.wallColor() },
+    room: { depth: D.roomDepthCm, floorColor: D.floorColor },
+    staircase: null,
+    frames: [], zones: [], datums: [],
+    rail: null,             // gallery rail (rail.js): { y, cords: [{ x, length }] }
+  };
+  if (typeof isStaircaseWall === 'function' && isStaircaseWall() && state.wall.staircase
+      && Number.isFinite(state.wall.staircase.startXcm)) {
+    const s = state.wall.staircase;
+    const clampY = y => Math.max(0, Math.min(H, H - y));
+    model.staircase = { x1: Math.min(s.startXcm, s.endXcm), x2: Math.max(s.startXcm, s.endXcm),
+      y1: clampY(s.startXcm <= s.endXcm ? s.startYcm : s.endYcm),
+      y2: clampY(s.startXcm <= s.endXcm ? s.endYcm : s.startYcm) };
+  }
+  for (const f of state.frames) {
+    const ft = f.frameTypeId && typeof getFrameType === 'function' ? getFrameType(f.frameTypeId) : null;
+    // The type's picture opening, turned with the frame.
+    let iw = ft && ft.imageWidthCm, ih = ft && ft.imageHeightCm;
+    if (iw && ih && f.orientation === 'landscape') [iw, ih] = [ih, iw];
+    model.frames.push({
+      id: f.id, name: f.name, color: f.color, shape: f.shape || 'rectangle',
+      x: f.x, y: f.y, width: f.width, height: f.height,
+      imageWidth: iw || null, imageHeight: ih || null,
+      imageUrl: (state.showImages !== false && typeof getFrameImageUrl === 'function') ? (getFrameImageUrl(f) || null) : null,
+      sizeLabel: WandUnits.formatDimensions(f.width, f.height),
+      // From the frame type when it knows (catalogue types do), else defaults.
+      depth: (ft && ft.depthCm) || D.frameDepthCm,
+      profile: (ft && ft.profileCm) || D.frameProfileCm,
+      profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) || D.frameProfileColor,
+    });
+  }
+  for (const z of (window.WandZones ? WandZones.list(state) : [])) {
+    const fu = z.kind === 'furniture' ? z.furniture : null;
+    model.zones.push({ kind: z.kind, x: z.x, y: z.y, width: z.width, height: z.height,
+      depth: (fu && fu.depthCm) || D.furnitureDepthCm,
+      // Furniture from the library carries a model, a colour and a few numbers.
+      model: fu ? fu.model : null, color: fu ? fu.colorHex : null, params: fu ? { ...fu.params } : null });
+  }
+  for (const d of (window.WandDatums ? WandDatums.list(state) : [])) {
+    model.datums.push({ orientation: d.orientation, position: d.positionCm, color: WandDatums.kindOf(d).color });
+  }
+  if (window.WandRail && WandRail.isRail(state)) {
+    const r = WandRail.get(state);
+    model.rail = { y: r.railYCm, cords: WandRail.cords(state).map(c => ({ x: c.xCm, length: c.lengthCm })) };
+  }
+  return model;
+};
+
+/** Load wall3d.js (and with it Three.js) once; concurrent callers share the promise. */
+Wand3D.ensureModule = function () {
+  if (Wand3D._module) return Promise.resolve(Wand3D._module);
+  if (!Wand3D._loading) {
+    Wand3D._loading = import('./wall3d.js')
+      .then(m => (Wand3D._module = m))
+      .catch(err => { Wand3D._loading = null; throw err; });
+  }
+  return Wand3D._loading;
+};
+
+Wand3D.syncNow = function () {
+  Wand3D._syncQueued = false;
+  if (Wand3D.active && Wand3D.view) Wand3D.view.sync(Wand3D.buildSceneModel());
+};
+
+/** Called from render(): several renders per frame → one scene update. */
+Wand3D.requestSync = function () {
+  if (!Wand3D.active || !Wand3D.view || Wand3D._syncQueued) return;
+  Wand3D._syncQueued = true;
+  requestAnimationFrame(Wand3D.syncNow);
+};
+
+Wand3D._syncUI = function () {
+  const on = Wand3D.active;
+  document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on));
+  document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
+  document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
+  const host = document.getElementById('wall3d');
+  if (host) host.hidden = !on;
+  const color = document.getElementById('wall3d-color');
+  if (color) color.value = Wand3D.wallColor();
+};
+
+/**
+ * Switch between the 2D canvas and the 3D view.
+ * @returns {Promise<boolean>} true when the requested mode is shown
+ */
+Wand3D.setViewMode = async function (mode) {
+  if (mode !== '3d') {
+    Wand3D.active = false;
+    if (Wand3D.view) Wand3D.view.stop();
+    Wand3D._syncUI();
+    if (typeof render === 'function') render();
+    return true;
+  }
+  if (Wand3D.active) return true;
+  // Zones are edited on the 2D canvas only.
+  if (window.getEditMode && getEditMode() === 'zones') setEditMode('frames');
+  const status = document.getElementById('wall3d-status');
+  Wand3D.active = true;
+  Wand3D._syncUI();
+  if (status) { status.hidden = false; status.textContent = '3D-Ansicht wird geladen …'; }
+  try {
+    const mod = await Wand3D.ensureModule();
+    if (!Wand3D.view) Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
+    if (!Wand3D.active) return false;          // switched back while loading
+    if (status) status.hidden = true;
+    Wand3D.view.resize();
+    Wand3D.syncNow();
+    Wand3D.view.start();
+    return true;
+  } catch (err) {
+    console.warn('[3D] could not start:', err);
+    Wand3D.active = false;
+    Wand3D._syncUI();
+    if (status) status.hidden = true;
+    if (typeof showRuleToast === 'function') {
+      // A module that failed to load stays failed for this page (the browser
+      // caches the failure), so the honest advice is to reload.
+      showRuleToast('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
+    }
+    return false;
+  }
+};
+
+Wand3D.setWallColor = function (hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return false;
+  WandUnits.ensureProjectSettings();
+  state.projectSettings.wallColor = hex.toLowerCase();
+  if (typeof saveToHistory === 'function') saveToHistory();
+  if (window.WandProjects) WandProjects.markProjectDirty();
+  Wand3D.syncNow();
+  return true;
+};
+
+(function initView3DUI() {
+  document.getElementById('btn-view-2d')?.addEventListener('click', () => Wand3D.setViewMode('2d'));
+  document.getElementById('btn-view-3d')?.addEventListener('click', () => Wand3D.setViewMode('3d'));
+  document.getElementById('btn-wall3d-reset')?.addEventListener('click', () => {
+    if (Wand3D.view) { Wand3D.view.resetView(); Wand3D.view.renderOnce(); }
+  });
+  document.getElementById('wall3d-color')?.addEventListener('change', e => Wand3D.setWallColor(e.target.value));
+  Wand3D._syncUI();
+})();
