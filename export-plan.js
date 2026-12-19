@@ -42,6 +42,32 @@ WandExport.sheetFooters = function (kit, pages) {
   });
 };
 
+/** One picture in its frame at x, y; k = points per mm. */
+WandExport.drawFramed = async function (kit, page, f, x, y, k) {
+  const live = window.state.frames.find(q => q.id === f.id) || {}, type = live.frameTypeId && typeof getFrameType === 'function' ? getFrameType(live.frameTypeId) : null;
+  const round = f.shape === 'circle' || f.shape === 'oval', w = f.widthMm * k, h = f.heightMm * k;
+  const bar = Math.min(((type && type.profileCm) || 2) * 10 * k, w / 4, h / 4), wood = (window.WandCard && WandCard.moulding(live)) || '#2b2b2e';
+  const shape = (d, dx, dy, fill, extra = '') => kit.svg(page, round ? `<ellipse cx="${x + w / 2 + dx}" cy="${y + h / 2 + dy}" rx="${w / 2 - d}" ry="${h / 2 - d}" fill="${fill}" ${extra}/>` : `<rect x="${x + d + dx}" y="${y + d + dy}" width="${w - 2 * d}" height="${h - 2 * d}" fill="${fill}" ${extra}/>`);
+  shape(0, 0.8, 1.4, '#000000', 'opacity="0.16"'); shape(0, 0, 0, wood); shape(bar, 0, 0, '#ffffff');
+  const url = typeof getFrameImageUrl === 'function' ? getFrameImageUrl(live) : null;
+  if (url) return kit.picture(page, url, x + bar, y + bar, w - 2 * bar, h - 2 * bar, { round });
+  kit.text(page, kit.fit(f.name, w - 2 * bar - 4, { size: 7 }), x + w / 2, y + h / 2 + 2.5, { size: 7, color: WandExport.SHEET.quiet, align: 'center' });
+  return false;
+};
+
+/** The place to drill: ring and cross, centre left open. */
+WandExport.drawTarget = function (kit, page, x, y, r, arm, color = WandExport.SHEET.alarm) {
+  kit.svg(page, `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="${color}" stroke-width="1.4"/><path d="M${x - arm} ${y}L${x - 1.6} ${y}M${x + 1.6} ${y}L${x + arm} ${y}M${x} ${y - arm}L${x} ${y - 1.6}M${x} ${y + 1.6}L${x} ${y + arm}" fill="none" stroke="${color}" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="0.5" fill="${color}"/>`);
+};
+
+/** Black bar of an exact length with its label, to check the print. */
+WandExport.drawPrintBar = function (kit, page, x, y, units) {
+  const inch = units === 'imperial', n = inch ? 4 : 10, len = WandExport.mmToPt(inch ? 101.6 : 100), seg = len / n;
+  for (let i = 0; i < n; i++) kit.box(page, x + i * seg, y, seg, 7, i % 2 ? '#ffffff' : '#0c0c0f');
+  kit.box(page, x, y, len, 7, 'none', 0, 'stroke="#0c0c0f" stroke-width="0.5"');
+  kit.text(page, inch ? 'genau 4 Zoll' : 'genau 10 cm', x + len + 10, y + 6.5, { size: 9 });
+};
+
 /** The wall as it will look, in the box x, y, w (height follows): colour, furniture, pictures in their frames. */
 WandExport.drawWallLook = async function (kit, page, model, x, y, w) {
   const s = window.state, k = w / model.wall.widthMm, h = model.wall.heightMm * k, floor = 9;
@@ -51,17 +77,7 @@ WandExport.drawWallLook = async function (kit, page, model, x, y, w) {
   for (const z of WandZones.list(s).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
     kit.svg(page, WandFurniture.frontSvg(z, x + z.x * 10 * k, y + z.y * 10 * k, z.width * 10 * k, z.height * 10 * k));
   }
-  for (const f of model.frames) {
-    const live = s.frames.find(q => q.id === f.id) || {}, type = live.frameTypeId && typeof getFrameType === 'function' ? getFrameType(live.frameTypeId) : null;
-    const round = f.shape === 'circle' || f.shape === 'oval', fx = x + f.xMm * k, fy = y + f.yMm * k, fw = f.widthMm * k, fh = f.heightMm * k;
-    const bar = Math.min(((type && type.profileCm) || 2) * 10 * k, fw / 4, fh / 4), wood = (window.WandCard && WandCard.moulding(live)) || '#2b2b2e';
-    const shape = (a, fill, extra = '') => kit.svg(page, round ? `<ellipse cx="${fx + fw / 2}" cy="${fy + fh / 2}" rx="${fw / 2 - a}" ry="${fh / 2 - a}" fill="${fill}" ${extra}/>` : `<rect x="${fx + a}" y="${fy + a}" width="${fw - 2 * a}" height="${fh - 2 * a}" fill="${fill}" ${extra}/>`);
-    kit.svg(page, round ? `<ellipse cx="${fx + fw / 2 + 0.8}" cy="${fy + fh / 2 + 1.4}" rx="${fw / 2}" ry="${fh / 2}" fill="#000000" opacity="0.16"/>` : `<rect x="${fx + 0.8}" y="${fy + 1.4}" width="${fw}" height="${fh}" fill="#000000" opacity="0.16"/>`);
-    shape(0, wood); shape(bar, '#ffffff');
-    const url = typeof getFrameImageUrl === 'function' ? getFrameImageUrl(live) : null;
-    if (url) await kit.picture(page, url, fx + bar, fy + bar, fw - 2 * bar, fh - 2 * bar, { round });
-    else kit.text(page, kit.fit(f.name, fw - 2 * bar - 4, { size: 7 }), fx + fw / 2, fy + fh / 2 + 2.5, { size: 7, color: WandExport.SHEET.quiet, align: 'center' });
-  }
+  for (const f of model.frames) await WandExport.drawFramed(kit, page, f, x + f.xMm * k, y + f.yMm * k, k);
   return h + floor;
 };
 
@@ -80,20 +96,23 @@ WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) 
     } else kit.box(page, ...a, '#ff5a36', 0, 'opacity="0.16"');
     if (z.kind !== 'outlet' && z.kind !== 'switch') {
       const size = `${_ioLen(z.width * 10, opts.units)} × ${_ioLen(z.height * 10, opts.units)}`, o = { size: 7, color: S.quiet, align: 'center' };
-      if (a[2] > 46 && a[3] > 20) { kit.text(page, kit.fit(z.label, a[2] - 6, { size: 7.5, font: 'bold' }), a[0] + a[2] / 2, a[1] + a[3] / 2 - 1, { ...o, size: 7.5, font: 'bold' }); kit.text(page, size, a[0] + a[2] / 2, a[1] + a[3] / 2 + 8, o); }
+      if (a[2] > 46 && a[3] > 20 && !opts.focus) { kit.text(page, kit.fit(z.label, a[2] - 6, { size: 7.5, font: 'bold' }), a[0] + a[2] / 2, a[1] + a[3] / 2 - 1, { ...o, size: 7.5, font: 'bold' }); kit.text(page, size, a[0] + a[2] / 2, a[1] + a[3] / 2 + 8, o); }
     }
   }
   kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
   const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
   for (const f of model.frames) {
     const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
-    kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>`);
-    if (step.has(f.id)) {
+    // With a focus only that frame stands out.
+    const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : '#ffffff', edge = off ? '#b4b6c0' : S.ink;
+    kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="${paper}" stroke="${edge}" stroke-width="0.9"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="${paper}" stroke="${edge}" stroke-width="0.9"/>`);
+    if (step.has(f.id) && !opts.focus) {
       // The number stands below the crosses when there is room, else above them.
       const ys = (f.drillPoints || []).map(d => py(d.absYMm)), low = ys.length ? Math.max(...ys) + 4.5 : a[1], high = ys.length ? Math.min(...ys) - 4.5 : a[1] + a[3];
       const [from, to] = a[1] + a[3] - low >= high - a[1] ? [low, a[1] + a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, a[2] * 0.6));
       kit.text(page, step.get(f.id), a[0] + a[2] / 2, (from + to) / 2 + size * 0.35, { size, font: 'bold', align: 'center' });
     }
+    if (off) continue;
     for (const d of f.drillPoints || []) {
       const cx = px(d.absXMm), cy = py(d.absYMm);
       kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);

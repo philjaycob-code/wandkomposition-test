@@ -142,218 +142,126 @@ WandExport.estimateA4PageCount = function(templateBoundsMm, options = {}) {
   return results;
 };
 
+/**
+ * Alignment marks (mm on the wall) in the overlap strips. Neighbouring sheets
+ * print the SAME mark: lay them on top of each other and the sheets fit.
+ */
+WandExport.tileMarks = function (grid, bounds, overlapMm = OVERLAP_MM) {
+  const stepX = grid.safe.wMm - overlapMm, stepY = grid.safe.hMm - overlapMm, marks = [];
+  const add = (x, y) => { if (x < bounds.minX + bounds.widthMm && y < bounds.minY + bounds.heightMm) marks.push({ x, y }); };
+  for (let c = 1; c < grid.cols; c++) for (let r = 0; r < grid.rows; r++) for (const t of [0.2, 0.8]) add(bounds.minX + c * stepX + overlapMm / 2, bounds.minY + (r + t) * stepY);
+  for (let r = 1; r < grid.rows; r++) for (let c = 0; c < grid.cols; c++) for (const t of [0.2, 0.8]) add(bounds.minX + (c + t) * stepX, bounds.minY + r * stepY + overlapMm / 2);
+  return marks;
+};
+
 // ---------------------------------------------------------------------------
-// PDF RENDERING
+// PDF RENDERING (our look: export-type.js, export-plan.js)
 // ---------------------------------------------------------------------------
 
-WandExport.renderA4TiledWallTemplatePdf = async function(exportModel, options = {}) {
+/**
+ * The template in real size on A4 sheets, with a page that explains it.
+ * Printer correction scales the drawing; the numbers stay the plan's own.
+ */
+WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options = {}) {
   await WandExport.ensurePdfLib();
-  const { PDFDocument, rgb, StandardFonts } = PDFLib;
-  const { mmToPt, generateTileGrid, getA4Size, mmToInch,
-          applyPrintCalibrationToGeometry } = WandExport;
+  const { mmToPt } = WandExport;
+  const { paddingMm = 40, orientation = 'auto', marginMm = SAFE_MAR_MM, overlapMm = OVERLAP_MM, corrX = 1, corrY = 1, includeCalibration = true } = options;
+  const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
+  const model = (corrX !== 1 || corrY !== 1) ? WandExport.applyPrintCalibrationToGeometry(exportModel, corrX, corrY) : exportModel;
 
-  const {
-    paddingMm  = 40,
-    orientation = 'auto',
-    marginMm   = SAFE_MAR_MM,
-    overlapMm  = OVERLAP_MM,
-    corrX = 1, corrY = 1,
-    includeCalibration = true,
-    units = 'metric',
-  } = options;
+  // The shared helper measures the same geometry as the printshop file, the
+  // preview and the preflight.
+  const pb = WandExport.calculatePrintBounds(model.frames, { paddingMm, wallMm: model.wall || null });
+  if (!pb) throw new Error('Keine Bilder zu exportieren.');
+  const bounds = { minX: pb.print.minX, minY: pb.print.minY, maxX: pb.print.maxX, maxY: pb.print.maxY, widthMm: pb.print.widthMm, heightMm: pb.print.heightMm };
+  const grid = WandExport.generateTileGrid(bounds, model.frames.flatMap(f => f.drillPoints), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
 
-  const model = (corrX !== 1 || corrY !== 1)
-    ? applyPrintCalibrationToGeometry(exportModel, corrX, corrY)
-    : exportModel;
+  const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
+  doc.setTitle('Schablone'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 
-  // Collect all drill points
-  const allDrillPoints = model.frames.flatMap(f => f.drillPoints);
+  const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country }), step = new Map(), risky = new Map();
+  for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.frameId, r.cable); }
+  // Numbers come from the uncorrected model.
+  const own = new Map(exportModel.frames.map(f => [f.id, f]));
 
-  // Bounds — use the shared helper so the tiled exporter measures the
-  // same geometry as the printshop renderer, the modal preview, the
-  // strategy planner, and preflight. The helper returns
-  // `{composition, print, placement}`; generateTileGrid expects the
-  // legacy `{minX, minY, maxX, maxY, widthMm, heightMm}` shape, so we
-  // unwrap the `print` slice. Pass model.wall so the same wall-clamp
-  // the other workflows have applies here too. The legacy
-  // calculateTemplateBounds fallback was retired in the "Retire legacy
-  // template bounds usage" commit — script order in index.html
-  // guarantees calculatePrintBounds is loaded before this renderer.
-  const pb = WandExport.calculatePrintBounds(model.frames, {
-    paddingMm,
-    wallMm: model.wall || null,
-  });
-  if (!pb) {
-    // No frames to export. Match the printshop renderer's German error.
-    throw new Error('Keine Bilder zu exportieren.');
-  }
-  const bounds = {
-    minX:     pb.print.minX,
-    minY:     pb.print.minY,
-    maxX:     pb.print.maxX,
-    maxY:     pb.print.maxY,
-    widthMm:  pb.print.widthMm,
-    heightMm: pb.print.heightMm,
-  };
-  const grid   = generateTileGrid(bounds, allDrillPoints, { orientation, marginMm, overlapMm });
-
-  const pdfDoc = await PDFDocument.create();
-  const font   = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontB  = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-  const black = rgb(0,0,0);
-  const grey  = rgb(0.5,0.5,0.5);
-  const blue  = rgb(0.26, 0.38, 0.93);
-  const red   = rgb(0.83, 0.07, 0.13);
-  const regCl = rgb(0, 0.6, 0.4); // registration mark colour
-
-  // Calibration page
-  if (includeCalibration) {
-    await WandExport.drawCalibrationPage(pdfDoc, PDFLib, units);
-  }
-
-  // Instruction page
+  // --- Page that explains it: which sheet goes where ---
   {
-    const A4W = mmToPt(210), A4H = mmToPt(297);
-    const ip  = pdfDoc.addPage([A4W, A4H]);
-    const MAR = mmToPt(20);
-    let y = A4H - MAR;
-    const ln = (t, sz = 10, col = black, fn = font, ind = 0) => {
-      ip.drawText(t, { x: MAR + ind, y, size: sz, font: fn, color: col });
-      y -= sz * 1.7;
-    };
-    ln(`A4-Schablone - ${grid.totalPages} Seiten`, 14, black, fontB);
-    y -= mmToPt(3);
-    const _wallLabel = units === 'imperial' ? `${(bounds.widthMm/25.4).toFixed(1)} × ${(bounds.heightMm/25.4).toFixed(1)} in` : `${(bounds.widthMm / 10).toFixed(0)} × ${(bounds.heightMm / 10).toFixed(0)} cm`;
-    ln(`Wandgrösse: ${_wallLabel}`, 10, grey);
-    ln(`Format: A4 ${grid.orientation === 'portrait' ? 'Hochformat' : 'Querformat'}`, 10, grey);
-    ln(`Raster: ${grid.cols} Spalten × ${grid.rows} Reihen`, 10, grey);
-    y -= mmToPt(5);
-    ln('Anleitung:', 10, black, fontB);
-    const steps = [
-      '1. Alle Seiten bei 100 % / Originalgrösse drucken. NICHT skalieren.',
-      '2. Seiten anhand der gedruckten Passermarken ausrichten - nicht anhand der Papierkante.',
-      '3. Überlappungsbereiche verwenden und Seiten zusammenkleben.',
-      '4. Schablone an der Wand befestigen und Bohrpunkte markieren.',
-      '5. Wasserwaage verwenden. Mindestens zwei Abstände manuell prüfen.',
-      '6. Erst nach der Kontrolle bohren.',
-    ];
-    for (const s of steps) {
-      ln(s, 9, black, font, 4);
-      y -= mmToPt(1);
+    const page = await WandExport.sheetPage(doc, kit, 'Deine *Schablone*');
+    kit.text(page, `${grid.totalPages} ${grid.totalPages === 1 ? 'Blatt' : 'Blätter'} A4 ${grid.orientation === 'portrait' ? 'hoch' : 'quer'}  ·  ${grid.cols} nebeneinander, ${grid.rows} übereinander  ·  zusammen ${_ioLen(bounds.widthMm / corrX, units)} × ${_ioLen(bounds.heightMm / corrY, units)} ${u}`, S.m, 116, { size: 10, color: S.quiet });
+    const boxY = 132, boxH = 292, k = Math.min((cw - 40) / bounds.widthMm, (boxH - 40) / bounds.heightMm), ox = S.m + (cw - bounds.widthMm * k) / 2, oy = boxY + (boxH - bounds.heightMm * k) / 2;
+    const px = mm => ox + (mm - bounds.minX) * k, py = mm => oy + (mm - bounds.minY) * k, sx = grid.safe.wMm - overlapMm, sy = grid.safe.hMm - overlapMm;
+    kit.box(page, S.m, boxY, cw, boxH, S.pale, 16);
+    kit.box(page, ox, oy, bounds.widthMm * k, bounds.heightMm * k, '#ffffff');
+    for (const f of model.frames) {
+      const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
+      kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>`);
     }
-    if (grid.warnings.length) {
-      y -= mmToPt(4);
-      ln('Hinweise:', 10, red, fontB);
-      for (const w of grid.warnings) { ln(w, 9, red, font, 4); }
+    for (const t of grid.tiles) {
+      const x = px(t.worldMinX), y = py(t.worldMinY), w = Math.min(sx * k, ox + bounds.widthMm * k - x), h = Math.min(sy * k, oy + bounds.heightMm * k - y);
+      kit.box(page, x, y, w, h, 'none', 0, `stroke="${S.blue}" stroke-width="0.8" stroke-dasharray="3 2"`);
+      const tag = Math.min(15, w * 0.6, h * 0.6);
+      kit.box(page, x + 3, y + 3, tag * 1.5, tag, S.blue, tag / 3); kit.text(page, t.label, x + 3 + tag * 0.75, y + 3 + tag * 0.74, { size: tag * 0.66, font: 'bold', color: '#ffffff', align: 'center' });
     }
-    // Safety note
-    y = MAR + mmToPt(12);
-    ip.drawText('Vor dem Bohren immer Kontrollmasse prüfen. Die Software reduziert Messfehler, ersetzt aber keine manuelle Kontrolle.', {
-      x: MAR, y, size: 8, font, color: grey });
-  }
-
-  // One page per tile
-  for (const tile of grid.tiles) {
-    const pgSz = grid.pageSize;
-    const pgW  = mmToPt(pgSz.wMm);
-    const pgH  = mmToPt(pgSz.hMm);
-    const page = pdfDoc.addPage([pgW, pgH]);
-
-    // Coordinate helpers: world-mm --> page-pt
-    // World origin is tile.worldMinX, tile.worldMinY
-    // PDF origin: bottom-left of page. We use marginMm as offset.
-    const OX = mmToPt(marginMm) - mmToPt(tile.worldMinX - bounds.minX);
-    const OY = pgH - mmToPt(marginMm) + mmToPt(tile.worldMinY - bounds.minY);
-
-    const toX = (worldXMm) => OX + mmToPt(worldXMm - bounds.minX);
-    const toY = (worldYMm) => OY - mmToPt(worldYMm - bounds.minY);
-
-    // ---- Frame outlines ----
-    for (const frame of model.frames) {
-      const fx = toX(frame.xMm);
-      const fy = toY(frame.yMm + frame.heightMm);
-      const fw = mmToPt(frame.widthMm);
-      const fh = mmToPt(frame.heightMm);
-
-      // Only draw if frame overlaps this tile
-      const fMaxX = frame.xMm + frame.widthMm;
-      const fMaxY = frame.yMm + frame.heightMm;
-      if (fMaxX < tile.worldMinX || frame.xMm > tile.worldMaxX) continue;
-      if (fMaxY < tile.worldMinY || frame.yMm > tile.worldMaxY) continue;
-
-      const [fr, fg, fb2] = _hexToRgb01(frame.color);
-      page.drawRectangle({
-        x: fx, y: fy, width: fw, height: fh,
-        borderColor: rgb(fr, fg, fb2), borderWidth: 1,
-        color: rgb(fr * 0.08 + 0.92, fg * 0.08 + 0.92, fb2 * 0.08 + 0.92),
-      });
-      page.drawText(frame.name, { x: fx + 3, y: fy + fh - 10, size: 8, font: fontB, color: rgb(fr, fg, fb2) });
-
-      // Drill crosshair
-      for (const dp of frame.drillPoints) {
-        if (dp.absXMm < tile.worldMinX || dp.absXMm > tile.worldMaxX) continue;
-        if (dp.absYMm < tile.worldMinY || dp.absYMm > tile.worldMaxY) continue;
-        const dx = toX(dp.absXMm);
-        const dy = toY(dp.absYMm);
-        const arm = mmToPt(6);
-        const r   = mmToPt(2.5);
-        page.drawCircle({ x: dx, y: dy, size: r, borderColor: red, borderWidth: 1.5, color: rgb(1,1,1) });
-        page.drawLine({ start:{x:dx-arm,y:dy}, end:{x:dx-r-1,y:dy}, thickness:1.5, color:red });
-        page.drawLine({ start:{x:dx+r+1,y:dy}, end:{x:dx+arm,y:dy}, thickness:1.5, color:red });
-        page.drawLine({ start:{x:dx,y:dy-arm}, end:{x:dx,y:dy-r-1}, thickness:1.5, color:red });
-        page.drawLine({ start:{x:dx,y:dy+r+1}, end:{x:dx,y:dy+arm}, thickness:1.5, color:red });
-        const _dpLabel = units === 'imperial' ? `${(dp.fromLeftWallMm/25.4).toFixed(2)}" / ${(dp.fromFloorMm/25.4).toFixed(2)}"` : `${dp.fromLeftWallMm.toFixed(0)} / ${dp.fromFloorMm.toFixed(0)} mm`;
-        page.drawText(_dpLabel, {
-          x: dx + mmToPt(4), y: dy - 8, size: 6, font, color: red });
-      }
-    }
-
-    // ---- Registration marks (at page corners, inside safe area) ----
-    const regOff = mmToPt(marginMm - 3);
-    for (const [rx, ry] of [[regOff, regOff], [pgW - regOff, regOff],
-                             [regOff, pgH - regOff], [pgW - regOff, pgH - regOff]]) {
-      const arm = mmToPt(5);
-      page.drawLine({ start:{x:rx-arm,y:ry}, end:{x:rx+arm,y:ry}, thickness:0.5, color:regCl });
-      page.drawLine({ start:{x:rx,y:ry-arm}, end:{x:rx,y:ry+arm}, thickness:0.5, color:regCl });
-      page.drawCircle({ x:rx, y:ry, size:mmToPt(2), borderColor:regCl, borderWidth:0.5, color:rgb(1,1,1) });
-    }
-
-    // ---- Overlap indicator lines ----
-    if (tile.col < grid.cols - 1) {
-      const overlapX = toX(tile.worldMinX + (tile.worldMaxX - tile.worldMinX - overlapMm));
-      if (overlapX > 0 && overlapX < pgW) {
-        page.drawLine({ start:{x:overlapX,y:0}, end:{x:overlapX,y:pgH},
-          thickness:0.4, color:rgb(0.7,0.7,0.7) });
-        page.drawText('Überlappung', { x:overlapX+2, y:mmToPt(marginMm+2), size:6, font, color:grey });
-      }
-    }
-    if (tile.row < grid.rows - 1) {
-      const overlapY = toY(tile.worldMinY + (tile.worldMaxY - tile.worldMinY - overlapMm));
-      if (overlapY > 0 && overlapY < pgH) {
-        page.drawLine({ start:{x:0,y:overlapY}, end:{x:pgW,y:overlapY},
-          thickness:0.4, color:rgb(0.7,0.7,0.7) });
-        page.drawText('Überlappung', { x:mmToPt(marginMm+2), y:overlapY+2, size:6, font, color:grey });
-      }
-    }
-
-    // ---- Safe area border ----
-    page.drawRectangle({
-      x: mmToPt(marginMm), y: mmToPt(marginMm),
-      width: pgW - 2 * mmToPt(marginMm), height: pgH - 2 * mmToPt(marginMm),
-      borderColor: rgb(0.85,0.85,0.85), borderWidth:0.4,
+    for (const f of model.frames) for (const d of f.drillPoints) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
+    let y = boxY + boxH + 32;
+    ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Den Balken unten nachmessen.',
+     'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
+     'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
+     'Schablone mit der Wasserwaage ausrichten und an die Wand kleben. Zwei Masse nachprüfen.',
+     'Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren.'].forEach((t, i) => {
+      kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
+      for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
+      y += 9;
     });
-
-    // ---- Tile label ----
-    page.drawText(`Seite ${tile.label}  (${tile.col + 1}/${grid.cols} | ${tile.row + 1}/${grid.rows})`, {
-      x: mmToPt(marginMm), y: pgH - mmToPt(marginMm) + 4, size: 8, font: fontB, color: grey });
-    page.drawText('Wandkomposition  |  Massstab 1:1 - Nicht skalieren!', {
-      x: mmToPt(marginMm), y: mmToPt(marginMm) - 10, size: 7, font, color: grey });
-    if (tile.hasDrillPointNearEdge) {
-      page.drawText('(!) Bohrpunkt nahe am Rand - auf Nachbarseite prüfen', {
-        x: pgW / 2 - mmToPt(40), y: mmToPt(marginMm) - 10, size: 7, font: fontB, color: red });
+    const notes = [...new Set([...risky].map(([id, why]) => `${own.get(id).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : []))].slice(0, 6);
+    if (notes.length) {
+      const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
+      kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
     }
+    WandExport.drawPrintBar(kit, page, S.m, Math.min(y + 4, S.h - 60), units);
   }
+  WandExport.sheetFooters(kit, doc.getPages());
 
-  return await pdfDoc.save();
+  // --- One sheet per tile, 1:1 ---
+  for (const t of grid.tiles) {
+    const W = mmToPt(grid.pageSize.wMm), H = mmToPt(grid.pageSize.hMm), M = mmToPt(marginMm), page = doc.addPage([W, H]);
+    const X = mm => M + mmToPt(mm - t.worldMinX), Y = mm => M + mmToPt(mm - t.worldMinY);
+    const meets = (x, y, w, h) => x < t.safePrintMaxX && x + w > t.worldMinX && y < t.safePrintMaxY && y + h > t.worldMinY;
+    for (const f of model.frames) {
+      if (!meets(f.xMm, f.yMm, f.widthMm, f.heightMm)) continue;
+      const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)];
+      kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>`);
+      // Name at the frame's corner, or where the frame enters this sheet.
+      const nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 22, room = Math.min(a[0] + a[2], W - M) - nx - 30;
+      if (room > 30 && ny < Math.min(a[1] + a[3], H - M)) {
+        kit.box(page, nx, ny - 13, 18, 18, S.ink, 9); kit.text(page, step.get(f.id) || '', nx + 9, ny, { size: 10, font: 'bold', color: '#ffffff', align: 'center' });
+        kit.text(page, kit.fit(f.name, room, { size: 12, font: 'bold' }), nx + 24, ny, { size: 12, font: 'bold', track: -0.02 });
+      }
+    }
+    for (const m of marks) if (meets(m.x - 4, m.y - 4, 8, 8)) kit.svg(page, `<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${mmToPt(2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${X(m.x) - mmToPt(4)} ${Y(m.y)}L${X(m.x) + mmToPt(4)} ${Y(m.y)}M${X(m.x)} ${Y(m.y) - mmToPt(4)}L${X(m.x)} ${Y(m.y) + mmToPt(4)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
+    // Where the next sheet begins.
+    const dash = `fill="none" stroke="${S.blue}" stroke-width="0.6" stroke-dasharray="4 3"`, nextX = X(t.overlapMinX), nextY = Y(t.overlapMinY);
+    if (t.col < grid.cols - 1) kit.svg(page, `<path d="M${nextX} ${M}L${nextX} ${H - M}" ${dash}/>`);
+    if (t.row < grid.rows - 1) kit.svg(page, `<path d="M${M} ${nextY}L${W - M} ${nextY}" ${dash}/>`);
+    for (const f of model.frames) f.drillPoints.forEach((d, i) => {
+      if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
+      const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
+      WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
+      const label = `${_ioLen(real.fromLeftWallMm, units)} von links, ${_ioLen(real.fromFloorMm, units)} ${u} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
+      kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
+      if (risky.has(f.id)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
+    });
+    // Nothing is printed outside the safe area, so cover what sticks out.
+    for (const b of [[0, 0, W, M], [0, H - M, W, M], [0, 0, M, H], [W - M, 0, M, H]]) kit.box(page, ...b, '#ffffff');
+    kit.box(page, M, M, W - 2 * M, H - 2 * M, 'none', 0, `stroke="${S.line}" stroke-width="0.5"`);
+    kit.box(page, M, M - 25, 34, 19, S.blue, 6); kit.text(page, t.label, M + 17, M - 11.5, { size: 11.5, font: 'bold', color: '#ffffff', align: 'center' });
+    const beside = [t.col ? `links: ${WandExport.generatePageLabel(t.row, t.col - 1)}` : '', t.col < grid.cols - 1 ? `rechts: ${WandExport.generatePageLabel(t.row, t.col + 1)}` : '', t.row ? `oben: ${WandExport.generatePageLabel(t.row - 1, t.col)}` : '', t.row < grid.rows - 1 ? `unten: ${WandExport.generatePageLabel(t.row + 1, t.col)}` : ''].filter(Boolean).join('  ·  ');
+    kit.text(page, beside, M + 44, M - 11.5, { size: 9, color: S.quiet });
+    kit.text(page, 'Massstab 1:1, nicht skalieren', W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
+    if (t.hasDrillPointNearEdge) kit.text(page, 'Ein Bohrloch liegt nah am Blattrand: auch auf dem Nachbarblatt prüfen.', M, H - M + 15, { size: 9, font: 'bold', color: S.alarm });
+    else kit.text(page, 'Blaue Kreuze übereinander legen, dann kleben.', M, H - M + 15, { size: 9, color: S.quiet });
+  }
+  kit.finish();
+  return doc.save();
 };
