@@ -227,7 +227,7 @@ WandImagePool._renderStarControl = function() {
         ? 'Bewertungsfilter zurücksetzen'
         : `Mindestens ${n} ${n === 1 ? 'Stern' : 'Sterne'} anzeigen`;
     }
-    return `<button type="button" class="image-strip-star-btn${filled ? ' filled' : ''}" data-star="${n}" data-testid="bildpool-star-${n}" title="${esc(tip)}" aria-label="${esc(tip)}">★</button>`;
+    return `<button type="button" class="image-strip-star-btn${filled ? ' filled' : ''}" data-star="${n}" data-testid="bildpool-star-${n}" title="${esc(tip)}" aria-label="${esc(tip)}">${WandIcons.svg('star', 17)}</button>`;
   }).join('');
 
   return `

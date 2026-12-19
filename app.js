@@ -34,7 +34,7 @@ function escHtml(s) {
 
     const header = document.createElement('div');
     header.className = 'error-banner-header';
-    header.innerHTML = '<span class="error-banner-icon">⚠</span><span class="error-banner-title">Laufzeitfehler</span>';
+    header.innerHTML = '<span class="error-banner-icon">' + WandIcons.svg('warning', 16) + '</span><span class="error-banner-title">Laufzeitfehler</span>';
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'error-banner-close';
@@ -1281,9 +1281,8 @@ function renderFrame(f) {
       font-size="${fontSize}" font-weight="700" fill="${labelFg}" pointer-events="none" style="user-select:none">${escHtml(f.name)}</text>`;
     if (h > 25) {
       const subSize = Math.max(7, fontSize - 3);
-      const orientSymbol = f.orientation === 'landscape' ? '↔' : '↕';
       html += `<text x="${x+w/2}" y="${y+h/2 + fontSize + 1}" text-anchor="middle"
-        font-size="${subSize}" fill="${subFg}"${hasVisibleImage ? ' opacity="0.85"' : ''} pointer-events="none" style="user-select:none">${WandUnits.formatDimensions(f.width, f.height)} ${orientSymbol}</text>`;
+        font-size="${subSize}" fill="${subFg}"${hasVisibleImage ? ' opacity="0.85"' : ''} pointer-events="none" style="user-select:none">${WandUnits.formatDimensions(f.width, f.height)}</text>`;
     }
   }
 
@@ -1313,12 +1312,12 @@ function renderFrame(f) {
     }
   }
 
-  if (f.locked) html += `<text x="${x+w-4}" y="${y+12}" text-anchor="end" font-size="10" fill="#888">🔒</text>`;
+  if (f.locked) html += WandIcons.at('lock', x + w - 15, y + 3, 12, '#5d606b');
 
   // Staircase line lock indicator
   if (f.staircaseLineLocked && isStaircaseWall()) {
     const lockIconX = f.locked ? x + w - 18 : x + w - 4;
-    html += `<text x="${lockIconX}" y="${y+12}" text-anchor="end" font-size="9" fill="#d97706">🔗</text>`;
+    html += WandIcons.at('fixed', lockIconX - 11, y + 3, 12, '#b45f06');
   }
 
   // Staircase safety violation marker
@@ -1361,13 +1360,13 @@ function _renderSpecialRule(c, fa, fb, eA, eB, color, dash) {
     const axisX = fc ? frameEdges(fc).centerX : state.wall.width / 2;
     const y = (eA.centerY + eB.centerY) / 2;
     return line(toSvg(eA.centerX, eA.centerY), toSvg(eB.centerX, eB.centerY)) +
-           line(toSvg(axisX, y - 6), toSvg(axisX, y + 6)) + label(toSvg(axisX, y - 9), '↔');
+           line(toSvg(axisX, y - 6), toSvg(axisX, y + 6)) + label(toSvg(axisX, y - 9), 'symmetrisch');
   }
   if (c.type === 'CENTER_AT_FLOOR') {
     const cx = fb ? (eA.centerX + eB.centerX) / 2 : eA.centerX;
     const cy = fb ? (eA.top + eB.bottom) / 2 : eA.centerY;
     const p = toSvg(cx, cy);
-    return line(p, toSvg(cx, state.wall.height)) + label({ x: p.x + 10, y: p.y }, '◎');
+    return line(p, toSvg(cx, state.wall.height)) + label({ x: p.x + 24, y: p.y }, 'Mitte');
   }
   if (c.type === 'MIN_DIST_EDGE') {
     const e = c.edge || 'top';
@@ -2307,7 +2306,7 @@ function updateFrameTypeList() {
         <div class="type-item-dims">${dims}</div>
         <div class="type-item-actions">
           <button class="btn btn-tiny" title="In Projekt kopieren" onclick="event.stopPropagation();copyFrameTypeToProject('${t.id}')">⊕</button>
-          ${t.source === 'project' ? `<button class="btn btn-tiny" title="In Meine Library speichern" onclick="event.stopPropagation();saveFrameTypeToUserLibrary('${t.id}')">★</button>` : ''}
+          ${t.source === 'project' ? `<button class="btn btn-tiny" title="In Meine Library speichern" onclick="event.stopPropagation();saveFrameTypeToUserLibrary('${t.id}')">${WandIcons.svg('star', 14)}</button>` : ''}
         </div>
       </div>`;
   };
@@ -2783,7 +2782,7 @@ function updateFrameList() {
   const list = document.getElementById('frame-list');
   list.innerHTML = state.frames.map(f => {
     const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
-    const orientSymbol = f.orientation === 'landscape' ? '↔' : '↕';
+    const orientSymbol = WandIcons.svg(f.orientation === 'landscape' ? 'landscape' : 'portrait', 12);
     return `
       <div class="frame-item ${state.selectedFrameIds.has(f.id) ? 'selected' : ''}" onclick="selectFrame('${f.id}')">
         <div class="frame-color-dot" style="background:${f.color}"></div>
@@ -3567,7 +3566,7 @@ function _renderDistanceRulesMulti(frames) {
     return `
       <div class="distance-rule-row${opts.boundary ? ' distance-rule-row-boundary' : ''}">
         <div class="distance-rule-row-body">
-          <div class="distance-rule-row-title">${aName} ↔ ${bName}${tag}</div>
+          <div class="distance-rule-row-title">${aName} ${WandIcons.svg('fixed', 13)} ${bName}${tag}</div>
           <div class="distance-rule-row-meta">${dir}${val ? ' · ' + val : ''}</div>
         </div>
         <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn distance-rule-row-action"
@@ -4462,10 +4461,10 @@ function renderSelectionAlignPanel() {
     // Safe zone alignment if safe zone guides exist
     const szGuides = (state.guides || []).filter(g => g.type === 'safe-zone');
     if (szGuides.length > 0) {
-      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'left')" title="An Randabstand links">⊢ An Randabstand links</button>`;
-      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'right')" title="An Randabstand rechts">⊣ An Randabstand rechts</button>`;
-      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'top')" title="An Randabstand oben">⊤ An Randabstand oben</button>`;
-      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'bottom')" title="An Randabstand unten">⊥ An Randabstand unten</button>`;
+      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'left')" title="An Randabstand links">${WandIcons.svg('align-left', 16)} An Randabstand links</button>`;
+      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'right')" title="An Randabstand rechts">${WandIcons.svg('align-right', 16)} An Randabstand rechts</button>`;
+      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'top')" title="An Randabstand oben">${WandIcons.svg('align-top', 16)} An Randabstand oben</button>`;
+      html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'bottom')" title="An Randabstand unten">${WandIcons.svg('align-bottom', 16)} An Randabstand unten</button>`;
     }
     html += '</div>';
   }
@@ -4576,8 +4575,8 @@ function renderSelectionAlignPanel() {
       }
       // Lock/unlock toggle button
       if (!f.locked) {
-        const lockBtnLabel = f.staircaseLineLocked ? '🔗 Fixierung lösen' : '🔗 An Sicherheitslinie fixieren';
-        html += `<button class="align-single-btn" onclick="toggleFrameStaircaseLock('${f.id}')" title="Fixiert die kritische untere Ecke dauerhaft an der Sicherheitslinie. Das Bild bewegt sich nur noch horizontal.">${lockBtnLabel}</button>`;
+        const lockBtnLabel = f.staircaseLineLocked ? 'Fixierung lösen' : 'An Sicherheitslinie fixieren';
+        html += `<button class="align-single-btn" onclick="toggleFrameStaircaseLock('${f.id}')" title="Fixiert die kritische untere Ecke dauerhaft an der Sicherheitslinie. Das Bild bewegt sich nur noch horizontal.">${WandIcons.svg('fixed', 16)} ${lockBtnLabel}</button>`;
       }
     } else {
       const status = getSelectedFramesStaircaseStatus(frames);
@@ -4590,7 +4589,7 @@ function renderSelectionAlignPanel() {
 
     const hasMovable = frames.some(f => !f.locked);
     const btnDisabled = hasMovable ? '' : ' disabled style="opacity:0.35;cursor:not-allowed"';
-    html += `<button class="align-single-btn"${btnDisabled} onclick="alignSelectedFramesToStaircaseSafetyLine()" title="Richtet die kritische untere Ecke am Sicherheitsabstand zur Treppenlinie aus.">↕ An Sicherheitslinie ausrichten</button>`;
+    html += `<button class="align-single-btn"${btnDisabled} onclick="alignSelectedFramesToStaircaseSafetyLine()" title="Richtet die kritische untere Ecke am Sicherheitsabstand zur Treppenlinie aus.">${WandIcons.svg('align-bottom', 16)} An Sicherheitslinie ausrichten</button>`;
   }
 
   section.innerHTML = html;
@@ -4630,9 +4629,9 @@ function renderFloatingViewControls() {
   const pct = getZoomPercent();
   const hasSel = getSelectedFrames().length > 0;
   let html = '';
-  html += `<button class="fc-zoom-trigger" onclick="openZoomMenu(this)" title="Zoom-Optionen">${pct}% <span class="fc-caret">▾</span></button>`;
-  html += `<button class="fc-btn fc-btn-icon" onclick="zoomOut()" title="Rauszoomen (${_modKey}−)">−</button>`;
-  html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="Reinzoomen (${_modKey}+)">+</button>`;
+  html += `<button class="fc-zoom-trigger" onclick="openZoomMenu(this)" title="Zoom-Optionen">${pct}% ${WandIcons.svg('down', 9, 'fc-caret')}</button>`;
+  html += `<button class="fc-btn fc-btn-icon" onclick="zoomOut()" title="Rauszoomen (${_modKey}−)">${WandIcons.svg('zoom-out')}</button>`;
+  html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="Reinzoomen (${_modKey}+)">${WandIcons.svg('zoom-in')}</button>`;
   html += '<span class="fc-sep"></span>';
   html += `<button class="fc-btn" onclick="fitViewAnimated()" title="Wand einpassen (${_modKey}1)">Fit</button>`;
   if (hasSel) {
@@ -4870,14 +4869,14 @@ function updateViolations() {
 
   // Existing constraint solver violations
   if (state.violations && state.violations.length > 0) {
-    allWarnings.push(...state.violations.map(v => `<div class="violation-item">⚠ ${v}</div>`));
+    allWarnings.push(...state.violations.map(v => `<div class="violation-item">${WandIcons.svg('warning', 14)} ${v}</div>`));
   }
 
   // Staircase safety violations
   if (isStaircaseWall()) {
     const status = getSelectedFramesStaircaseStatus(state.frames);
     for (const v of status.violations) {
-      const icon = v.severity === 'error' ? '🚫' : '⚠';
+      const icon = WandIcons.svg('warning', 14);
       allWarnings.push(`<div class="violation-item staircase-violation">${icon} ${v.message}</div>`);
     }
   }
@@ -4936,13 +4935,13 @@ function updateLayoutChecks() {
   if (conflictEl) {
     conflictEl.style.display = conflictIds.length ? '' : 'none';
     conflictEl.innerHTML = conflictIds.length
-      ? `<span>⚠ ${conflictIds.length} harte Regeln widersprechen sich.</span>
+      ? `<span>${WandIcons.svg('warning', 14)} ${conflictIds.length} harte Regeln widersprechen sich.</span>
          <button type="button" class="btn btn-small btn-secondary" id="btn-resolve-conflict">Konflikt lösen…</button>`
       : '';
   }
   renderDecisionLog();
 
-  const ICON = { pass: '✓', fail: '✗', invalid: '⚠', soft: '≈' };
+  const ICON = { pass: WandIcons.svg('check', 13), fail: WandIcons.svg('close', 12), invalid: WandIcons.svg('warning', 14), soft: '≈' };
   const row = (status, frameIds, title, detail) => {
     const ids = escHtml((frameIds || []).join(','));
     return `<li class="lc-item lc-${status}">

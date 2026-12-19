@@ -329,7 +329,7 @@ function renderGroupsPanel() {
     const isSel = state.selectedGroupId === g.id;
     const bounds = getGroupBounds(g.id);
     const sizeStr = bounds ? WandUnits.formatDimensions(bounds.width, bounds.height) : '';
-    const lockIcon = g.locked ? ' 🔒' : '';
+    const lockIcon = g.locked ? ' ' + WandIcons.svg('lock', 12) : '';
 
     html += `<div class="group-item${isSel ? ' group-item-selected' : ''}" data-group-id="${g.id}">`;
     html += `  <div class="group-item-header" onclick="selectGroup('${g.id}')">`;

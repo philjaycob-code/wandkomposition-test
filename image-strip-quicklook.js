@@ -190,7 +190,7 @@ WandImagePool._quickLookRefresh = function() {
     [1,2,3,4,5].map(n => {
       const filled = n <= r;
       const tip = `${n} ${n === 1 ? 'Stern' : 'Sterne'} vergeben`;
-      return `<button type="button" class="image-asset-star${filled ? ' filled' : ''}" data-rating="${n}" title="${esc(tip)}" aria-label="${esc(tip)}">★</button>`;
+      return `<button type="button" class="image-asset-star${filled ? ' filled' : ''}" data-rating="${n}" title="${esc(tip)}" aria-label="${esc(tip)}">${WandIcons.svg('star', 14)}</button>`;
     }).join('') + '</div>';
 
   // Apply button — enabled only when exactly one canvas frame is selected.

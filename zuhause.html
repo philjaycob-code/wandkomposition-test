@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Wandkomposition Zuhause</title>
   <meta name="description" content="Bilderwand zu Hause planen: Vorlagen, Möbel, Rahmen, 3D-Ansicht und Bohrschablone – lokal im Browser, ohne Konto.">
-  <meta name="theme-color" content="#4361ee">
-  <!-- Inline SVG favicon (no extra file to stage or request) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234361ee'/%3E%3Crect x='6' y='8' width='8' height='11' rx='1' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='17' y='8' width='9' height='7' rx='1' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Crect x='17' y='18' width='9' height='7' rx='1' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='10' cy='24' r='1.6' fill='%23fff'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#e7e9ee">
+  <link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
+  <link rel="apple-touch-icon" href="brand/app-icon-180.png">
   <link rel="stylesheet" href="style.css">
   <!-- Look of the Zuhause app; every rule is scoped to html[data-app="home"]. -->
   <link rel="stylesheet" href="theme-home.css">
@@ -29,24 +29,24 @@
         <span id="project-name-display" class="project-name" title="Doppelklick zum Umbenennen">Unbenanntes Projekt</span>
         <span id="project-dirty-dot" class="project-dirty-dot" style="display:none" title="Ungespeicherte Änderungen">●</span>
         <span id="project-last-saved" class="project-last-saved" style="display:none"></span>
-        <span id="local-badge" class="local-badge" title="Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.">🔒 Lokal</span>
+        <span id="local-badge" class="local-badge" title="Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen."><span data-icon="lock" data-size="13"></span> Lokal</span>
       </div>
     </div>
     <div class="header-actions">
-      <button id="btn-project-save" class="btn btn-secondary" data-shortcut-title="Speichern (%S)" aria-label="Speichern"><svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 2.5h8l2.5 2.5v8.5h-10.5z M5.5 2.5v3.5h5v-3.5 M5 13.5v-4.5h6v4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="btn-label"> Speichern</span></button>
-      <button id="btn-project-manager" class="btn btn-secondary" title="Projekte verwalten" aria-label="Projekte"><svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5h6.5v7h-12z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="btn-label"> Projekte</span></button>
+      <button id="btn-project-save" class="btn btn-secondary" data-shortcut-title="Speichern (%S)" aria-label="Speichern"><span data-icon="save" class="btn-icon"></span><span class="btn-label"> Speichern</span></button>
+      <button id="btn-project-manager" class="btn btn-secondary" title="Projekte verwalten" aria-label="Projekte"><span data-icon="projects" class="btn-icon"></span><span class="btn-label"> Projekte</span></button>
       <span class="header-sep"></span>
-      <button id="btn-undo" class="btn btn-secondary" data-shortcut-title="Rückgängig (%Z)" aria-label="Rückgängig" disabled><svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 2.5 7 6 10.5 M2.5 7h7a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -1.5)"/></svg><span class="btn-label"> Rückgängig</span></button>
-      <button id="btn-redo" class="btn btn-secondary" data-shortcut-title="Wiederholen (%⇧Z)" aria-label="Wiederholen" disabled><svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3.5 13.5 7 10 10.5 M13.5 7h-7a4 4 0 0 0 0 8h2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -1.5)"/></svg><span class="btn-label"> Wiederholen</span></button>
+      <button id="btn-undo" class="btn btn-secondary" data-shortcut-title="Rückgängig (%Z)" aria-label="Rückgängig" disabled><span data-icon="undo" class="btn-icon"></span><span class="btn-label"> Rückgängig</span></button>
+      <button id="btn-redo" class="btn btn-secondary" data-shortcut-title="Wiederholen (%⇧Z)" aria-label="Wiederholen" disabled><span data-icon="redo" class="btn-icon"></span><span class="btn-label"> Wiederholen</span></button>
       <!-- Rare and destructive actions live in "Mehr" at every width, so the
            header has one primary action (ui-panels.js WandPopover). -->
-      <button type="button" id="btn-header-more" class="btn btn-secondary header-more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="header-secondary">Mehr ▾</button>
+      <button type="button" id="btn-header-more" class="btn btn-secondary header-more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="header-secondary">Mehr <span data-icon="down" data-size="10"></span></button>
       <div id="header-secondary" class="header-secondary">
         <button id="btn-load-example" class="btn btn-secondary">Beispiel laden</button>
         <button id="btn-clear" class="btn btn-danger">Alles löschen</button>
       </div>
       <button id="btn-print" class="btn btn-secondary" style="display:none">Bohrtabelle drucken</button>
-      <button id="btn-export-open" class="btn btn-primary header-primary">Export / Drucken</button>
+      <button id="btn-export-open" class="btn btn-primary header-primary"><span data-icon="share"></span>Export / Drucken</button>
     </div>
   </header>
 
@@ -58,9 +58,9 @@
         <button class="panel-toggle-btn" id="btn-toggle-left" title="Linke Leiste einklappen">‹</button>
       </div>
       <div class="panel-rail" id="rail-left">
-        <button class="rail-btn" data-left-tab="project" title="Projekt">📐</button>
-        <button class="rail-btn" data-left-tab="frames" title="Ebenen">🎨</button>
-        <button class="rail-btn" data-left-tab="assets" title="Assets">🖼</button>
+        <button class="rail-btn" data-left-tab="project" title="Projekt"><span data-icon="settings" data-size="20"></span></button>
+        <button class="rail-btn" data-left-tab="frames" title="Ebenen"><span data-icon="layers" data-size="20"></span></button>
+        <button class="rail-btn" data-left-tab="assets" title="Assets"><span data-icon="pictures" data-size="20"></span></button>
       </div>
       <div class="panel-content">
 
@@ -495,7 +495,7 @@
     <!-- CENTER: Canvas -->
     <main class="canvas-area" id="canvas-area">
       <div class="canvas-toolbar">
-        <button id="btn-toggle-left-inline" class="btn btn-tiny panel-inline-toggle" title="Linke Leiste">☰</button>
+        <button id="btn-toggle-left-inline" class="btn btn-tiny panel-inline-toggle" title="Linke Leiste"><span data-icon="panel" data-size="17"></span></button>
         <span style="width:1px;height:18px;background:#dee2e6;flex-shrink:0"></span>
         <div class="edit-mode-toggle view-mode-toggle" role="group" aria-label="Ansicht der Wand">
           <button type="button" id="btn-view-2d" class="edit-mode-btn" aria-pressed="true" title="Plan: messen und bearbeiten">2D</button>
@@ -507,7 +507,7 @@
         </div>
         <!-- View toggles: inline on very wide windows, an "Ansicht" menu
              otherwise (the row used to be cut off at 1280 px). -->
-        <button type="button" id="btn-view-menu" class="btn btn-tiny toolbar-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="view-menu">Ansicht ▾</button>
+        <button type="button" id="btn-view-menu" class="btn btn-tiny toolbar-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="view-menu">Ansicht <span data-icon="down" data-size="10"></span></button>
         <div id="view-menu" class="toolbar-menu" role="group" aria-label="Ansicht">
           <label class="toggle-label">
             <input type="checkbox" id="toggle-constraints" checked> Layout-Hilfen
@@ -529,8 +529,8 @@
           </label>
         </div>
         <span style="width:1px;height:18px;background:#dee2e6;flex-shrink:0"></span>
-        <button id="btn-focus-mode" class="btn btn-tiny" data-shortcut-title="Fokusmodus – Panels ein-/ausblenden (%\\)">⛶ Fokus</button>
-        <button id="btn-toggle-right-inline" class="btn btn-tiny panel-inline-toggle" title="Rechte Leiste">☰</button>
+        <button id="btn-focus-mode" class="btn btn-tiny" data-shortcut-title="Fokusmodus – Panels ein-/ausblenden (%\\)"><span data-icon="focus" data-size="16"></span> Fokus</button>
+        <button id="btn-toggle-right-inline" class="btn btn-tiny panel-inline-toggle" title="Rechte Leiste"><span data-icon="panel" data-size="17" class="is-mirrored"></span></button>
       </div>
       <!-- Canvas with rulers -->
       <div class="canvas-with-rulers">
@@ -768,10 +768,10 @@
               <div id="fe-image-empty-hint" class="fe-image-empty-hint">Bild wählen oder aus Bildpool ziehen</div>
               <label class="image-upload-label image-upload-label-tiny" id="fe-image-upload-label">
                 <input type="file" id="fe-image-file" accept="image/*" style="display:none">
-                <span class="image-upload-icon">🖼</span>
+                <span class="image-upload-icon"><span data-icon="photo" data-size="20"></span></span>
                 <span>Bild wählen</span>
               </label>
-              <span class="privacy-badge" title="Lokal gespeichert · dein Foto verlässt nie dieses Gerät.">🔒 Lokal</span>
+              <span class="privacy-badge" title="Lokal gespeichert · dein Foto verlässt nie dieses Gerät."><span data-icon="lock" data-size="12"></span> Lokal</span>
             </div>
           </div>
 
@@ -779,8 +779,8 @@
           <div class="inspector-section" data-section-key="s-groesse">
             <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Grösse</span></button></h3>
             <div class="orient-toggle orient-toggle-segmented orient-toggle-tiny">
-              <button class="orient-btn" id="fe-orient-portrait" data-orient="portrait" title="Hochformat">↕ Hoch</button>
-              <button class="orient-btn" id="fe-orient-landscape" data-orient="landscape" title="Querformat">↔ Quer</button>
+              <button class="orient-btn" id="fe-orient-portrait" data-orient="portrait" title="Hochformat"><span data-icon="portrait" data-size="15"></span> Hoch</button>
+              <button class="orient-btn" id="fe-orient-landscape" data-orient="landscape" title="Querformat"><span data-icon="landscape" data-size="15"></span> Quer</button>
             </div>
             <div class="fe-grid-2col">
               <label class="fe-field">
@@ -863,7 +863,7 @@
 
       <!-- Empty inspector hint (shown when no frame is selected) -->
       <div id="frame-edit-hint" class="inspector-empty-hint">
-        <div class="inspector-empty-icon" aria-hidden="true">▢</div>
+        <div class="inspector-empty-icon" aria-hidden="true"><span data-icon="frame-add" data-size="28"></span></div>
         <div class="inspector-empty-text" id="inspector-empty-text">Wähle einen Rahmen auf der Wand oder in den Ebenen.</div>
         <div class="inspector-empty-zone" id="inspector-empty-zone" hidden></div>
         <div class="inspector-empty-actions" id="inspector-empty-actions">
@@ -1037,7 +1037,7 @@
       <div class="vc-picks" id="vc-picks" hidden>
         <label>A <select id="vc-pick-a" aria-label="Variante A"></select></label>
         <label>B <select id="vc-pick-b" aria-label="Variante B"></select></label>
-        <button type="button" class="btn btn-small btn-primary" id="btn-vc-flip">A ↔ B</button>
+        <button type="button" class="btn btn-small btn-primary" id="btn-vc-flip">A <span data-icon="swap" data-size="15"></span> B</button>
       </div>
     </div>
     <div id="variant-compare-grid" class="vc-grid"></div>
@@ -1061,7 +1061,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="cards" checked>
           <div class="ewc-body">
-            <div class="ewc-title">🎯 Bohrkarten <span class="ewc-badge">Empfohlen</span></div>
+            <div class="ewc-title"><span data-icon="drill-card" data-size="20"></span> Bohrkarten <span class="ewc-badge">Empfohlen</span></div>
             <div class="ewc-desc">Eine A4-Seite pro Bild mit Kreuzfahnen, Massliste und Kontrolllinie. Ideal für Heimanwender.</div>
           </div>
         </label>
@@ -1069,7 +1069,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="tiled">
           <div class="ewc-body">
-            <div class="ewc-title">🗂 A4-Schablone zum Zusammenkleben</div>
+            <div class="ewc-title"><span data-icon="sheets" data-size="20"></span> A4-Schablone zum Zusammenkleben</div>
             <div class="ewc-desc">Vollmassstäbliche Wandschablone auf mehreren A4-Seiten – ausdrucken, ausrichten, zusammenkleben, an die Wand kleben.</div>
           </div>
         </label>
@@ -1077,7 +1077,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="printshop">
           <div class="ewc-body">
-            <div class="ewc-title">🖨 Druckerei-PDF 1:1</div>
+            <div class="ewc-title"><span data-icon="print" data-size="20"></span> Druckerei-PDF 1:1</div>
             <div class="ewc-desc">Grossformat-PDF für Druckerei oder Plotterdruck. Eine Seite, echter Massstab 1:1.</div>
           </div>
         </label>
@@ -1085,7 +1085,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="noprint">
           <div class="ewc-body">
-            <div class="ewc-title">📐 Messanleitung ohne Drucker</div>
+            <div class="ewc-title"><span data-icon="tape" data-size="20"></span> Messanleitung ohne Drucker</div>
             <div class="ewc-desc">Schritt-für-Schritt-Anleitung zum Messen mit Zollstock – kein Drucker nötig.</div>
           </div>
         </label>
@@ -1093,7 +1093,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="noprintpdf">
           <div class="ewc-body">
-            <div class="ewc-title">📄 Messanleitung als PDF</div>
+            <div class="ewc-title"><span data-icon="pdf" data-size="20"></span> Messanleitung als PDF</div>
             <div class="ewc-desc">Messanleitung als herunterladbares PDF.</div>
           </div>
         </label>
@@ -1101,7 +1101,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="csv">
           <div class="ewc-body">
-            <div class="ewc-title">📊 Bohrtabelle als CSV</div>
+            <div class="ewc-title"><span data-icon="table" data-size="20"></span> Bohrtabelle als CSV</div>
             <div class="ewc-desc">Alle Bohrpunkte in Montagereihenfolge, ab links, rechts, Decke und Boden – für Excel oder Numbers.</div>
           </div>
         </label>
@@ -1109,7 +1109,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="rail">
           <div class="ewc-body">
-            <div class="ewc-title">🪝 Montageblatt Galerieschiene</div>
+            <div class="ewc-title"><span data-icon="rail" data-size="20"></span> Montageblatt Galerieschiene</div>
             <div class="ewc-desc">Pro Seil: Gleiter ab linker Wandkante, Haken ab Schiene, Mindestlänge – zum Ausdrucken.</div>
           </div>
         </label>
@@ -1117,7 +1117,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="railcsv">
           <div class="ewc-body">
-            <div class="ewc-title">📊 Seil-Liste als CSV</div>
+            <div class="ewc-title"><span data-icon="list" data-size="20"></span> Seil-Liste als CSV</div>
             <div class="ewc-desc">Dieselben Werte für Excel oder Numbers.</div>
           </div>
         </label>
@@ -1125,7 +1125,7 @@
         <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="bohrtabelle">
           <div class="ewc-body">
-            <div class="ewc-title">📋 Bohrtabelle (alt)</div>
+            <div class="ewc-title"><span data-icon="table" data-size="20"></span> Bohrtabelle (alt)</div>
             <div class="ewc-desc">Einfache HTML-Bohrtabelle im bestehenden Druckdialog.</div>
           </div>
         </label>
@@ -1308,14 +1308,14 @@
 
     <div class="pm-actions-bar">
       <button id="btn-pm-new" class="btn btn-primary btn-small">+ Neues Projekt</button>
-      <button id="btn-pm-save" class="btn btn-secondary btn-small">💾 Aktuelles speichern</button>
+      <button id="btn-pm-save" class="btn btn-secondary btn-small"><span data-icon="save" data-size="16"></span> Aktuelles speichern</button>
       <button id="btn-pm-save-as" class="btn btn-secondary btn-small">Speichern unter…</button>
       <span class="pm-sep"></span>
-      <button id="btn-pm-export-file" class="btn btn-secondary btn-small">⬇ Projekt exportieren</button>
-      <button id="btn-pm-import-file" class="btn btn-secondary btn-small">⬆ Projekt importieren</button>
+      <button id="btn-pm-export-file" class="btn btn-secondary btn-small"><span data-icon="download" data-size="16"></span> Projekt exportieren</button>
+      <button id="btn-pm-import-file" class="btn btn-secondary btn-small"><span data-icon="upload" data-size="16"></span> Projekt importieren</button>
       <span class="pm-sep"></span>
-      <button id="btn-pm-backup-export" class="btn btn-secondary btn-small" title="Vollständiges Backup mit allen Bildern (lokal gespeichert)">📦 Backup exportieren</button>
-      <button id="btn-pm-backup-import" class="btn btn-secondary btn-small" title="Backup mit Bildern wiederherstellen">📦 Backup importieren</button>
+      <button id="btn-pm-backup-export" class="btn btn-secondary btn-small" title="Vollständiges Backup mit allen Bildern (lokal gespeichert)"><span data-icon="backup" data-size="16"></span> Backup exportieren</button>
+      <button id="btn-pm-backup-import" class="btn btn-secondary btn-small" title="Backup mit Bildern wiederherstellen"><span data-icon="backup" data-size="16"></span> Backup importieren</button>
     </div>
 
     <div id="project-manager-list" class="pm-list"></div>
@@ -1323,7 +1323,7 @@
     <div id="pm-storage-info" class="pm-storage-info" style="display:none">
       <div class="pm-storage-bar-wrap">
         <div class="pm-storage-label">
-          <span>🔒 Lokaler Speicher</span>
+          <span><span data-icon="lock" data-size="16"></span> Lokaler Speicher</span>
           <span id="pm-storage-text"></span>
         </div>
         <div class="pm-storage-bar"><div id="pm-storage-fill" class="pm-storage-fill"></div></div>
@@ -1376,6 +1376,7 @@
   </div>
 </div>
 
+<script src="icons.js"></script>
 <script src="app-constants.js"></script>
 <script src="rules.js"></script>
 <script src="zones.js"></script>

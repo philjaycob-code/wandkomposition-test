@@ -12,17 +12,17 @@ var _modKey = navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+';
 var _isMac = navigator.platform.includes('Mac');
 
 var _alignIcons = {
-  alignLeft:    '<svg viewBox="0 0 16 16"><line x1="2" y1="2" x2="2" y2="14"/><rect x="4" y="3" width="8" height="4" rx="0.5"/><rect x="4" y="9" width="5" height="4" rx="0.5"/></svg>',
-  alignCenterX: '<svg viewBox="0 0 16 16"><line x1="8" y1="2" x2="8" y2="14"/><rect x="3" y="3" width="10" height="4" rx="0.5"/><rect x="4.5" y="9" width="7" height="4" rx="0.5"/></svg>',
-  alignRight:   '<svg viewBox="0 0 16 16"><line x1="14" y1="2" x2="14" y2="14"/><rect x="4" y="3" width="8" height="4" rx="0.5"/><rect x="7" y="9" width="5" height="4" rx="0.5"/></svg>',
-  alignTop:     '<svg viewBox="0 0 16 16"><line x1="2" y1="2" x2="14" y2="2"/><rect x="3" y="4" width="4" height="8" rx="0.5"/><rect x="9" y="4" width="4" height="5" rx="0.5"/></svg>',
-  alignCenterY: '<svg viewBox="0 0 16 16"><line x1="2" y1="8" x2="14" y2="8"/><rect x="3" y="3" width="4" height="10" rx="0.5"/><rect x="9" y="4.5" width="4" height="7" rx="0.5"/></svg>',
-  alignBottom:  '<svg viewBox="0 0 16 16"><line x1="2" y1="14" x2="14" y2="14"/><rect x="3" y="4" width="4" height="8" rx="0.5"/><rect x="9" y="7" width="4" height="5" rx="0.5"/></svg>',
-  distribH:     '<svg viewBox="0 0 16 16"><line x1="2" y1="2" x2="2" y2="14"/><line x1="14" y1="2" x2="14" y2="14"/><rect x="4.5" y="4" width="3" height="8" rx="0.5"/><rect x="8.5" y="4" width="3" height="8" rx="0.5"/></svg>',
-  distribV:     '<svg viewBox="0 0 16 16"><line x1="2" y1="2" x2="14" y2="2"/><line x1="2" y1="14" x2="14" y2="14"/><rect x="4" y="4.5" width="8" height="3" rx="0.5"/><rect x="4" y="8.5" width="8" height="3" rx="0.5"/></svg>',
-  centerH:      '<svg viewBox="0 0 16 16"><line x1="8" y1="1" x2="8" y2="15" stroke-dasharray="1.5 1.5"/><rect x="4" y="5" width="8" height="6" rx="0.5"/></svg>',
-  centerV:      '<svg viewBox="0 0 16 16"><line x1="1" y1="8" x2="15" y2="8" stroke-dasharray="1.5 1.5"/><rect x="5" y="4" width="6" height="8" rx="0.5"/></svg>',
-  gap:          '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="4" height="10" rx="0.5"/><rect x="10" y="3" width="4" height="10" rx="0.5"/><line x1="7" y1="8" x2="9" y2="8"/><polyline points="7.5,6.5 6,8 7.5,9.5"/><polyline points="8.5,6.5 10,8 8.5,9.5"/></svg>',
+  alignLeft:    WandIcons.svg('align-left'),
+  alignCenterX: WandIcons.svg('align-center'),
+  alignRight:   WandIcons.svg('align-right'),
+  alignTop:     WandIcons.svg('align-top'),
+  alignCenterY: WandIcons.svg('align-middle'),
+  alignBottom:  WandIcons.svg('align-bottom'),
+  distribH:     WandIcons.svg('distribute-h'),
+  distribV:     WandIcons.svg('distribute-v'),
+  centerH:      WandIcons.svg('align-center'),
+  centerV:      WandIcons.svg('align-middle'),
+  gap:          WandIcons.svg('fixed'),
 };
 
 // ---------------------------------------------------------------------------
@@ -497,7 +497,7 @@ function buildSingleFrameMenu(f) {
   const locked = f.locked;
   const header = {
     title: f.name,
-    meta: WandUnits.formatDimensions(f.width, f.height) + (locked ? ' · 🔒 Gesperrt' : ''),
+    meta: WandUnits.formatDimensions(f.width, f.height) + (locked ? ' · Gesperrt' : ''),
   };
   const items = [
     { label: 'Details öffnen', action: () => {

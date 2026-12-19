@@ -441,10 +441,10 @@ function renderGuideSvg() {
     if (g.locked) {
       if (g.orientation === 'horizontal') {
         const py = toSvg(0, g.position).y;
-        html += `<text x="${end.x + 4}" y="${py + 3}" font-size="9" fill="${color}" opacity="0.7" pointer-events="none">🔒</text>`;
+        html += WandIcons.at('lock', end.x + 3, py - 6, 12, color);
       } else {
         const px = toSvg(g.position, 0).x;
-        html += `<text x="${px - 4}" y="${end.y + 14}" text-anchor="middle" font-size="9" fill="${color}" opacity="0.7" pointer-events="none">🔒</text>`;
+        html += WandIcons.at('lock', px - 6, end.y + 4, 12, color);
       }
     }
   }

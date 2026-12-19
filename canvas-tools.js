@@ -122,8 +122,8 @@ function updateCanvasToolUI() {
 }
 
 const _toolIcons = {
-  pointer: '<svg viewBox="0 0 16 16"><path d="M3 2 l0 11 l3.2 -3.2 l2.5 5.2 l1.8 -0.8 l-2.5 -5.2 l4.5 -0.5 Z" fill="currentColor" stroke="none"/></svg>',
-  hand: '<svg viewBox="0 0 16 16"><path d="M8 2.5v5.5M5.5 4.5v5M10.5 4v5.5M3.5 7v4.5c0 2 1.5 3 3.5 3h2c2 0 3.5-1 3.5-3V5.5" fill="none"/></svg>',
+  pointer: WandIcons.svg('cursor', 18),
+  hand: WandIcons.svg('move', 18),
 };
 
 function renderCanvasToolToggle() {
@@ -178,9 +178,9 @@ const _HELPER_K_GRID    = _LSK_CT.UI_SHOW_GRID     || 'wandkomposition.ui.showGr
 const _HELPER_K_SNAP    = _LSK_CT.UI_SNAP_ENABLED  || 'wandkomposition.ui.snapEnabled';
 const _HELPER_K_SPACING = _LSK_CT.UI_SMART_SPACING || 'wandkomposition.ui.smartSpacingEnabled';
 const _helperIcons = {
-  grid:   '<svg viewBox="0 0 16 16"><line x1="5.3" y1="1" x2="5.3" y2="15"/><line x1="10.7" y1="1" x2="10.7" y2="15"/><line x1="1" y1="5.3" x2="15" y2="5.3"/><line x1="1" y1="10.7" x2="15" y2="10.7"/></svg>',
-  snap:   '<svg viewBox="0 0 16 16"><path d="M8 1v4M8 11v4"/><path d="M3 5.5h10a2 2 0 0 1 0 4H3a2 2 0 0 1 0-4z"/></svg>',
-  spacing:'<svg viewBox="0 0 16 16"><line x1="1" y1="2" x2="1" y2="14"/><line x1="15" y1="2" x2="15" y2="14"/><line x1="3" y1="8" x2="7" y2="8"/><line x1="9" y1="8" x2="13" y2="8"/><line x1="5" y1="5" x2="5" y2="11"/><line x1="11" y1="5" x2="11" y2="11"/></svg>',
+  grid:   WandIcons.svg('grid', 18),
+  snap:   WandIcons.svg('snap', 18),
+  spacing:WandIcons.svg('spacing', 18),
 };
 
 function ensureCanvasHelperState() {

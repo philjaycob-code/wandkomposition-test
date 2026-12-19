@@ -109,12 +109,12 @@ WandMotifs._render = function () {
   const target = _moTarget();
   list.innerHTML = WandMotifs.inCategory(WandMotifs._cat).map(m => {
     const inPool = !!WandMotifs.assetOf(m.id);
-    const label = target ? 'In den Rahmen' : (inPool ? '✓ Im Bildpool' : 'In den Bildpool');
+    const label = target ? 'In den Rahmen' : (inPool ? 'Im Bildpool' : 'In den Bildpool');
     return `<li class="motif-card" data-motif-id="${escHtml(m.id)}">
       <img src="motifs/thumb/${escHtml(m.id)}.jpg" alt="" loading="lazy">
       <div class="motif-title">${escHtml(m.title)}</div>
-      <div class="motif-meta">${escHtml(m.artist)}, ${escHtml(m.year)}<br><a href="${escHtml(m.page)}" target="_blank" rel="noopener noreferrer">${escHtml(m.museum)} ↗</a></div>
-      <button type="button" class="btn btn-small ${inPool && !target ? 'btn-secondary' : 'btn-primary'}" data-action="add" aria-label="${escHtml(`${label.replace('✓ ', '')}: ${m.title}`)}"${inPool && !target ? ' disabled' : ''}>${label}</button>
+      <div class="motif-meta">${escHtml(m.artist)}, ${escHtml(m.year)}<br><a href="${escHtml(m.page)}" target="_blank" rel="noopener noreferrer">${escHtml(m.museum)} ${WandIcons.svg('external', 12)}</a></div>
+      <button type="button" class="btn btn-small ${inPool && !target ? 'btn-secondary' : 'btn-primary'}" data-action="add" aria-label="${escHtml(`${label}: ${m.title}`)}"${inPool && !target ? ' disabled' : ''}>${inPool && !target ? WandIcons.svg('check', 13) + ' ' : ''}${label}</button>
     </li>`;
   }).join('');
   const n = WandMotifs.emptyFrames().length;

@@ -94,7 +94,7 @@ WandImagePool._renderCard = function(asset) {
   const thumb = asset.thumbnailDataUrl;
   const thumbHtml = thumb
     ? `<img class="image-asset-thumb" src="${thumb}" alt="${esc(asset.displayName)}" draggable="false">`
-    : `<div class="image-asset-thumb image-asset-thumb-placeholder">📷</div>`;
+    : `<div class="image-asset-thumb image-asset-thumb-placeholder">${WandIcons.svg('photo', 26)}</div>`;
   const missingClass = status === 'missing' ? 'image-asset-missing' : '';
 
   // 5-star rating row. Calm — empty stars are subtle outlines, filled
@@ -116,7 +116,7 @@ WandImagePool._renderCard = function(asset) {
     const tip = (multiTargetCount > 1)
       ? `${n} ${n === 1 ? 'Stern' : 'Sterne'} auf ${multiTargetCount} Bilder anwenden`
       : `${n} ${n === 1 ? 'Stern' : 'Sterne'} vergeben`;
-    return `<span class="image-asset-star${filled ? ' filled' : ''}" data-rating="${n}" title="${esc(tip)}" draggable="false">★</span>`;
+    return `<span class="image-asset-star${filled ? ' filled' : ''}" data-rating="${n}" title="${esc(tip)}" draggable="false">${WandIcons.svg('star', 14)}</span>`;
   }).join('');
   const starsContainer = `<div class="image-asset-stars" data-rating-current="${rating}" draggable="false" aria-hidden="true">${starsHtml}</div>`;
   const ratingText = rating > 0

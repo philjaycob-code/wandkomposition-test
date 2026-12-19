@@ -125,7 +125,7 @@ WandImagePool.renderStrip = function() {
     const esc = WandImagePool._escape;
     headerEl.innerHTML = `
       <button class="image-strip-toggle" type="button" aria-label="${expanded ? 'Bildpool einklappen' : 'Bildpool ausklappen'}" title="${expanded ? 'Einklappen' : 'Ausklappen'}">
-        <span class="image-strip-toggle-arrow">${expanded ? '▾' : '▴'}</span>
+        <span class="image-strip-toggle-arrow${expanded ? '' : ' is-up'}">${WandIcons.svg('down', 10)}</span>
         <span class="image-strip-title">Bildpool</span>
       </button>
       <span class="image-strip-stats">${all.length} Bilder · ${usedCount} verwendet · ${unusedCount} offen</span>

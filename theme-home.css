@@ -48,6 +48,7 @@ html[data-app="home"], html[data-app="home"] body { font-family: 'Onest', system
 /* ---- Shell: header on the ground, three white cards under it ---- */
 html[data-app="home"] .app-header { background: var(--shell); color: var(--ink); padding: 0 20px; }
 html[data-app="home"] .app-header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.045em; text-transform: lowercase; }
+html[data-app="home"] .app-header h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin-right: 11px; vertical-align: -9px; background: url(brand/mark.svg) center / contain no-repeat; }
 html[data-app="home"] .app-header h1 .app-tag { font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; letter-spacing: -0.02em; opacity: 1; }
 html[data-app="home"] .project-name { color: var(--ink); font-size: 14px; }
 html[data-app="home"] .project-name:hover { background: #fff; color: var(--ink); }
@@ -317,7 +318,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
 
   html[data-app="home"] .app-header { padding: 0 12px; gap: 6px; }
   html[data-app="home"] .app-header h1 { font-size: 0; }
-  html[data-app="home"] .app-header h1::before { content: "w"; font: italic 500 34px/1 'Bodoni Moda', serif; letter-spacing: 0; }
+  html[data-app="home"] .app-header h1::before { width: 40px; height: 40px; margin: 0; vertical-align: middle; }
   html[data-app="home"] .header-actions { gap: 6px; overflow: visible; }
   html[data-app="home"] .header-actions > .header-sep { display: none; }
   html[data-app="home"] .header-actions > .btn { min-width: 44px; height: 44px; padding: 0 10px; justify-content: center; align-items: center; }
@@ -327,10 +328,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] #btn-header-more::before { content: "\2022\2022\2022"; font-size: 14px; letter-spacing: 1px; }
   html[data-app="home"] .header-primary { position: static; box-shadow: none; }
   html[data-app="home"] #btn-export-open { font-size: 0; }
-  html[data-app="home"] #btn-export-open::before { content: ""; width: 18px; height: 18px; background: currentColor;
-    -webkit-mask: var(--share) center / contain no-repeat; mask: var(--share) center / contain no-repeat;
-    --share: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 12.5V2M4.5 6 9 1.5 13.5 6M2 11v5.5h14V11' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E"); }
-
+  html[data-app="home"] #btn-header-more .icon { display: none; }
   html[data-app="home"] .app-body { flex-direction: column; gap: 10px; padding: 0 10px 10px; min-height: 0; }
   html[data-app="home"] .canvas-area { order: -2; flex: none; height: 44dvh; border-radius: 20px; }
   html[data-app="home"] .canvas-toolbar { height: 50px; padding: 0 8px; gap: 6px; }
@@ -401,3 +399,8 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
 html[data-app="home"] .home-back:focus-visible { outline-offset: -4px; outline-width: 2px; border-radius: 14px; }
 @media (max-width: 760px) { html[data-app="home"] #hc-sub { padding-right: 70px; } }
 @media (max-width: 760px) { html[data-app="home"] #zone-kind-select, html[data-app="home"] #datum-kind-select { font-size: 16px; } }
+html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6px; }
+@media (max-width: 760px) {
+  html[data-app="home"] .home-wall-color .icon, html[data-app="home"] .home-ideas-head .btn .icon { display: none; }
+  html[data-app="home"] .home-figures { font-size: 0; padding: 10px 12px; }
+}

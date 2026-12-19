@@ -124,9 +124,9 @@ function _whIdeas() {
   }).join('');
   const n = (state.imageAssets || []).length;
   return `<div class="home-ideas-head"><h2>Deine Ideen</h2>
-      ${list.length > 1 ? '<button type="button" class="btn btn-small btn-secondary" data-home="compare">Vergleichen</button>' : '<p>Leg eine zweite an und vergleiche.</p>'}</div>
-    <div class="home-photos">${photos}<button type="button" class="home-idea is-new" id="btn-home-idea" data-home="idea">Neue Idee</button></div>
-    <button type="button" class="btn btn-small btn-secondary home-pool-btn" data-home="pool">Bildpool${n ? ` (${n})` : ''}</button>`;
+      ${list.length > 1 ? `<button type="button" class="btn btn-small btn-secondary" data-home="compare">${WandIcons.svg('compare', 16)} Vergleichen</button>` : '<p>Leg eine zweite an und vergleiche.</p>'}</div>
+    <div class="home-photos">${photos}<button type="button" class="home-idea is-new" id="btn-home-idea" data-home="idea">${WandIcons.svg('idea', 22)}Neue Idee</button></div>
+    <button type="button" class="btn btn-small btn-secondary home-pool-btn" data-home="pool">${WandIcons.svg('pool', 17)} Bildpool${n ? ` (${n})` : ''}</button>`;
 }
 
 /** Called whenever the selection, the mode or the project changes. */
@@ -192,12 +192,12 @@ WandHome.act = function (what) {
 
   const color = document.createElement('label');
   color.className = 'home-wall-color';
-  color.innerHTML = 'Wandfarbe <input type="color" id="home-wall-color">';
+  color.innerHTML = WandIcons.svg('roller', 17) + ' Wandfarbe <input type="color" id="home-wall-color">';
   const fig = document.createElement('button');
   fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'edit-mode-btn home-figures'; fig.dataset.home = 'figures';
-  fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.textContent = 'Masse';
+  fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.setAttribute('aria-label', 'Masse'); fig.innerHTML = WandIcons.svg('ruler', 17) + ' Masse';
   document.querySelector('.canvas-toolbar').append(color, fig);
-  color.firstElementChild.addEventListener('change', e => { Wand3D.setWallColor(e.target.value); refreshUI(); });
+  color.querySelector('input').addEventListener('change', e => { Wand3D.setWallColor(e.target.value); refreshUI(); });
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-home]');

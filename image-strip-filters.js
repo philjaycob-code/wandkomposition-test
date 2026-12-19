@@ -109,7 +109,7 @@ WandImagePool._renderImageStripFilterDropdown = function() {
     const cls = `image-strip-filter-item${isActive ? ' active' : ''}`;
     const aria = isActive ? ' aria-current="true"' : '';
     return `<button type="button" class="${cls}" role="menuitem" data-filter-id="${esc(f.id)}"${aria}>` +
-             `<span class="image-strip-filter-check" aria-hidden="true">${isActive ? '✓' : ''}</span>` +
+             `<span class="image-strip-filter-check" aria-hidden="true">${isActive ? WandIcons.svg('check', 12) : ''}</span>` +
              `<span class="image-strip-filter-label">${esc(f.label)}</span>` +
            `</button>`;
   };
@@ -124,7 +124,7 @@ WandImagePool._renderImageStripFilterDropdown = function() {
     <div class="image-strip-filter" data-testid="bildpool-filter">
       <button type="button" class="image-strip-filter-button" data-testid="bildpool-filter-button" aria-haspopup="menu" aria-expanded="false" title="Bildpool filtern" aria-label="Bildpool filtern: aktuell ${esc(activeLabel)}">
         <span class="image-strip-filter-button-label">${esc(activeLabel)}</span>
-        <span class="image-strip-filter-button-chevron" aria-hidden="true">▾</span>
+        <span class="image-strip-filter-button-chevron" aria-hidden="true">${WandIcons.svg('down', 9)}</span>
       </button>
       <div class="image-strip-filter-menu" data-testid="bildpool-filter-menu" role="menu" aria-label="Bildpool-Filter" hidden>
         ${sectionHtml}

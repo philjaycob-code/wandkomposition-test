@@ -127,7 +127,7 @@ WandIkea._renderList = function () {
       <div class="ikea-body">
         <div class="ikea-name">${escHtml(e.series)} <span class="ikea-nominal">${escHtml(_ikeaSize(e.nominal))} ${unit}</span> <span class="ikea-colour">${escHtml(e.colour || '')}</span></div>
         <div class="ikea-meta">Aussen ${escHtml(_ikeaSize(e.outer))} · Tiefe ${escHtml(_ikeaNum(e.depth))} · ${escHtml(mat)}</div>
-        <div class="ikea-meta ikea-art">Art.-Nr. ${escHtml(e.article)} · <a href="${escHtml(e.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ↗</a>${e.note ? ` · <span class="ikea-warn">${escHtml(e.note)}</span>` : ''}</div>
+        <div class="ikea-meta ikea-art">Art.-Nr. ${escHtml(e.article)} · <a href="${escHtml(e.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>${e.note ? ` · <span class="ikea-warn">${escHtml(e.note)}</span>` : ''}</div>
       </div>
       <button type="button" class="btn btn-small ${inProject ? 'btn-secondary' : 'btn-primary'}" data-action="add"${inProject ? ' disabled' : ''}
         aria-label="${escHtml(WandIkea.label(e))} ${inProject ? 'ist schon im Projekt' : 'als Rahmentyp hinzufügen'}">${inProject ? 'Im Projekt' : 'Hinzufügen'}</button>

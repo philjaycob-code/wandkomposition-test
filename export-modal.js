@@ -62,7 +62,7 @@ WandExport._renderPreflight = function(result) {
 
   const escape = (s) => String(s).replace(/[&<>"']/g, c =>
     ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  const iconFor = (sev) => sev === 'critical' ? '✕' : sev === 'warning' ? '⚠' : 'ℹ';
+  const iconFor = (sev) => sev === 'critical' ? WandIcons.svg('close', 13) : sev === 'warning' ? WandIcons.svg('warning', 14) : 'i';
 
   const items = sorted.map(i => `
     <li class="export-preflight-item export-preflight-${escape(i.severity)}" data-issue-type="${escape(i.type)}"${i.frameId ? ` data-frame-id="${escape(i.frameId)}"` : ''}>
@@ -438,7 +438,7 @@ WandExport.showCalibrationDialog = function(onComplete) {
       <b>Horizontal:</b> ${accH.label} (Messung: ${measHmm.toFixed(1)} mm, Erwartet: ${expectedMm} mm)<br>
       <b>Vertikal:</b> ${accV.label} (Messung: ${measVmm.toFixed(1)} mm, Erwartet: ${expectedMm} mm)<br>
       ${dist.isDistorted ? `<b style="color:#e63946">Druckerverzerrung erkannt: ${dist.differencePercent}% Unterschied zwischen H und V</b><br>` : ''}
-      ${worst === 'unsafe' ? '<b style="color:#e63946">⚠ Unsicher – Korrektur zu gross. Bitte Druckeinstellungen prüfen.</b>' : '<b style="color:#2a9d8f">✓ Kalibrierung gespeichert.</b>'}
+      ${worst === 'unsafe' ? `<b style="color:#b3261e">${WandIcons.svg('warning', 14)} Unsicher – Korrektur zu gross. Bitte Druckeinstellungen prüfen.</b>` : `<b style="color:#1f7a70">${WandIcons.svg('check', 13)} Kalibrierung gespeichert.</b>`}
     `;
   };
 

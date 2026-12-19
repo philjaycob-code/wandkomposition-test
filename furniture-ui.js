@@ -63,7 +63,7 @@ WandFurnitureUI._render = function () {
       `${escHtml(it.name)}`,
       `Breite ${_fuNum(it.width)} · Tiefe ${_fuNum(it.depth)} · Höhe ${_fuNum(it.height)} cm · ${it.note ? escHtml(it.note) + ' · ' : ''}Art.-Nr. ${escHtml(it.article)} · `,
       it.colourHex || def.color, `data-item-id="${escHtml(it.id)}"`,
-      `<a href="${escHtml(it.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ↗</a>`)).join('')
+      `<a href="${escHtml(it.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>`)).join('')
     + card(`${escHtml(def.label)} <span class="ikea-colour">Eigene Masse</span>`,
       'Ohne Vorlage: Form mit Standardmassen, alles frei anpassbar.',
       `Breite ${_fuNum(def.w)} · Tiefe ${_fuNum(def.d)} · Höhe ${_fuNum(def.h)} cm`, def.color, `data-model="${cat}"`, '');

@@ -1386,7 +1386,7 @@ WandProjects.renderProjectManagerList = function() {
 
     const thumbHtml = entry.thumbnailDataUrl
       ? `<img src="${_escHtml(entry.thumbnailDataUrl)}" class="pm-thumb" alt="">`
-      : '<div class="pm-thumb pm-thumb-empty">📐</div>';
+      : `<div class="pm-thumb pm-thumb-empty">${WandIcons.svg('plan', 26)}</div>`;
 
     html += `<div class="pm-item${isCurrent ? ' pm-item-current' : ''}" data-project-id="${_escHtml(entry.id)}">
       ${thumbHtml}

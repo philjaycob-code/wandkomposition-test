@@ -160,7 +160,7 @@ function _variantCompareCard(v) {
   return `<div class="vc-card${active ? ' active' : ''}" data-variant-id="${escHtml(v.id)}">
     ${variantPreviewSvg(WandVariants.layoutOf(state, v), 220)}
     <div class="vc-name">${escHtml(v.name)}</div>
-    <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? '✓ alle Prüfungen bestanden' : '✗ Abweichungen'}</div>
+    <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden` : `${WandIcons.svg('close', 12)} Abweichungen`}</div>
     <table class="vc-table">${rows.map(([k, val]) => `<tr><th>${k}</th><td>${val}</td></tr>`).join('')}</table>
     ${active ? '<div class="vc-current">auf der Wand</div>'
              : `<button type="button" class="btn btn-small btn-primary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
@@ -214,7 +214,7 @@ function _vcPane(v, letter) {
     <div class="vc-pane-foot">
       <span class="vc-letter">${letter}</span>
       <div class="vc-pane-text"><div class="vc-name">${escHtml(v.name)}</div>
-        <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? '✓ alle Prüfungen bestanden' : '✗ Abweichungen'}</span></div></div>
+        <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden` : `${WandIcons.svg('close', 12)} Abweichungen`}</span></div></div>
       ${active ? '<span class="vc-current">auf der Wand</span>'
                : `<button type="button" class="btn btn-small btn-primary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
     </div>

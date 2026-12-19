@@ -16,7 +16,7 @@ section { margin-top: clamp(88px, 11vw, 168px); scroll-margin-top: 24px; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
 
 .top { display: flex; align-items: center; gap: 8px; padding: 20px 0; }
-.brand { font-size: 24px; font-weight: 600; letter-spacing: -0.05em; text-decoration: none; margin-right: auto; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 24px; font-weight: 600; letter-spacing: -0.05em; text-decoration: none; margin-right: auto; }
 .top nav a { text-decoration: none; font-weight: 500; padding: 12px 14px; display: inline-block; }
 .top nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
@@ -87,6 +87,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .compare { gap: 34px; } .photos { gap: 14px; padding: 6px 2px; } figcaption { font-size: 15px; }
 }
 @media (max-width: 560px) {
+  .brand { font-size: 18px; gap: 8px; }
+  .brand img { width: 28px; height: 28px; }
   .photos { grid-template-columns: 1fr; gap: 22px; padding: 6px 14px; }
   dl { grid-template-columns: 1fr; } dl div { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; }
   .black ul { grid-template-columns: 1fr; }

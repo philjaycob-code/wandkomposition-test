@@ -349,8 +349,8 @@ function renderZonesPanel() {
     const k = WandZones.kindOf(z);
     const n = hits[z.id] || 0;
     const what = k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
-    const status = n ? `<div class="zone-status zone-status-fail">✗ ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
-                     : `<div class="zone-status zone-status-ok">✓ frei</div>`;
+    const status = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
+                     : `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
     return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
         <span class="zone-swatch" style="background:${k.color}" aria-hidden="true"></span>
@@ -371,7 +371,7 @@ function renderZonesPanel() {
         <label><span>Tiefe <span class="zone-unit">${unit}</span></span><input type="number" data-f="depth" step="${WandUnits.inputStep()}" ` +
           `value="${WandUnits.formatValue(z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm, 1)}"></label>
       </div>${z.furniture && z.furniture.catalog && z.furniture.catalog.url
-        ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ↗</a></div>` : ''}` : ''}
+        ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
       <div class="zone-hint">${k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : 'Rahmen müssen ausserhalb bleiben.'}</div>
       ${status}
     </li>`;

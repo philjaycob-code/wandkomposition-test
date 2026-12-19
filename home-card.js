@@ -115,7 +115,7 @@ WandCard.update = function () {
   img.style.aspectRatio = `${f.width} / ${f.height}`;
   const own = WandCard.moulding(f);
   img.style.borderColor = own || '#26262a';
-  document.getElementById('hc-swap').textContent = frameHasImage(f) ? 'Bild tauschen' : 'Motiv wählen';
+  document.getElementById('hc-swap').innerHTML = frameHasImage(f) ? `${WandIcons.svg('swap', 17)} Bild tauschen` : `${WandIcons.svg('motif', 17)} Motiv wählen`;
   for (const el of card.querySelectorAll('[data-unit]')) el.textContent = WandUnits.unitLabel();
   const colors = WandCard.COLORS.slice();
   if (own && !colors.some(c => c[0] === own.toLowerCase())) colors.push([own, 'Aktuelle Farbe']);
@@ -134,14 +134,14 @@ WandCard.update = function () {
   card.innerHTML = `<input type="text" id="hc-name" aria-label="Name des Bildes" maxlength="80">
     <div id="hc-sub"></div>
     <div class="hc-stage"><img id="hc-img" alt=""></div>
-    <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">Eigenes Foto</button></div>
+    <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">${WandIcons.svg('photo', 17)} Eigenes Foto</button></div>
     <div id="hc-notes"></div>
     <div class="hc-figures">${Object.entries(WandCard.FIELDS).map(([id, d]) =>
       `<label><span>${d.label}</span><span class="hc-value"><input type="number" step="0.1" id="${id}"><span data-unit></span></span></label>`).join('')}</div>
     <div class="hc-frame"><span>Rahmen</span><div id="hc-colors" role="group" aria-label="Rahmenfarbe"></div><button type="button" class="home-link" id="hc-all">Für alle</button></div>
     <div id="hc-gaps"></div>
     ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}
-    <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-copy">Duplizieren</button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete">Löschen</button></div>
+    <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-copy">${WandIcons.svg('copy', 17)} Duplizieren</button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete">${WandIcons.svg('trash', 17)} Löschen</button></div>
     <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content"><span>Genauer einstellen<small>Rahmentyp, Format, Aufhängung, Gewicht</small></span></button>`;
   editor.insertBefore(card, single);
   // Moved, not copied: warnings and fixed distances keep their own code.
