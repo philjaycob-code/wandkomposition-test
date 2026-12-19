@@ -47,44 +47,10 @@ WandHome.calm = function (f) {
   return !(f && state.selectedFrameIds.has(f.id));
 };
 
-/**
- * A piece of furniture, window or door as a simple front view in the box
- * x, y, w, h (any unit). Looks only — the zone's own size is the measure.
- */
-WandHome.objectSvg = function (z, x, y, w, h) {
-  const n = v => (+v).toFixed(2);
-  const u = Math.min(w, h);
-  const box = (a, b, c, d, r, fill, extra = '') => `<rect x="${n(x + a * w)}" y="${n(y + b * h)}" width="${n(c * w)}" height="${n(d * h)}" rx="${n(r * u)}" fill="${fill}" ${extra}/>`;
-  const seam = (a, b, c, d) => `<line x1="${n(x + a * w)}" y1="${n(y + b * h)}" x2="${n(x + c * w)}" y2="${n(y + d * h)}" stroke="rgba(0,0,0,0.2)" stroke-width="${n(u * 0.012)}"/>`;
-  if (z.kind === 'window' || z.kind === 'door') {
-    const glass = z.kind === 'window' ? '#cfe0ee' : '#efe9de';
-    return box(0, 0, 1, 1, 0.01, '#fff', `stroke="#b9b4aa" stroke-width="${n(u * 0.02)}"`) + box(0.05, 0.05, 0.9, 0.9, 0.005, glass)
-      + (z.kind === 'window' ? seam(0.5, 0.05, 0.5, 0.95) : box(0.84, 0.5, 0.06, 0.02, 0.01, '#8b8578'));
-  }
-  const model = (z.furniture && z.furniture.model) || 'sideboard';
-  const c = /^#[0-9a-fA-F]{6}$/.test((z.furniture && z.furniture.colorHex) || '') ? z.furniture.colorHex
-    : (WandFurniture.MODELS[model] || { color: '#b08a63' }).color;
-  const leg = '#2b2018';
-  if (model === 'sofa' || model === 'sessel') {
-    return box(0.07, 0.8, 0.02, 0.2, 0, leg) + box(0.91, 0.8, 0.02, 0.2, 0, leg)
-      + box(0.07, 0, 0.86, 0.7, 0.1, c) + box(0.07, 0.4, 0.86, 0.48, 0.02, c)
-      + box(0, 0.28, 0.12, 0.6, 0.09, c) + box(0.88, 0.28, 0.12, 0.6, 0.09, c)
-      + seam(0.12, 0.45, 0.88, 0.45) + seam(0.12, 0.72, 0.88, 0.72) + seam(0.12, 0.4, 0.12, 0.88) + seam(0.88, 0.4, 0.88, 0.88)
-      + (model === 'sofa' ? seam(0.5, 0.04, 0.5, 0.72) : '');
-  }
-  if (/tisch/.test(model)) return box(0.06, 0.06, 0.035, 0.94, 0, c) + box(0.905, 0.06, 0.035, 0.94, 0, c) + box(0, 0, 1, 0.07, 0.01, c) + seam(0, 0.07, 1, 0.07);
-  if (model === 'stuhl') return box(0.1, 0, 0.8, 0.4, 0.06, c) + box(0.05, 0.5, 0.9, 0.07, 0.02, c) + box(0.1, 0.4, 0.07, 0.6, 0, c) + box(0.83, 0.4, 0.07, 0.6, 0, c);
-  if (model === 'bett') return box(0, 0, 1, 0.9, 0.04, c) + box(0.06, 0.42, 0.4, 0.2, 0.06, '#fff') + box(0.54, 0.42, 0.4, 0.2, 0.06, '#fff') + box(0.02, 0.58, 0.96, 0.34, 0.03, '#e9e5dc');
-  // Sideboard, Kommode, Regal, TV-Bank: a body on legs with doors, drawers or boards.
-  const tall = model === 'regal' || model === 'kommode';
-  const lines = tall ? [0.25, 0.5, 0.75].map(t => seam(0, t * 0.92, 1, t * 0.92)).join('') : [1 / 3, 2 / 3].map(t => seam(t, 0, t, 0.84)).join('');
-  return (tall ? '' : box(0.05, 0.84, 0.02, 0.16, 0, leg) + box(0.93, 0.84, 0.02, 0.16, 0, leg)) + box(0, 0, 1, tall ? 1 : 0.84, 0.015, c) + lines;
-};
-
 /** Things in the room as seen; planning aids (outlets, no-drill areas …) are left out. */
 WandHome.roomSvg = function (map) {
   return WandZones.list(state).filter(z => ['furniture', 'window', 'door'].includes(z.kind))
-    .map(z => WandHome.objectSvg(z, ...map(z))).join('');
+    .map(z => WandFurniture.frontSvg(z, ...map(z))).join('');
 };
 
 /** "Was kommt über das Sofa?" — the biggest piece of furniture names it. */
