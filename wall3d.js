@@ -2,10 +2,15 @@
 // WANDKOMPOSITION — 3D view of the wall (ES module)
 // ============================================================
 // A look at the planned wall as a room: WebGL 2 through Three.js (vendored
-// in vendor/three, r170), PBR materials (MeshStandardMaterial), image-
-// based lighting from RoomEnvironment + PMREMGenerator, OrbitControls for
-// the camera. Everything is built from basic shapes in code — no model
-// files are loaded.
+// in vendor/three, r170), PBR materials (MeshStandardMaterial), OrbitControls
+// for the camera. Everything is built from basic shapes in code; the only
+// file loaded is the oak floor (textures/oak.jpg, tools/build_textures.js).
+//
+// LIGHT: daylight through one window on the left. A spot light stands for the
+// sky and the sun behind that window, the same window lights the surroundings
+// (image-based light, reflections in the glass). Corners and contact points
+// are darkened by textures, not by a screen-space effect: that one (GTAO)
+// put a dotted fringe around every frame and cost most of the render time.
 //
 // VIEW ONLY. The 2D wall stays the measuring tool; nothing here writes to
 // the app state. This module gets a plain description of the scene
@@ -21,13 +26,6 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/three/controls/OrbitControls.js';
-import { RoomEnvironment } from './vendor/three/environments/RoomEnvironment.js';
-import { EffectComposer } from './vendor/three/postprocessing/EffectComposer.js';
-import { RenderPass } from './vendor/three/postprocessing/RenderPass.js';
-import { GTAOPass } from './vendor/three/postprocessing/GTAOPass.js';
-import { OutputPass } from './vendor/three/postprocessing/OutputPass.js';
-import { ShaderPass } from './vendor/three/postprocessing/ShaderPass.js';
-import { FXAAShader } from './vendor/three/shaders/FXAAShader.js';
 
 export const THREE_REVISION = THREE.REVISION;
 
@@ -98,60 +96,92 @@ function placeholderTexture(frame, w, h) {
   return tex;
 }
 
-/** Wooden floorboards (colour map): planks of slightly different tone with grain and staggered ends. */
-function floorTexture(baseColor) {
-  const S = 1024, planks = 8;
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d');
-  const rnd = seeded('floor');
-  const base = new THREE.Color(baseColor);
-  const pw = S / planks;
-  g.fillStyle = `#${base.getHexString()}`; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < planks; i++) {
-    // Boards laid end to end down the column, starting above the tile so
-    // the ends are staggered from plank to plank; no gaps.
-    let y0 = -rnd() * S * 0.6;
-    while (y0 < S) {
-      const len = S * (0.55 + rnd() * 0.35);
-      const col = base.clone().offsetHSL((rnd() - 0.5) * 0.012, (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.13);
-      g.fillStyle = `#${col.getHexString()}`;
-      g.fillRect(i * pw, y0, pw, len + 1);
-      g.globalAlpha = 0.07;                                 // grain
-      for (let n = 0; n < 26; n++) {
-        g.fillStyle = rnd() > 0.5 ? '#3a2a18' : '#fff4de';
-        g.fillRect(i * pw + rnd() * pw, y0, 1 + rnd() * 1.5, len);
-      }
-      g.globalAlpha = 0.45; g.fillStyle = '#4a3622';
-      g.fillRect(i * pw, y0, pw, 2);                        // end joint
-      g.globalAlpha = 1;
-      y0 += len;
+/**
+ * Relief of a wall painted with a roller (bump map, heights in cm): fine
+ * grains, and the slow waves of hand-applied plaster that only show where
+ * light grazes the wall. Half floats, because 8 bits would make steps of them.
+ */
+function plasterTexture() {
+  const S = 512, rnd = seeded('plaster'), out = new Float32Array(S * S);
+  for (const [cells, amount] of [[3, 0.11], [7, 0.035], [90, 0.034], [190, 0.03]]) {
+    const grid = Float32Array.from({ length: cells * cells }, () => rnd() - 0.5);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const fx = x / S * cells, fy = y / S * cells, i = Math.floor(fx), j = Math.floor(fy);
+      const u = (fx - i) ** 2 * (3 - 2 * (fx - i)), v = (fy - j) ** 2 * (3 - 2 * (fy - j));
+      const i1 = (i + 1) % cells, j1 = (j + 1) % cells;             // wraps: no seam
+      out[y * S + x] += amount * ((grid[j * cells + i] * (1 - u) + grid[j * cells + i1] * u) * (1 - v)
+        + (grid[j1 * cells + i] * (1 - u) + grid[j1 * cells + i1] * u) * v);
     }
-    g.globalAlpha = 0.5; g.fillStyle = '#4a3622';
-    g.fillRect(i * pw, 0, 2, S);                            // long joint
-    g.globalAlpha = 1;
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.DataTexture(Uint16Array.from(out, v => THREE.DataUtils.toHalfFloat(v)), S, S, THREE.RedFormat, THREE.HalfFloatType);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true;
   return tex;
 }
 
-/** Fine plaster structure for the wall (bump map; data, so it stays linear). */
-function plasterTexture() {
-  const S = 256;
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d');
-  const img = g.createImageData(S, S);
-  const rnd = seeded('plaster');
-  for (let i = 0; i < S * S; i++) {
-    const v = 124 + Math.floor(rnd() * 6 + rnd() * 6);
-    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+/**
+ * Less light where a w × h surface meets its neighbours (ambient occlusion
+ * map). `edges`: how much is lost at [left, right, top, bottom], 0 … 1.
+ */
+function cornerTexture(w, h, edges, reach = 34) {
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), img = g.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const px = (x + 0.5) / S * w, py = (y + 0.5) / S * h;
+    const v = [px, w - px, py, h - py].reduce((a, d, i) => a * (1 - edges[i] * Math.exp(-d / reach)), 1);
+    img.data.set([v * 255, v * 255, v * 255, 255], (y * S + x) * 4);
   }
   g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
+/**
+ * What the light shines through (texture of the spot light): soft sky light
+ * everywhere, and a paler, blurred patch of sun with the bars of the window.
+ */
+function windowLightTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#cccdcf'; g.fillRect(0, 0, S, S);
+  g.filter = 'blur(4px)'; g.fillStyle = '#fffdfa';
+  for (const x of [0.33, 0.435]) for (const y of [0.27, 0.405]) g.fillRect(S * x, S * y, S * 0.092, S * 0.122);
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** The surroundings for soft light and reflections: a white room, a window on the left. */
+function daylightRoom() {
+  const scene = new THREE.Scene();
+  const plain = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.BackSide });
+  // Order of BoxGeometry: +x, −x, +y, −y, +z, −z.
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 12),
+    [plain('#d9d6d0'), plain('#f3f3f1'), plain('#ffffff', 1.15), plain('#c9b8a4', 0.85), plain('#bdbab4', 0.8), plain('#f0efec')]));
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#eef5ff').multiplyScalar(5) }));
+  pane.rotation.y = Math.PI / 2; pane.position.set(-4.95, 0.6, 1.5);
+  scene.add(pane);
+  return scene;
+}
+
+/**
+ * A box with round edges, for everything upholstered. Every face of a finely
+ * divided box is pulled in by the radius and pushed out again along a sphere.
+ */
+function softBoxGeometry(w, h, d, radius) {
+  const r = Math.min(radius, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01), seg = 9, half = 0.5 / seg;
+  const geo = new THREE.BoxGeometry(1, 1, 1, seg, seg, seg), pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), face = new THREE.Vector3(), box = new THREE.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i); face.fromBufferAttribute(nor, i);
+    const sign = [Math.sign(v.x), Math.sign(v.y), Math.sign(v.z)];
+    n.set(v.x - sign[0] * half, v.y - sign[1] * half, v.z - sign[2] * half).normalize();
+    v.set(box.x * sign[0], box.y * sign[1], box.z * sign[2]).addScaledVector(n, r);
+    pos.setXYZ(i, v.x, v.y, v.z); nor.setXYZ(i, n.x, n.y, n.z);
+    const [a, b] = Math.abs(face.x) > 0.5 ? [v.z, v.y] : Math.abs(face.y) > 0.5 ? [v.x, v.z] : [v.x, v.y];
+    uv.setXY(i, a / 12, b / 12);                                    // fabric: one repeat every 12 cm
+  }
+  return geo;
 }
 
 /**
@@ -186,18 +216,19 @@ export class Wall3D {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;      // the one that honours shadow.radius
+    this.renderer.shadowMap.autoUpdate = false;             // nothing moves but the camera: redrawn in sync()
     this.renderer.domElement.className = 'wall3d-canvas';
     this.renderer.domElement.setAttribute('aria-label', '3D-Ansicht der Wand');
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#dcdad5');
-    // Image-based lighting: a virtual room gives soft light and reflections.
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.38;
+    const pmrem = new THREE.PMREMGenerator(this.renderer), around = daylightRoom();
+    this.scene.environment = pmrem.fromScene(around, 0.03).texture;
+    this.scene.environmentIntensity = 0.62;
     pmrem.dispose();
+    around.traverse(o => { o.geometry?.dispose(); [o.material].flat().forEach(m => m?.dispose()); });
 
     this.camera = new THREE.PerspectiveCamera(35, 1, 5, 6000);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -211,26 +242,27 @@ export class Wall3D {
     this.controls.minPolarAngle = Math.PI * 0.18;
     this.controls.maxPolarAngle = Math.PI * 0.53;
 
-    // One soft key light for the shadows behind the frames.
-    this.sun = new THREE.DirectionalLight('#fff1e0', 1.35);
+    // The window: one light with the pattern of its panes. No falloff with
+    // distance, the wall must not get darker to the right than it would be.
+    this.sun = new THREE.SpotLight('#fffdf9', 2.55, 0, 0.5, 0.2, 0);
+    this.sun.map = windowLightTexture();
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.15;
-    this.sun.shadow.radius = 4;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0002;
+    this.sun.shadow.normalBias = 0.4;
+    this.sun.shadow.radius = 2.5;
+    this.sun.shadow.intensity = 0.7;                 // the room itself throws light back into the shadows
     this.scene.add(this.sun, this.sun.target);
-    if ('intensity' in this.sun.shadow) this.sun.shadow.intensity = 0.62;   // open shadows, not black ones
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#cbb9a0', 0.22));
-    // A weak fill from the other side keeps the shadow side of the frames readable.
-    this.fill = new THREE.DirectionalLight('#e8f0ff', 0.3);
-    this.scene.add(this.fill, this.fill.target);
-    // A warm ceiling lamp: its inverse-square falloff brightens the middle of
-    // the wall and lets the corners fall off, as light does in a real room.
-    // (Scene units are centimetres, so candela values are large.)
-    this.lamp = new THREE.PointLight('#ffdcb0', 1, 0, 2);
-    this.scene.add(this.lamp);
+    // White walls and a wooden floor return light: cool from above, warm from below.
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#f1ebe3', 1.22));
     this._shadowTex = { rect: contactShadowTexture(false), round: contactShadowTexture(true) };
     this._plaster = plasterTexture();
+    this._fabric = plasterTexture();
+    // Floor: plain colour until the picture is there, and if it never comes.
+    this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakReady = true; this._dressFloor(); this.invalidate(); }, undefined, () => {});
+    this._oak.colorSpace = THREE.SRGBColorSpace;
+    this._oak.wrapS = this._oak.wrapT = THREE.RepeatWrapping;
+    this._oak.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
 
     this.room = new THREE.Group();      // wall, floor — rebuilt when the wall changes
     this.content = new THREE.Group();   // frames, zones, datums — rebuilt on every sync
@@ -244,28 +276,6 @@ export class Wall3D {
     this._frame = this._frame.bind(this);
     this.stats = { frames: [], zones: 0, datums: 0, renders: 0 };
 
-    // Post-processing: ground-truth ambient occlusion darkens where surfaces
-    // meet — wall and floor, frame and wall, sideboard and floor. It is what
-    // makes separate objects sit in one room. Chain: scene → GTAO → output
-    // (tone mapping and sRGB happen once, in OutputPass). The render target
-    // is multisampled because the canvas' own antialiasing does not apply
-    // to off-screen buffers.
-    const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.ao = new GTAOPass(this.scene, this.camera, 2, 2,
-      undefined,
-      { radius: 18, distanceExponent: 1.3, thickness: 3, scale: 1.1, samples: 16, distanceFallOff: 1, screenSpaceRadius: false },
-      { lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 10, radiusExponent: 2, rings: 2, samples: 16 });
-    this.ao.blendIntensity = 0.85;
-    this.composer.addPass(this.ao);
-    this.composer.addPass(new OutputPass());
-    // The occlusion is computed from an un-antialiased depth buffer, so it
-    // puts stair-steps back on every edge it darkens. FXAA smooths the final
-    // image; it needs sRGB input, hence after OutputPass.
-    this.fxaa = new ShaderPass(FXAAShader);
-    this.composer.addPass(this.fxaa);
-
     this._resizeObserver = new ResizeObserver(() => this.resize());
     this._resizeObserver.observe(container);
     this.resize();
@@ -275,10 +285,6 @@ export class Wall3D {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     if (w < 2 || h < 2) return;
     this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.renderer.getPixelRatio());
-    this.composer.setSize(w, h);
-    const pr = this.renderer.getPixelRatio();
-    this.fxaa.material.uniforms.resolution.value.set(1 / (w * pr), 1 / (h * pr));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this._model && !this._userMoved) this.resetView();
@@ -300,8 +306,7 @@ export class Wall3D {
 
   // Render on demand: a frame is drawn only when the camera moved (the
   // controls report it, including the damping tail) or the scene changed.
-  // A still view costs nothing — the effect chain is too expensive to run
-  // sixty times a second for an unchanged picture.
+  // A still view costs nothing.
   _frame() {
     if (!this._running) return;
     const moved = this.controls.update();
@@ -314,7 +319,10 @@ export class Wall3D {
 
   renderOnce() {
     this._dirty = false;
-    this.composer.render();
+    // The walls are see-through from outside, so the window must be too.
+    const win = this.room.getObjectByName('side-window');
+    if (win) win.visible = this.camera.position.x > 1;
+    this.renderer.render(this.scene, this.camera);
     this.stats.renders++;
   }
 
@@ -354,6 +362,7 @@ export class Wall3D {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         for (const mt of ms) {
           if (mt.map && mt.map.isCanvasTexture && !mt.map.userData.shared) mt.map.dispose();
+          if (mt.aoMap) mt.aoMap.dispose();
           mt.dispose();
         }
       }
@@ -361,55 +370,64 @@ export class Wall3D {
     group.clear();
   }
 
+  /** Give the floor its boards once the picture is loaded. */
+  _dressFloor() {
+    const floor = this.room.getObjectByName('floor');
+    if (!floor || !this._oakReady) return;
+    floor.material.map = floor.material.bumpMap = this._oak;       // joints and pores are dark, so they lie deeper
+    floor.material.bumpScale = 0.12;
+    floor.material.color.set('#ffffff');
+    floor.material.needsUpdate = true;
+  }
+
   _buildRoom(m) {
     this._disposeGroup(this.room);
     const W = m.wall.width, H = m.wall.height, D = m.room.depth;
-    this._plaster.repeat.set(W / 70, H / 70);
-    const wallMat = mat(m.wall.color, { roughness: 0.94, bumpMap: this._plaster, bumpScale: 0.25 });
+    this._plaster.repeat.set(W / 75, H / 75);
+    this._fabric.repeat.set(1, 1);
+    const add = (geo, material, name, x, y, z) => {
+      const o = new THREE.Mesh(geo, material);
+      o.position.set(x, y, z); o.name = name; o.receiveShadow = true;
+      this.room.add(o);
+      return o;
+    };
 
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(W, H, 10), wallMat);
-    wall.position.set(W / 2, H / 2, -5);
-    wall.receiveShadow = true;
-    wall.name = 'wall';
-    this.room.add(wall);
+    add(new THREE.BoxGeometry(W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
+      aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', W / 2, H / 2, -5);
 
-    // The wall continues to both sides, a little darker, so the planned
-    // wall reads as part of a room and not as a floating board.
     // Side walls and ceiling are single-sided planes facing INTO the room:
     // from outside they are see-through, so they never block the camera
     // when it swings to the side.
-    // A little self-light: the key light grazes these surfaces, and a room
-    // with a grey ceiling reads as gloomy rather than as a white room.
-    const sideMat = mat(m.wall.color, { roughness: 0.95, emissive: m.wall.color, emissiveIntensity: 0.06 });
     for (const sx of [-1, 1]) {
-      const side = new THREE.Mesh(new THREE.PlaneGeometry(D, H), sideMat);
-      side.rotation.y = -sx * Math.PI / 2;
-      side.position.set(sx < 0 ? 0 : W, H / 2, D / 2);
-      side.receiveShadow = true;
-      side.name = 'side-wall';
-      this.room.add(side);
+      // Seen from inside, the planned wall is on the right of the left wall.
+      const ao = cornerTexture(D, H, sx < 0 ? [0, 0.42, 0.34, 0.3] : [0.42, 0, 0.34, 0.3]);
+      add(new THREE.PlaneGeometry(D, H), mat(m.wall.color, { roughness: 0.95, aoMap: ao }), 'side-wall', sx < 0 ? 0 : W, H / 2, D / 2)
+        .rotation.y = -sx * Math.PI / 2;
     }
-    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat('#fbfbf9', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.08 }));
-    ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(W / 2, H, D / 2);
-    ceiling.name = 'ceiling';
-    this.room.add(ceiling);
+    add(new THREE.PlaneGeometry(W, D), mat('#ffffff', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.22,
+      aoMap: cornerTexture(W, D, [0.4, 0.4, 0, 0.4]) }), 'ceiling', W / 2, H, D / 2).rotation.x = Math.PI / 2;
 
-    // Floorboards run into the room; one texture tile covers 8 planks (≈ 112 cm).
-    const floorTex = floorTexture(m.room.floorColor);
-    floorTex.repeat.set(W / 112, D / 240);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D),
-      new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: 0.48, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(W / 2, 0, D / 2);
-    floor.receiveShadow = true;
-    floor.name = 'floor';
-    this.room.add(floor);
+    // The boards run along the planned wall; one tile is 320 cm long, 160 cm wide.
+    const floorGeo = new THREE.PlaneGeometry(W, D), uv = floorGeo.attributes.uv, at = floorGeo.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getY(i) + D / 2) / 160, (at.getX(i) + W / 2) / 320);
+    add(floorGeo, mat(m.room.floorColor, { roughness: 0.55, envMapIntensity: 0.8 }), 'floor', W / 2, 0, D / 2).rotation.x = -Math.PI / 2;
+    this._dressFloor();
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(W, 7, 1.4), mat('#f8f9fa', { roughness: 0.6 }));
-    base.position.set(W / 2, 3.5, 0.7);
-    base.castShadow = true; base.receiveShadow = true;
-    this.room.add(base);
+    const base = add(new THREE.BoxGeometry(W, 7, 1.4), mat('#f8f9fa', { roughness: 0.5 }), 'skirting', W / 2, 3.5, 0.7);
+    base.castShadow = true;
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(1.4, 7, D), base.material, 'skirting', sx < 0 ? 0.7 : W - 0.7, 3.5, D / 2);
+
+    // The window the light comes from, in the left wall.
+    const pane = { w: 130, h: Math.min(140, H * 0.56), z: 215, y: H * 0.56 };
+    const white = mat('#fbfbfa', { roughness: 0.45 }), win = new THREE.Group();
+    win.name = 'side-window';
+    this.room.add(win);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(pane.w, pane.h), new THREE.MeshBasicMaterial({ color: '#f4f8ff', toneMapped: false }));
+    sky.rotation.y = Math.PI / 2; sky.position.set(0.3, pane.y, pane.z); win.add(sky);
+    const strip = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), white); o.position.set(x, y, z); win.add(o); };
+    for (const dz of [-1, 0, 1]) strip(5, pane.h + 7, dz ? 7 : 5, 2, pane.y, pane.z + dz * pane.w / 2);
+    for (const dy of [-1, 0.12, 1]) strip(5, Math.abs(dy) === 1 ? 7 : 4, pane.w, 2, pane.y + dy * pane.h / 2, pane.z);
+    strip(14, 3, pane.w + 16, 7, pane.y - pane.h / 2 - 5, pane.z);
 
     // Staircase wall: a simple stair volume under the slope line.
     if (m.staircase) {
@@ -423,34 +441,22 @@ export class Wall3D {
       this.room.add(stairs);
     }
 
-    // Light from the upper left of the room, shadow frustum around the wall.
-    // Grazing angle (about 60° off the wall's normal): a 2 cm deep frame
-    // throws a shadow of a few centimetres down and to the right, which is
-    // what makes it read as an object on the wall.
-    const r = Math.max(W, H) * 0.75;
-    const reach = Math.max(W, H) * 1.6;
-    this.sun.target.position.set(W / 2, H * 0.5, 0);
-    this.sun.position.set(W / 2 - reach * 0.45, H * 0.5 + reach * 0.78, reach * 0.48);
-    const lampZ = Math.min(190, D * 0.4);
-    this.lamp.position.set(W * 0.5, H - 46, lampZ);
-    // The fixture the light comes from: a flat opal disc on the ceiling.
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(19, 21, 7, 48),
-      new THREE.MeshStandardMaterial({ color: '#fff6e8', emissive: '#ffe2b8', emissiveIntensity: 1.6, roughness: 0.6 }));
-    shade.position.set(W * 0.5, H - 3.5, lampZ);
-    shade.name = 'ceiling-lamp';
-    this.room.add(shade);
-    this.lamp.intensity = 6.2e4 * Math.max(1, (W * H) / (430 * 242)) ** 0.5;
-    this.fill.target.position.set(W / 2, H * 0.5, 0);
-    this.fill.position.set(W / 2 + reach * 0.7, H * 0.6, reach * 0.9);
-    const cam = this.sun.shadow.camera;
-    cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
-    cam.near = 10; cam.far = Math.max(W, H) * 4;
-    cam.updateProjectionMatrix();
+    // Light from the upper left, about 55° off the wall's normal: a 2 cm deep
+    // frame throws a shadow of a few centimetres down and to the right, which
+    // is what makes it read as an object on the wall. The cone covers the wall
+    // and the floor in front of it.
+    const size = Math.hypot(W, H), far = size * 2.4;
+    this.sun.target.position.set(W / 2, H * 0.45, 0);
+    this.sun.position.set(W / 2 - far * 0.66, H * 0.45 + far * 0.48, far * 0.58);
+    this.sun.angle = Math.atan(size * 0.85 / far);
+    this.sun.shadow.camera.near = far * 0.4;
+    this.sun.shadow.camera.far = far * 1.8;
+    this.sun.shadow.needsUpdate = true;
   }
 
   /** A picture behind glass: the print itself is matt, the clear coat on top reflects the room. */
   _glazed(map) {
-    return new THREE.MeshPhysicalMaterial({ map, roughness: 0.7, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 });
+    return new THREE.MeshPhysicalMaterial({ map, roughness: 0.7, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 });
   }
 
   /** Soft halo on the wall behind a frame (see contactShadowTexture). */
@@ -459,12 +465,28 @@ export class Wall3D {
     tex.userData.shared = true;
     const k = 1 + 2 * CONTACT_PAD;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(f.width * k, f.height * k),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.34, depthWrite: false, toneMapped: false }));
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false }));
     // Light comes from the upper left: the halo sits a little down and right.
     m.position.set(0.9, -1.4, -FRAME_Z_GAP + 0.06);
     m.renderOrder = 1;
     m.name = 'contact-shadow';
     return m;
+  }
+
+  /** The same halo under a piece of furniture that stands on the floor, and on the wall behind it. */
+  _groundFurniture(g, w, h, d) {
+    const tex = this._shadowTex.rect, k = 1 + 2 * CONTACT_PAD;
+    tex.userData.shared = true;
+    const quad = (qw, qh, opacity) => {
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(qw * k, qh * k),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false, toneMapped: false }));
+      o.renderOrder = 1; o.name = 'contact-shadow';
+      g.add(o);
+      return o;
+    };
+    const onFloor = quad(w, d, 0.5);
+    onFloor.rotation.x = -Math.PI / 2; onFloor.position.set(2, 0.12, d / 2 + 1);
+    quad(w, h, 0.3).position.set(3, h / 2 - 2, 0.1);
   }
 
   _imageMaterial(frame, w, h) {
@@ -649,6 +671,13 @@ export class Wall3D {
       }
     };
 
+    const soft = (bw, bh, bd, radius, material, x, y, zz) => {
+      const m = new THREE.Mesh(softBoxGeometry(bw, bh, bd, radius), material);
+      m.position.set(x, y, zz); m.castShadow = true; m.receiveShadow = true;
+      g.add(m); return m;
+    };
+    if (z.y + h >= H - 1) this._groundFurniture(g, w, h, d);
+
     const model = z.model || 'plain';
     if (model === 'kommode') {
       const n = Math.max(1, P.drawers || 4);
@@ -666,15 +695,21 @@ export class Wall3D {
     } else if (model === 'sessel' || model === 'sofa') {
       const sh = Math.min(P.seatHeightCm || 43, h * 0.7), leg = Math.min(8, sh * 0.25);
       const arm = Math.min(model === 'sofa' ? 18 : 14, w * 0.18), back = Math.min(22, d * 0.3);
-      const soft = mat(base, { roughness: 0.95 }), softDark = mat(base.clone().offsetHSL(0, 0, -0.05), { roughness: 0.95 });
+      const cloth = c => mat(c, { roughness: 1, bumpMap: this._fabric, bumpScale: 1.2 });
+      const fabric = cloth(base), dark = cloth(base.clone().offsetHSL(0, 0, -0.04));
+      const armH = Math.min(h, sh + 18) - leg, inner = w - 2 * arm;
       // Base between the armrests and a hair behind their front: two boxes
       // sharing a face would flicker (z-fighting).
-      box(w - 2 * arm, sh - leg - 12, d - 0.6, softDark, 0, leg + (sh - leg - 12) / 2, (d - 0.6) / 2);
-      box(w - 2 * arm, h - sh + 6, back, soft, 0, sh - 6 + (h - sh + 6) / 2, back / 2);   // backrest
-      for (const sx of [-1, 1]) box(arm, Math.min(h, sh + 20) - leg, d, soft, sx * (w / 2 - arm / 2), leg + (Math.min(h, sh + 20) - leg) / 2, d / 2);
-      const seats = Math.max(1, model === 'sofa' ? (P.seats || 3) : 1), sw = (w - 2 * arm) / seats;
+      soft(inner + 2, sh - leg - 11, d - 2.5, 2, dark, 0, leg + (sh - leg - 11) / 2, (d - 2.5) / 2);
+      soft(inner + 2, h - leg, back * 0.62, 5, fabric, 0, leg + (h - leg) / 2, back * 0.31);      // exactly as tall as the zone
+      for (const sx of [-1, 1]) soft(arm, armH, d, Math.min(6, arm * 0.4), fabric, sx * (w / 2 - arm / 2), leg + armH / 2, d / 2);
+      const seats = Math.max(1, model === 'sofa' ? (P.seats || 3) : 1), sw = inner / seats;
       for (let i = 0; i < seats; i++) {
-        box(sw - 1.2, 12, d - back - 1, soft, -w / 2 + arm + sw * (i + 0.5), sh - 6, back + (d - back) / 2);
+        const x = -w / 2 + arm + sw * (i + 0.5), from = back * 0.55;
+        soft(sw - 0.6, 13, d - from - 0.5, 4.5, fabric, x, sh - 6.5, from + (d - from - 0.5) / 2);
+        // Loose back cushion, leaning a little and staying below the backrest.
+        const ch = h - sh;
+        soft(sw - 1.4, ch, back * 0.62, 6, fabric, x, sh - 1 + ch / 2, back * 0.86).rotation.x = -0.1;
       }
       legs4(leg, 6, 4, mat('#3a322b', { roughness: 0.6 }));
     } else if (model === 'regal') {
@@ -687,8 +722,8 @@ export class Wall3D {
       const linen = mat('#f4f2ee', { roughness: 0.97 });
       box(w, hb, 5, body, 0, hb / 2, 2.5);                                                // headboard at the wall
       box(w, frameH, d - 5, body, 0, frameH / 2 + 4, 5 + (d - 5) / 2);
-      box(w - 6, mattress, d - 10, linen, 0, frameH + 4 + mattress / 2, 5 + (d - 5) / 2);
-      for (const sx of [-1, 1]) box(w * 0.36, 10, 38, linen, sx * w * 0.23, frameH + 4 + mattress + 4, 30);
+      soft(w - 6, mattress, d - 10, 5, linen, 0, frameH + 4 + mattress / 2, 5 + (d - 5) / 2);
+      for (const sx of [-1, 1]) soft(w * 0.36, 11, 38, 5, linen, sx * w * 0.23, frameH + 4 + mattress + 4, 30);
       legs4(4, 4, 5, gap, 5, d);
     } else if (model === 'sideboard') {
       cabinet({ cols: Math.max(1, P.doors || Math.round(w / 55)), rows: 1, handles: 'knob', leg: 10 });
@@ -761,6 +796,7 @@ export class Wall3D {
     const used = new Set(model.frames.map(f => f.imageUrl).filter(Boolean));
     for (const [url, tex] of this._textures) if (!used.has(url)) { tex.dispose(); this._textures.delete(url); }
 
+    this.renderer.shadowMap.needsUpdate = true;
     if (!this._fitted) { this.resetView(); this._fitted = true; }
     this.renderOnce();
   }
@@ -781,7 +817,7 @@ export class Wall3D {
     this._textures.clear();
     if (this.scene.environment) this.scene.environment.dispose();
     this.controls.dispose();
-    this.composer.dispose();
+    this._oak.dispose(); this._plaster.dispose(); this._fabric.dispose(); this.sun.map.dispose(); this.sun.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

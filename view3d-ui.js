@@ -26,7 +26,7 @@ Wand3D.DEFAULTS = {
   frameProfileColor: '#2b2b2e',
   furnitureDepthCm: 45,
   roomDepthCm: 900,        // long enough that the camera always stands inside the room
-  floorColor: '#c9a77d',
+  floorColor: '#cdb392',   // shown until the oak picture is loaded
   wallColor: '#f5f3ee',
 };
 
