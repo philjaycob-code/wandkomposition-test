@@ -3819,8 +3819,8 @@ body.has-image-strip-expanded .canvas-floating-controls { bottom: 180px !importa
 .lc-title { overflow-wrap: anywhere; }
 .lc-detail { color: var(--text-muted); overflow-wrap: anywhere; }
 .lc-fail .lc-detail { color: #a8231a; }
-.lc-soft .lc-icon    { color: #8a5a00; }
-.lc-soft .lc-detail  { color: #7a4f00; }
+.lc-soft .lc-icon, .lc-warn .lc-icon     { color: #8a5a00; }
+.lc-soft .lc-detail, .lc-warn .lc-detail { color: #7a4f00; }
 .lc-conflict { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   font-size: 11px; padding: 6px 8px; margin-bottom: 6px; border-radius: var(--radius);
   background: #fff4e5; color: #7a4100; border-left: 3px solid #d97706; }
@@ -3866,6 +3866,7 @@ body.has-image-strip-expanded .canvas-floating-controls { bottom: 180px !importa
 .zone-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 .zone-status { font-size: 12px; font-weight: 600; margin-top: 4px; }
 .zone-status-ok { color: #1e6b32; }
+.zone-status-warn { color: #7a4f00; }
 .zone-status-fail { color: #a8231a; }
 
 /* ---- Hanging hardware in the type editor / inspector (hardware.js) ---- */
@@ -4037,6 +4038,18 @@ body.has-image-strip-expanded .canvas-floating-controls { bottom: 180px !importa
 .inspector-empty-zone dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-variant-numeric: tabular-nums; }
 .inspector-empty-zone dt { color: var(--text-muted); }
 .inspector-empty-zone dd { margin: 0; text-align: right; }
+.inspector-empty-zone .iez-cables { display: grid; gap: 4px; margin-top: 10px; }
+.inspector-empty-zone .iez-cables span { color: var(--text-muted); }
+.zone-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; width: 100%; }
+.inspector-empty-zone .iez-furniture { display: grid; gap: 8px; margin-top: 10px; }
+.inspector-empty-zone .zone-grid { gap: 8px 12px; margin-top: 8px; }
+.inspector-empty-zone .zone-grid label { display: flex; flex-direction: column; font-size: var(--fs-sm); gap: 3px; justify-content: flex-end; align-items: stretch; }
+.furniture-palette { list-style: none; }
+.furniture-palette .furniture-colours { margin: 0 0 4px; }
+.furniture-more { list-style: none; }
+.furniture-more summary { cursor: pointer; padding: 10px 2px; color: var(--text-muted); }
+.furniture-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.inspector-empty-zone .iez-furniture > label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--text-muted); }
 .inspector-empty-zone .iez-hint { margin-top: 8px; font-size: var(--fs-xs); color: var(--text-muted); }
 
 /* The shared toast sits just above the floating controls (it used to float
@@ -4128,6 +4141,15 @@ body:has(.bottom-image-strip.expanded) .wand-pool-toast { bottom: 236px; }
 .furniture-tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .furniture-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .zone-furniture { margin-top: 6px; }
+.furniture-item { grid-template-columns: 104px 1fr auto; gap: 14px; }
+.furniture-pic { width: 104px; height: 68px; display: block; border-radius: 6px; background: #fdfcf9; }
+.furniture-colours { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.furniture-colour { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+.furniture-colour::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--c, #ccc); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22); }
+.furniture-colour[aria-pressed="true"]::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0c0c0f; }
+.furniture-colour:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (pointer: coarse) { .furniture-colour { width: 40px; height: 40px; } .furniture-colour::before { width: 26px; height: 26px; } }
+@media (max-width: 560px) { .furniture-item { grid-template-columns: 76px 1fr; } .furniture-pic { width: 76px; height: 50px; } .furniture-item > .btn { grid-column: 1 / -1; } }
 .zone-hint a { color: var(--accent); }
 
 /* ---- Composition templates (layout-templates-ui.js) ---- */
@@ -4241,3 +4263,15 @@ html[data-plan="free"] :is(#btn-variant-new, #btn-wall-new, #btn-room-new, #btn-
 .icon.is-mirrored { transform: scaleX(-1); }
 .image-strip-toggle-arrow.is-up .icon { transform: rotate(180deg); }
 .ewc-title .icon { margin-right: 4px; vertical-align: -5px; }
+
+/* ---- Safety check in the export dialog (drill-safety.js) ---- */
+.safety-country { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 8px; }
+.safety-list { list-style: none; margin: 4px 0 8px; padding: 10px 12px; border-radius: 10px; background: #fff0c9; color: #3d2c00; font-size: 13px; max-height: 168px; overflow-y: auto; }
+.safety-list li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; }
+.safety-list .icon { flex: none; margin-top: 1px; }
+.safety-list .is-danger { color: #a3210c; }
+.safety-none { font-size: 13px; margin: 4px 0 8px; }
+.safety-more { font-size: 12px; margin: 6px 0; }
+.safety-more summary { cursor: pointer; font-weight: 600; }
+.safety-more ul { margin: 6px 0; padding-left: 18px; }
+.safety-notice { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.45; }

@@ -3386,6 +3386,26 @@ function _renderSingleWarnings(f) {
     });
   }
 
+  // Furniture, windows, outlets and the cables behind them (zones.js).
+  if (window.WandZones && WandZones.list(state).length) {
+    const rail = window.WandRail && WandRail.isRail(state);
+    const [own] = WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]);
+    const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones: WandZones.list(state), frames: [own], wall: state.wall }, WandChecks.getToleranceCm(state));
+    const label = h => WandZones.list(state).find(z => z.id === h.zoneId).label;
+    const covers = h => WandZones.kindOf(WandZones.list(state).find(z => z.id === h.zoneId)).reach;
+    for (const h of frameHits) warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
+    if (!rail) {
+      for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt zu nah an „${label(h)}“.` });
+      for (const h of cableHits) warnings.push({ severity: 'warning', text: `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.` });
+    }
+  }
+  // Usual cable zones of the country, beside doors, corners … (drill-safety.js)
+  if (window.WandSafety && !warnings.some(w => /Bohrloch/.test(w.text))) {
+    for (const s of WandSafety.check(state, [f]).findings) {
+      warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
+    }
+  }
+
   el.innerHTML = warnings.map(w => {
     const cls = 'inspector-warning-chip' + (w.severity === 'error' ? ' warn-error' : '');
     return `<div class="${cls}">${escHtml(w.text)}</div>`;
@@ -4881,6 +4901,14 @@ function updateViolations() {
     }
   }
 
+  // Holes where a cable may run (zones.js)
+  if (window.WandChecks) {
+    const cables = WandChecks.evaluate(state).implicit.find(c => c.check === 'cable-lanes');
+    for (const f of (cables ? cables.failures : [])) {
+      allWarnings.push(`<div class="violation-item cable-warning">${WandIcons.svg('warning', 14)} ${escHtml(f.message)} Vor dem Bohren mit einem Ortungsgerät prüfen.</div>`);
+    }
+  }
+
   container.innerHTML = allWarnings.length
     ? allWarnings.join('')
     : '<span class="text-muted">Keine Warnungen</span>';
@@ -4921,12 +4949,13 @@ function updateLayoutChecks() {
   const implicitFailed = s.implicit - s.implicitPassed;
   const softFailed = r.rules.filter(x => x.soft && !x.pass).length;
   const onlySoft = !s.allPass && implicitFailed === 0 && softFailed === s.rules - s.rulesPassed;
-  summary.className = 'lc-summary ' + (s.allPass ? 'lc-summary-ok' : onlySoft ? 'lc-summary-soft' : 'lc-summary-fail');
+  summary.className = 'lc-summary ' + (s.allPass && !r.warnings ? 'lc-summary-ok' : onlySoft || s.allPass ? 'lc-summary-soft' : 'lc-summary-fail');
   summary.textContent = state.frames.length === 0
     ? 'Keine Rahmen'
     : `${s.rulesPassed} / ${s.rules} Regeln erfüllt` +
       (softFailed ? ` · ${softFailed} weiche Regel${softFailed > 1 ? 'n' : ''} nicht ganz erfüllt` : '') +
       (implicitFailed ? ` · ${implicitFailed} Grundprüfung${implicitFailed > 1 ? 'en' : ''} nicht erfüllt` : '') +
+      (r.warnings ? ` · ${r.warnings} Hinweis${r.warnings > 1 ? 'e' : ''}` : '') +
       ` · Toleranz ${_fmtToleranceMm(r.toleranceCm)} mm`;
 
   // Conflict banner (hard rules that cannot all hold).
@@ -4941,12 +4970,12 @@ function updateLayoutChecks() {
   }
   renderDecisionLog();
 
-  const ICON = { pass: WandIcons.svg('check', 13), fail: WandIcons.svg('close', 12), invalid: WandIcons.svg('warning', 14), soft: '≈' };
+  const ICON = { pass: WandIcons.svg('check', 13), fail: WandIcons.svg('close', 12), invalid: WandIcons.svg('warning', 14), warn: WandIcons.svg('warning', 14), soft: '≈' };
   const row = (status, frameIds, title, detail) => {
     const ids = escHtml((frameIds || []).join(','));
     return `<li class="lc-item lc-${status}">
       <button type="button" class="lc-row" data-frame-ids="${ids}" title="Rahmen auswählen">
-        <span class="lc-icon" aria-label="${{ pass: 'erfüllt', fail: 'nicht erfüllt', soft: 'weich, nicht ganz erfüllt' }[status] || 'ungültig'}">${ICON[status]}</span>
+        <span class="lc-icon" aria-label="${{ pass: 'erfüllt', fail: 'nicht erfüllt', soft: 'weich, nicht ganz erfüllt', warn: 'Hinweis' }[status] || 'ungültig'}">${ICON[status]}</span>
         <span class="lc-text"><span class="lc-title">${escHtml(title)}</span>${detail ? `<span class="lc-detail">${detail}</span>` : ''}</span>
       </button></li>`;
   };

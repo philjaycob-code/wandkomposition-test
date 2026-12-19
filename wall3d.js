@@ -355,6 +355,13 @@ export class Wall3D {
     this._userMoved = false;
   }
 
+  /** Look at the wall from another side (radians; negative = from the left). */
+  turn(azimuth) {
+    const t = this.controls.target, p = this.camera.position, flat = Math.hypot(p.x - t.x, p.z - t.z);
+    p.set(t.x + Math.sin(azimuth) * flat, p.y, t.z + Math.cos(azimuth) * flat);
+    this.controls.update();
+  }
+
   _disposeGroup(group) {
     group.traverse(o => {
       if (o.geometry) o.geometry.dispose();
@@ -578,26 +585,78 @@ export class Wall3D {
     if (z.kind === 'furniture') {
       return this._buildFurniture(z, H);
     } else if (z.kind === 'window') {
-      const fr = Math.min(5, z.width / 6, z.height / 6), white = mat('#fbfbfb', { roughness: 0.4 });
+      const look = z.look || { design: 'glatt', sashes: 2, colorHex: '#ffffff' }, n = look.sashes;
+      const pane = new THREE.MeshStandardMaterial(look.glass === 'matt' ? { color: '#f0f3f2', roughness: 0.75, emissive: '#e6ecea', emissiveIntensity: 0.5 }
+        : { color: '#cfe8f7', roughness: 0.08, metalness: 0.1, emissive: '#bcdcf0', emissiveIntensity: 0.55 });
+      const fr = Math.min(5, z.width / 6, z.height / 6), white = mat(look.colorHex === '#ffffff' ? '#fbfbfb' : look.colorHex, { roughness: 0.4 });
+      if (look.design === 'bogen') {
+        // One frame with a round top: outline minus opening.
+        const r = WandFurniture.archOf(z.width, z.height), path = (P, i) => { const w2 = z.width / 2 - i, b = -z.height / 2 + i, y = z.height / 2 - r, p = new P();
+          p.moveTo(w2, b); p.lineTo(w2, y); p.absellipse(0, y, w2, r - i, 0, Math.PI, false); p.lineTo(-w2, b); p.closePath(); return p; };
+        const outline = path(THREE.Shape, 0); outline.holes.push(path(THREE.Path, fr));
+        const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: 6, bevelEnabled: false, curveSegments: 32 }), white);
+        frame.position.z = -3; frame.castShadow = frame.receiveShadow = true; frame.name = 'arch'; g.add(frame);
+        const g2 = new THREE.Mesh(new THREE.ShapeGeometry(path(THREE.Shape, fr / 2), 32), pane); g2.position.z = 1.2; g.add(g2);
+        const inner = z.width - 2 * fr, y = z.height / 2 - r;
+        for (let i = 1; i < n; i++) { const x = -inner / 2 + inner / n * i, top = y + (r - fr / 2) * Math.sqrt(Math.max(0, 1 - (x / (z.width / 2 - fr / 2)) ** 2)); box(fr * 0.7, top + z.height / 2, 5, white, x, (top - z.height / 2) / 2).name = 'mullion'; }
+        box(inner, fr * 0.6, 5, white, 0, y).name = 'bar';
+        return g;
+      }
       box(z.width, fr, 6, white, 0, z.height / 2 - fr / 2);
       box(z.width, fr, 6, white, 0, -z.height / 2 + fr / 2);
       box(fr, z.height, 6, white, -z.width / 2 + fr / 2, 0);
       box(fr, z.height, 6, white, z.width / 2 - fr / 2, 0);
-      box(fr * 0.7, z.height, 5, white, 0, 0);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(z.width - fr, z.height - fr),
-        new THREE.MeshStandardMaterial({ color: '#cfe8f7', roughness: 0.08, metalness: 0.1, emissive: '#bcdcf0', emissiveIntensity: 0.55 }));
+      const inner = z.width - 2 * fr, pw = inner / n, ih = z.height - 2 * fr;
+      const low = look.design === 'oberlicht' ? z.height - fr - ih * 0.27 : z.height;                  // the sashes end below the top light
+      for (let i = 1; i < n; i++) box(fr * 0.7, low, 5, white, -inner / 2 + pw * i, (low - z.height) / 2).name = 'mullion';
+      if (low < z.height) box(inner, fr * 0.7, 5, white, 0, low - z.height / 2).name = 'transom';
+      if (look.design === 'sprossen') {
+        const q = WandFurniture.barsOf(pw, ih);
+        for (let i = 0; i < n; i++) for (let k = 1; k <= q.v; k++) box(1.8, ih, 3.4, white, -inner / 2 + pw * (i + k / (q.v + 1)), 0).name = 'bar';
+        for (let k = 1; k <= q.h; k++) box(inner, 1.8, 3.4, white, 0, -ih / 2 + ih * k / (q.h + 1)).name = 'bar';
+      }
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(z.width - fr, z.height - fr), pane);
       glass.position.z = 1.2;
       g.add(glass);
     } else if (z.kind === 'door') {
-      const fr = Math.min(6, z.width / 6), white = mat('#f4f4f2', { roughness: 0.45 });
+      const look = z.look || { design: 'kassette', sashes: 1, hinge: 'left', colorHex: '#efe9de' }, n = look.sashes, plain = look.colorHex === '#efe9de';
+      const fr = Math.min(6, z.width / 6), white = mat(plain ? '#f4f4f2' : look.colorHex, { roughness: 0.45 });
       box(z.width, fr, 5, white, 0, z.height / 2 - fr / 2);
       box(fr, z.height, 5, white, -z.width / 2 + fr / 2, 0);
       box(fr, z.height, 5, white, z.width / 2 - fr / 2, 0);
-      box(z.width - 2 * fr, z.height - fr, 3, mat('#e7e2d8', { roughness: 0.5 }), 0, -fr / 2);
-      const handle = box(2.2, 2.2, 6, mat('#9a9a9a', { roughness: 0.3, metalness: 0.8 }), z.width / 2 - fr - 7, -z.height / 2 + Math.min(105, z.height * 0.5), 5);
-      handle.name = 'handle';
-    } else if (z.kind === 'outlet') {
-      box(Math.min(z.width, 9), Math.min(z.height, 9), 1, mat('#fdfdfd', { roughness: 0.35 }));
+      const leaf = mat(plain ? '#e7e2d8' : look.colorHex, { roughness: 0.5 }), pw = (z.width - 2 * fr) / n, lh = z.height - fr;
+      const steel = mat('#9a9a9a', { roughness: 0.3, metalness: 0.8 });
+      const glass = look.glass === 'matt' ? mat('#f0f3f2', { roughness: 0.75, emissive: '#e6ecea', emissiveIntensity: 0.35 }) : mat('#cfe8f7', { roughness: 0.08, metalness: 0.1, emissive: '#bcdcf0', emissiveIntensity: 0.35 });
+      const panel = mat(new THREE.Color(plain ? '#e7e2d8' : look.colorHex).offsetHSL(0, 0, new THREE.Color(look.colorHex).getHSL({}).l > 0.35 ? -0.05 : 0.04), { roughness: 0.5 });
+      for (let i = 0; i < n; i++) {
+        const cx = -z.width / 2 + fr + pw * (i + 0.5), inset = pw * 0.15, right = n === 2 ? i === 1 : look.hinge === 'right';
+        if (look.design === 'schiebe') {
+          const e = Math.min(7.5, pw * 0.14), zz = i % 2 ? 0 : 1.6;
+          box(pw - 0.4, lh, 3, leaf, cx, -fr / 2, zz); box(pw - 2 * e, lh - 2 * e, 3.4, glass, cx, -fr / 2, zz).name = 'pane';
+          if (!i) box(1.8, Math.min(40, lh * 0.2), 5, steel, cx - pw / 2 + e / 2, -z.height / 2 + Math.min(105, z.height * 0.5), 4).name = 'handle';
+          continue;
+        }
+        box(pw - (n > 1 ? 0.4 : 0), lh, 3, leaf, cx, -fr / 2);
+        if (look.design === 'balkon') {
+          const k = inset * 0.7;
+          box(pw - 2 * k, lh * 0.7, 3.4, glass, cx, lh / 2 - fr / 2 - k - lh * 0.35).name = 'pane';
+          box(pw - 2 * k, lh * 0.3 - 3 * k, 3.8, panel, cx, -lh / 2 - fr / 2 + k + (lh * 0.3 - 3 * k) / 2).name = 'panel';
+        }
+        if (look.design === 'kassette') for (const [y, ph] of [[lh / 2 - fr / 2 - inset - lh * 0.21, lh * 0.42], [-lh / 2 - fr / 2 + inset + (lh * 0.58 - inset * 2.8) / 2, lh * 0.58 - inset * 2.8]])
+          box(pw - 2 * inset, ph, 3.8, panel, cx, y).name = 'panel';
+        if (look.design === 'glas') box(pw - 2 * inset, lh - inset * 2.6, 3.4, glass, cx, -fr / 2 + inset * 0.3).name = 'pane';
+        box(2.2, 2.2, 6, steel, cx + (right ? -1 : 1) * (pw / 2 - 7), -z.height / 2 + Math.min(105, z.height * 0.5), 5).name = 'handle';
+      }
+    } else if (z.kind === 'outlet' || z.kind === 'switch') {
+      const w = z.width, h = z.height, r = Math.min(w, h), across = Math.max(1, Math.round(w / r)), part = w / across;
+      box(w, h, 0.9, mat('#fdfdfd', { roughness: 0.35 }));
+      for (let i = 0; i < across; i++) {
+        const x = -w / 2 + part * (i + 0.5);
+        if (z.kind === 'switch') { box(part - r * 0.26, h - r * 0.26, 0.7, mat('#f4f2ec', { roughness: 0.3 }), x, 0, 1.1).rotation.x = 0.06; continue; }
+        const well = new THREE.Mesh(new THREE.CircleGeometry(r * 0.33, 32), mat('#d9d5cc', { roughness: 0.6 }));
+        well.position.set(x, 0, 0.95); g.add(well);
+        for (const s of [-1, 1]) { const pin = new THREE.Mesh(new THREE.CircleGeometry(r * 0.05, 16), mat('#4a463f')); pin.position.set(x + s * r * 0.13, 0, 1); g.add(pin); }
+      }
     } else {
       return null;   // "Nicht bohren" and free areas are planning aids, not objects
     }
@@ -643,14 +702,29 @@ export class Wall3D {
     const cabinet = (opts) => {
       const leg = Math.min(P.legHeightCm ?? opts.leg ?? 0, h * 0.5);
       const top = 2.2, bh = h - leg - top;
-      box(w, bh, d, body, 0, leg + bh / 2, d / 2);
+      const open = WandFurniture.openColumn(P, opts.cols), ow = w / Math.max(1, opts.cols);
+      if (open < 0) box(w, bh, d, body, 0, leg + bh / 2, d / 2);
+      else {
+        // Closed blocks left and right of an open compartment with one board.
+        const x0 = -w / 2 + ow * open, x1 = x0 + ow, y = leg + bh / 2;
+        const left = Math.max(1.8, ow * open), right = Math.max(1.8, w / 2 - x1);
+        box(left, bh, d, body, -w / 2 + left / 2, y, d / 2); box(right, bh, d, body, w / 2 - right / 2, y, d / 2);
+        box(w, 1.8, d - 0.2, body, 0, leg + 0.9, (d - 0.2) / 2); box(w, bh, 1, accent, 0, y, 0.5);
+        box(ow, 1.6, d - 2, body, (x0 + x1) / 2, y, (d - 2) / 2).name = 'compartment';
+      }
       box(w + (opts.overhang ?? 1.6), top, d + (opts.overhang ?? 1.6) / 2, accent, 0, h - top / 2, (d + (opts.overhang ?? 1.6) / 2) / 2);
       if (leg > 0.5) legs4(leg, 5, 3.2, gap); else box(w - 2, 1.2, d - 3, gap, 0, 0.6, d / 2);
       const cols = Math.max(1, opts.cols), rows = Math.max(1, opts.rows);
-      for (let i = 1; i < cols; i++) box(0.5, bh - 1.5, 0.5, gap, -w / 2 + (w / cols) * i, leg + bh / 2, d + 0.05);
+      if (P.design === 'lamellen') {
+        const n = Math.min(90, Math.round(w / 4));
+        for (let i = 0; i < n; i++) box(w / n * 0.62, bh - 1.2, 0.8, body, -w / 2 + w / n * (i + 0.5), leg + bh / 2, d + 0.4).name = 'slat';
+        opts.handles = null;
+      }
+      for (let i = 1; i < cols; i++) if (P.design !== 'lamellen') box(0.5, bh - 1.5, 0.5, gap, -w / 2 + (w / cols) * i, leg + bh / 2, d + 0.05);
       for (let r = 1; r < rows; r++) box(w - 1.5, 0.5, 0.5, gap, 0, leg + (bh / rows) * r, d + 0.05);
       if (opts.handles) {
         for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+          if (c === open) continue;
           const hx = -w / 2 + (w / cols) * (c + 0.5), hy = leg + (bh / rows) * (r + 0.5);
           if (opts.handles === 'bar') box(Math.min(14, w / cols * 0.3), 0.9, 1.4, metal, hx, hy + (bh / rows) * 0.28, d + 0.8);
           else cyl(1.1, 1.6, metal, hx + (cols > 1 ? (c < cols / 2 ? 1 : -1) * (w / cols) * 0.36 : 0), hy, d + 0.8).rotation.x = Math.PI / 2;
@@ -682,7 +756,7 @@ export class Wall3D {
     if (model === 'kommode') {
       const n = Math.max(1, P.drawers || 4);
       const cols = (n > 4 && w >= 120) ? 2 : 1;
-      cabinet({ cols, rows: Math.max(1, Math.round(n / cols)), handles: 'bar', leg: 0 });
+      cabinet({ cols, rows: Math.max(1, Math.round(n / cols)), handles: { knopf: 'knob', grifflos: null }[P.design] === undefined ? 'bar' : P.design === 'knopf' ? 'knob' : null, leg: 0 });
     } else if (model === 'tv-bank') {
       cabinet({ cols: Math.max(1, P.doors || Math.round(w / 60)), rows: 1, handles: null, leg: 0, overhang: 0 });
     } else if (model === 'esstisch' || model === 'schreibtisch' || model === 'beistelltisch') {
@@ -693,16 +767,15 @@ export class Wall3D {
       legs4(sh - seatT, 3, 3, body);
       box(w, h - sh, 2.6, body, 0, sh + (h - sh) / 2, 2.2);              // backrest, towards the wall
     } else if (model === 'sessel' || model === 'sofa') {
-      const sh = Math.min(P.seatHeightCm || 43, h * 0.7), leg = Math.min(8, sh * 0.25);
-      const arm = Math.min(model === 'sofa' ? 18 : 14, w * 0.18), back = Math.min(22, d * 0.3);
+      const { sh, leg, arm, armUp, r, legW } = WandFurniture.sofaShape(model, P, w, h), back = Math.min(22, d * 0.3);
       const cloth = c => mat(c, { roughness: 1, bumpMap: this._fabric, bumpScale: 1.2 });
       const fabric = cloth(base), dark = cloth(base.clone().offsetHSL(0, 0, -0.04));
-      const armH = Math.min(h, sh + 18) - leg, inner = w - 2 * arm;
+      const armH = Math.min(h, sh + armUp) - leg, inner = w - 2 * arm;
       // Base between the armrests and a hair behind their front: two boxes
       // sharing a face would flicker (z-fighting).
       soft(inner + 2, sh - leg - 11, d - 2.5, 2, dark, 0, leg + (sh - leg - 11) / 2, (d - 2.5) / 2);
       soft(inner + 2, h - leg, back * 0.62, 5, fabric, 0, leg + (h - leg) / 2, back * 0.31);      // exactly as tall as the zone
-      for (const sx of [-1, 1]) soft(arm, armH, d, Math.min(6, arm * 0.4), fabric, sx * (w / 2 - arm / 2), leg + armH / 2, d / 2);
+      for (const sx of [-1, 1]) soft(arm, armH, d, Math.min(r, arm * 0.4), fabric, sx * (w / 2 - arm / 2), leg + armH / 2, d / 2);
       const seats = Math.max(1, model === 'sofa' ? (P.seats || 3) : 1), sw = inner / seats;
       for (let i = 0; i < seats; i++) {
         const x = -w / 2 + arm + sw * (i + 0.5), from = back * 0.55;
@@ -711,10 +784,22 @@ export class Wall3D {
         const ch = h - sh;
         soft(sw - 1.4, ch, back * 0.62, 6, fabric, x, sh - 1 + ch / 2, back * 0.86).rotation.x = -0.1;
       }
-      legs4(leg, 6, 4, mat('#3a322b', { roughness: 0.6 }));
+      if (leg > 0.5) legs4(leg, 6, legW, mat('#3a322b', { roughness: 0.6 }));
+    } else if (model === 'tv') {
+      // A bracket at the wall, the thin set in front of it, the dark glass.
+      const thick = Math.min(4, d * 0.6), e = Math.min(1, w / 20, h / 20);
+      box(Math.min(40, w * 0.5), Math.min(30, h * 0.5), d - thick, metal, 0, h / 2, (d - thick) / 2).name = 'bracket';
+      box(w, h, thick - 0.1, body, 0, h / 2, d - 0.1 - (thick - 0.1) / 2);
+      box(w - 2 * e, h - 2.2 * e, 0.1, mat(base.clone().offsetHSL(0, 0, 0.02), { roughness: 0.18, metalness: 0.1 }), 0, h / 2 + 0.1 * e, d - 0.05).name = 'screen';
+    } else if (model === 'wandregal') {
+      const b = WandFurniture.boardsOf(P, h);
+      for (let i = 0; i < b.n; i++) {
+        const s = WandFurniture.boardSpan(P, i, w);
+        box(s.w, b.t, d, body, s.x + s.w / 2 - w / 2, b.t / 2 + b.step * i, d / 2).name = 'board';
+      }
     } else if (model === 'regal') {
       const t = 2, cols = Math.max(1, P.cols || 1), rows = Math.max(1, P.rows || 5);
-      box(w, h, 0.8, accent, 0, h / 2, 0.4);                                              // back panel
+      if (P.design !== 'offen') box(w, h, 0.8, accent, 0, h / 2, 0.4);                    // back panel
       for (let i = 0; i <= cols; i++) box(t, h, d, body, -w / 2 + t / 2 + ((w - t) / cols) * i, h / 2, d / 2);
       for (let r = 0; r <= rows; r++) box(w, t, d, body, 0, t / 2 + ((h - t) / rows) * r, d / 2);
     } else if (model === 'bett') {

@@ -361,7 +361,7 @@ WandExport.renderNoPrintGuidePdf = async function(exportModel, options = {}) {
   }
   if (options.includeInstallSheet && typeof WandExport.appendInstallSheetPages === 'function') {
     await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
-      { units: options.units, order: options.installOrder });
+      { units: options.units, order: options.installOrder, country: options.country });
   }
 
   return await pdfDoc.save();

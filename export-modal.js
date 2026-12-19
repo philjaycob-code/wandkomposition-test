@@ -288,7 +288,7 @@ WandExport._restoreExportOptionsToDom = function() {
   const tiledPanel    = document.getElementById('export-opts-tiled');
   const printshopPanel = document.getElementById('export-opts-printshop');
   function _syncPanels() {
-    const active = document.querySelector('input[name="export-workflow"]:checked')?.value || 'cards';
+    const active = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
     if (tiledPanel)     tiledPanel.style.display     = active === 'tiled'    ? 'block' : 'none';
     if (printshopPanel) printshopPanel.style.display = active === 'printshop' ? 'block' : 'none';
   }
@@ -340,7 +340,7 @@ WandExport._restoreExportOptionsToDom = function() {
 WandExport._runPreflightForModal = function() {
   if (typeof WandExport.runPreflight !== 'function') return null;
   try {
-    const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'cards';
+    const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
     const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
     const formatId    = document.getElementById('export-ps-format')?.value || 'auto';
     const customRollWidthMm = WandExport._readCustomRollWidthMm();
@@ -470,6 +470,7 @@ WandExport.openExportModal = function() {
     WandExport._restorePrintShopOptionsToDom();
   }
   WandExport._applyHangingToWorkflows();
+  WandSafety.renderPanel();
   WandExport._refreshModalEstimates();
 };
 
@@ -485,7 +486,7 @@ WandExport._applyHangingToWorkflows = function () {
   });
   const checked = document.querySelector('input[name="export-workflow"]:checked');
   if (!checked || railFlows.includes(checked.value) !== rail) {
-    const first = document.querySelector(`input[name="export-workflow"][value="${rail ? 'rail' : 'cards'}"]`);
+    const first = document.querySelector(`input[name="export-workflow"][value="${rail ? 'rail' : 'plan'}"]`);
     if (first) { first.checked = true; first.dispatchEvent(new Event('change', { bubbles: true })); }
   }
 };
@@ -570,7 +571,7 @@ WandExport._refreshPrintPreview = function () {
 
   // Which padding to use? Tiled and printshop workflows have
   // intentionally different bleeds. Match the active workflow.
-  const workflow = document.querySelector('input[name="export-workflow"]:checked')?.value || 'cards';
+  const workflow = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
   const paddingMm = workflow === 'tiled'
     ? WandExport.TILED_PADDING_MM
     : WandExport.PRINTSHOP_PADDING_MM;
@@ -660,7 +661,7 @@ function _trackEvent(name, payload) {
 }
 
 WandExport._doExport = async function() {
-  const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'cards';
+  const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
   const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
   const inclCalib   = document.getElementById('export-incl-calib')?.checked !== false;
   const units       = window.WandUnits ? WandUnits.getSystem() : 'metric';
@@ -722,7 +723,7 @@ WandExport._doExport = async function() {
     if (workflow === 'csv') {
       const { model } = WandExport._getExportModel({ selectedOnly });
       if (!model) return;
-      const csv = WandExport.drillTableCsv(model, { units, order: installOrder });
+      const csv = WandExport.drillTableCsv(model, { units, order: installOrder, country: WandSafety.country(state) });
       WandExport._downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'bohrtabelle.csv');
       return;
     }
@@ -762,11 +763,15 @@ WandExport._doExport = async function() {
     // in place. `warnings` stays available for logs/analytics in future.
 
     const { corrX, corrY } = WandExport._calibration;
-    const baseOpts = { includeCalibration: inclCalib, units, corrX, corrY, installOrder };
+    const baseOpts = { includeCalibration: inclCalib, units, corrX, corrY, installOrder, country: WandSafety.country(state) };
 
     let bytes, filename;
 
-    if (workflow === 'cards') {
+    if (workflow === 'plan') {
+      bytes    = await WandExport.renderMountingPlanPdf(model, baseOpts);
+      filename = 'montageplan.pdf';
+
+    } else if (workflow === 'cards') {
       bytes    = await WandExport.renderSmartDrillCardsPdf(model, baseOpts);
       filename = 'bohrkarten.pdf';
 

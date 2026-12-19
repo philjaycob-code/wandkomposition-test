@@ -574,6 +574,17 @@ WandExport.drawBlueprintZones = function(page, zones, transform, fonts, wall) {
   const { mmToPt } = WandExport;
   const { toX, toY } = transform;
   const mid = _bpRgb(rgb, 'mid'), dim = _bpRgb(rgb, 'dim'), veryLight = _bpRgb(rgb, 'veryLight');
+  // Where cables may run: dashed lanes under everything else.
+  if (wall && window.WandZones) for (const z of zones) {
+    const cm = { kind: z.kind, cables: z.cables, x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 };
+    for (const l of WandZones.cableLanes(cm, { width: wall.widthMm / 10, height: wall.heightMm / 10 })) {
+      page.drawRectangle({ x: toX(l.x * 10), y: toY((l.y + l.height) * 10), width: mmToPt(l.width * 10), height: mmToPt(l.height * 10),
+        borderColor: mid, borderWidth: 0.4, borderDashArray: [1, 3] });
+      page.drawText(WandExport.safeBlueprintText('mögliche Leitung', 40), l.dir === 'senkrecht'
+        ? { x: toX(l.x * 10) + 3, y: toY(l.y * 10) - 8, size: 6, font: fonts.regular || fonts.bold, color: mid }
+        : { x: toX(l.x * 10) + 3, y: toY((l.y + l.height) * 10) + 3, size: 6, font: fonts.regular || fonts.bold, color: mid });
+    }
+  }
   for (const z of zones) {
     const x = toX(z.xMm), yTop = toY(z.yMm), yBot = toY(z.yMm + z.heightMm);
     const w = mmToPt(z.widthMm), h = yTop - yBot;
@@ -1203,7 +1214,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   // bars, drilling disclaimer.
   if (options.includeInstallSheet && typeof WandExport.appendInstallSheetPages === 'function') {
     await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
-      { units: options.units, order: options.installOrder });
+      { units: options.units, order: options.installOrder, country: options.country });
   }
 
   // 1b) MULTI-STRIP BRANCH (V2)

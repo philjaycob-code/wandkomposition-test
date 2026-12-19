@@ -148,9 +148,9 @@ function _implicitChecks(s, tol) {
   // 3. Keep-clear zones (only when the wall has zones; zones.js).
   if (window.WandZones && WandZones.list(s).length) {
     const zones = WandZones.list(s);
-    const { frameHits, drillHits } = WandZones.findIssues(
-      { zones, frames: WandZones.framesForCheck(frames) }, tol);
-    if (zones.some(z => WandZones.kindOf(z).blocks === 'frame')) {
+    const { frameHits, drillHits, cableHits } = WandZones.findIssues(
+      { zones, frames: WandZones.framesForCheck(frames), wall }, tol);
+    if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach)) {
       out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
                  pass: frameHits.length === 0, status: frameHits.length ? 'fail' : 'pass', failures: frameHits });
     }
@@ -158,6 +158,11 @@ function _implicitChecks(s, tol) {
     if (zones.some(z => WandZones.kindOf(z).blocks === 'drill') && !(window.WandRail && WandRail.isRail(s))) {
       out.push({ kind: 'implicit', check: 'zones-drill', label: 'Bohrpunkte ausserhalb der Bohrverbotszonen',
                  pass: drillHits.length === 0, status: drillHits.length ? 'fail' : 'pass', failures: drillHits });
+      // Only a warning: it does not fail the layout (nobody knows where the cable is).
+      if (zones.some(z => WandZones.cableLanes(z, wall).length)) {
+        out.push({ kind: 'implicit', check: 'cable-lanes', label: 'Bohrpunkte abseits möglicher Leitungen',
+                   pass: true, status: cableHits.length ? 'warn' : 'pass', failures: cableHits });
+      }
     }
   }
 
@@ -211,6 +216,7 @@ WandChecks.evaluate = function (s) {
     toleranceCm: tol,
     rules,
     implicit,
+    warnings: implicit.filter(r => r.status === 'warn').reduce((n, r) => n + r.failures.length, 0),
     summary: {
       rules: rules.length, rulesPassed,
       implicit: implicit.length, implicitPassed,

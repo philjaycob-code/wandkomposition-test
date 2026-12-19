@@ -47,7 +47,7 @@ function _crWrap(text, maxChars) {
   return lines;
 }
 
-const _CR_STATUS = { pass: 'OK', fail: 'FEHLER', invalid: 'UNGÜLTIG', soft: 'WEICH' };
+const _CR_STATUS = { pass: 'OK', fail: 'FEHLER', invalid: 'UNGÜLTIG', soft: 'WEICH', warn: 'HINWEIS' };
 
 /**
  * @param {PDFDocument} pdfDoc
@@ -153,7 +153,7 @@ WandExport.appendCheckReportPages = async function (pdfDoc, model, opts = {}) {
     y -= rowH;
     for (const f of c.failures) {
       ensureRoom(rowH);
-      page.drawText(T(f.message, 110), { x: MAR + 3 + colW[0] + mmToPt(3), y: y - rowH + 5, size: 7, font, color: red });
+      page.drawText(T(f.message, 110), { x: MAR + 3 + colW[0] + mmToPt(3), y: y - rowH + 5, size: 7, font, color: c.status === 'warn' ? amber : red });
       y -= rowH;
     }
   }

@@ -82,7 +82,8 @@ Wand3D.buildSceneModel = function () {
     model.zones.push({ kind: z.kind, x: z.x, y: z.y, width: z.width, height: z.height,
       depth: (fu && fu.depthCm) || D.furnitureDepthCm,
       // Furniture from the library carries a model, a colour and a few numbers.
-      model: fu ? fu.model : null, color: fu ? fu.colorHex : null, params: fu ? { ...fu.params } : null });
+      model: fu ? fu.model : null, color: fu ? fu.colorHex : null, params: fu ? { ...fu.params } : null,
+      look: window.WandFurniture ? WandFurniture.openingOf(z) : null });
   }
   for (const d of (window.WandDatums ? WandDatums.list(state) : [])) {
     model.datums.push({ orientation: d.orientation, position: d.positionCm, color: WandDatums.kindOf(d).color });
@@ -167,6 +168,36 @@ Wand3D.setViewMode = async function (mode) {
       showRuleToast('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
     }
     return false;
+  }
+};
+
+/**
+ * A picture of the room as a JPEG data URL, for the Montageplan. Uses its own
+ * view outside the screen. Null when WebGL or the library is not available.
+ */
+Wand3D.snapshot = async function (width, height) {
+  let box = null, view = null;
+  try {
+    const mod = await Wand3D.ensureModule();
+    box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = `position:fixed;left:-20000px;top:0;width:${width}px;height:${height}px;pointer-events:none`;
+    document.body.append(box);
+    view = new mod.Wall3D(box);
+    view.renderer.setPixelRatio(1);
+    view.resize();
+    view.sync(Wand3D.buildSceneModel());
+    const loaded = () => view._oakReady && [...view._textures.values()].every(t => t.image && t.image.complete);
+    for (let i = 0; i < 160 && !loaded(); i++) await new Promise(r => setTimeout(r, 50));     // at most 8 s, then as it is
+    view.turn(0.4);                                         // from the right: the window in the left wall shows
+    view.renderOnce();
+    return view.renderer.domElement.toDataURL('image/jpeg', 0.9);
+  } catch (err) {
+    console.warn('[3D] no picture of the room:', err && err.message);
+    return null;
+  } finally {
+    if (view) view.dispose();
+    if (box) box.remove();
   }
 };
 

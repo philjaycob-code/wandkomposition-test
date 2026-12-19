@@ -171,7 +171,7 @@ WandVariants.allImageIds = function (s) {
 
 /**
  * Comparison figures for one variant (cm).
- *   frames, rules, rulesPassed, checks, checksPassed, allPass,
+ *   frames, rules, rulesPassed, checks, checksPassed, allPass, warnings,
  *   drillPoints, planKind, bbox {x,y,width,height}|null, centreFromFloor
  */
 WandVariants.metrics = function (s, v) {
@@ -179,11 +179,11 @@ WandVariants.metrics = function (s, v) {
   const vs = WandVariants.stateFor(s, v);
   const frames = vs.frames || [];
   const m = { frames: frames.length, rules: 0, rulesPassed: 0, checks: 0, checksPassed: 0,
-              allPass: true, drillPoints: 0, planKind: 'drill', bbox: null, centreFromFloor: null };
+              allPass: true, warnings: 0, drillPoints: 0, planKind: 'drill', bbox: null, centreFromFloor: null };
   if (window.WandChecks) {
-    const r = WandChecks.evaluate(vs).summary;
+    const e = WandChecks.evaluate(vs), r = e.summary;
     Object.assign(m, { rules: r.rules, rulesPassed: r.rulesPassed, checks: r.implicit,
-                       checksPassed: r.implicitPassed, allPass: r.allPass });
+                       checksPassed: r.implicitPassed, allPass: r.allPass, warnings: e.warnings });
   }
   for (const f of frames) {
     m.drillPoints += typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f).length : 1;

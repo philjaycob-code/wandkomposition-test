@@ -1059,9 +1059,17 @@
       <div class="export-workflows">
 
         <label class="export-workflow-card">
-          <input type="radio" name="export-workflow" value="cards" checked>
+          <input type="radio" name="export-workflow" value="plan" checked>
           <div class="ewc-body">
-            <div class="ewc-title"><span data-icon="drill-card" data-size="20"></span> Bohrkarten <span class="ewc-badge">Empfohlen</span></div>
+            <div class="ewc-title"><span data-icon="pdf" data-size="20"></span> Montageplan <span class="ewc-badge">Empfohlen</span></div>
+            <div class="ewc-desc">Deine Wand mit Möbeln, von vorn und im Raum. Dazu alle Masse, die Bohrtabelle und der Sicherheits-Check.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="cards">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="drill-card" data-size="20"></span> Bohrkarten</div>
             <div class="ewc-desc">Eine A4-Seite pro Bild mit Kreuzfahnen, Massliste und Kontrolllinie. Ideal für Heimanwender.</div>
           </div>
         </label>
@@ -1161,6 +1169,9 @@
         </select>
       </div>
     </div>
+
+    <!-- SAFETY CHECK (drill-safety.js) -->
+    <div id="export-safety" class="export-section"></div>
 
     <!-- TILED-SPECIFIC INFO -->
     <div id="export-opts-tiled" style="display:none" class="export-section">
@@ -1406,7 +1417,10 @@
 <script src="export-smart-cards.js"></script>
 <script src="export-printshop.js"></script>
 <script src="export-check-report.js"></script>
+<script src="drill-safety.js"></script>
+<script src="export-type.js"></script>
 <script src="export-install.js"></script>
+<script src="export-plan.js"></script>
 <script src="export-tiled.js"></script>
 <script src="export-no-print.js"></script>
 <script src="export-print-preview.js"></script>

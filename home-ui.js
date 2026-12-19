@@ -47,16 +47,19 @@ WandHome.calm = function (f) {
   return !(f && state.selectedFrameIds.has(f.id));
 };
 
-/** Things in the room as seen; planning aids (outlets, no-drill areas …) are left out. */
+/** Things in the room as seen, outlets and switches behind the furniture; planning aids are left out. */
 WandHome.roomSvg = function (map) {
-  return WandZones.list(state).filter(z => ['furniture', 'window', 'door'].includes(z.kind))
+  const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
+  return WandZones.list(state).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
     .map(z => WandFurniture.frontSvg(z, ...map(z))).join('');
 };
 
 /** "Was kommt über das Sofa?" — the biggest piece of furniture names it. */
 WandHome.question = function () {
   const ART = { sofa: 'das Sofa', sideboard: 'das Sideboard', kommode: 'die Kommode', esstisch: 'den Esstisch',
-                schreibtisch: 'den Schreibtisch', bett: 'das Bett', 'tv-bank': 'die TV-Bank', sessel: 'den Sessel' };
+                schreibtisch: 'den Schreibtisch', bett: 'das Bett', 'tv-bank': 'die TV-Bank', sessel: 'den Sessel', wandregal: 'das Wandregal' };
+  // A TV is what people look at: the pictures go next to it, whatever stands below.
+  if (WandZones.list(state).some(x => x.kind === 'furniture' && x.furniture && x.furniture.model === 'tv')) return ['neben', 'den Fernseher'];
   const z = WandZones.list(state).filter(x => x.kind === 'furniture' && x.furniture && ART[x.furniture.model])
     .sort((a, b) => b.width - a.width)[0];
   return z ? ['über', ART[z.furniture.model]] : ['an', 'die Wand'];

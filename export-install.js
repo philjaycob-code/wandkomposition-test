@@ -11,9 +11,9 @@
 //
 // Everything here reads the export model (mm). CSV uses ";" and a
 // decimal comma (opens directly in German Excel / Numbers) with a BOM.
-// appendInstallSheetPages draws the A4 "Montageblatt": 10 cm and 4 in
-// control bars, 100 % print note, the ordered table and the drilling
-// disclaimer (cables, pipes, anchor rating).
+// appendInstallSheetPages draws the A4 page "Masse und Bohrpunkte" in our
+// look (export-type.js, export-plan.js): plan with furniture, the ordered
+// table, 10 cm and 4 in control bars, 100 % note, drilling disclaimer.
 // ============================================================
 
 window.WandExport = window.WandExport || {};
@@ -68,7 +68,8 @@ function _ioStatusLabel(f) {
 /**
  * Rows for the drill table in install order.
  * @returns {Array<{step, frameId, frameName, point, edgeOnly,
- *   fromLeftMm, fromRightMm, fromTopMm, fromFloorMm, hardware, status, statusId}>}
+ *   fromLeftMm, fromRightMm, fromTopMm, fromFloorMm, hardware, status, statusId, cable?}>}
+ *   cable: label of the outlet or switch whose cable may run behind the hole
  */
 WandExport.buildDrillRows = function (model, opts = {}) {
   if (!model || !Array.isArray(model.frames)) return [];
@@ -78,6 +79,16 @@ WandExport.buildDrillRows = function (model, opts = {}) {
   const datums = Array.isArray(model.datums) ? model.datums : [];
   const fromDatums = (xMm, yMm) => datums.length
     ? { datumsMm: datums.map(d => WandDatums.measure(d.orientation, d.positionMm, xMm, yMm)) } : {};
+  const wall = { width: wallW / 10, height: wallH / 10 };
+  const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ kind: z.kind, label: z.label, cables: z.cables,
+    x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 }));
+  const cable = (xMm, yMm) => {
+    const c = window.WandZones ? WandZones.nearCable(zones, wall, xMm / 10, yMm / 10, 0.05) : null;
+    if (c) return { cable: c.zone.label };
+    // With a country also its usual zones beside doors, corners … (drill-safety.js)
+    const l = opts.country && window.WandSafety ? WandSafety.near(zones, wall, opts.country, xMm / 10, yMm / 10) : null;
+    return l ? { cable: l.why } : {};
+  };
   const rows = [];
   WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
     const base = { step: i + 1, frameId: f.id, frameName: f.name,
@@ -94,7 +105,7 @@ WandExport.buildDrillRows = function (model, opts = {}) {
       rows.push({ ...base, point: _ioPointLabel(dp, f, dps.length, k), edgeOnly: false,
                   fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm,
                   fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-                  ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm) });
+                  ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) });
     });
   });
   return rows;
@@ -120,10 +131,13 @@ WandExport.drillTableCsv = function (model, opts = {}) {
   // never change. Signed: + above / right of the line, - below / left.
   const datums = Array.isArray(model.datums) ? model.datums : [];
   for (const d of datums) head.push(WandDatums.columnLabel(d, u));
+  const rows = WandExport.buildDrillRows(model, opts), warn = rows.some(r => r.cable);
+  if (warn) head.push('Hinweis');
   const lines = [head.map(_ioCsvCell).join(';')];
-  for (const r of WandExport.buildDrillRows(model, opts)) {
+  for (const r of rows) {
     lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(r.fromTopMm),
-                num(r.fromFloorMm), r.hardware, r.status, ...(r.datumsMm || []).map(num)].map(_ioCsvCell).join(';'));
+                num(r.fromFloorMm), r.hardware, r.status, ...(r.datumsMm || []).map(num),
+                ...(warn ? [r.cable ? `Leitung möglich (${r.cable})` : ''] : [])].map(_ioCsvCell).join(';'));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 };
@@ -137,134 +151,95 @@ WandExport.DRILL_DISCLAIMER = [
 ];
 
 /**
- * Append the A4 Montageblatt to an existing PDFDocument.
- * @param {object} opts  { units: 'metric'|'imperial', order: 'center-out'|'left-to-right' }
+ * Append "Masse und Bohrpunkte" (A4) to an existing PDFDocument.
+ * @param {object} opts  { units: 'metric'|'imperial', order, country?, kit? (shared type kit: the caller finishes it) }
  * @returns {Promise<number>} pages added
  */
 WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
   const rows = WandExport.buildDrillRows(model, opts);
   if (!rows.length) return 0;
-  const { rgb, StandardFonts } = PDFLib;
-  const { mmToPt } = WandExport;
-  const units = opts.units === 'imperial' ? 'imperial' : 'metric';
-  const u = units === 'imperial' ? 'in' : 'cm';
-  const T = (s, n) => (WandExport.checkReportText ? WandExport.checkReportText(s, n) : String(s));
-  const font  = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontB = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const black = rgb(0, 0, 0), grey = rgb(0.4, 0.4, 0.4), light = rgb(0.95, 0.95, 0.95);
-  const amber = rgb(0.6, 0.35, 0), red = rgb(0.71, 0.14, 0.09);
-
-  const A4W = mmToPt(210), A4H = mmToPt(297), MAR = mmToPt(18);
-  const rowH = mmToPt(6);
-  // Nr | Bild | Punkt | links | rechts | Decke | Boden | Aufhängung | Status
-  const colW = [8, 30, 24, 17, 17, 17, 17, 20, 24].map(mmToPt);
-  const heads = ['Nr', 'Bild', 'Punkt', `links (${u})`, `rechts (${u})`, `Decke (${u})`, `Boden (${u})`, 'Aufhängung', 'Status'];
-  const plan = model.plan || { kind: 'drill', title: 'Bohrplan' };
-  const orderLabel = WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out'];
-  const disclaimerH = mmToPt(8 + WandExport.DRILL_DISCLAIMER.length * 4.2);
-
+  const kit = opts.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
+  const units = opts.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
+  const { mmToPt } = WandExport, plan = model.plan || { kind: 'drill', title: 'Bohrplan' };
   let pages = 0, page, y;
-  const tableHeader = () => {
-    page.drawRectangle({ x: MAR, y: y - rowH, width: colW.reduce((a, b) => a + b, 0), height: rowH, color: rgb(0.1, 0.1, 0.18) });
-    let x = MAR + 2;
-    heads.forEach((h, i) => { page.drawText(T(h, 20), { x, y: y - rowH + 5, size: 7, font: fontB, color: rgb(1, 1, 1) }); x += colW[i]; });
-    y -= rowH;
+  const newPage = async first => {
+    page = await WandExport.sheetPage(pdfDoc, kit, first ? 'Masse und *Bohrpunkte*' : 'Masse und *Bohrpunkte*, weiter'); pages++;
+    y = 116;
   };
-  const newPage = (continued) => {
-    page = pdfDoc.addPage([A4W, A4H]); pages++;
-    y = A4H - MAR;
-    page.drawText(continued ? 'Montageblatt (Fortsetzung)' : 'Montageblatt', { x: MAR, y: y - 14, size: 16, font: fontB, color: black });
-    y -= mmToPt(9);
-    page.drawText(T(`${plan.title} · Reihenfolge ${orderLabel} · Masse ab Wandkante, Decke und Boden`, 110),
-      { x: MAR, y, size: 9, font, color: plan.kind === 'drill' ? grey : red });
-    y -= mmToPt(6);
-    page.drawText(T(`Wandkomposition  |  ${model.variant ? model.variant.name + '  |  ' : ''}Montageblatt  |  ${new Date().toLocaleDateString('de-DE')}`, 120),
-      { x: MAR, y: mmToPt(10), size: 7, font, color: rgb(0.7, 0.7, 0.7) });
-  };
+  await newPage(true);
+  const sub = [model.variant ? model.variant.name : '', plan.title, 'Reihenfolge ' + (WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out']), `Masse in ${u} ab Wandkante, Decke und Boden`].filter(Boolean).join('  ·  ');
+  kit.text(page, kit.fit(sub, cw, { size: 9 }), S.m, y, { size: 9, color: plan.kind === 'drill' ? S.quiet : S.alarm });
+  y += 14;
 
-  newPage(false);
-
-  // --- 100 % note + control bars (10 cm and 4 in, exact length) ---
-  page.drawRectangle({ x: MAR, y: y - mmToPt(9), width: A4W - 2 * MAR, height: mmToPt(9), color: light });
-  page.drawText('Mit 100 % / tatsächlicher Grösse drucken - nicht "An Seite anpassen". Danach beide Balken nachmessen.',
-    { x: MAR + 4, y: y - mmToPt(6), size: 8.5, font: fontB, color: black });
-  y -= mmToPt(15);
-  const bar = (label, lengthMm, segments, x0) => {
-    const seg = mmToPt(lengthMm) / segments, h = mmToPt(4);
-    for (let i = 0; i < segments; i++) {
-      page.drawRectangle({ x: x0 + i * seg, y: y - h, width: seg, height: h,
-        color: i % 2 ? rgb(1, 1, 1) : black, borderColor: black, borderWidth: 0.5 });
-    }
-    page.drawText(label, { x: x0, y: y - h - mmToPt(4), size: 8, font: fontB, color: black });
-  };
-  // One under the other: 100 + 101.6 mm do not fit side by side on A4.
-  bar('10 cm (je 1 cm)', 100, 10, MAR);
-  y -= mmToPt(12);
-  bar('4 in (je 1 in)', 101.6, 4, MAR);
-  y -= mmToPt(14);
+  // --- Plan with furniture, numbers as in the table ---
+  kit.box(page, S.m, y, cw, 250, S.pale, 16);
+  const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
+    ? WandSafety.lanes(WandZones.list(window.state), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
+  kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioLen(model.wall.heightMm, units)} ${u}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
+  y += Math.max(250, ph) + 20;
 
   // --- Ordered drill table ---
+  const cols = [[0, 'Nr'], [24, 'Bild'], [150, 'Punkt'], [252, 'links', 1], [302, 'rechts', 1], [352, 'Decke', 1], [402, 'Boden', 1], [416, 'Aufhängung']], rowH = 17;
+  const tableHeader = () => {
+    for (const [x, h, right] of cols) kit.text(page, h, S.m + x, y, { size: 8, color: S.quiet, align: right ? 'right' : 'left' });
+    y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
+  };
   tableHeader();
-  rows.forEach((r, i) => {
-    if (y - rowH < MAR + mmToPt(12)) { newPage(true); tableHeader(); }
-    if (i % 2 === 0) page.drawRectangle({ x: MAR, y: y - rowH, width: colW.reduce((a, b) => a + b, 0), height: rowH, color: light });
-    const est = r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : '';
-    const cells = [String(r.step), T(r.frameName, 22), T(r.point, 22) + est,
-                   _ioLen(r.fromLeftMm, units), _ioLen(r.fromRightMm, units), _ioLen(r.fromTopMm, units), _ioLen(r.fromFloorMm, units),
-                   T(r.hardware, 18), T(r.status, 18)];
-    let x = MAR + 2;
-    cells.forEach((c, ci) => {
-      const color = ci === 8 && r.statusId !== 'measured' ? amber : black;
-      page.drawText(c, { x, y: y - rowH + 5, size: 7.5, font: ci === 1 ? fontB : font, color });
-      x += colW[ci];
-    });
-    y -= rowH;
-  });
-  if (rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) {
-    y -= mmToPt(4);
-    page.drawText('~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.',
-      { x: MAR, y, size: 7.5, font, color: amber });
+  for (const r of rows) {
+    if (y + rowH > end) { await newPage(false); y += 6; tableHeader(); }
+    const b = y + 11.8, est = r.statusId !== 'measured' && !r.edgeOnly, o = { size: 9.5 };
+    kit.text(page, r.step, S.m, b, { ...o, font: 'bold' });
+    kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { ...o, font: 'bold' });
+    const w = kit.text(page, r.point + (est ? ' ~' : ''), S.m + 150, b, o);
+    if (r.cable) { kit.box(page, S.m + 155 + w, y + 3, 11, 11, S.alarm, 5.5); kit.text(page, '!', S.m + 160.5 + w, y + 11.7, { size: 8.5, font: 'bold', color: '#ffffff', align: 'center' }); }
+    [r.fromLeftMm, r.fromRightMm, r.fromTopMm, r.fromFloorMm].forEach((v, i) => kit.text(page, _ioLen(v, units), S.m + cols[3 + i][0], b, { ...o, align: 'right' }));
+    kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' ? S.quiet : '#8a5a00' });
+    y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
   }
+  const notes = [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+  if (cables.length) notes.push([`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, S.alarm, 'bold']);
+  if (rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
+  y += 4;
+  for (const [t, color, font] of notes) for (const line of kit.wrap(t, cw, { size: 8.5, font })) { if (y + 12 > end) await newPage(false); y += 12; kit.text(page, line, S.m, y, { size: 8.5, color, font }); }
 
   // --- Measurements from the datum lines (only when the wall has any) ---
   const datums = Array.isArray(model.datums) ? model.datums : [];
   if (datums.length) {
-    const dColW = [8, 30, 24, ...datums.map(() => Math.min(40, 112 / datums.length))].map(mmToPt);
-    const dHeads = ['Nr', 'Bild', 'Punkt', ...datums.map(d => WandDatums.columnLabel(d, u))];
-    const dWidth = dColW.reduce((a, b) => a + b, 0);
+    if (y + 80 > end) await newPage(false);
+    y += 28;
+    kit.text(page, 'Ab den Bezugslinien', S.m, y, { size: 15, track: -0.035 }); kit.text(page, '+ über oder rechts der Linie, - darunter oder links', S.m + 150, y, { size: 8.5, color: S.quiet });
+    y += 18;
+    const step = Math.min(110, (cw - 230) / datums.length), right = i => S.m + 230 + step * (i + 1);
     const dHeader = () => {
-      page.drawRectangle({ x: MAR, y: y - rowH, width: dWidth, height: rowH, color: rgb(0.1, 0.1, 0.18) });
-      let x = MAR + 2;
-      dHeads.forEach((h, i) => { page.drawText(T(h, 26), { x, y: y - rowH + 5, size: 7, font: fontB, color: rgb(1, 1, 1) }); x += dColW[i]; });
-      y -= rowH;
+      kit.text(page, 'Nr', S.m, y, { size: 8, color: S.quiet }); kit.text(page, 'Bild', S.m + 24, y, { size: 8, color: S.quiet }); kit.text(page, 'Punkt', S.m + 150, y, { size: 8, color: S.quiet });
+      datums.forEach((d, i) => kit.text(page, kit.fit(WandDatums.columnLabel(d, u), step - 6, { size: 8 }), right(i), y, { size: 8, color: S.quiet, align: 'right' }));
+      y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
     };
-    y -= mmToPt(8);
-    if (y - rowH * 3 < MAR + mmToPt(12)) newPage(true);
-    page.drawText('Masse ab Bezugslinien  (+ über bzw. rechts der Linie, - darunter bzw. links)',
-      { x: MAR, y, size: 9, font: fontB, color: black });
-    y -= mmToPt(3);
     dHeader();
-    rows.forEach((r, i) => {
-      if (y - rowH < MAR + mmToPt(12)) { newPage(true); dHeader(); }
-      if (i % 2 === 0) page.drawRectangle({ x: MAR, y: y - rowH, width: dWidth, height: rowH, color: light });
-      const signed = mm => { const t = _ioLen(mm, units); return Number(t) > 0 ? '+' + t : t; };
-      const cells = [String(r.step), T(r.frameName, 22), T(r.point, 22), ...(r.datumsMm || []).map(signed)];
-      let x = MAR + 2;
-      cells.forEach((c, ci) => { page.drawText(c, { x, y: y - rowH + 5, size: 7.5, font: ci === 1 ? fontB : font, color: black }); x += dColW[ci]; });
-      y -= rowH;
-    });
+    for (const r of rows) {
+      if (y + rowH > end) { await newPage(false); y += 6; dHeader(); }
+      const b = y + 11.8, signed = mm => { const t = _ioLen(mm, units); return Number(t) > 0 ? '+' + t : t; };
+      kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { size: 9.5, font: 'bold' }); kit.text(page, r.point, S.m + 150, b, { size: 9.5 });
+      (r.datumsMm || []).forEach((v, i) => kit.text(page, signed(v), right(i), b, { size: 9.5, align: 'right' }));
+      y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
+    }
   }
 
-  // --- Drilling disclaimer (on the last page, new page if no room) ---
-  y -= mmToPt(8);
-  if (y - disclaimerH < MAR + mmToPt(8)) newPage(true);
-  page.drawRectangle({ x: MAR, y: y - disclaimerH, width: A4W - 2 * MAR, height: disclaimerH,
-    borderColor: red, borderWidth: 0.8 });
-  let dy = y - mmToPt(5);
-  page.drawText('Sicherheitshinweis zum Bohren', { x: MAR + 4, y: dy, size: 9, font: fontB, color: red });
-  for (const line of WandExport.DRILL_DISCLAIMER) {
-    dy -= mmToPt(4.2);
-    page.drawText(T(line, 130), { x: MAR + 4, y: dy, size: 7.8, font, color: black });
-  }
+  // --- 100 % note, control bars of exact length, drilling disclaimer ---
+  const lines = WandExport.DRILL_DISCLAIMER, blockH = 74 + 24 + lines.length * 11.5;
+  if (y + 18 + blockH > end) await newPage(false); else y += 22;
+  kit.text(page, 'Mit 100 % drucken, nicht „An Seite anpassen“. Dann beide Balken nachmessen.', S.m, y, { size: 9.5, font: 'bold' });
+  const bar = (label, lengthMm, segments, at) => {
+    const seg = mmToPt(lengthMm) / segments;
+    for (let i = 0; i < segments; i++) kit.box(page, S.m + i * seg, at, seg, 7, i % 2 ? '#ffffff' : S.ink);
+    kit.box(page, S.m, at, mmToPt(lengthMm), 7, 'none', 0, `stroke="${S.ink}" stroke-width="0.5"`);
+    kit.text(page, label, S.m + mmToPt(lengthMm) + 10, at + 6.5, { size: 8.5, color: S.quiet });
+  };
+  bar('10 cm, je 1 cm', 100, 10, y + 10);
+  bar('4 Zoll, je 1 Zoll', 101.6, 4, y + 27);
+  y += 46;
+  kit.box(page, S.m, y, cw, 22 + lines.length * 11.5, S.pale, 12);
+  lines.forEach((t, i) => kit.text(page, kit.fit(t, cw - 28, { size: 8.5 }), S.m + 14, y + 18 + i * 11.5, { size: 8.5 }));
+  if (!opts.kit) kit.finish();
   return pages;
 };

@@ -2,8 +2,8 @@
 // WANDKOMPOSITION — IKEA furniture (data)
 // ============================================================
 // GENERATED from docs/ikea-furniture-research.json — do not edit by hand.
-// 44 products, four per category, read on 2026-12-18 from IKEA Switzerland
-// product pages (ikea.com/ch/de). width / depth / height are IKEA's listed
+// 47 products, at most four per category, read on 2026-12-18 (wall shelves
+// 2026-12-19) from IKEA Switzerland product pages (ikea.com/ch/de). width / depth / height are IKEA's listed
 // measurements; `note` says where a value needed a choice (beds list only
 // the headboard height, adjustable pieces only a range). `params` feed the
 // simple 3D stand-in (furniture.js) and come from the page where it states
@@ -57,6 +57,9 @@ window.WandIkeaFurniture = {
     {"id": "lack-30449908", "model": "beistelltisch", "series": "LACK", "name": "LACK Beistelltisch, weiß, 55x55 cm", "article": "304.499.08", "colour": "weiß", "colourHex": "#f4f3ef", "width": 55, "depth": 55, "height": 45, "params": {}, "url": "https://www.ikea.com/ch/de/p/lack-beistelltisch-weiss-30449908/"},
     {"id": "gladom-50411990", "model": "beistelltisch", "series": "GLADOM", "name": "GLADOM Tabletttisch, schwarz, 45x53 cm", "article": "504.119.90", "colour": "schwarz", "colourHex": "#2b2b2e", "width": 45, "depth": 45, "height": 53, "params": {"round": true}, "url": "https://www.ikea.com/ch/de/p/gladom-tabletttisch-schwarz-50411990/"},
     {"id": "idanas-90487879", "model": "beistelltisch", "series": "IDANÄS", "name": "IDANÄS Ablagetisch, weiß, 104x32x95 cm", "article": "904.878.79", "colour": "weiß", "colourHex": "#f4f3ef", "width": 104, "depth": 32, "height": 95, "params": {}, "url": "https://www.ikea.com/ch/de/p/idanaes-ablagetisch-weiss-90487879/"},
-    {"id": "skogsta-30640940", "model": "beistelltisch", "series": "SKOGSTA", "name": "SKOGSTA Ablagetisch, Akazie/schwarz, 115x45x74 cm", "article": "306.409.40", "colour": "Akazie/schwarz", "colourHex": "#2b2b2e", "width": 115, "depth": 45, "height": 74, "params": {}, "url": "https://www.ikea.com/ch/de/p/skogsta-ablagetisch-akazie-schwarz-30640940/"}
+    {"id": "skogsta-30640940", "model": "beistelltisch", "series": "SKOGSTA", "name": "SKOGSTA Ablagetisch, Akazie/schwarz, 115x45x74 cm", "article": "306.409.40", "colour": "Akazie/schwarz", "colourHex": "#2b2b2e", "width": 115, "depth": 45, "height": 74, "params": {}, "url": "https://www.ikea.com/ch/de/p/skogsta-ablagetisch-akazie-schwarz-30640940/"},
+    {"id": "lack-90282180", "model": "wandregal", "series": "LACK", "name": "LACK Wandregal, weiß, 110x26 cm", "article": "902.821.80", "colour": "weiß", "colourHex": "#f4f3ef", "width": 110, "depth": 26, "height": 5, "params": {"boardCm": 5}, "retrieved": "2026-12-19", "url": "https://www.ikea.com/ch/de/p/lack-wandregal-weiss-90282180/"},
+    {"id": "lack-40103633", "model": "wandregal", "series": "LACK", "name": "LACK Wandregal, schwarzbraun, 110x26 cm", "article": "401.036.33", "colour": "schwarzbraun", "colourHex": "#3a2c24", "width": 110, "depth": 26, "height": 5, "params": {"boardCm": 5}, "retrieved": "2026-12-19", "url": "https://www.ikea.com/ch/de/p/lack-wandregal-schwarzbraun-40103633/"},
+    {"id": "bergshult-39290824", "model": "wandregal", "series": "BERGSHULT / GRANHULT", "name": "BERGSHULT / GRANHULT Wandregal, weiß/vernickelt, 80x20 cm", "article": "392.908.24", "colour": "weiß/vernickelt", "colourHex": "#f4f3ef", "width": 80, "depth": 20, "height": 2.5, "params": {"boardCm": 2.5}, "retrieved": "2026-12-19", "url": "https://www.ikea.com/ch/de/p/bergshult-granhult-wandregal-weiss-vernickelt-s39290824/"}
   ],
 };

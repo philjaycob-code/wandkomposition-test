@@ -63,6 +63,12 @@ function renderZoneInspector() {
     text.textContent = WandZones.list(state).length
       ? 'Sperrzonen-Modus: Klicke eine Zone auf der Wand an, um sie zu verschieben oder ihre Grösse zu ändern.'
       : 'Sperrzonen-Modus: Lege links unter „Sperrzonen“ mit „+ Zone“ ein Fenster, eine Tür oder ein Möbel an.';
+    if (window.WandHome && WandHome.on()) {
+      if (!WandZones.list(state).length) text.textContent = 'Was gibt es an dieser Wand? Bilder und Bohrlöcher halten davon Abstand.';
+      box.hidden = false;
+      box.innerHTML = `<div class="zone-quick">${['window', 'door', 'outlet', 'switch'].map(id =>
+        `<button type="button" class="btn btn-small btn-secondary" data-add-zone="${id}">+ ${escHtml(WandZones.KINDS[id].label)}</button>`).join('')}</div>`;
+    }
     return;
   }
   const k = WandZones.kindOf(z);
@@ -70,16 +76,20 @@ function renderZoneInspector() {
   const W = state.wall.width, H = state.wall.height;
   text.hidden = true;
   box.hidden = false;
+  const home = !!(window.WandHome && WandHome.on());
   box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}</div>
-    <dl>
+    ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
       <dt>Abstand links</dt><dd>${f(z.x)}</dd>
       <dt>Abstand rechts</dt><dd>${f(W - z.x - z.width)}</dd>
       <dt>Abstand Decke</dt><dd>${f(z.y)}</dd>
       <dt>Über Boden</dt><dd>${f(H - z.y - z.height)}</dd>
-    </dl>
-    <div class="iez-hint">Werte genau eingeben: links unter „Sperrzonen“. Esc = zurück zu Bildern.</div>`;
+    </dl>`}
+    ${k.cables ? `<label class="iez-cables">Leitung in der Wand <select data-zone-cables="${escHtml(z.id)}">${_cableOptions(z)}</select><span>Vermutung, kein Messwert: vor dem Bohren mit einem Ortungsgerät prüfen.</span></label>` : ''}
+    ${WandFurniture.openingOf(z) ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_openingOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}</div>` : ''}
+    ${z.furniture ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_furnitureOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex)}</div>` : ''}
+    <div class="iez-hint">${home ? 'Werte eingeben oder auf der Wand ziehen.' : 'Werte genau eingeben: links unter „Sperrzonen“.'} Esc = zurück zu Bildern.</div>`;
 }
 
 function _syncEditModeUI() {
@@ -93,16 +103,79 @@ function _syncEditModeUI() {
   renderZoneInspector();
 }
 
+/** What only some furniture has: the screen size of a TV, the boards of a wall shelf. */
+function _furnitureOptions(z) {
+  const model = z.furniture && z.furniture.model;
+  if (!model) return '';
+  const P = z.furniture.params, styles = WandFurniture.DESIGNS[model];
+  const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
+    `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const style = styles ? select('Modell', 'design', styles, P.design || styles[0][0]) : '';
+  const numbers = (WandFurniture.OPTIONS[model] || []).map(([p, lbl]) => {
+    const cm = p.endsWith('Cm'), v = P[p] == null ? '' : cm ? WandUnits.formatValue(P[p], 1) : P[p], [min, max] = WandFurniture.limits(p);
+    return `<label><span>${lbl}${cm ? ` <span class="zone-unit">${WandUnits.unitLabelParen()}</span>` : ''}</span><input type="number" data-f="param:${p}" ${cm ? `step="${WandUnits.inputStep()}"` : `min="${min}" max="${max}" step="1"`} value="${v}"></label>`;
+  }).join('');
+  if (/tisch$/.test(model)) return select('Platte', 'round', [['', 'Eckig'], ['1', 'Rund']], P.round ? '1' : '');
+  if (model === 'tv') {
+    const inch = WandFurniture.tvInch(z);
+    return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
+  }
+  return style + (model === 'wandregal' ? select('Bretter', 'boards', [1, 2, 3, 4, 5, 6].map(i => [i, i]), P.boards || 1) : numbers);
+}
+
+/** Model, sashes and hinge side of a window or door. */
+function _openingOptions(z) {
+  const look = WandFurniture.openingOf(z);
+  if (!look) return '';
+  const o = WandFurniture.OPENINGS[z.kind], door = z.kind === 'door', [min, max] = WandFurniture.sashRange(z.kind, look.design);
+  const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
+    `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  return select('Modell', 'look:design', o.designs, look.design)
+    + select('Flügel', 'look:sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)
+    + (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
+    + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
+}
+
+/** Number of boards of a wall shelf. The lowest board stays; new ones go above it, 30 cm apart or as far as the others. */
+function setZoneBoards(z, n) {
+  const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
+  z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, boards: n, boardCm: b.t } });
+  z.height = Math.min(state.wall.height, z.furniture.params.boardCm + (n - 1) * (b.step || 30));
+  z.y = Math.max(0, bottom - z.height);
+}
+
+/** Inputs for everything about a zone, for the card in Zuhause (the full app has the panel on the left). */
+function _zoneCardFields(z) {
+  const unit = WandUnits.unitLabelParen();
+  const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.formatValue(v, 1)}"></label>`;
+  const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm) : '';
+  const byId = Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x]));
+  return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
+}
+
+/** Dashed lanes where the cable of an outlet or switch may run. */
+function _cableLanesSvg(z) {
+  return WandZones.cableLanes(z, state.wall).map(l => {
+    const p = toSvg(l.x, l.y);
+    return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${scale(l.width)}" height="${scale(l.height)}" ` +
+      `fill="${hexToRgba('#f9a825', 0.13)}" stroke="#c77f00" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
+  }).join('');
+}
+
 /** SVG for all zones (behind frames). Uses app.js view helpers. */
 function renderZonesSvg() {
   const zones = WandZones.list(state);
   if (!zones.length) return '';
   if (window.WandHome && WandHome.calm()) {
-    return `<g class="wall-zones" pointer-events="none">${WandHome.roomSvg(z => { const p = toSvg(z.x, z.y); return [p.x, p.y, scale(z.width), scale(z.height)]; })}</g>`;
+    // The calm wall shows a lane only when a hole lies in it.
+    const { cableHits } = (window.WandRail && WandRail.isRail(state)) ? { cableHits: [] }
+      : WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05);
+    const hit = new Set(cableHits.map(h => h.zoneId));
+    return `<g class="wall-zones" pointer-events="none">${zones.filter(z => hit.has(z.id)).map(_cableLanesSvg).join('')}${WandHome.roomSvg(z => { const p = toSvg(z.x, z.y); return [p.x, p.y, scale(z.width), scale(z.height)]; })}</g>`;
   }
   const selId = state.ui && state.ui.selectedZoneId;
   const editing = getEditMode() === 'zones';
-  let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>`;
+  let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>` + zones.map(_cableLanesSvg).join('');
   for (const z of zones) {
     const k = WandZones.kindOf(z);
     const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
@@ -308,6 +381,11 @@ function _zoneKindOptions(selected) {
     `<option value="${id}"${id === selected ? ' selected' : ''}>${escHtml(WandZones.KINDS[id].label)}</option>`).join('');
 }
 
+function _cableOptions(z) {
+  return Object.entries(WandZones.CABLES).map(([id, label]) =>
+    `<option value="${id}"${id === (z.cables || 'vertical') ? ' selected' : ''}>${label}</option>`).join('');
+}
+
 function _zoneFieldValue(z, field) {
   if (field === 'left') return z.x;
   if (field === 'bottom') return state.wall.height - (z.y + z.height);
@@ -321,11 +399,12 @@ const _ZONE_FIELDS = [
   ['left', 'Links'], ['bottom', 'Über Boden'], ['width', 'Breite'], ['height', 'Höhe'], ['clearance', 'Abstand'],
 ];
 
-/** Per-zone collision count for the panel badges. */
+/** Per-zone collision count for the panel badges; `cables`: holes near its cable. */
 function _zoneHitCounts() {
-  const counts = {};
+  const counts = { cables: {} };
   if (!window.WandChecks) return counts;
   for (const c of WandChecks.evaluate(state).implicit) {
+    if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + 1;
     if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
     for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + 1;
   }
@@ -348,8 +427,9 @@ function renderZonesPanel() {
   list.innerHTML = zones.map(z => {
     const k = WandZones.kindOf(z);
     const n = hits[z.id] || 0;
-    const what = k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
+    const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
     const status = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
+                     : hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>`
                      : `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
     return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
@@ -363,6 +443,8 @@ function renderZonesPanel() {
           `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" ` +
           `value="${WandUnits.formatValue(_zoneFieldValue(z, f), 1)}"></label>`).join('')}
       </div>
+      ${k.cables ? `<div class="zone-grid"><label class="zone-kind">Leitung <select data-f="cables">${_cableOptions(z)}</select></label></div>` : ''}
+      ${WandFurniture.openingOf(z) ? `<div class="zone-grid zone-furniture">${_openingOptions(z)}</div>${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}` : ''}
       ${z.kind === 'furniture' ? `<div class="zone-grid zone-furniture">
         <label>Form (3D) <select data-f="model">
           <option value=""${z.furniture ? '' : ' selected'}>Einfach</option>
@@ -370,9 +452,10 @@ function renderZonesPanel() {
         </select></label>
         <label><span>Tiefe <span class="zone-unit">${unit}</span></span><input type="number" data-f="depth" step="${WandUnits.inputStep()}" ` +
           `value="${WandUnits.formatValue(z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm, 1)}"></label>
-      </div>${z.furniture && z.furniture.catalog && z.furniture.catalog.url
+        ${_furnitureOptions(z)}
+      </div>${z.furniture ? WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex) : ''}${z.furniture && z.furniture.catalog && z.furniture.catalog.url
         ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
-      <div class="zone-hint">${k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : 'Rahmen müssen ausserhalb bleiben.'}</div>
+      <div class="zone-hint">${k.reach ? 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.' : k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : 'Rahmen müssen ausserhalb bleiben.'}</div>
       ${status}
     </li>`;
   }).join('');
@@ -427,12 +510,47 @@ function updateZoneField(id, field, raw) {
     if (!WandFurniture.MODELS[raw]) return false;
     const keep = z.furniture || {};
     z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorHex: keep.model ? keep.colorHex : null,
-      params: keep.model === raw ? keep.params : null, catalog: keep.model === raw ? keep.catalog : null });
+      params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
+      catalog: keep.model === raw ? keep.catalog : null });
   } else if (field === 'depth') {
     if (z.kind !== 'furniture') return false;
     const v = WandUnits.parseNumberInput(raw);
     if (!Number.isFinite(v) || v < 1 || v > 400) return false;
     z.furniture = WandFurniture.sanitize({ ...(z.furniture || { model: 'sideboard' }), depthCm: v });
+  } else if (field.startsWith('look:') || (field === 'colour' && WandFurniture.openingOf(z))) {
+    const key = field === 'colour' ? 'colorHex' : field.slice(5), now = WandFurniture.openingOf(z);
+    if (!now || !(key in now)) return false;
+    const value = key === 'sashes' ? Number(raw) : raw, next = WandFurniture.sanitizeLook(z.kind, { ...now, [key]: value });
+    if (next[key] !== value || value === now[key]) return false;          // refused by the sanitiser, or nothing new
+    z.look = next;
+  } else if (field === 'colour') {
+    if (!z.furniture || !/^#[0-9a-f]{6}$/.test(raw) || raw === z.furniture.colorHex) return false;
+    z.furniture.colorHex = raw;
+  } else if (field === 'inch') {
+    // Another screen size, around the same middle.
+    const inch = Number(raw);
+    if (!z.furniture || z.furniture.model !== 'tv' || !WandFurniture.TV_INCHES.includes(inch)) return false;
+    const s = WandFurniture.tvSize(inch), was = WandFurniture.tvInch(z);
+    if (was && z.label === `Fernseher ${was} Zoll`) z.label = `Fernseher ${inch} Zoll`;
+    z.x += (z.width - s.widthCm) / 2; z.y += (z.height - s.heightCm) / 2;
+    z.width = s.widthCm; z.height = s.heightCm;
+  } else if (field === 'boards') {
+    const n = Number(raw);
+    if (!z.furniture || z.furniture.model !== 'wandregal' || !Number.isInteger(n) || n < 1 || n > 6) return false;
+    setZoneBoards(z, n);
+  } else if (field === 'design') {
+    if (!z.furniture || !(WandFurniture.DESIGNS[z.furniture.model] || []).some(([d]) => d === raw)) return false;
+    z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, design: raw } });
+    if (raw === 'versetzt' && (z.furniture.params.boards || 1) < 2) setZoneBoards(z, 3);
+  } else if (field === 'round') {
+    if (!z.furniture) return false;
+    z.furniture.params.round = raw === '1';
+  } else if (field.startsWith('param:')) {
+    const p = field.slice(6), range = WandFurniture.limits(p);
+    if (!z.furniture || !range || !(WandFurniture.OPTIONS[z.furniture.model] || []).some(([o]) => o === p)) return false;
+    const v = p.endsWith('Cm') ? WandUnits.parseNumberInput(raw) : Number(raw);
+    if (raw === '' || !Number.isFinite(v) || v < range[0] || v > range[1] || (!p.endsWith('Cm') && !Number.isInteger(v))) return false;
+    z.furniture.params[p] = v;
   } else if (field === 'kind') {
     if (!WandZones.KINDS[raw]) return false;
     const old = WandZones.kindOf(z);
@@ -441,6 +559,12 @@ function updateZoneField(id, field, raw) {
     if (z.clearanceCm === old.clearanceCm) z.clearanceCm = WandZones.KINDS[raw].clearanceCm;
     z.kind = raw;
     if (raw !== 'furniture') delete z.furniture;
+    if (WandFurniture.OPENINGS[raw]) z.look = null; else delete z.look;
+    if (!WandZones.KINDS[raw].cables) delete z.cables;
+    else if (!z.cables) z.cables = 'vertical';
+  } else if (field === 'cables') {
+    if (!WandZones.kindOf(z).cables || !WandZones.CABLES[raw]) return false;
+    z.cables = raw;
   } else {
     const v = WandUnits.parseNumberInput(raw);
     if (!Number.isFinite(v)) return false;
@@ -464,6 +588,27 @@ function initZonesUI() {
   if (!sel || !btn || !list) return;
   sel.innerHTML = _zoneKindOptions('furniture');
   btn.addEventListener('click', () => addZone(sel.value));
+  const box = document.getElementById('inspector-empty-zone');
+  box?.addEventListener('click', e => {
+    const b = e.target.closest('[data-add-zone]');
+    if (b) { addZone(b.dataset.addZone); return; }
+    const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
+    if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
+    _commitZones();
+    box.querySelector(`[data-colour="${c.dataset.colour}"]`)?.focus();
+  });
+  box?.addEventListener('change', e => {
+    if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 'cables', e.target.value)) _commitZones();
+    const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.value;
+    if (!own || !field) return;
+    // After Tab has moved on: the card is rebuilt, the focus stays where the person went.
+    setTimeout(() => {
+      const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+      if (updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
+      const next = at && box.querySelector(`[data-f="${at}"]`);
+      if (next) { next.focus(); if (next.select) next.select(); }
+    }, 0);
+  });
   document.getElementById('btn-mode-frames')?.addEventListener('click', () => setEditMode('frames'));
   document.getElementById('btn-mode-zones')?.addEventListener('click', () => setEditMode('zones'));
   document.addEventListener('keydown', _onZoneKeyDown, true);
@@ -473,6 +618,12 @@ function initZonesUI() {
     if (!li) return;
     if (e.target.closest('[data-action="delete"]')) { deleteZone(li.dataset.zoneId); return; }
     selectZone(li.dataset.zoneId);
+  });
+  list.addEventListener('click', e => {
+    const b = e.target.closest('[data-colour]'), li = e.target.closest('.zone-item');
+    if (!b || !li || !updateZoneField(li.dataset.zoneId, 'colour', b.dataset.colour)) return;
+    _commitZones();
+    list.querySelector(`[data-zone-id="${li.dataset.zoneId}"] [data-colour="${b.dataset.colour}"]`)?.focus();
   });
   list.addEventListener('focusin', e => {
     const li = e.target.closest('.zone-item');

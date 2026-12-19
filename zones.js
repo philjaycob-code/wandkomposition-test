@@ -15,6 +15,13 @@
 //             clearance (a frame may hang in front of an outlet, but
 //             the hole must not hit the cable behind it)
 //
+// Outlets and switches also carry `cables`: where their cable probably runs
+// ('vertical' up to the ceiling and down to the floor, 'both' = also along
+// the wall, 'none'). Cables are laid upright or level, so a hole in such a
+// lane gets a WARNING, never an error: nobody knows where the cable really
+// is. Lanes are 20 cm wide like the upright installation zones of
+// DIN 18015-3 (docs/ZONES.md).
+//
 // Pure helpers only — no DOM. Used by the canvas (app.js), the check
 // report (layout-checks.js), the preflight (export-preflight.js), the
 // export model / PDFs and the Cassowary solver (frames keep clear of
@@ -27,11 +34,37 @@ WandZones.KINDS = {
   furniture:  { label: 'Möbel',                color: '#8d6e63', clearanceCm: 10, blocks: 'frame' },
   window:     { label: 'Fenster',              color: '#29b6f6', clearanceCm: 5,  blocks: 'frame' },
   door:       { label: 'Tür',                  color: '#a1887f', clearanceCm: 5,  blocks: 'frame' },
-  outlet:     { label: 'Steckdose / Schalter', color: '#f9a825', clearanceCm: 10, blocks: 'drill' },
+  outlet:     { label: 'Steckdose',            color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true },
+  switch:     { label: 'Lichtschalter',        color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true, reach: true },   // reach: no picture in front
   'no-drill': { label: 'Nicht bohren',         color: '#e53935', clearanceCm: 0,  blocks: 'drill' },
   custom:     { label: 'Sperrfläche',          color: '#78909c', clearanceCm: 0,  blocks: 'frame' },
 };
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
+
+WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
+WandZones.CABLE_LANE_CM = 20;
+
+/** Where the cable of an outlet or switch probably runs: rectangles on the wall (cm). */
+WandZones.cableLanes = function (z, wall) {
+  if (!WandZones.kindOf(z).cables || !wall) return [];
+  const mode = WandZones.CABLES[z.cables] ? z.cables : 'vertical';
+  if (mode === 'none') return [];
+  const w = Math.max(WandZones.CABLE_LANE_CM, z.width), h = Math.max(WandZones.CABLE_LANE_CM, z.height);
+  const lanes = [{ dir: 'senkrecht', x: z.x + z.width / 2 - w / 2, y: 0, width: w, height: wall.height }];
+  if (mode === 'both') lanes.push({ dir: 'waagrecht', x: 0, y: z.y + z.height / 2 - h / 2, width: wall.width, height: h });
+  return lanes.map(l => ({ dir: l.dir, ...WandZones.clipToWall(l, wall) })).filter(l => l.width > 0);
+};
+
+/** The outlet or switch whose cable may run behind the point (cm), or null. */
+WandZones.nearCable = function (zones, wall, x, y, tol = 0) {
+  for (const z of zones || []) {
+    for (const lane of WandZones.cableLanes(z, wall)) {
+      const depth = _wzInsideDepth(x, y, lane);
+      if (depth > tol) return { zone: z, dir: lane.dir, depth };
+    }
+  }
+  return null;
+};
 
 WandZones.list = function (s) {
   return (s && s.wall && Array.isArray(s.wall.zones)) ? s.wall.zones : [];
@@ -63,14 +96,17 @@ WandZones.create = function (kind, wall, overrides = {}) {
     window:     { width: Math.min(100, W), height: Math.min(120, H) },
     door:       { width: Math.min(90, W),  height: Math.min(205, H) },
     outlet:     { width: Math.min(8, W),   height: Math.min(8, H) },
+    switch:     { width: Math.min(8, W),   height: Math.min(8, H) },
     'no-drill': { width: Math.min(20, W),  height: Math.min(60, H) },
     custom:     { width: Math.min(50, W),  height: Math.min(50, H) },
   };
   const p = presets[kind];
-  // Furniture and doors stand on the floor; outlets sit 30 cm above it;
+  // Furniture and doors stand on the floor; outlets sit 30 cm above it, the
+  // middle of a switch 105 cm (usual heights, editable);
   // everything else starts centred.
   const y = (kind === 'furniture' || kind === 'door') ? H - p.height
           : kind === 'outlet' ? Math.max(0, H - 30 - p.height)
+          : kind === 'switch' ? Math.max(0, H - 105 - p.height / 2)
           : (H - p.height) / 2;
   return {
     id: 'z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -84,6 +120,8 @@ WandZones.create = function (kind, wall, overrides = {}) {
     // Furniture zones always carry the field (null = plain), so a saved
     // project reads back identical (furniture.js, schema 9).
     ...(kind === 'furniture' ? { furniture: null } : {}),
+    ...(kind === 'window' || kind === 'door' ? { look: null } : {}),          // schema 15: how it looks (furniture.js OPENINGS)
+    ...(WandZones.KINDS[kind].cables ? { cables: 'vertical' } : {}),
     ...overrides,
   };
 };
@@ -116,6 +154,8 @@ WandZones.sanitize = function (zones, wall) {
       clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
       // Look and origin of a piece of furniture (furniture.js, schema 9).
       ...((kind === 'furniture' && window.WandFurniture) ? { furniture: WandFurniture.sanitize(z.furniture) } : {}),
+      ...((kind === 'window' || kind === 'door') ? { look: window.WandFurniture ? WandFurniture.sanitizeLook(kind, z.look) : null } : {}),   // schema 15
+      ...(WandZones.KINDS[kind].cables ? { cables: WandZones.CABLES[z.cables] ? z.cables : 'vertical' } : {}),   // schema 14
     });
   }
   return out;
@@ -139,15 +179,16 @@ function _wzClearanceNote(z) {
 
 /**
  * Collisions between frames / drill points and zones.
- * @param {{zones:object[], frames:object[]}} input
+ * @param {{zones:object[], frames:object[], wall?:object}} input
  *   frames: {id, name, x, y, width, height, drillPoints:[{x, y}]} — cm,
  *   drill points ABSOLUTE on the wall.
  * @param {number} tol  ignore collisions up to this depth (cm)
- * @returns {{frameHits:object[], drillHits:object[]}}
+ * @returns {{frameHits:object[], drillHits:object[], cableHits:object[]}}
+ *   cableHits (needs `wall`): a hole where a cable may run — warnings
  *   each hit: {frameIds, zoneId, residual (cm), message}
  */
 WandZones.findIssues = function (input, tol = 0) {
-  const frameHits = [], drillHits = [];
+  const frameHits = [], drillHits = [], cableHits = [];
   for (const z of input.zones || []) {
     const kind = WandZones.kindOf(z);
     const r = WandZones.expanded(z);
@@ -157,6 +198,8 @@ WandZones.findIssues = function (input, tol = 0) {
         if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
           message: `${f.name} ragt ${d.toFixed(1)} cm in „${z.label}“${_wzClearanceNote(z)}.` });
       } else {
+        const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
+        if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
         for (const p of f.drillPoints || []) {
           const d = _wzInsideDepth(p.x, p.y, r);
           if (d > tol) {
@@ -168,7 +211,17 @@ WandZones.findIssues = function (input, tol = 0) {
       }
     }
   }
-  return { frameHits, drillHits };
+  const blocked = new Set(drillHits.map(h => h.frameIds[0] + '|' + h.zoneId));   // already an error: say it once
+  if (input.wall) for (const f of input.frames || []) {
+    for (const p of f.drillPoints || []) {
+      const c = WandZones.nearCable(input.zones, input.wall, p.x, p.y, tol);
+      if (!c || blocked.has(f.id + '|' + c.zone.id)) continue;
+      cableHits.push({ frameIds: [f.id], zoneId: c.zone.id, residual: c.depth,
+        message: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${c.zone.label}“ liegen (${c.dir}).` });
+      break;
+    }
+  }
+  return { frameHits, drillHits, cableHits };
 };
 
 /** Frames of the app state in the shape findIssues expects (cm). */

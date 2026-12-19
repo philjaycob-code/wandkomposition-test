@@ -25,7 +25,7 @@ const DATA_VERSION = 1;   // legacy envelope field, still written for old reader
 // Project schema version. Every saved project carries `schemaVersion`;
 // projects without it are version 1. Bump this together with a new entry
 // in SCHEMA_MIGRATIONS below — never change the data shape without one.
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 15;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 
 // ---------------------------------------------------------------------------
@@ -504,6 +504,35 @@ SCHEMA_MIGRATIONS.push({
     if (!Array.isArray(d.walls)) d.walls = [];
     if (!Array.isArray(d.rooms)) d.rooms = [];
     if (d.activeWallId === undefined) d.activeWallId = null;
+  },
+});
+SCHEMA_MIGRATIONS.push({
+  to: 14,
+  name: 'zone-cables',
+  // Outlets (and the new kind 'switch') say where their cable probably runs
+  // (zones.js). Old ones get the upright lane: it only warns.
+  up(project) {
+    const d = project.state;
+    for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(x => x && x.data && x.data.wall)]) {
+      for (const z of (w && Array.isArray(w.zones) ? w.zones : [])) {
+        if (z && z.kind === 'outlet' && z.cables === undefined) z.cables = 'vertical';
+      }
+    }
+  },
+});
+
+SCHEMA_MIGRATIONS.push({
+  to: 15,
+  name: 'opening-look',
+  // Windows and doors can say how they look (furniture.js OPENINGS): null =
+  // as before. Never used for checks or measuring.
+  up(project) {
+    const d = project.state;
+    for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(x => x && x.data && x.data.wall)]) {
+      for (const z of (w && Array.isArray(w.zones) ? w.zones : [])) {
+        if (z && (z.kind === 'window' || z.kind === 'door') && z.look === undefined) z.look = null;
+      }
+    }
   },
 });
 

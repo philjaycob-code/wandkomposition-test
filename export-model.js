@@ -225,6 +225,7 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       blocks: WandZones.kindOf(z).blocks,
       xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
       clearanceMm: cmToMm(z.clearanceCm || 0),
+      ...(WandZones.kindOf(z).cables ? { cables: z.cables || 'vertical' } : {}),
     })),
     // Datum lines (datums.js): extra references the drill table measures from.
     datums: (window.WandDatums ? WandDatums.list(appState) : []).map(d => ({
