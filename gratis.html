@@ -148,9 +148,9 @@
           <h2 class="section-title">Wand</h2>
           <div class="form-grid">
             <label for="wall-width">Breite <span data-unit-label>(cm)</span></label>
-            <input type="number" id="wall-width" value="430" min="10" max="2000" step="1">
+            <input type="number" id="wall-width" value="430" min="50" max="2000" step="1">
             <label for="wall-height">Höhe <span data-unit-label>(cm)</span></label>
-            <input type="number" id="wall-height" value="242" min="10" max="1000" step="1">
+            <input type="number" id="wall-height" value="242" min="50" max="1000" step="1">
           </div>
           <div class="wall-type-row" style="margin-top:8px">
             <label class="form-label-small">Wandtyp</label>
@@ -503,7 +503,7 @@
         </div>
         <div class="edit-mode-toggle" id="edit-mode-toggle" role="group" aria-label="Was bearbeiten">
           <button type="button" id="btn-mode-frames" class="edit-mode-btn" aria-pressed="true" title="Bilder bearbeiten">Bilder</button>
-          <button type="button" id="btn-mode-zones" class="edit-mode-btn" aria-pressed="false" title="Sperrzonen bearbeiten (Fenster, Türen, Möbel …)">Sperrzonen</button>
+          <button type="button" id="btn-mode-zones" class="edit-mode-btn" aria-pressed="false" title="Möbel, Fenster, Türen und Steckdosen bearbeiten"><span class="not-home">Sperrzonen</span><span class="only-home">Möbel</span></button>
         </div>
         <!-- View toggles: inline on very wide windows, an "Ansicht" menu
              otherwise (the row used to be cut off at 1280 px). -->
@@ -839,7 +839,7 @@
 
           <!-- ─── Abstände ─── -->
           <div class="inspector-section" data-section-key="s-abstaende">
-            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Abstände</span></button></h3>
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Nagel an der Wand</span></button></h3>
             <div class="drill-info drill-info-compact" id="fe-drill-info"></div>
           </div>
 
@@ -1247,12 +1247,13 @@
       <div id="export-print-preview-caption" class="export-print-preview-caption text-muted"></div>
     </div>
 
-    <p class="export-remind">Vor dem Bohren immer Kontrollmasse prüfen. Die Software reduziert Messfehler, ersetzt aber keine manuelle Kontrolle an der Wand.</p>
-
     <!-- ACTIONS: always in reach -->
     <div class="export-actions">
+      <p class="export-remind" id="export-remind">Vor jedem Loch mit einem Ortungsgerät prüfen. Masse am Rahmen und an der Wand nachmessen, das nimmt dir die Software nicht ab.</p>
+      <p id="export-saved" class="export-saved" role="status" hidden></p>
       <button id="btn-export-close2" class="btn btn-secondary" onclick="WandExport.closeExportModal()">Abbrechen</button>
       <button id="btn-export-go" class="btn btn-primary">Exportieren</button>
+      <button id="btn-export-done" class="btn btn-primary" hidden>Fertig</button>
     </div>
 
   </div>
@@ -1391,6 +1392,7 @@
 
 <script src="tenant.js"></script>
 <script src="brand.js"></script>
+<script src="words.js"></script>
 <script src="icons.js"></script>
 <script src="app-constants.js"></script>
 <script src="rules.js"></script>
@@ -1485,9 +1487,12 @@
 <script src="works-ui.js"></script>
 <script src="variants-ui.js"></script>
 <script src="walls-ui.js"></script>
+<script src="home-hang.js"></script>
 <script src="home-tour.js"></script>
 <script src="home-ui.js"></script>
 <script src="home-card.js"></script>
+<script src="home-nail.js"></script>
+<script src="home-list.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-full.js"></script>
 <script src="measure.js"></script>

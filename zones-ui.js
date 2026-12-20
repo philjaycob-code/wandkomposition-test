@@ -1,83 +1,59 @@
-// ============================================================
-// WANDKOMPOSITION — Keep-clear zones: canvas layer + sidebar panel
-// ============================================================
-// Data model and checks live in zones.js; this file only draws zones on
-// the wall canvas (called from render() in app.js) and runs the
-// "Sperrzonen" section of the sidebar. Zones are drawn behind the frames.
-//
-// Edit mode (toolbar "Bilder | Sperrzonen", state.ui.editMode): in the
-// default 'frames' mode zones never catch the mouse. In 'zones' mode the
-// frames are dimmed and locked, zones can be dragged, resized at their
-// corners (edges snap to the wall edges) and nudged with the arrow keys;
-// the selected zone shows its size and its distances to the wall edges
-// live on the canvas (renderZoneDimsSvg). Esc returns to 'frames'. Selecting a frame anywhere switches back to
-// 'frames', selecting or adding a zone switches to 'zones' — so a drag can
-// never move the wrong kind of thing. The mode is not saved.
-// ============================================================
-
 function getEditMode() {
-  return (state.ui && state.ui.editMode) === 'zones' ? 'zones' : 'frames';
+return (state.ui && state.ui.editMode) === 'zones' ? 'zones' : 'frames';
 }
-
 function setEditMode(mode) {
-  mode = mode === 'zones' ? 'zones' : 'frames';
-  state.ui = state.ui || {};
-  const changed = getEditMode() !== mode;
-  state.ui.editMode = mode;
-  state.zoneDrag = null;
-  if (changed && mode === 'zones') {
-    state.drag = null;
-    state.marquee = null;
-    state.selectedGuideId = null;
-    selectFrame(null);
-  }
-  if (changed && mode === 'frames') state.ui.selectedZoneId = null;
-  _syncEditModeUI();
-  if (changed) { render(); renderZonesPanel(); }
+mode = mode === 'zones' ? 'zones' : 'frames';
+state.ui = state.ui || {};
+const changed = getEditMode() !== mode;
+state.ui.editMode = mode;
+state.zoneDrag = null;
+if (changed && mode === 'zones') {
+state.drag = null;
+state.marquee = null;
+state.selectedGuideId = null;
+selectFrame(null);
 }
-
-/**
- * Right panel while zones are edited: instead of "Wähle einen Rahmen …"
- * (frames cannot be picked in this mode) it shows the selected zone's
- * figures — live during a drag — or how to pick one.
- */
+if (changed && mode === 'frames') state.ui.selectedZoneId = null;
+_syncEditModeUI();
+if (changed) { render(); renderZonesPanel(); }
+}
 function renderZoneInspector() {
-  const text = document.getElementById('inspector-empty-text');
-  const box = document.getElementById('inspector-empty-zone');
-  const actions = document.getElementById('inspector-empty-actions');
-  if (!text || !box) return;
-  const zones = getEditMode() === 'zones';
-  if (actions) actions.style.display = zones ? 'none' : '';
-  const icon = document.querySelector('#frame-edit-hint .inspector-empty-icon');
-  if (icon) icon.style.display = zones ? 'none' : '';
-  if (!zones) {
-    box.hidden = true;
-    text.hidden = false;
-    text.textContent = 'Wähle einen Rahmen auf der Wand oder in den Ebenen.';
-    return;
-  }
-  const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
-  if (!z) {
-    box.hidden = true;
-    text.hidden = false;
-    text.textContent = WandZones.list(state).length
-      ? 'Sperrzonen-Modus: Klicke eine Zone auf der Wand an, um sie zu verschieben oder ihre Grösse zu ändern.'
-      : 'Sperrzonen-Modus: Lege links unter „Sperrzonen“ mit „+ Zone“ ein Fenster, eine Tür oder ein Möbel an.';
-    if (window.WandHome && WandHome.on()) {
-      if (!WandZones.list(state).length) text.textContent = 'Was gibt es an dieser Wand? Bilder und Bohrlöcher halten davon Abstand.';
-      box.hidden = false;
-      box.innerHTML = `<div class="zone-quick">${['window', 'door', 'outlet', 'switch'].map(id =>
-        `<button type="button" class="btn btn-small btn-secondary" data-add-zone="${id}">+ ${escHtml(WandZones.KINDS[id].label)}</button>`).join('')}</div>`;
-    }
-    return;
-  }
-  const k = WandZones.kindOf(z);
-  const f = cm => WandUnits.formatLength(Math.max(0, cm));
-  const W = state.wall.width, H = state.wall.height;
-  text.hidden = true;
-  box.hidden = false;
-  const home = !!(window.WandHome && WandHome.on());
-  box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}</div>
+const text = document.getElementById('inspector-empty-text');
+const box = document.getElementById('inspector-empty-zone');
+const actions = document.getElementById('inspector-empty-actions');
+if (!text || !box) return;
+const zones = getEditMode() === 'zones';
+if (actions) actions.style.display = zones ? 'none' : '';
+const icon = document.querySelector('#frame-edit-hint .inspector-empty-icon');
+if (icon) icon.style.display = zones ? 'none' : '';
+if (!zones) {
+box.hidden = true;
+text.hidden = false;
+text.textContent = 'Wähle einen Rahmen auf der Wand oder in den Ebenen.';
+return;
+}
+const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
+if (!z) {
+box.hidden = true;
+text.hidden = false;
+text.textContent = WandZones.list(state).length
+? 'Sperrzonen-Modus: Klicke eine Zone auf der Wand an, um sie zu verschieben oder ihre Grösse zu ändern.'
+: 'Sperrzonen-Modus: Lege links unter „Sperrzonen“ mit „+ Zone“ ein Fenster, eine Tür oder ein Möbel an.';
+if (window.WandHome && WandHome.on()) {
+text.textContent = WandZones.list(state).length ? 'Tippe ein Möbel, ein Fenster oder eine Tür an, um es zu verschieben oder seine Grösse zu ändern.' : 'Was gibt es an dieser Wand? Bilder und Bohrlöcher halten davon Abstand.';
+box.hidden = false;
+box.innerHTML = `<div class="zone-quick"><button type="button" class="btn btn-small btn-secondary" data-home="furniture">+ Möbel</button>${['window', 'door', 'outlet', 'switch'].map(id =>
+`<button type="button" class="btn btn-small btn-secondary" data-add-zone="${id}">+ ${escHtml(WandZones.KINDS[id].label)}</button>`).join('')}</div>`;
+}
+return;
+}
+const k = WandZones.kindOf(z);
+const f = cm => WandUnits.formatLength(Math.max(0, cm));
+const W = state.wall.width, H = state.wall.height;
+text.hidden = true;
+box.hidden = false;
+const home = !!(window.WandHome && WandHome.on());
+box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}</div>
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
@@ -90,369 +66,315 @@ function renderZoneInspector() {
     ${WandFurniture.openingOf(z) ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_openingOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}</div>` : ''}
     ${z.furniture ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_furnitureOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex)}</div>` : ''}
     ${WandLedge.is(z) ? `<div class="iez-hint">${_ledgeText(z)}</div>` : ''}
-    <div class="iez-hint">${home ? 'Werte eingeben oder auf der Wand ziehen.' : 'Werte genau eingeben: links unter „Sperrzonen“.'} Esc = zurück zu Bildern.</div>`;
+    ${home ? `<button type="button" class="btn btn-secondary hc-delete" data-zone-delete="${escHtml(z.id)}">${WandIcons.svg('trash', 17)} Löschen</button>` : ''}
+    <div class="iez-hint">${home ? 'Werte eingeben oder auf der Wand ziehen.' : 'Werte genau eingeben: links unter „Sperrzonen“. Esc = zurück zu Bildern.'}</div>`;
 }
-
 function _syncEditModeUI() {
-  const zones = getEditMode() === 'zones';
-  document.getElementById('btn-mode-frames')?.setAttribute('aria-pressed', String(!zones));
-  document.getElementById('btn-mode-zones')?.setAttribute('aria-pressed', String(zones));
-  document.getElementById('svg-wrapper')?.classList.toggle('is-zone-mode', zones);
-  if (window.WandHome) WandHome.update();
-  const banner = document.getElementById('zone-mode-banner');
-  if (banner) banner.hidden = !zones;
-  renderZoneInspector();
+const zones = getEditMode() === 'zones';
+document.getElementById('btn-mode-frames')?.setAttribute('aria-pressed', String(!zones));
+document.getElementById('btn-mode-zones')?.setAttribute('aria-pressed', String(zones));
+document.getElementById('svg-wrapper')?.classList.toggle('is-zone-mode', zones);
+if (window.WandHome) WandHome.update();
+const banner = document.getElementById('zone-mode-banner');
+if (banner) banner.hidden = !zones;
+renderZoneInspector();
 }
-
-/** What only some furniture has: the screen size of a TV, the boards of a wall shelf. */
 function _furnitureOptions(z) {
-  const model = z.furniture && z.furniture.model;
-  if (!model) return '';
-  const P = z.furniture.params, styles = WandFurniture.DESIGNS[model];
-  const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
-    `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const style = styles ? select('Modell', 'design', styles, P.design || styles[0][0]) : '';
-  const numbers = (WandFurniture.OPTIONS[model] || []).map(([p, lbl]) => {
-    const cm = p.endsWith('Cm'), v = P[p] == null ? '' : cm ? WandUnits.formatValue(P[p], 1) : P[p], [min, max] = WandFurniture.limits(p);
-    return `<label><span>${lbl}${cm ? ` <span class="zone-unit">${WandUnits.unitLabelParen()}</span>` : ''}</span><input type="number" data-f="param:${p}" ${cm ? `step="${WandUnits.inputStep()}"` : `min="${min}" max="${max}" step="1"`} value="${v}"></label>`;
-  }).join('');
-  if (/tisch$/.test(model)) return select('Platte', 'round', [['', 'Eckig'], ['1', 'Rund']], P.round ? '1' : '');
-  if (model === 'tv') {
-    const inch = WandFurniture.tvInch(z);
-    return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
-  }
-  if (model === 'bilderleiste' && P.screws) {
-    // Even distances need one number, uneven ones a number per hole.
-    const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">${WandUnits.unitLabelParen()}</span>`;
-    if (!P.screwAt && P.screws > 1) return numbers + mode;
-    const [min, max] = WandFurniture.limits('screws'), down = P.screwDownCm == null ? '' : WandUnits.formatValue(P.screwDownCm, 1), num = (f, lbl, v) => `<label><span>${lbl} ${unit}</span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${v}"></label>`;
-    return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', down)}`
-      + (P.screwAt || []).map((v, i) => num(`screwAt:${i}`, `Loch ${i + 1} ab links`, v == null ? '' : WandUnits.formatValue(v, 1))).join('');
-  }
-  return style + (model === 'wandregal' ? select('Bretter', 'boards', [1, 2, 3, 4, 5, 6].map(i => [i, i]), P.boards || 1) : numbers);
+const model = z.furniture && z.furniture.model;
+if (!model) return '';
+const P = z.furniture.params, styles = WandFurniture.DESIGNS[model];
+const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
+`<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const style = styles ? select('Modell', 'design', styles, P.design || styles[0][0]) : '';
+const numbers = (WandFurniture.OPTIONS[model] || []).map(([p, lbl]) => {
+const cm = p.endsWith('Cm'), v = P[p] == null ? '' : cm ? WandUnits.formatValue(P[p], 1) : P[p], [min, max] = WandFurniture.limits(p);
+return `<label><span>${lbl}${cm ? ` <span class="zone-unit">${WandUnits.unitLabelParen()}</span>` : ''}</span><input type="number" data-f="param:${p}" ${cm ? `step="${WandUnits.inputStep()}"` : `min="${min}" max="${max}" step="1"`} value="${v}"></label>`;
+}).join('');
+if (/tisch$/.test(model)) return select('Platte', 'round', [['', 'Eckig'], ['1', 'Rund']], P.round ? '1' : '');
+if (model === 'tv') {
+const inch = WandFurniture.tvInch(z);
+return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
 }
-
-/** Model, sashes and hinge side of a window or door. */
+if (model === 'bilderleiste' && P.screws) {
+const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">${WandUnits.unitLabelParen()}</span>`;
+if (!P.screwAt && P.screws > 1) return numbers + mode;
+const [min, max] = WandFurniture.limits('screws'), down = P.screwDownCm == null ? '' : WandUnits.formatValue(P.screwDownCm, 1), num = (f, lbl, v) => `<label><span>${lbl} ${unit}</span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${v}"></label>`;
+return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', down)}`
++ (P.screwAt || []).map((v, i) => num(`screwAt:${i}`, `Loch ${i + 1} ab links`, v == null ? '' : WandUnits.formatValue(v, 1))).join('');
+}
+return style + (model === 'wandregal' ? select('Bretter', 'boards', [1, 2, 3, 4, 5, 6].map(i => [i, i]), P.boards || 1) : numbers);
+}
 function _openingOptions(z) {
-  const look = WandFurniture.openingOf(z);
-  if (!look) return '';
-  const o = WandFurniture.OPENINGS[z.kind], door = z.kind === 'door', [min, max] = WandFurniture.sashRange(z.kind, look.design);
-  const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
-    `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  return select('Modell', 'look:design', o.designs, look.design)
-    + select('Flügel', 'look:sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)
-    + (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
-    + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
+const look = WandFurniture.openingOf(z);
+if (!look) return '';
+const o = WandFurniture.OPENINGS[z.kind], door = z.kind === 'door', [min, max] = WandFurniture.sashRange(z.kind, look.design);
+const select = (label, field, options, value) => `<label>${label} <select data-f="${field}">${options.map(([v, t]) =>
+`<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+return select('Modell', 'look:design', o.designs, look.design)
++ select('Flügel', 'look:sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)
++ (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
++ (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
-
-/** What stands on a picture ledge, and how to put something there. */
 function _ledgeText(z) {
-  const n = WandLedge.standing(z, state.frames).length;
-  return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
+const n = WandLedge.standing(z, state.frames).length;
+return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
-
-/** Number of boards of a wall shelf. The lowest board stays; new ones go above it, 30 cm apart or as far as the others. */
 function setZoneBoards(z, n) {
-  const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
-  z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, boards: n, boardCm: b.t } });
-  z.height = Math.min(state.wall.height, z.furniture.params.boardCm + (n - 1) * (b.step || 30));
-  z.y = Math.max(0, bottom - z.height);
+const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
+z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, boards: n, boardCm: b.t } });
+z.height = Math.min(state.wall.height, z.furniture.params.boardCm + (n - 1) * (b.step || 30));
+z.y = Math.max(0, bottom - z.height);
 }
-
-/** Inputs for everything about a zone, for the card in Zuhause (the full app has the panel on the left). */
 function _zoneCardFields(z) {
-  const unit = WandUnits.unitLabelParen();
-  const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.formatValue(v, 1)}"></label>`;
-  const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm) : '';
-  const byId = Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x]));
-  return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
+const unit = WandUnits.unitLabelParen();
+const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.formatValue(v, 1)}"></label>`;
+const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm) : '';
+const byId = Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x]));
+return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
 }
-
-/** Dashed lanes where the cable of an outlet or switch may run. */
 function _cableLanesSvg(z) {
-  return WandZones.cableLanes(z, state.wall).map(l => {
-    const p = toSvg(l.x, l.y);
-    return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${scale(l.width)}" height="${scale(l.height)}" ` +
-      `fill="${hexToRgba('#f9a825', 0.13)}" stroke="#c77f00" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
-  }).join('');
+return WandZones.cableLanes(z, state.wall).map(l => {
+const p = toSvg(l.x, l.y);
+return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${scale(l.width)}" height="${scale(l.height)}" ` +
+`fill="${hexToRgba('#f9a825', 0.13)}" stroke="#c77f00" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
+}).join('');
 }
-
-/** SVG for all zones (behind frames). Uses app.js view helpers. */
 function renderZonesSvg() {
-  const zones = WandZones.list(state);
-  if (!zones.length) return '';
-  if (window.WandHome && WandHome.calm()) {
-    // The calm wall shows a lane only when a hole lies in it.
-    const { cableHits } = (window.WandRail && WandRail.isRail(state)) ? { cableHits: [] }
-      : WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05);
-    const hit = new Set(cableHits.map(h => h.zoneId));
-    return `<g class="wall-zones" pointer-events="none">${zones.filter(z => hit.has(z.id)).map(_cableLanesSvg).join('')}${WandHome.roomSvg(z => { const p = toSvg(z.x, z.y); return [p.x, p.y, scale(z.width), scale(z.height)]; })}</g>`;
-  }
-  const selId = state.ui && state.ui.selectedZoneId;
-  const editing = getEditMode() === 'zones';
-  let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>` + zones.map(_cableLanesSvg).join('');
-  for (const z of zones) {
-    const k = WandZones.kindOf(z);
-    const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
-    const sel = z.id === selId;
-    const r = z.clearanceCm > 0 ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
-    if (r) {
-      const q = toSvg(r.x, r.y);
-      out += `<rect x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" ` +
-             `stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
-    }
-    let fill = hexToRgba(k.color, 0.16);
-    if (k.blocks === 'drill') {
-      // Hatched: "do not drill here".
-      const pid = `zone-hatch-${escHtml(z.id)}`;
-      out += `<defs><pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
-             `<rect width="8" height="8" fill="${hexToRgba(k.color, 0.12)}"/>` +
-             `<line x1="0" y1="0" x2="0" y2="8" stroke="${k.color}" stroke-width="2" opacity="0.55"/></pattern></defs>`;
-      fill = `url(#${pid})`;
-    }
-    out += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" ` +
-           `fill="${fill}" stroke="${k.color}" stroke-width="${sel ? 2.5 : 1.2}"/>`;
-    const fs = 11;
-    const inside = h >= fs + 8 && w >= Math.min(140, z.label.length * fs * 0.6 + 8);
-    const ty = inside ? p.y + fs + 3 : p.y - 4;
-    out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
-           `font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
-    if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
-      const q = toSvg(s.x, s.y);
-      out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
-    }
-    if (editing && sel) {
-      const hs = 9;
-      for (const [hid, hx, hy] of [['nw', p.x, p.y], ['ne', p.x + w, p.y], ['sw', p.x, p.y + h], ['se', p.x + w, p.y + h]]) {
-        out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" ` +
-               `x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="${k.color}" stroke-width="1.5"/>`;
-      }
-    }
-  }
-  return out + '</g>';
+const zones = WandZones.list(state);
+if (!zones.length) return '';
+if (window.WandHome && WandHome.calm()) {
+const { cableHits } = (window.WandRail && WandRail.isRail(state)) ? { cableHits: [] }
+: WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05);
+const hit = new Set(cableHits.map(h => h.zoneId));
+return `<g class="wall-zones" pointer-events="none">${zones.filter(z => hit.has(z.id)).map(_cableLanesSvg).join('')}${WandHome.roomSvg(z => { const p = toSvg(z.x, z.y); return [p.x, p.y, scale(z.width), scale(z.height)]; })}</g>`;
 }
-
-/**
- * Live measurements of the selected zone in 'zones' mode, drawn ON TOP of
- * the frames (render() calls this after the frames): width on the top
- * edge, height on the right edge, and dashed distance lines to the left
- * and right wall, the ceiling and the floor — each with its value on the
- * line. Re-drawn on every drag step, so the numbers follow the mouse.
- */
+const selId = state.ui && state.ui.selectedZoneId;
+const editing = getEditMode() === 'zones';
+let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>` + zones.map(_cableLanesSvg).join('');
+for (const z of zones) {
+const k = WandZones.kindOf(z);
+const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
+const sel = z.id === selId;
+const seen = window.WandHome && WandHome.on() && ['furniture', 'window', 'door', 'outlet', 'switch'].includes(z.kind);
+const r = z.clearanceCm > 0 && (sel || !seen) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
+if (r) {
+const q = toSvg(r.x, r.y);
+out += `<rect x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" ` +
+`stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
+}
+if (seen) out += `<g class="zone-look" pointer-events="none">${WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
+let fill = seen ? 'transparent' : hexToRgba(k.color, 0.16);
+if (k.blocks === 'drill' && !seen) {
+const pid = `zone-hatch-${escHtml(z.id)}`;
+out += `<defs><pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+`<rect width="8" height="8" fill="${hexToRgba(k.color, 0.12)}"/>` +
+`<line x1="0" y1="0" x2="0" y2="8" stroke="${k.color}" stroke-width="2" opacity="0.55"/></pattern></defs>`;
+fill = `url(#${pid})`;
+}
+out += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" ` +
+`fill="${fill}" stroke="${seen && !sel ? 'none' : k.color}" stroke-width="${sel ? 2.5 : 1.2}"/>`;
+const fs = 11;
+const inside = h >= fs + 8 && w >= Math.min(140, z.label.length * fs * 0.6 + 8);
+const ty = inside ? p.y + fs + 3 : p.y - 4;
+if (!seen) out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
+`font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
+if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
+const q = toSvg(s.x, s.y);
+out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+}
+if (editing && sel) {
+const hs = 9;
+for (const [hid, hx, hy] of [['nw', p.x, p.y], ['ne', p.x + w, p.y], ['sw', p.x, p.y + h], ['se', p.x + w, p.y + h]]) {
+out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" ` +
+`x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="${k.color}" stroke-width="1.5"/>`;
+}
+}
+}
+return out + '</g>';
+}
 function renderZoneDimsSvg() {
-  if (getEditMode() !== 'zones') return '';
-  const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
-  if (!z) return '';
-  const W = state.wall.width, H = state.wall.height;
-  const color = WandZones.kindOf(z).color;
-  const fmt = cm => WandUnits.formatLength(Math.max(0, cm));
-  const midX = z.x + z.width / 2, midY = z.y + z.height / 2;
-  let out = '<g class="zone-dims" pointer-events="none" font-family="system-ui" font-size="11">';
-
-  const label = (cm, at, kind, c) => {
-    const text = fmt(cm);
-    const w = text.length * 6.2 + 10, h = 16;
-    return `<g class="zone-dim-label" data-dim="${kind}">` +
-      `<rect x="${at.x - w / 2}" y="${at.y - h / 2}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="${c}" stroke-width="1"/>` +
-      `<text x="${at.x}" y="${at.y + 4}" text-anchor="middle" fill="${c}" font-weight="600">${escHtml(text)}</text></g>`;
-  };
-  // Dashed distance line between two wall points with end ticks and its value.
-  const dist = (kind, x1, y1, x2, y2) => {
-    if (Math.abs(x2 - x1) + Math.abs(y2 - y1) < 0.05) return '';
-    const a = toSvg(x1, y1), b = toSvg(x2, y2), t = 4;
-    const vert = x1 === x2;
-    const tick = p => vert ? `<line x1="${p.x - t}" y1="${p.y}" x2="${p.x + t}" y2="${p.y}" stroke="#495057"/>`
-                           : `<line x1="${p.x}" y1="${p.y - t}" x2="${p.x}" y2="${p.y + t}" stroke="#495057"/>`;
-    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#495057" stroke-width="1" stroke-dasharray="4 3"/>` +
-      tick(a) + tick(b) + label(vert ? Math.abs(y2 - y1) : Math.abs(x2 - x1), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, kind, '#343a40');
-  };
-  out += dist('left', 0, midY, z.x, midY);
-  out += dist('right', z.x + z.width, midY, W, midY);
-  out += dist('top', midX, 0, midX, z.y);
-  out += dist('bottom', midX, z.y + z.height, midX, H);
-  // Size on the zone's own edges.
-  const top = toSvg(midX, z.y), right = toSvg(z.x + z.width, midY);
-  out += label(z.width, { x: top.x, y: top.y }, 'width', color);
-  out += label(z.height, { x: right.x, y: right.y }, 'height', color);
-  return out + '</g>';
+if (getEditMode() !== 'zones') return '';
+const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
+if (!z) return '';
+const W = state.wall.width, H = state.wall.height;
+const color = WandZones.kindOf(z).color;
+const fmt = cm => WandUnits.formatLength(Math.max(0, cm));
+const midX = z.x + z.width / 2, midY = z.y + z.height / 2;
+let out = '<g class="zone-dims" pointer-events="none" font-family="system-ui" font-size="11">';
+const label = (cm, at, kind, c) => {
+const text = fmt(cm);
+const w = text.length * 6.2 + 10, h = 16;
+return `<g class="zone-dim-label" data-dim="${kind}">` +
+`<rect x="${at.x - w / 2}" y="${at.y - h / 2}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="${c}" stroke-width="1"/>` +
+`<text x="${at.x}" y="${at.y + 4}" text-anchor="middle" fill="${c}" font-weight="600">${escHtml(text)}</text></g>`;
+};
+const dist = (kind, x1, y1, x2, y2) => {
+if (Math.abs(x2 - x1) + Math.abs(y2 - y1) < 0.05) return '';
+const a = toSvg(x1, y1), b = toSvg(x2, y2), t = 4;
+const vert = x1 === x2;
+const tick = p => vert ? `<line x1="${p.x - t}" y1="${p.y}" x2="${p.x + t}" y2="${p.y}" stroke="#495057"/>`
+: `<line x1="${p.x}" y1="${p.y - t}" x2="${p.x}" y2="${p.y + t}" stroke="#495057"/>`;
+return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#495057" stroke-width="1" stroke-dasharray="4 3"/>` +
+tick(a) + tick(b) + label(vert ? Math.abs(y2 - y1) : Math.abs(x2 - x1), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, kind, '#343a40');
+};
+out += dist('left', 0, midY, z.x, midY);
+out += dist('right', z.x + z.width, midY, W, midY);
+out += dist('top', midX, 0, midX, z.y);
+out += dist('bottom', midX, z.y + z.height, midX, H);
+const top = toSvg(midX, z.y), right = toSvg(z.x + z.width, midY);
+out += label(z.width, { x: top.x, y: top.y }, 'width', color);
+out += label(z.height, { x: right.x, y: right.y }, 'height', color);
+return out + '</g>';
 }
-
-// ------------------------------------------------------------------
-// Canvas editing (only in 'zones' mode; hooks called from app.js)
-// ------------------------------------------------------------------
-
 const _ZONE_MIN_CM = 1;
 const _ZONE_SNAP_PX = 8;
-
 function _zoneRound(v) { return Math.round(v * 10) / 10; }
-
-/** Snap a value to any of the targets within the threshold (cm). */
 function _zoneSnap(v, targets, tol) {
-  for (const t of targets) if (Math.abs(v - t) <= tol) return t;
-  return v;
+for (const t of targets) if (Math.abs(v - t) <= tol) return t;
+return v;
 }
-
-/** New rectangle for a drag by (dx, dy) cm: move or corner resize, inside the wall. */
 function zoneDragRect(orig, handle, dx, dy, wall, tol = 0) {
-  const W = wall.width, H = wall.height;
-  if (!handle) {
-    let x = Math.min(Math.max(0, orig.x + dx), Math.max(0, W - orig.width));
-    let y = Math.min(Math.max(0, orig.y + dy), Math.max(0, H - orig.height));
-    x = _zoneSnap(x, [0, W - orig.width], tol);
-    y = _zoneSnap(y, [0, H - orig.height], tol);
-    return { x: _zoneRound(x), y: _zoneRound(y), width: orig.width, height: orig.height };
-  }
-  let left = orig.x, top = orig.y, right = orig.x + orig.width, bottom = orig.y + orig.height;
-  if (handle.includes('w')) left = Math.min(Math.max(0, _zoneSnap(left + dx, [0], tol)), right - _ZONE_MIN_CM);
-  if (handle.includes('e')) right = Math.max(Math.min(W, _zoneSnap(right + dx, [W], tol)), left + _ZONE_MIN_CM);
-  if (handle.includes('n')) top = Math.min(Math.max(0, _zoneSnap(top + dy, [0], tol)), bottom - _ZONE_MIN_CM);
-  if (handle.includes('s')) bottom = Math.max(Math.min(H, _zoneSnap(bottom + dy, [H], tol)), top + _ZONE_MIN_CM);
-  left = _zoneRound(left); top = _zoneRound(top); right = _zoneRound(right); bottom = _zoneRound(bottom);
-  return { x: left, y: top, width: _zoneRound(right - left), height: _zoneRound(bottom - top) };
+const W = wall.width, H = wall.height;
+if (!handle) {
+let x = Math.min(Math.max(0, orig.x + dx), Math.max(0, W - orig.width));
+let y = Math.min(Math.max(0, orig.y + dy), Math.max(0, H - orig.height));
+x = _zoneSnap(x, [0, W - orig.width], tol);
+y = _zoneSnap(y, [0, H - orig.height], tol);
+return { x: _zoneRound(x), y: _zoneRound(y), width: orig.width, height: orig.height };
 }
-
+let left = orig.x, top = orig.y, right = orig.x + orig.width, bottom = orig.y + orig.height;
+if (handle.includes('w')) left = Math.min(Math.max(0, _zoneSnap(left + dx, [0], tol)), right - _ZONE_MIN_CM);
+if (handle.includes('e')) right = Math.max(Math.min(W, _zoneSnap(right + dx, [W], tol)), left + _ZONE_MIN_CM);
+if (handle.includes('n')) top = Math.min(Math.max(0, _zoneSnap(top + dy, [0], tol)), bottom - _ZONE_MIN_CM);
+if (handle.includes('s')) bottom = Math.max(Math.min(H, _zoneSnap(bottom + dy, [H], tol)), top + _ZONE_MIN_CM);
+left = _zoneRound(left); top = _zoneRound(top); right = _zoneRound(right); bottom = _zoneRound(bottom);
+return { x: left, y: top, width: _zoneRound(right - left), height: _zoneRound(bottom - top) };
+}
 function onZoneSvgMouseDown(e) {
-  if (getEditMode() !== 'zones' || e.button !== 0) return false;
-  e.preventDefault();
-  const el = e.target.closest('[data-zone-id]');
-  if (!el) { selectZone(null); return true; }
-  const z = WandZones.list(state).find(x => x.id === el.dataset.zoneId);
-  if (!z) return true;
-  selectZone(z.id);
-  const pt = getSvgPoint(e);
-  state.zoneDrag = {
-    id: z.id, handle: el.dataset.zoneHandle || null,
-    start: toWall(pt.x, pt.y), orig: { x: z.x, y: z.y, width: z.width, height: z.height }, moved: false,
-  };
-  return true;
+if (getEditMode() !== 'zones' || e.button !== 0) return false;
+e.preventDefault();
+const el = e.target.closest('[data-zone-id]');
+if (!el) { selectZone(null); return true; }
+const z = WandZones.list(state).find(x => x.id === el.dataset.zoneId);
+if (!z) return true;
+selectZone(z.id);
+const pt = getSvgPoint(e);
+state.zoneDrag = {
+id: z.id, handle: el.dataset.zoneHandle || null,
+start: toWall(pt.x, pt.y), orig: { x: z.x, y: z.y, width: z.width, height: z.height }, moved: false,
+};
+return true;
 }
-
 function onZoneMouseMove(e) {
-  const d = state.zoneDrag;
-  if (!d) return false;
-  const z = WandZones.list(state).find(x => x.id === d.id);
-  if (!z) { state.zoneDrag = null; return false; }
-  const pt = getSvgPoint(e);
-  const w = toWall(pt.x, pt.y);
-  const dx = w.x - d.start.x, dy = w.y - d.start.y;
-  if (!d.moved && Math.hypot(scale(dx), scale(dy)) < 3) return true;   // click, not drag
-  d.moved = true;
-  Object.assign(z, zoneDragRect(d.orig, d.handle, dx, dy, state.wall, _ZONE_SNAP_PX / scale(1)));
-  if (window.WandLedge) WandLedge.follow(state);
-  render();
-  renderZonesPanel();   // the panel's numbers follow too
-  renderZoneInspector();
-  return true;
+const d = state.zoneDrag;
+if (!d) return false;
+const z = WandZones.list(state).find(x => x.id === d.id);
+if (!z) { state.zoneDrag = null; return false; }
+const pt = getSvgPoint(e);
+const w = toWall(pt.x, pt.y);
+const dx = w.x - d.start.x, dy = w.y - d.start.y;
+if (!d.moved && Math.hypot(scale(dx), scale(dy)) < 3) return true;   // click, not drag
+d.moved = true;
+Object.assign(z, zoneDragRect(d.orig, d.handle, dx, dy, state.wall, _ZONE_SNAP_PX / scale(1)));
+if (window.WandLedge) WandLedge.follow(state);
+render();
+renderZonesPanel();   // the panel's numbers follow too
+renderZoneInspector();
+return true;
 }
-
 function onZoneMouseUp() {
-  const d = state.zoneDrag;
-  if (!d) return false;
-  state.zoneDrag = null;
-  if (d.moved) _commitZones(); else renderZonesPanel();
-  return true;
+const d = state.zoneDrag;
+if (!d) return false;
+state.zoneDrag = null;
+if (d.moved) _commitZones(); else renderZonesPanel();
+return true;
 }
-
-/** Arrow keys move the selected zone (Shift = 10 cm); Esc / Delete. Capture phase. */
 function _onZoneKeyDown(e) {
-  if (getEditMode() !== 'zones') return;
-  const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-  if (e.metaKey || e.ctrlKey) return;   // undo / redo etc. stay global
-  // An open dialog handles its own keys.
-  const open = el => el && getComputedStyle(el).display !== 'none';
-  if ([...document.querySelectorAll('.print-overlay, .nudge-modal-overlay, .inline-edit-overlay')].some(open)) return;
-  const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
-  if (e.key === 'Escape') {
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (state.zoneDrag) {
-      const d = state.zoneDrag;
-      const dz = WandZones.list(state).find(x => x.id === d.id);
-      if (dz) Object.assign(dz, d.orig);
-      if (window.WandLedge) WandLedge.follow(state);
-      state.zoneDrag = null;
-      render();
-      return;
-    }
-    setEditMode('frames');
-    return;
-  }
-  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  if (arrows[e.key]) {
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (!z) return;
-    const step = e.shiftKey ? 10 : 1;
-    Object.assign(z, zoneDragRect({ x: z.x, y: z.y, width: z.width, height: z.height }, null,
-      arrows[e.key][0] * step, arrows[e.key][1] * step, state.wall));
-    _commitZones();
-    return;
-  }
-  if (e.key === 'Delete' || e.key === 'Backspace') {
-    e.preventDefault(); e.stopImmediatePropagation();   // never deletes frames in this mode
-    if (z && confirm(`Sperrzone „${z.label}“ löschen?`)) deleteZone(z.id);
-  }
+if (getEditMode() !== 'zones') return;
+const t = e.target;
+if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+if (e.metaKey || e.ctrlKey) return;   // undo / redo etc. stay global
+const open = el => el && getComputedStyle(el).display !== 'none';
+if ([...document.querySelectorAll('.print-overlay, .nudge-modal-overlay, .inline-edit-overlay')].some(open)) return;
+const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
+if (e.key === 'Escape') {
+e.preventDefault(); e.stopImmediatePropagation();
+if (state.zoneDrag) {
+const d = state.zoneDrag;
+const dz = WandZones.list(state).find(x => x.id === d.id);
+if (dz) Object.assign(dz, d.orig);
+if (window.WandLedge) WandLedge.follow(state);
+state.zoneDrag = null;
+render();
+return;
 }
-
-// ------------------------------------------------------------------
-// Sidebar panel
-// ------------------------------------------------------------------
-
+setEditMode('frames');
+return;
+}
+const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+if (arrows[e.key]) {
+e.preventDefault(); e.stopImmediatePropagation();
+if (!z) return;
+const step = e.shiftKey ? 10 : 1;
+Object.assign(z, zoneDragRect({ x: z.x, y: z.y, width: z.width, height: z.height }, null,
+arrows[e.key][0] * step, arrows[e.key][1] * step, state.wall));
+_commitZones();
+return;
+}
+if (e.key === 'Delete' || e.key === 'Backspace') {
+e.preventDefault(); e.stopImmediatePropagation();   // never deletes frames in this mode
+if (z && confirm(`„${z.label}“ löschen?`)) deleteZone(z.id);
+}
+}
 function _zoneKindOptions(selected) {
-  return WandZones.KIND_IDS.map(id =>
-    `<option value="${id}"${id === selected ? ' selected' : ''}>${escHtml(WandZones.KINDS[id].label)}</option>`).join('');
+return WandZones.KIND_IDS.map(id =>
+`<option value="${id}"${id === selected ? ' selected' : ''}>${escHtml(WandZones.KINDS[id].label)}</option>`).join('');
 }
-
 function _cableOptions(z) {
-  return Object.entries(WandZones.CABLES).map(([id, label]) =>
-    `<option value="${id}"${id === (z.cables || 'vertical') ? ' selected' : ''}>${label}</option>`).join('');
+return Object.entries(WandZones.CABLES).map(([id, label]) =>
+`<option value="${id}"${id === (z.cables || 'vertical') ? ' selected' : ''}>${label}</option>`).join('');
 }
-
 function _zoneFieldValue(z, field) {
-  if (field === 'left') return z.x;
-  if (field === 'bottom') return state.wall.height - (z.y + z.height);
-  if (field === 'width') return z.width;
-  if (field === 'height') return z.height;
-  if (field === 'clearance') return z.clearanceCm;
-  return '';
+if (field === 'left') return z.x;
+if (field === 'bottom') return state.wall.height - (z.y + z.height);
+if (field === 'width') return z.width;
+if (field === 'height') return z.height;
+if (field === 'clearance') return z.clearanceCm;
+return '';
 }
-
 const _ZONE_FIELDS = [
-  ['left', 'Links'], ['bottom', 'Über Boden'], ['width', 'Breite'], ['height', 'Höhe'], ['clearance', 'Abstand'],
+['left', 'Links'], ['bottom', 'Über Boden'], ['width', 'Breite'], ['height', 'Höhe'], ['clearance', 'Abstand'],
 ];
-
-/** Per-zone collision count for the panel badges; `cables`: holes near its cable. */
 function _zoneHitCounts() {
-  const counts = { cables: {} };
-  if (!window.WandChecks) return counts;
-  for (const c of WandChecks.evaluate(state).implicit) {
-    if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + 1;
-    if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
-    for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + 1;
-  }
-  return counts;
+const counts = { cables: {} };
+if (!window.WandChecks) return counts;
+for (const c of WandChecks.evaluate(state).implicit) {
+if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + 1;
+if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
+for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + 1;
 }
-
+return counts;
+}
 function renderZonesPanel() {
-  const list = document.getElementById('zone-list');
-  if (!list) return;
-  const zones = WandZones.list(state);
-  const selId = state.ui && state.ui.selectedZoneId;
-  if (!zones.length) {
-    list.innerHTML = '<li class="zone-empty">Keine Sperrzonen. Möbel, Fenster oder Steckdosen hier eintragen, damit Bilder und Bohrlöcher Abstand halten.</li>';
-    return;
-  }
-  // Do not rebuild while the user is typing in the list (would drop focus).
-  if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-  const hits = _zoneHitCounts();
-  const unit = WandUnits.unitLabelParen();
-  list.innerHTML = zones.map(z => {
-    const k = WandZones.kindOf(z);
-    const n = hits[z.id] || 0;
-    const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
-    const status = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
-                     : hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>`
-                     : `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
-    return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
+const list = document.getElementById('zone-list');
+if (!list) return;
+const zones = WandZones.list(state);
+const selId = state.ui && state.ui.selectedZoneId;
+if (!zones.length) {
+list.innerHTML = '<li class="zone-empty">Keine Sperrzonen. Möbel, Fenster oder Steckdosen hier eintragen, damit Bilder und Bohrlöcher Abstand halten.</li>';
+return;
+}
+if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+const hits = _zoneHitCounts();
+const unit = WandUnits.unitLabelParen();
+list.innerHTML = zones.map(z => {
+const k = WandZones.kindOf(z);
+const n = hits[z.id] || 0;
+const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
+const status = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
+: hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>`
+: `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
+return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
         <span class="zone-swatch" style="background:${k.color}" aria-hidden="true"></span>
         <input class="zone-label-input" data-f="label" value="${escHtml(z.label)}" aria-label="Name der Sperrzone" maxlength="60">
@@ -461,8 +383,8 @@ function renderZonesPanel() {
       <div class="zone-grid">
         <label class="zone-kind">Art <select data-f="kind">${_zoneKindOptions(z.kind)}</select></label>
         ${_ZONE_FIELDS.map(([f, lbl]) =>
-          `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" ` +
-          `value="${WandUnits.formatValue(_zoneFieldValue(z, f), 1)}"></label>`).join('')}
+`<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" ` +
+`value="${WandUnits.formatValue(_zoneFieldValue(z, f), 1)}"></label>`).join('')}
       </div>
       ${k.cables ? `<div class="zone-grid"><label class="zone-kind">Leitung <select data-f="cables">${_cableOptions(z)}</select></label></div>` : ''}
       ${WandFurniture.openingOf(z) ? `<div class="zone-grid zone-furniture">${_openingOptions(z)}</div>${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}` : ''}
@@ -472,226 +394,216 @@ function renderZonesPanel() {
           ${WandFurniture.MODEL_IDS.map(id => `<option value="${id}"${z.furniture && z.furniture.model === id ? ' selected' : ''}>${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')}
         </select></label>
         <label><span>Tiefe <span class="zone-unit">${unit}</span></span><input type="number" data-f="depth" step="${WandUnits.inputStep()}" ` +
-          `value="${WandUnits.formatValue(z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm, 1)}"></label>
+`value="${WandUnits.formatValue(z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm, 1)}"></label>
         ${_furnitureOptions(z)}
       </div>${z.furniture ? WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex) : ''}${z.furniture && z.furniture.catalog && z.furniture.catalog.url
-        ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
+? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
       <div class="zone-hint">${k.reach ? 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.' : k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : WandLedge.is(z) ? _ledgeText(z) : 'Rahmen müssen ausserhalb bleiben.'}</div>
       ${status}
     </li>`;
-  }).join('');
+}).join('');
 }
-
 function _commitZones() {
-  applyAndCommit();
-  saveToHistory();
-  refreshUI();
-  renderZoneInspector();
+applyAndCommit();
+saveToHistory();
+refreshUI();
+renderZoneInspector();
 }
-
 function addZone(kind) {
-  if (!Array.isArray(state.wall.zones)) state.wall.zones = [];
-  const z = WandZones.create(kind, state.wall);
-  state.wall.zones.push(z);
-  state.ui = state.ui || {};
-  state.ui.selectedZoneId = z.id;
-  setEditMode('zones');
-  _commitZones();
-  return z;
+if (!Array.isArray(state.wall.zones)) state.wall.zones = [];
+const z = WandZones.create(kind, state.wall);
+state.wall.zones.push(z);
+state.ui = state.ui || {};
+state.ui.selectedZoneId = z.id;
+setEditMode('zones');
+_commitZones();
+return z;
 }
-
-/** Put pictures on the nearest picture ledge (context menu, picture card). One undo step. */
 function placeFramesOnLedge(frames) {
-  const before = new Map(frames.map(f => [f, [f.x, f.y]])), { placed, full } = WandLedge.place(frames);
-  if (!placed.length) {
-    showRuleToast(full.length ? 'Auf der Leiste ist kein Platz mehr.' : 'Das Bild ist gesperrt.');
-    return placed;
-  }
-  applyAndCommit();          // no ids: their new places count, not the order the pictures had before
-  if (placed.some(f => !WandLedge.under(f))) {
-    for (const [f, [x, y]] of before) { f.x = x; f.y = y; }
-    applyAndCommit(); refreshUI();
-    showRuleToast('Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.');
-    return [];
-  }
-  saveToHistory(); refreshUI();
-  if (full.length) showRuleToast(`${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
-  return placed;
+const before = new Map(frames.map(f => [f, [f.x, f.y]])), { placed, full } = WandLedge.place(frames);
+if (!placed.length) {
+showRuleToast(full.length ? 'Auf der Leiste ist kein Platz mehr.' : 'Das Bild ist gesperrt.');
+return placed;
 }
-
+applyAndCommit();          // no ids: their new places count, not the order the pictures had before
+if (placed.some(f => !WandLedge.under(f))) {
+for (const [f, [x, y]] of before) { f.x = x; f.y = y; }
+applyAndCommit(); refreshUI();
+showRuleToast('Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.');
+return [];
+}
+saveToHistory(); refreshUI();
+if (full.length) showRuleToast(`${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
+return placed;
+}
 function deleteZone(id) {
-  state.wall.zones = WandZones.list(state).filter(z => z.id !== id);
-  if (state.ui && state.ui.selectedZoneId === id) state.ui.selectedZoneId = null;
-  _commitZones();
+state.wall.zones = WandZones.list(state).filter(z => z.id !== id);
+if (state.ui && state.ui.selectedZoneId === id) state.ui.selectedZoneId = null;
+_commitZones();
 }
-
 function selectZone(id) {
-  state.ui = state.ui || {};
-  if (id) setEditMode('zones');
-  if (state.ui.selectedZoneId === id) return;
-  state.ui.selectedZoneId = id;
-  render();
-  document.querySelectorAll('#zone-list .zone-item').forEach(li =>
-    li.classList.toggle('selected', li.dataset.zoneId === id));
-  renderZoneInspector();
+state.ui = state.ui || {};
+if (id) setEditMode('zones');
+if (state.ui.selectedZoneId === id) return;
+state.ui.selectedZoneId = id;
+render();
+document.querySelectorAll('#zone-list .zone-item').forEach(li =>
+li.classList.toggle('selected', li.dataset.zoneId === id));
+renderZoneInspector();
 }
-
-/** Apply one edited field (display units) to a zone. Returns false if invalid. */
 function updateZoneField(id, field, raw) {
-  const z = WandZones.list(state).find(x => x.id === id);
-  if (!z) return false;
-  if (field === 'label') {
-    const t = String(raw).trim().slice(0, 60);
-    z.label = t || WandZones.kindOf(z).label;
-  } else if (field === 'model') {
-    // The 3D form of a piece of furniture; sizes stay as they are.
-    if (z.kind !== 'furniture') return false;
-    if (!raw) { z.furniture = null; return true; }
-    if (!WandFurniture.MODELS[raw]) return false;
-    const keep = z.furniture || {};
-    z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorHex: keep.model ? keep.colorHex : null,
-      params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
-      catalog: keep.model === raw ? keep.catalog : null });
-    if (raw === 'bilderleiste' && z.height > 12) z.height = WandFurniture.MODELS.bilderleiste.h;      // its top edge stays
-  } else if (field === 'depth') {
-    if (z.kind !== 'furniture') return false;
-    const v = WandUnits.parseNumberInput(raw);
-    if (!Number.isFinite(v) || v < 1 || v > 400) return false;
-    z.furniture = WandFurniture.sanitize({ ...(z.furniture || { model: 'sideboard' }), depthCm: v });
-  } else if (field.startsWith('look:') || (field === 'colour' && WandFurniture.openingOf(z))) {
-    const key = field === 'colour' ? 'colorHex' : field.slice(5), now = WandFurniture.openingOf(z);
-    if (!now || !(key in now)) return false;
-    const value = key === 'sashes' ? Number(raw) : raw, next = WandFurniture.sanitizeLook(z.kind, { ...now, [key]: value });
-    if (next[key] !== value || value === now[key]) return false;          // refused by the sanitiser, or nothing new
-    z.look = next;
-  } else if (field === 'colour') {
-    if (!z.furniture || !/^#[0-9a-f]{6}$/.test(raw) || raw === z.furniture.colorHex) return false;
-    z.furniture.colorHex = raw;
-  } else if (field === 'inch') {
-    // Another screen size, around the same middle.
-    const inch = Number(raw);
-    if (!z.furniture || z.furniture.model !== 'tv' || !WandFurniture.TV_INCHES.includes(inch)) return false;
-    const s = WandFurniture.tvSize(inch), was = WandFurniture.tvInch(z);
-    if (was && z.label === `Fernseher ${was} Zoll`) z.label = `Fernseher ${inch} Zoll`;
-    z.x += (z.width - s.widthCm) / 2; z.y += (z.height - s.heightCm) / 2;
-    z.width = s.widthCm; z.height = s.heightCm;
-  } else if (field === 'boards') {
-    const n = Number(raw);
-    if (!z.furniture || z.furniture.model !== 'wandregal' || !Number.isInteger(n) || n < 1 || n > 6) return false;
-    setZoneBoards(z, n);
-  } else if (field === 'design') {
-    if (!z.furniture || !(WandFurniture.DESIGNS[z.furniture.model] || []).some(([d]) => d === raw)) return false;
-    z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, design: raw } });
-    if (raw === 'versetzt' && (z.furniture.params.boards || 1) < 2) setZoneBoards(z, 3);
-  } else if (field === 'round') {
-    if (!z.furniture) return false;
-    z.furniture.params.round = raw === '1';
-  } else if (field === 'screwMode') {
-    const P = WandLedge.is(z) && z.furniture.params;
-    if (!P || !P.screws || !!raw === !!P.screwAt) return false;
-    // Starts with the even places, when they are known, so only the odd one has to be corrected.
-    if (raw) { const now = WandLedge.screws(z); P.screwAt = Array.from({ length: P.screws }, (_, i) => now[i] ? Math.round((now[i].x - z.x) * 100) / 100 : null); } else delete P.screwAt;
-  } else if (field.startsWith('screwAt:')) {
-    const at = WandLedge.is(z) && z.furniture.params.screwAt, i = Number(field.slice(8)), v = WandUnits.parseNumberInput(raw);
-    if (!at || !(i in at) || raw === '' || !Number.isFinite(v) || v < 0 || v > z.width || v === at[i]) return false;
-    at[i] = v;
-  } else if (field === 'param:screws' && raw === '' && z.furniture && z.furniture.params.screws != null) {
-    delete z.furniture.params.screws; delete z.furniture.params.screwAt;      // not entered again: the app stops checking them
-  } else if (field.startsWith('param:')) {
-    const p = field.slice(6), range = WandFurniture.limits(p);
-    if (!z.furniture || !range || !(WandFurniture.OPTIONS[z.furniture.model] || []).some(([o]) => o === p)) return false;
-    const v = p.endsWith('Cm') ? WandUnits.parseNumberInput(raw) : Number(raw);
-    if (raw === '' || !Number.isFinite(v) || v < range[0] || v > range[1] || (!p.endsWith('Cm') && !Number.isInteger(v))) return false;
-    z.furniture.params[p] = v;
-    if (p === 'screws' && z.furniture.params.screwAt) z.furniture.params.screwAt = Array.from({ length: v }, (_, i) => z.furniture.params.screwAt[i] ?? null);
-  } else if (field === 'kind') {
-    if (!WandZones.KINDS[raw]) return false;
-    const old = WandZones.kindOf(z);
-    // Follow the new kind's defaults unless the user changed them.
-    if (z.label === old.label) z.label = WandZones.KINDS[raw].label;
-    if (z.clearanceCm === old.clearanceCm) z.clearanceCm = WandZones.KINDS[raw].clearanceCm;
-    z.kind = raw;
-    if (raw !== 'furniture') delete z.furniture;
-    if (WandFurniture.OPENINGS[raw]) z.look = null; else delete z.look;
-    if (!WandZones.KINDS[raw].cables) delete z.cables;
-    else if (!z.cables) z.cables = 'vertical';
-  } else if (field === 'cables') {
-    if (!WandZones.kindOf(z).cables || !WandZones.CABLES[raw]) return false;
-    z.cables = raw;
-  } else {
-    const v = WandUnits.parseNumberInput(raw);
-    if (!Number.isFinite(v)) return false;
-    if (field === 'left') z.x = v;
-    else if (field === 'bottom') z.y = state.wall.height - z.height - v;
-    else if (field === 'width') { if (v < 0.5) return false; z.width = v; }
-    else if (field === 'height') {
-      if (v < 0.5) return false;
-      const bottom = state.wall.height - (z.y + z.height);   // keep the bottom edge where it is
-      z.height = v; z.y = state.wall.height - bottom - v;
-    } else if (field === 'clearance') { if (v < 0 || v > 200) return false; z.clearanceCm = v; }
-    else return false;
-  }
-  return true;
+const z = WandZones.list(state).find(x => x.id === id);
+if (!z) return false;
+if (field === 'label') {
+const t = String(raw).trim().slice(0, 60);
+z.label = t || WandZones.kindOf(z).label;
+} else if (field === 'model') {
+if (z.kind !== 'furniture') return false;
+if (!raw) { z.furniture = null; return true; }
+if (!WandFurniture.MODELS[raw]) return false;
+const keep = z.furniture || {};
+z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorHex: keep.model ? keep.colorHex : null,
+params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
+catalog: keep.model === raw ? keep.catalog : null });
+if (raw === 'bilderleiste' && z.height > 12) z.height = WandFurniture.MODELS.bilderleiste.h;      // its top edge stays
+} else if (field === 'depth') {
+if (z.kind !== 'furniture') return false;
+const v = WandUnits.parseNumberInput(raw);
+if (!Number.isFinite(v) || v < 1 || v > 400) return false;
+z.furniture = WandFurniture.sanitize({ ...(z.furniture || { model: 'sideboard' }), depthCm: v });
+} else if (field.startsWith('look:') || (field === 'colour' && WandFurniture.openingOf(z))) {
+const key = field === 'colour' ? 'colorHex' : field.slice(5), now = WandFurniture.openingOf(z);
+if (!now || !(key in now)) return false;
+const value = key === 'sashes' ? Number(raw) : raw, next = WandFurniture.sanitizeLook(z.kind, { ...now, [key]: value });
+if (next[key] !== value || value === now[key]) return false;          // refused by the sanitiser, or nothing new
+z.look = next;
+} else if (field === 'colour') {
+if (!z.furniture || !/^#[0-9a-f]{6}$/.test(raw) || raw === z.furniture.colorHex) return false;
+z.furniture.colorHex = raw;
+} else if (field === 'inch') {
+const inch = Number(raw);
+if (!z.furniture || z.furniture.model !== 'tv' || !WandFurniture.TV_INCHES.includes(inch)) return false;
+const s = WandFurniture.tvSize(inch), was = WandFurniture.tvInch(z);
+if (was && z.label === `Fernseher ${was} Zoll`) z.label = `Fernseher ${inch} Zoll`;
+z.x += (z.width - s.widthCm) / 2; z.y += (z.height - s.heightCm) / 2;
+z.width = s.widthCm; z.height = s.heightCm;
+} else if (field === 'boards') {
+const n = Number(raw);
+if (!z.furniture || z.furniture.model !== 'wandregal' || !Number.isInteger(n) || n < 1 || n > 6) return false;
+setZoneBoards(z, n);
+} else if (field === 'design') {
+if (!z.furniture || !(WandFurniture.DESIGNS[z.furniture.model] || []).some(([d]) => d === raw)) return false;
+z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.params, design: raw } });
+if (raw === 'versetzt' && (z.furniture.params.boards || 1) < 2) setZoneBoards(z, 3);
+} else if (field === 'round') {
+if (!z.furniture) return false;
+z.furniture.params.round = raw === '1';
+} else if (field === 'screwMode') {
+const P = WandLedge.is(z) && z.furniture.params;
+if (!P || !P.screws || !!raw === !!P.screwAt) return false;
+if (raw) { const now = WandLedge.screws(z); P.screwAt = Array.from({ length: P.screws }, (_, i) => now[i] ? Math.round((now[i].x - z.x) * 100) / 100 : null); } else delete P.screwAt;
+} else if (field.startsWith('screwAt:')) {
+const at = WandLedge.is(z) && z.furniture.params.screwAt, i = Number(field.slice(8)), v = WandUnits.parseNumberInput(raw);
+if (!at || !(i in at) || raw === '' || !Number.isFinite(v) || v < 0 || v > z.width || v === at[i]) return false;
+at[i] = v;
+} else if (field === 'param:screws' && raw === '' && z.furniture && z.furniture.params.screws != null) {
+delete z.furniture.params.screws; delete z.furniture.params.screwAt;      // not entered again: the app stops checking them
+} else if (field.startsWith('param:')) {
+const p = field.slice(6), range = WandFurniture.limits(p);
+if (!z.furniture || !range || !(WandFurniture.OPTIONS[z.furniture.model] || []).some(([o]) => o === p)) return false;
+const v = p.endsWith('Cm') ? WandUnits.parseNumberInput(raw) : Number(raw);
+if (raw === '' || !Number.isFinite(v) || v < range[0] || v > range[1] || (!p.endsWith('Cm') && !Number.isInteger(v))) return false;
+z.furniture.params[p] = v;
+if (p === 'screws' && z.furniture.params.screwAt) z.furniture.params.screwAt = Array.from({ length: v }, (_, i) => z.furniture.params.screwAt[i] ?? null);
+} else if (field === 'kind') {
+if (!WandZones.KINDS[raw]) return false;
+const old = WandZones.kindOf(z);
+if (z.label === old.label) z.label = WandZones.KINDS[raw].label;
+if (z.clearanceCm === old.clearanceCm) z.clearanceCm = WandZones.KINDS[raw].clearanceCm;
+z.kind = raw;
+if (raw !== 'furniture') delete z.furniture;
+if (WandFurniture.OPENINGS[raw]) z.look = null; else delete z.look;
+if (!WandZones.KINDS[raw].cables) delete z.cables;
+else if (!z.cables) z.cables = 'vertical';
+} else if (field === 'cables') {
+if (!WandZones.kindOf(z).cables || !WandZones.CABLES[raw]) return false;
+z.cables = raw;
+} else {
+const v = WandUnits.parseNumberInput(raw);
+if (!Number.isFinite(v)) return false;
+if (field === 'left') z.x = v;
+else if (field === 'bottom') z.y = state.wall.height - z.height - v;
+else if (field === 'width') { if (v < 0.5) return false; z.width = v; }
+else if (field === 'height') {
+if (v < 0.5) return false;
+const bottom = state.wall.height - (z.y + z.height);   // keep the bottom edge where it is
+z.height = v; z.y = state.wall.height - bottom - v;
+} else if (field === 'clearance') { if (v < 0 || v > 200) return false; z.clearanceCm = v; }
+else return false;
 }
-
+return true;
+}
 function initZonesUI() {
-  const sel = document.getElementById('zone-kind-select');
-  const btn = document.getElementById('btn-add-zone');
-  const list = document.getElementById('zone-list');
-  if (!sel || !btn || !list) return;
-  sel.innerHTML = _zoneKindOptions('furniture');
-  btn.addEventListener('click', () => addZone(sel.value));
-  const box = document.getElementById('inspector-empty-zone');
-  box?.addEventListener('click', e => {
-    const b = e.target.closest('[data-add-zone]');
-    if (b) { addZone(b.dataset.addZone); return; }
-    const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
-    if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
-    _commitZones();
-    box.querySelector(`[data-colour="${c.dataset.colour}"]`)?.focus();
-  });
-  box?.addEventListener('change', e => {
-    if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 'cables', e.target.value)) _commitZones();
-    const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.value;
-    if (!own || !field) return;
-    // After Tab has moved on: the card is rebuilt, the focus stays where the person went.
-    setTimeout(() => {
-      const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
-      if (updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
-      const next = at && box.querySelector(`[data-f="${at}"]`);
-      if (next) { next.focus(); if (next.select) next.select(); }
-    }, 0);
-  });
-  document.getElementById('btn-mode-frames')?.addEventListener('click', () => setEditMode('frames'));
-  document.getElementById('btn-mode-zones')?.addEventListener('click', () => setEditMode('zones'));
-  document.addEventListener('keydown', _onZoneKeyDown, true);
-  _syncEditModeUI();
-  list.addEventListener('click', e => {
-    const li = e.target.closest('.zone-item');
-    if (!li) return;
-    if (e.target.closest('[data-action="delete"]')) { deleteZone(li.dataset.zoneId); return; }
-    selectZone(li.dataset.zoneId);
-  });
-  list.addEventListener('click', e => {
-    const b = e.target.closest('[data-colour]'), li = e.target.closest('.zone-item');
-    if (!b || !li || !updateZoneField(li.dataset.zoneId, 'colour', b.dataset.colour)) return;
-    _commitZones();
-    list.querySelector(`[data-zone-id="${li.dataset.zoneId}"] [data-colour="${b.dataset.colour}"]`)?.focus();
-  });
-  list.addEventListener('focusin', e => {
-    const li = e.target.closest('.zone-item');
-    if (li) selectZone(li.dataset.zoneId);
-  });
-  list.addEventListener('change', e => {
-    const li = e.target.closest('.zone-item');
-    const field = e.target.dataset.f;
-    if (!li || !field) return;
-    const ok = updateZoneField(li.dataset.zoneId, field, e.target.value);
-    e.target.blur();   // let the panel rebuild with the stored value
-    if (ok) _commitZones(); else renderZonesPanel();
-  });
-  // A saved project may hold furniture, whose colours come from furniture-ui.js, loaded after this file.
-  if (window.WandFurnitureUI) renderZonesPanel(); else document.addEventListener('DOMContentLoaded', renderZonesPanel);
+const sel = document.getElementById('zone-kind-select');
+const btn = document.getElementById('btn-add-zone');
+const list = document.getElementById('zone-list');
+if (!sel || !btn || !list) return;
+sel.innerHTML = _zoneKindOptions('furniture');
+btn.addEventListener('click', () => addZone(sel.value));
+const box = document.getElementById('inspector-empty-zone');
+box?.addEventListener('click', e => {
+const b = e.target.closest('[data-add-zone]');
+if (b) { addZone(b.dataset.addZone); return; }
+const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
+if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
+_commitZones();
+box.querySelector(`[data-colour="${c.dataset.colour}"]`)?.focus();
+});
+box?.addEventListener('change', e => {
+if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 'cables', e.target.value)) _commitZones();
+const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.value;
+if (!own || !field) return;
+setTimeout(() => {
+const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+if (updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
+const next = at && box.querySelector(`[data-f="${at}"]`);
+if (next) { next.focus(); if (next.select) next.select(); }
+}, 0);
+});
+document.getElementById('btn-mode-frames')?.addEventListener('click', () => setEditMode('frames'));
+document.getElementById('btn-mode-zones')?.addEventListener('click', () => setEditMode('zones'));
+document.addEventListener('keydown', _onZoneKeyDown, true);
+_syncEditModeUI();
+document.addEventListener('click', e => {              // the card of Zuhause; undo brings it back, so no question
+const b = e.target.closest('[data-zone-delete]'), z = b && WandZones.list(state).find(x => x.id === b.dataset.zoneDelete);
+if (!z) return;
+deleteZone(z.id);
+WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000);
+});
+list.addEventListener('click', e => {
+const li = e.target.closest('.zone-item');
+if (!li) return;
+if (e.target.closest('[data-action="delete"]')) { deleteZone(li.dataset.zoneId); return; }
+selectZone(li.dataset.zoneId);
+});
+list.addEventListener('click', e => {
+const b = e.target.closest('[data-colour]'), li = e.target.closest('.zone-item');
+if (!b || !li || !updateZoneField(li.dataset.zoneId, 'colour', b.dataset.colour)) return;
+_commitZones();
+list.querySelector(`[data-zone-id="${li.dataset.zoneId}"] [data-colour="${b.dataset.colour}"]`)?.focus();
+});
+list.addEventListener('focusin', e => {
+const li = e.target.closest('.zone-item');
+if (li) selectZone(li.dataset.zoneId);
+});
+list.addEventListener('change', e => {
+const li = e.target.closest('.zone-item');
+const field = e.target.dataset.f;
+if (!li || !field) return;
+const ok = updateZoneField(li.dataset.zoneId, field, e.target.value);
+e.target.blur();   // let the panel rebuild with the stored value
+if (ok) _commitZones(); else renderZonesPanel();
+});
+if (window.WandFurnitureUI) renderZonesPanel(); else document.addEventListener('DOMContentLoaded', renderZonesPanel);
 }
-
 initZonesUI();

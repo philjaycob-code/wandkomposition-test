@@ -1,0 +1,136 @@
+window.WandHang = window.WandHang || {};
+WandHang.LONG_CM = 60;
+WandHang.GAP_CM = 6;
+WandHang.on = () => document.documentElement.dataset.app === 'home';
+WandHang.sizeOf = function (asset) {
+const r = asset.widthPx > 0 && asset.heightPx > 0 ? asset.widthPx / asset.heightPx : (asset.aspectRatio > 0 ? asset.aspectRatio : 1);
+const L = WandHang.LONG_CM, cm = v => Math.max(8, Math.round(v * 10) / 10);
+return r >= 1 ? { width: L, height: cm(L / r) } : { width: cm(L * r), height: L };
+};
+WandHang.assumed = f => !!(f && f.assumedSize) && Math.abs(f.width - f.assumedSize.width) < 0.01 && Math.abs(f.height - f.assumedSize.height) < 0.01;
+WandHang.open = s => (s || state).frames.filter(WandHang.assumed);
+WandHang.confirm = function (frames) {
+for (const f of frames) delete f.assumedSize;
+saveToHistory();
+refreshUI();
+};
+WandHang.sizeAll = function (cm) {
+const F = WandHang.open(), all = F.filter(f => !f.locked);
+if (!(cm >= 5 && cm <= 300)) return `Die längere Seite muss zwischen ${WandUnits.formatLength(5, 0)} und ${WandUnits.formatLength(300, 0)} liegen.`;
+if (!all.length) return 'Diese Bilder sind gesperrt.';
+const k = cm / Math.max(...all.map(f => Math.max(f.width, f.height)));
+const L = Math.min(...all.map(f => f.x)), R = Math.max(...all.map(f => f.x + f.width)), T = Math.min(...all.map(f => f.y)), B = Math.max(...all.map(f => f.y + f.height));
+const over = WandHang.over(), x0 = (L + R) / 2, y0 = over && B <= over.y + 0.01 ? B : (T + B) / 2, cm2 = v => Math.round(v * 100) / 100;
+const next = all.map(f => ({ x: cm2(x0 + (f.x - x0) * k), y: cm2(y0 + (f.y - y0) * k), width: cm2(f.width * k), height: cm2(f.height * k) }));
+const others = [...state.frames.filter(f => !all.includes(f)), ...WandZones.list(state).filter(z => WandZones.kindOf(z).blocks === 'frame')];
+if (next.some(n => n.x < 0 || n.y < 0 || n.x + n.width > state.wall.width || n.y + n.height > state.wall.height || others.some(o => _hgHits(n, o)))) return `Mit ${WandUnits.formatLength(cm, 0)} haben sie zusammen keinen Platz. Ändere sie einzeln.`;
+all.forEach((f, i) => { const drop = f.mountOffset / f.height; Object.assign(f, next[i]); if (!(f.hardware && f.hardware.measured)) f.mountOffset = Math.min(10, Math.round(drop * f.height)); delete f.assumedSize; });
+applyAndCommit(all.map(f => f.id));
+saveToHistory();
+refreshUI();
+return null;
+};
+WandHang.over = () => WandZones.list(state).filter(z => z.kind === 'furniture' && !(z.furniture && z.furniture.model === 'tv')).sort((a, b) => b.width - a.width)[0] || null;
+function _hgTaken() {
+const g = WandHang.GAP_CM;
+return [...state.frames.map(f => ({ x: f.x - g, y: f.y - g, width: f.width + 2 * g, height: f.height + 2 * g })),
+...WandZones.list(state).filter(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach).map(WandZones.expanded)];
+}
+const _hgHits = (a, b) => a.x < b.x + b.width - 1e-6 && b.x < a.x + a.width - 1e-6 && a.y < b.y + b.height - 1e-6 && b.y < a.y + a.height - 1e-6;
+WandHang.spot = function (w, h) {
+const W = state.wall.width, H = state.wall.height, m = 5, zone = WandHang.over(), taken = _hgTaken();
+if (w + 2 * m > W || h + 2 * m > H) return null;
+const x0 = zone ? zone.x + zone.width / 2 - w / 2 : (W - w) / 2;
+const y0 = zone ? zone.y - WandTemplates.RULES.aboveFurnitureCm - h : H - WandCentreLine.get(state) - h / 2;
+const xs = [x0, m, W - m - w, ...taken.flatMap(t => [t.x + t.width, t.x - w])];
+const ys = [y0, m, H - m - h, ...taken.flatMap(t => [t.y + t.height, t.y - h]), ...state.frames.map(f => f.y + f.height / 2 - h / 2)];
+const stairs = typeof isStaircaseWall === 'function' && isStaircaseWall();
+let best = null;
+for (const x of xs) for (const y of ys) {
+if (x < m - 1e-6 || y < m - 1e-6 || x + w > W - m + 1e-6 || y + h > H - m + 1e-6) continue;
+const d = Math.hypot(x - x0, y - y0);
+if (best && d >= best.d - 1e-6) continue;
+const box = { x, y, width: w, height: h };
+if (taken.some(t => _hgHits(box, t)) || (stairs && getFrameStaircaseViolation({ name: '', ...box }))) continue;
+best = { x, y, d };
+}
+return best && { x: best.x, y: best.y };
+};
+function _hgFrame(asset, size, x, y) {
+const m = asset.motifId && window.WandMotifs ? WandMotifs.find(asset.motifId) : null, cm = v => Math.round(v * 100) / 100;
+const f = createFrame({ name: m ? m.title : `Bild ${state.frames.length + 1}`, x: cm(x), y: cm(y), ...size,
+orientation: size.width > size.height ? 'landscape' : 'portrait', shape: size.width === size.height ? 'square' : 'rectangle',
+mountOffset: Math.min(10, Math.round(size.height / 4)) });
+f.assumedSize = { ...size };                            // nobody measured it yet: WandHang.assumed
+state.frames.push(f);
+WandImagePool.applyAssetToFrame(asset.id, f.id, { commitHistory: false, silent: true });
+return f;
+}
+function _hgRows(assets) {
+const made = [];
+const ledge = WandHang.over();
+if (ledge && window.WandLedge && WandLedge.is(ledge)) {
+for (const a of assets.splice(0)) {
+const f = _hgFrame(a, WandHang.sizeOf(a), ledge.x, Math.max(0, ledge.y - WandHang.sizeOf(a).height));
+if (WandLedge.place([f]).placed.length) made.push(f);
+else { state.frames.pop(); assets.push(a); }
+}
+return made;
+}
+let n = assets.length;
+while (assets.length && n) {
+const row = assets.slice(0, n).map(a => ({ a, s: WandHang.sizeOf(a) }));
+const w = row.reduce((t, r) => t + r.s.width, (row.length - 1) * WandHang.GAP_CM), h = Math.max(...row.map(r => r.s.height)), at = WandHang.spot(w, h);
+if (!at) { n--; continue; }
+let x = at.x;
+for (const { a, s } of row) { made.push(_hgFrame(a, s, x, at.y + (h - s.height) / 2)); x += s.width + WandHang.GAP_CM; }
+assets.splice(0, n);
+n = assets.length;
+}
+return made;
+}
+WandHang.hang = function (assets, opts = {}) {
+const todo = assets.filter(Boolean), total = todo.length;
+if (!total) return { hung: 0, left: 0 };
+let filled = 0;
+if (!opts.at) {
+const empty = WandMotifs.emptyFrames();
+for (const a of todo.slice()) {
+if (!empty.length) break;
+const s = WandHang.sizeOf(a), loss = f => Math.abs(Math.log((f.width / f.height) / (s.width / s.height)));
+const f = empty.reduce((p, q) => (loss(q) < loss(p) - 1e-9 ? q : p));
+empty.splice(empty.indexOf(f), 1);
+todo.splice(todo.indexOf(a), 1);
+WandImagePool.applyAssetToFrame(a.id, f.id, { commitHistory: false, silent: true });
+filled++;
+}
+}
+const limit = WandPlan.isFree() ? Math.max(0, WandPlan.FREE.frames - state.frames.length) : Infinity, over = todo.splice(limit);
+let made;
+if (opts.at && todo.length) {
+const a = todo.shift(), s = WandHang.sizeOf(a), in_ = (v, size, all) => Math.min(Math.max(v - size / 2, 0), Math.max(0, all - size));
+made = [_hgFrame(a, s, in_(opts.at.x, s.width, state.wall.width), in_(opts.at.y, s.height, state.wall.height))];
+} else made = _hgRows(todo);
+const hung = filled + made.length, left = todo.length + over.length;
+if (hung) {
+if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
+applyAndCommit(made.map(f => f.id));
+}
+saveToHistory();                                       // also when nothing found a place: the pool has new pictures
+refreshUI();
+WandImagePool.renderStrip();
+const wait = left === 1 ? 'Ein Bild hat keinen Platz mehr und wartet in deinen Bildern.' : `${left} Bilder haben keinen Platz mehr und warten in deinen Bildern.`;
+const unread = WandImagePool.unreadText(opts.unread || 0);
+if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + unread);
+else {
+const short = matchMedia('(max-width: 760px)').matches;
+WandImagePool.showUndoToast((left ? `${hung === 1 ? 'Ein Bild hängt' : `${hung} Bilder hängen`}. ${wait}`
+: hung === 1 ? (short || unread ? 'Dein Bild hängt.' : 'Dein Bild hängt. Zieh es, wohin du willst.') : (short || unread ? `${hung} Bilder hängen.` : `${hung} Bilder hängen. Zieh sie, wohin du willst.`)) + unread, () => undo(), unread ? 12000 : 9000);
+}
+return { hung, left };
+};
+WandHang.one = function (assetId, opts) {
+const a = WandImagePool.getAsset(assetId);
+if (!a || (!(opts && opts.at ? 0 : WandMotifs.emptyFrames().length) && !WandPlan.allowFrames(1))) return null;
+return WandHang.hang([a], opts);
+};

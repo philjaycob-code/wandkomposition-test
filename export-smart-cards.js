@@ -1,83 +1,61 @@
-// ============================================================
-// WANDKOMPOSITION — Bohrkarten: one A4 page per drill point, in our look
-// ============================================================
-// To hold in the hand at the wall: the picture, the hole in it, where it
-// hangs, and the two measures that matter in large type. The other two are
-// the check. Pages come in mounting order.
-//
-// The numbers are ALWAYS the plan's own: the printer correction (corrX,
-// corrY) scales drawings that are printed 1:1, never a measure someone
-// reads and takes to the wall. A card is not 1:1, so it needs none.
-// ============================================================
-
 window.WandExport = window.WandExport || {};
-
-/**
- * @param {object} model    from WandExport.createExportModelFromState()
- * @param {object} options  includeCalibration (true), units, installOrder, country
- * @returns {Promise<Uint8Array>}
- */
 WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
-  await WandExport.ensurePdfLib();
-  const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
-  const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
-  doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
-  if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
-
-  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
-  if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);
-  for (const [n, r] of rows.entries()) {
-    const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = points[seen[f.id] = (seen[f.id] ?? -1) + 1];
-    const page = await WandExport.sheetPage(doc, kit, null);
-    WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 ? ` *${r.point}*` : ''), 96, 30);
-    kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', `Bohrloch ${n + 1} von ${rows.length}`, `${_ioLen(f.widthMm, units)} × ${_ioLen(f.heightMm, units)} ${u}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
-
-    // The picture with its hole, and the wall with the picture.
-    const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
-    kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
-    const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = x + d.xMm * k, dy = y + d.yMm * k;
-    const zone = r.ledge ? WandLedge.list(WandExport.sourceOf(model)).find(z => z.id === f.id) : null;
-    if (zone) kit.svg(page, WandFurniture.frontSvg(zone, x, y, w, h)); else await WandExport.drawFramed(kit, page, f, x, y, k, WandExport.sourceOf(model));
-    const under = r.ledge ? Math.max(13, dy + 24 - y - h) : 13;             // a ledge is flat: below the cross
-    for (const p of points) if (p !== d) WandExport.drawTarget(kit, page, x + p.xMm * k, y + p.yMm * k, 4, 8, '#8d8f99');
-    WandExport.drawTarget(kit, page, dx, dy, 7, 14);
-    const tick = (x1, y1, x2, y2) => { const v = x1 === x2; kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}M${v ? x1 - 3 : x1} ${v ? y1 : y1 - 3}L${v ? x1 + 3 : x1} ${v ? y1 : y1 + 3}M${v ? x2 - 3 : x2} ${v ? y2 : y2 - 3}L${v ? x2 + 3 : x2} ${v ? y2 : y2 + 3}" fill="none" stroke="${S.ink}" stroke-width="0.7"/>`); };
-    tick(x, y + h + under, dx, y + h + under); kit.text(page, len(d.fromFrameLeftMm), (x + dx) / 2, y + h + under + 13, { size: 8.5, align: 'center' });
-    if (dy - y > 1) { tick(x - 13, y, x - 13, dy); kit.text(page, len(d.fromFrameTopMm), x - 19, (y + dy) / 2 + 3, { size: 8.5, align: 'right' }); }
-    const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
-    let ty = top + mh + 22;
-    for (const [t, font] of [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
-      [r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text']]) {
-      for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
-      ty += 4;
-    }
-
-    // What to measure: two large, two to check.
-    const half = (cw - 12) / 2, my = 452;
-    [[WandExport.sides(model).leftEdge, r.fromLeftMm], ['vom Boden', r.fromFloorMm]].forEach(([t, v], i) => {
-      const bx = S.m + i * (half + 12);
-      kit.box(page, bx, my, half, 92, i ? S.blue : S.yellow, 16);
-      kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
-      kit.text(page, t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
-    });
-    [[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], ['Kontrolle: von der Decke', r.fromTopMm]].forEach(([t, v], i) => {
-      const bx = S.m + i * (half + 12);
-      kit.box(page, bx, my + 102, half, 48, S.pale, 14);
-      kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 }); kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
-    });
-    let by = my + 172;
-    if (r.cable) {
-      const lines = kit.wrap(`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`, cw - 32, { size: 10.5, font: 'bold' });
-      kit.box(page, S.m, by - 4, cw, lines.length * 14 + 18, S.red, 12);
-      lines.forEach((l, i) => kit.text(page, l, S.m + 16, by + 14 + i * 14, { size: 10.5, font: 'bold' }));
-      by += lines.length * 14 + 28;
-    }
-    kit.text(page, 'So geht es', S.m, by + 8, { size: 13, track: -0.03 }); by += 26;
-    for (const t of ['Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
-      kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
-    }
-  }
-  WandExport.sheetFooters(kit, doc.getPages(), model);
-  kit.finish();
-  return doc.save();
+await WandExport.ensurePdfLib();
+const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
+const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
+if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
+const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
+if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);
+for (const [n, r] of rows.entries()) {
+const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = points[seen[f.id] = (seen[f.id] ?? -1) + 1];
+const page = await WandExport.sheetPage(doc, kit, null);
+WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 ? ` *${r.point}*` : ''), 96, 30);
+kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', `Bohrloch ${n + 1} von ${rows.length}`, `${_ioLen(f.widthMm, units)} × ${_ioLen(f.heightMm, units)} ${u}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
+const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
+kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
+const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = x + d.xMm * k, dy = y + d.yMm * k;
+const zone = r.ledge ? WandLedge.list(WandExport.sourceOf(model)).find(z => z.id === f.id) : null;
+if (zone) kit.svg(page, WandFurniture.frontSvg(zone, x, y, w, h)); else await WandExport.drawFramed(kit, page, f, x, y, k, WandExport.sourceOf(model));
+const under = r.ledge ? Math.max(13, dy + 24 - y - h) : 13;             // a ledge is flat: below the cross
+for (const p of points) if (p !== d) WandExport.drawTarget(kit, page, x + p.xMm * k, y + p.yMm * k, 4, 8, '#8d8f99');
+WandExport.drawTarget(kit, page, dx, dy, 7, 14);
+const tick = (x1, y1, x2, y2) => { const v = x1 === x2; kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}M${v ? x1 - 3 : x1} ${v ? y1 : y1 - 3}L${v ? x1 + 3 : x1} ${v ? y1 : y1 + 3}M${v ? x2 - 3 : x2} ${v ? y2 : y2 - 3}L${v ? x2 + 3 : x2} ${v ? y2 : y2 + 3}" fill="none" stroke="${S.ink}" stroke-width="0.7"/>`); };
+tick(x, y + h + under, dx, y + h + under); kit.text(page, len(d.fromFrameLeftMm), (x + dx) / 2, y + h + under + 13, { size: 8.5, align: 'center' });
+if (dy - y > 1) { tick(x - 13, y, x - 13, dy); kit.text(page, len(d.fromFrameTopMm), x - 19, (y + dy) / 2 + 3, { size: 8.5, align: 'right' }); }
+const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
+let ty = top + mh + 22;
+for (const [t, font] of [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
+[r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text'],
+...(f.sizeAssumed ? [['Grösse nicht gemessen, nur angenommen: zuerst das Bild mit Rahmen nachmessen.', 'text']] : [])]) {
+for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
+ty += 4;
+}
+const half = (cw - 12) / 2, my = 452;
+[[WandExport.sides(model).leftEdge, r.fromLeftMm], ['vom Boden', r.fromFloorMm]].forEach(([t, v], i) => {
+const bx = S.m + i * (half + 12);
+kit.box(page, bx, my, half, 92, i ? S.blue : S.yellow, 16);
+kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
+kit.text(page, t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
+});
+[[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], ['Kontrolle: von der Decke', r.fromTopMm]].forEach(([t, v], i) => {
+const bx = S.m + i * (half + 12);
+kit.box(page, bx, my + 102, half, 48, S.pale, 14);
+kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 }); kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
+});
+let by = my + 172;
+if (r.cable) {
+const lines = kit.wrap(`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`, cw - 32, { size: 10.5, font: 'bold' });
+kit.box(page, S.m, by - 4, cw, lines.length * 14 + 18, S.red, 12);
+lines.forEach((l, i) => kit.text(page, l, S.m + 16, by + 14 + i * 14, { size: 10.5, font: 'bold' }));
+by += lines.length * 14 + 28;
+}
+kit.text(page, 'So geht es', S.m, by + 8, { size: 13, track: -0.03 }); by += 26;
+for (const t of ['Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
+kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
+}
+}
+WandExport.sheetFooters(kit, doc.getPages(), model);
+kit.finish();
+return doc.save();
 };
