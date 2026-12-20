@@ -158,7 +158,8 @@ WandCard.update = function () {
     const f = WandCard.frame();
     if (!f) return;
     const before = WandCard.FIELDS[id].get(f), cm = WandUnits.getInputValueOr(e.target, before);
-    if (cm === before || !WandCard.setFigure(id, cm)) { e.target._wandShown = null; WandUnits.setInputValue(e.target, WandCard.FIELDS[id].get(f)); }
+    e.target._wandShown = null;                          // complete: written out again, also after Enter
+    if (cm === before || !WandCard.setFigure(id, cm)) WandUnits.setInputValue(e.target, WandCard.FIELDS[id].get(f));
   });
   on('hc-name', 'change', e => {
     const f = WandCard.frame(), v = e.target.value.trim();

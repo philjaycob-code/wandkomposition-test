@@ -323,3 +323,24 @@ WandUnits.ensureProjectSettings = function() {
 // ---------------------------------------------------------------------------
 window.UNIT_CM_PER_INCH = UNIT_CM_PER_INCH;
 window.UNIT_INCH_PER_CM = UNIT_INCH_PER_CM;
+
+// ---------------------------------------------------------------------------
+// TYPING A FIGURE
+// ---------------------------------------------------------------------------
+// The browser decides by its own language whether a number field takes a comma. Where it does not, it
+// drops it without a word and "50,5" became 505 cm. Then the point is put in its place.
+(function initCommaKey() {
+  let waiting = null;                                    // the field whose comma the browser has not taken (yet)
+  const number = el => el instanceof HTMLInputElement && el.type === 'number';
+  const point = () => { const el = waiting; waiting = null; if (el && el === document.activeElement) document.execCommand('insertText', false, '.'); };
+  document.addEventListener('beforeinput', e => {
+    if (e.data !== ',' || !number(e.target)) return;
+    waiting = e.target;
+    setTimeout(point, 0);
+  }, true);
+  document.addEventListener('input', () => { waiting = null; }, true);      // taken
+  document.addEventListener('keydown', point, true);     // the next key can be faster than the timer
+  // Pressing on the wall or another picture must finish the figure first, for the picture it was typed for.
+  // (mousedown, not pointerdown: the wall is drawn anew, and the press must still find its picture.)
+  document.addEventListener('mousedown', e => { const el = document.activeElement; if (number(el) && !el.contains(e.target) && !(el.closest('label') || el).contains(e.target)) el.blur(); }, true);
+})();

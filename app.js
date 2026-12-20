@@ -2877,8 +2877,8 @@ function updateFrameEditor() {
   if (editHint) editHint.style.display = 'none';
 
   document.getElementById('fe-name').value   = f.name;
-  WandUnits.setInputValue('fe-width', f.width);
-  WandUnits.setInputValue('fe-height', f.height);
+  _showFigure('fe-width', f);
+  _showFigure('fe-height', f);
   // Aufhängung — collapsible per-frame Bohrpunkt editor (replaces the old
   // read-only display; #fe-mounts-section is now visible by default but
   // collapsed via data-default-collapsed).
@@ -2919,8 +2919,8 @@ function updateFrameEditor() {
     _dupBtn.style.display = _grp ? 'none' : '';
   }
 
-  WandUnits.setInputValue('fe-x', f.x);
-  WandUnits.setInputValue('fe-y', f.y);
+  _showFigure('fe-x', f);
+  _showFigure('fe-y', f);
   document.getElementById('fe-locked').checked = f.locked;
   if (typeof updateFrameWeightField === 'function') updateFrameWeightField(f);
   if (typeof updateWorkFields === 'function') updateWorkFields(f);
@@ -2978,8 +2978,32 @@ function updateFrameEditor() {
   document.getElementById('fe-drill-info').innerHTML = drillHtml;
 }
 
+// Size and place of the picture. A figure counts when it is complete (Enter, Tab, a click elsewhere, an
+// arrow step), not letter by letter: "54" is never a picture of 5 cm, which the rules would push others for.
+const _FIGURES = { 'fe-width': 'width', 'fe-height': 'height', 'fe-x': 'x', 'fe-y': 'y' };
+
+/** Show a figure, unless someone is typing in its field for this very picture. */
+function _showFigure(id, f) {
+  const el = document.getElementById(id), typing = el === document.activeElement && el._wandFor === f.id && el._wandShown && el.value !== el._wandShown.text;
+  if (typing) return;
+  WandUnits.setInputValue(el, f[_FIGURES[id]]);
+  el._wandFor = f.id;
+}
+
+function _onFigure(e) {
+  const el = e.target, key = _FIGURES[el.id], f = getFrame(el._wandFor);
+  if (!f) return;
+  const v = WandUnits.getInputValueOr(el, f[key]), ok = Number.isFinite(v) && (v > 0 || key === 'x' || key === 'y');
+  el._wandShown = null;                                  // written back below, also after Enter with the field still open
+  if (!ok || v === f[key]) { updateFrameEditor(); return; }
+  f[key] = v;
+  _afterFrameEdit(f);
+  saveToHistory();
+}
+
 function bindFrameEditorInputs() {
-  ['fe-name','fe-width','fe-height','fe-x','fe-y','fe-locked'].forEach(id => {
+  for (const id of Object.keys(_FIGURES)) document.getElementById(id).addEventListener('change', _onFigure);
+  ['fe-name','fe-locked'].forEach(id => {
     document.getElementById(id).addEventListener('input', onFrameEditorChange);
     document.getElementById(id).addEventListener('change', saveToHistory); // fires on blur/enter
   });
@@ -3125,13 +3149,11 @@ function onFrameEditorChange() {
   const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
   if (!f) return;
   f.name        = document.getElementById('fe-name').value;
-  // Only a field the user actually edited is read back (getInputValueOr):
-  // the others show rounded values and must not overwrite the exact ones.
-  f.width       = WandUnits.getInputValueOr('fe-width',  f.width)  || f.width;
-  f.height      = WandUnits.getInputValueOr('fe-height', f.height) || f.height;
-  f.x           = WandUnits.getInputValueOr('fe-x', f.x);
-  f.y           = WandUnits.getInputValueOr('fe-y', f.y);
   f.locked      = document.getElementById('fe-locked').checked;
+  _afterFrameEdit(f);
+}
+
+function _afterFrameEdit(f) {
   // Re-enforce staircase lock after manual position/size change
   if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
   applyAndCommit(); render(); updateFrameList(); updateFrameEditor();

@@ -42,6 +42,24 @@
   document.getElementById('sheet').innerHTML = SALON.map(([, x, y, w, h], i) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x + 3}" y="${y + 8}">${i + 1}</text><circle cx="${x + w / 2}" cy="${y + 10}" r="3"/><path d="M${x + w / 2} ${y + 5}v10M${x + w / 2 - 5} ${y + 10}h10"/>`).join('');
 
+  // ---- Prices: the same pictures hung (Pass: six, and the rest still as a template), drawn in px of the design ----
+  const IRIS = ['vangogh-iris', 30, 86, 59, 60], GREEN = ['kandinsky-gruen', 30, 30, 59, 50];
+  function offer(id, w, h, pics, k, x0, y0, below, above) {
+    const at = pics.map(([m, x, y, pw, ph]) => [m, x0 + x * k, y0 + y * k, pw * k, ph * k]);
+    const svg = inner => `<svg viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+    document.getElementById(id).innerHTML = svg(at.map(([, x, y, pw, ph]) => `<rect x="${x + 2}" y="${y + 4}" width="${pw}" height="${ph}" fill="#dfbcb7"/>`).join('') + below)
+      + at.map(([m, x, y, pw, ph], i) => `<i style="left:${pct(x, w)};top:${pct(y, h)};width:${pct(pw, w)};height:${pct(ph, h)};border-width:${(300 / w).toFixed(2)}cqw;--frame:${FRAMES[i % 3]};background-image:url(motifs/thumb/${m}.jpg)"></i>`).join('') + svg(above);
+  }
+  offer('wall-free', 384, 300, [['vangogh-zypressen', 0, 0, 80, 80], ['redon-strauss', 89, 0, 80, 80], ['monet-pourville', 178, 0, 80, 80]], 1.16, 42, 36,
+    `<g color="#2d6a4f">${SOFA.replace('class="sofa"', 'x="91" y="216" width="202" height="74"')}</g>`, '');
+  {
+    const k = 1.98, x0 = (680 - 305 * k) / 2 - 30 * k, y0 = (300 - 116 * k) / 2 - 30 * k, X = v => x0 + v * k, Y = v => y0 + v * k;
+    const tape = (x, turn) => `<rect x="${x - 18}" y="${Y(23) - 8}" width="36" height="16" fill="#ffc93c" transform="rotate(${turn} ${x} ${Y(23)})"/>`;
+    const holes = SALON.slice(4).map(([, x, y, w, h]) => `<rect x="${X(x)}" y="${Y(y)}" width="${w * k}" height="${h * k}" fill="none" stroke="#0c0c0f" stroke-width="1.1" stroke-dasharray="4 3"/><g fill="none" stroke="#ff5a36" stroke-width="1.6"><circle cx="${X(x + w / 2)}" cy="${Y(y + 11)}" r="5.6"/><path d="M${X(x + w / 2) - 9} ${Y(y + 11)}h18M${X(x + w / 2)} ${Y(y + 11) - 9}v18"/></g>`).join('');
+    offer('wall-pass', 680, 300, [GREEN, IRIS, ...SALON.slice(0, 4)], k, x0, y0, '',
+      `<rect x="${X(223) + 3}" y="${Y(23) + 5}" width="${116 * k}" height="${130 * k}" fill="#dfbcb7"/><rect x="${X(223)}" y="${Y(23)}" width="${116 * k}" height="${130 * k}" fill="#fff"/>${tape(X(244), -4)}${tape(X(318), 5)}${holes}
+       <path d="M${X(252)} ${Y(58)}H${X(309)}m0 -4v8M${X(252)} ${Y(58) - 4}v8" fill="none" stroke="#2b2bff" stroke-width="1.2"/><rect x="${X(280.5) - 20}" y="${Y(58) - 9}" width="40" height="18" fill="#fff"/><text x="${X(280.5)}" y="${Y(58) + 4}" text-anchor="middle" fill="#2b2bff">57 cm</text>`);
+  }
   // ---- The hero wall ----
   const wall = document.getElementById('hero-wall'), pics = build('hero-wall', SALON, true);
   const tag = document.createElement('div');

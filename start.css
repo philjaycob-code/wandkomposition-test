@@ -44,7 +44,7 @@ section { margin-top: clamp(88px, 11vw, 168px); scroll-margin-top: 24px; }
 .card { position: relative; overflow: hidden; border-radius: 26px; padding: clamp(22px, 2.3vw, 34px); }
 .card > p { font-size: 18px; line-height: 1.42; margin-top: 10px; max-width: 21em; }
 .steps .card { min-height: 400px; }
-.yellow { background: var(--yellow); } .red { background: var(--red); } .blue { background: var(--blue); color: #fff; } .white { background: #fff; } .black { background: var(--ink); color: #fff; }
+.yellow { background: var(--yellow); } .red { background: var(--red); } .blue { background: var(--blue); color: #fff; }
 .steps .blue { grid-column: 1 / -1; }
 .art-sofa { position: absolute; right: 5%; bottom: -3px; width: min(64%, 480px); font: 600 10px 'Onest', sans-serif; }
 .art-sofa .line { fill: none; stroke: var(--ink); stroke-width: 1.2; }
@@ -64,14 +64,30 @@ figure .wall { border-radius: 5px; }
 figcaption { margin-top: 10px; font-size: 18px; } figcaption b { font-weight: 600; margin-right: 4px; }
 #idea-a { --wall: #cfe0d4; --floor: #b88a5a; --sofa: #e24a28; } #idea-b { --wall: #d5dcf4; --floor: #c9a06a; --sofa: #2b2bff; }
 
-.prices { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; margin-top: 44px; align-items: stretch; }
-.prices .card { display: flex; flex-direction: column; }
-.white > p { color: var(--quiet); } .black > p { color: #b3b5c1; }
-ul { list-style: none; padding: 0; margin: 26px 0; } li { padding: 12px 0; border-top: 1px solid rgba(0, 0, 0, 0.13); }
-.white .btn { margin-top: auto; }
-.black ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; margin-bottom: 0; } .black li { border-color: rgba(255, 255, 255, 0.24); }
-dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 28px; }
-dl div { background: #26262c; border-radius: 16px; padding: 18px 20px; } dt { font-weight: 500; } dd { font-size: clamp(28px, 3vw, 44px); font-weight: 500; letter-spacing: -0.045em; white-space: nowrap; }
+/* Prices: two offers on white; their rows line up (subgrid), the durations only show their price until a pass can be bought. */
+#preise { background: #fff; border-radius: 26px; padding: clamp(24px, 4vw, 56px); }
+#preise h2 { font-size: clamp(40px, 4.6vw, 68px); }
+#preise .lead { margin-top: 14px; max-width: none; }
+.prices { display: grid; grid-template-columns: 1fr 1.77fr; grid-template-rows: auto auto 1fr auto auto; column-gap: clamp(24px, 3.2vw, 48px); margin-top: 36px; }
+.offer { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
+.offer h3 { margin-top: 26px; } .offer h3 + p, .gains span, .offer-note { color: var(--quiet); }
+.offer ul { list-style: none; padding: 0; margin: 20px 0 28px; }
+.has li { padding: 11px 0; } .has li + li { border-top: 1px solid #dcdfe6; }
+.gains { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; align-content: start; }
+.gains b { display: block; font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.3; } .gains span { font-size: 16px; line-height: 1.4; }
+h4 { font-size: 19px; font-weight: 500; letter-spacing: -0.02em; }
+.terms-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; } .soon { background: #eef0ff; color: var(--blue); border-radius: 9px; padding: 4px 11px; font-size: 16px; font-weight: 500; }
+.offer .terms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0; }
+.term { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 78px; padding: 12px 16px; border-radius: 15px; }
+.term b { display: block; font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
+.term strong { font-size: 23px; font-weight: 500; letter-spacing: -0.035em; white-space: nowrap; }
+.offer-go { background: #f1f2f5; color: var(--ink); } .offer-go:hover { background: #e4e6ec; }
+.offer-go { align-self: end; min-height: 78px; border-radius: 15px; }
+.offer-note { font-size: 15px; margin-top: 16px; text-wrap: balance; }
+.offer-wall { position: relative; aspect-ratio: 384 / 300; border-radius: 18px; overflow: hidden; background: #f7d9d5; container-type: inline-size; }
+.offer-wall.is-wide { aspect-ratio: 680 / 300; }
+.offer-wall svg { position: absolute; inset: 0; width: 100%; height: 100%; font: 500 12px 'Onest', sans-serif; }
+.offer-wall i { position: absolute; border: solid var(--frame); background: #fff center / cover; }
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 120px; padding: 24px 0 36px; border-top: 1px solid #c9ccd5; font-size: 15px; color: var(--quiet); }
 
@@ -79,6 +95,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .top nav { display: none; }
   .brand { font-size: 21px; }
   .hero, .compare, .prices, .steps { grid-template-columns: 1fr; }
+  .prices { grid-template-rows: none; } .offer { grid-row: auto; grid-template-rows: none; } .offer.is-pass { order: -1; padding-bottom: 36px; margin-bottom: 8px; border-bottom: 1px solid #dcdfe6; }
+  .offer-go { min-height: 60px; } #wall-free { display: none; }
   .hero { padding-top: 18px; gap: 28px; } .hero-text { padding: 0; } .hero p { font-size: 18px; margin: 20px 0; }
   .hero .btn-big { width: 100%; }
   .wall { border-radius: 20px; } .tag { font-size: 14px; padding: 5px 11px; }
@@ -90,7 +108,8 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .brand { font-size: 18px; gap: 8px; }
   .brand img { width: 28px; height: 28px; }
   .photos { grid-template-columns: 1fr; gap: 22px; padding: 6px 14px; }
-  dl { grid-template-columns: 1fr; } dl div { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; }
-  .black ul { grid-template-columns: 1fr; }
+  #preise .lead { display: none; }
+  #preise { padding: 24px 16px; margin-inline: -8px; } .gains, .offer .terms { grid-template-columns: 1fr; } .offer .terms { gap: 10px; }
+  .term { min-height: 68px; padding-inline: 18px; } .term strong { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } figure { transition: none; } }
