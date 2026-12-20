@@ -401,8 +401,8 @@ function getFrameMounts(f) {
 /** Mounts that become drill points: none for frames without hanging
  *  hardware ('edge-only', hardware.js). getFrameMounts keeps a nominal
  *  point for code that needs a reference (snapping, frameEdges). */
-function getFrameDrillMounts(f) {
-  if (window.WandHardware && !WandHardware.hasDrillPoints(f)) return [];
+function getFrameDrillMounts(f, s) {
+  if (window.WandHardware && !WandHardware.hasDrillPoints(f, s)) return [];
   return getFrameMounts(f);
 }
 
@@ -1144,6 +1144,9 @@ function render() {
     }).join('')}
   </defs>`;
 
+  // Walls joined to this one at corners (room-ui.js), behind it
+  if (window.WandRoomUI) html += WandRoomUI.behind();
+
   // Wall shadow + background
   html += `<rect x="${origin.x+4}" y="${origin.y+4}" width="${wPx}" height="${hPx}" fill="rgba(0,0,0,0.12)" rx="2"/>`;
   html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}" stroke="#444" stroke-width="2" rx="2"/>`;
@@ -1207,6 +1210,8 @@ function render() {
   const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
   html += `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
 
+  if (window.WandRoomUI) html += WandRoomUI.front();
+
   svg.innerHTML = html;
   svg.onmousedown = onSvgMouseDown;
 
@@ -1218,6 +1223,7 @@ function render() {
   if (window.WandMeasure) WandMeasure.draw();
   if (state.drag && window.WandCard) WandCard.figures();
   if (window.WandFull) WandFull.update();
+  if (window.WandRoomUI) WandRoomUI.update();
 }
 
 function renderFrame(f) {
@@ -1643,6 +1649,7 @@ function startCanvasPan(e) {
 }
 
 function onSvgMouseDown(e) {
+  if (e.target.closest('[data-room-add], [data-room-seam]')) return;      // room-ui.js: a tap, never a drag
   // Gap labels: a click edits the gap (click event), but the label must not
   // block grabbing the frame underneath — remember the press and turn it
   // into a frame drag once the pointer has moved (see mousemove).
@@ -2221,13 +2228,15 @@ function computeFitView() {
   const small = W < 480, padX = small ? 14 : 60, padY = small ? 32 : 60;
   const edge = (window.WandFull && WandFull.insets()) || { left: padX, right: padX, top: padY, bottom: padY };   // home-full.js
   const roomW = W - edge.left - edge.right, roomH = H - edge.top - edge.bottom;
-  let s = Math.min(roomW / state.wall.width, roomH / state.wall.height);
+  // With walls joined at corners and "Ganzer Raum": all of them (room-ui.js); cm relative to the open wall.
+  const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+  let s = Math.min(roomW / box.width, roomH / box.height);
   // Wrapper narrower/shorter than the padding (hidden or tiny pane) would
   // give a negative scale → negative <rect> sizes. Keep a positive scale.
   if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
   // userAdjusted: false → the view still "is the fit" and follows the canvas
   // when it changes size (see the ResizeObserver in ui-panels.js).
-  return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - state.wall.width * s) / 2, panY: edge.top + (roomH - state.wall.height * s) / 2,
+  return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - box.width * s) / 2 - box.x * s, panY: edge.top + (roomH - box.height * s) / 2 - box.y * s,
            userAdjusted: false };
 }
 

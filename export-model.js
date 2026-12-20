@@ -113,12 +113,12 @@ WandExport.printItems = function (model) {
  * Supports multiple mount points per frame.
  * Returns coordinates in mm.
  */
-WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm) {
+WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
   const { cmToMm } = WandExport;
 
   // Frames without hanging hardware have no drill point (hardware.js).
-  if (window.WandHardware && !WandHardware.hasDrillPoints(frame)) return [];
-  const status = window.WandHardware ? WandHardware.frameStatus(frame) : 'measured';
+  if (window.WandHardware && !WandHardware.hasDrillPoints(frame, s)) return [];
+  const status = window.WandHardware ? WandHardware.frameStatus(frame, s) : 'measured';
 
   // Resolve mount points: use frame.mounts if available, else legacy single mount
   const mounts = (frame.mounts && frame.mounts.length > 0)
@@ -189,7 +189,7 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
     if (f.x < 0 || f.y < 0 || f.x + f.width > wallW || f.y + f.height > wallH) {
       onWarn(`"${f.name}" liegt teilweise ausserhalb der Wand.`);
     }
-    const mounts = (window.WandHardware && !WandHardware.hasDrillPoints(f)) ? []
+    const mounts = (window.WandHardware && !WandHardware.hasDrillPoints(f, appState)) ? []
       : (f.mounts && f.mounts.length > 0) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
     for (const m of mounts) {
       if (m.x < 0 || m.x > f.width || m.y < 0 || m.y > f.height) {
@@ -198,7 +198,7 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       }
     }
 
-    const drillPoints = WandExport.getFrameDrillPointsMm(f, wallW, wallH);
+    const drillPoints = WandExport.getFrameDrillPointsMm(f, wallW, wallH, appState);
 
     // Resolve shape: prefer instance-level (V1 spec: copied at apply-time),
     // fall back to type-level shape, default 'rectangle'.
@@ -219,13 +219,13 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
       hardware: {
         type:   f.hardware ? f.hardware.type : null,
-        status: window.WandHardware ? WandHardware.frameStatus(f) : 'measured',
+        status: window.WandHardware ? WandHardware.frameStatus(f, appState) : 'measured',
       },
       drillPoints,
     };
   });
 
-  return {
+  const model = {
     wall: {
       widthMm:  cmToMm(wallW),
       heightMm: cmToMm(wallH),
@@ -253,7 +253,7 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
     // Bohrplan only when every exported frame has valid hardware (spec §6).
     plan: (() => {
       if (!window.WandHardware) return { kind: 'drill', title: 'Bohrplan', summary: '' };
-      const s = WandHardware.planSummary(framesToExport);
+      const s = WandHardware.planSummary(framesToExport, appState);
       return { kind: s.kind, title: WandHardware.planTitle(s.kind), summary: WandHardware.summaryText(s),
                counts: s.counts, problems: s.problems };
     })(),
@@ -266,7 +266,15 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
     })(),
     generatedAt: new Date().toISOString(),
   };
+  // The wall this model was made from: the open one, or a parked wall of the
+  // room (room.js). Sheets that draw furniture or check cables read it here,
+  // never the global state. Not enumerable: the model's JSON stays as it was.
+  Object.defineProperty(model, 'source', { value: appState });
+  return model;
 };
+
+/** State behind a model (see above); models made elsewhere mean the open wall. */
+WandExport.sourceOf = model => (model && model.source) || window.state;
 
 /**
  * Layout check report (WandChecks) converted to mm for the export model.

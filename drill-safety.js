@@ -92,7 +92,7 @@ WandSafety.near = function (zones, wall, country, x, y, tol = 0.05) {
 WandSafety.check = function (s, frames, ledges = true) {
   const country = WandSafety.country(s), out = { country, findings: [], holes: 0 };
   if (window.WandRail && WandRail.isRail(s)) return out;                 // nothing is drilled per picture
-  const zones = WandZones.list(s), list = WandZones.framesForCheck(frames || s.frames);
+  const zones = WandZones.list(s), list = WandZones.framesForCheck(frames || s.frames, s);
   // With them the entered screw holes of the picture ledges: all, none (false) or those with the given ids.
   if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, Array.isArray(ledges) ? z => ledges.includes(z.id) : null));
   const { drillHits } = WandZones.findIssues({ zones, frames: list });

@@ -23,7 +23,7 @@ WandTouch.DOUBLE_MS = 320;
 (function initTouch() {
   const plan = document.getElementById('wall-svg');
   if (!plan) return;
-  const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id]';
+  const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam]';
   let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
   let start = null, last = null, moved = false, lastTap = 0;
 

@@ -149,7 +149,7 @@ function _implicitChecks(s, tol) {
   if (window.WandZones && WandZones.list(s).length) {
     const zones = WandZones.list(s);
     const { frameHits, drillHits, cableHits } = WandZones.findIssues(
-      { zones, frames: [...WandZones.framesForCheck(frames), ...(window.WandLedge ? WandLedge.asFrames(s) : [])], wall }, tol);      // with the screws of the ledges
+      { zones, frames: [...WandZones.framesForCheck(frames, s), ...(window.WandLedge ? WandLedge.asFrames(s) : [])], wall }, tol);      // with the screws of the ledges
     if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach)) {
       out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
                  pass: frameHits.length === 0, status: frameHits.length ? 'fail' : 'pass', failures: frameHits });
@@ -189,7 +189,8 @@ function _implicitChecks(s, tol) {
   }
 
   // 4. Staircase safety distance (only on staircase walls).
-  if (typeof isStaircaseWall === 'function' && isStaircaseWall() &&
+  // The staircase code works on the open wall only; parked staircase walls are not joined into rows (room.js).
+  if (s === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
       typeof getFrameStaircaseViolation === 'function') {
     const stair = [];
     for (const f of frames) {

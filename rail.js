@@ -68,9 +68,9 @@ WandRail.isRail = function (s) {
 
 // Hook points of a frame, absolute on the wall (cm). Uses the same hanger
 // positions as the drill points; `measured` says whether they are real.
-function _wrHooks(f) {
-  const mounts = typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f) : [];
-  const status = window.WandHardware ? WandHardware.frameStatus(f) : 'measured';
+function _wrHooks(f, s) {
+  const mounts = typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f, s) : [];
+  const status = window.WandHardware ? WandHardware.frameStatus(f, s) : 'measured';
   return mounts.map((m, i) => ({ frameId: f.id, frameName: f.name, point: mounts.length > 1 ? i + 1 : null,
     x: f.x + m.x, y: f.y + m.y, measured: status === 'measured' }));
 }
@@ -87,7 +87,7 @@ WandRail.cords = function (s) {
   s = s || window.state;
   const railY = WandRail.get(s).railYCm;
   const hooks = (s.frames || []).flatMap(f => {
-    const hs = _wrHooks(f), w = WandRail.frameWeightKg(f, s);
+    const hs = _wrHooks(f, s), w = WandRail.frameWeightKg(f, s);
     for (const h of hs) h.loadKg = w == null ? null : w / hs.length;
     return hs;
   }).sort((a, b) => a.x - b.x || a.y - b.y);

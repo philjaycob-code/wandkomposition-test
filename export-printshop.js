@@ -360,7 +360,7 @@ WandExport.renderPrintShopInstructionPage = async function (pdfDoc, widthMm, hei
  */
 WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, units) {
   const { mmToPt } = WandExport, S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
-  const X = mm => mmToPt(mm - minX), Y = mm => mmToPt(mm - minY), wall = model.wall, live = window.state ? WandZones.list(window.state) : [];
+  const X = mm => mmToPt(mm - minX), Y = mm => mmToPt(mm - minY), wall = model.wall, live = WandZones.list(WandExport.sourceOf(model));
   const line = (x1, y1, x2, y2, color, width, dash = '') => kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`);
   // Grid: 10 cm fine, 50 cm stronger, only on the wall.
   const x0 = Math.max(0, X(0)), x1 = Math.min(W, X(wall.widthMm)), y0 = Math.max(0, Y(0)), y1 = Math.min(H, Y(wall.heightMm));
@@ -551,7 +551,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   }
   WandExport.sheetFooters(kit, pdfDoc.getPages());
 
-  const s = window.state || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) : 0, short = open > 0 ? `${open} Aufhängungen nicht gemessen` : '';      // a picture on a ledge needs none
+  const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) : 0, short = open > 0 ? `${open} Aufhängungen nicht gemessen` : '';      // a picture on a ledge needs none
   const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
   const info = [name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 

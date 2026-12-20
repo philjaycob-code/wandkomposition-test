@@ -99,8 +99,8 @@ WandHardware.mountsFor = function (hw, w, h) {
  *   'measured' | 'estimated' | 'unmeasured' | 'edge-only' | 'invalid'
  *   or 'standing': it stands on a picture ledge (ledge.js), the hanger does not matter
  */
-WandHardware.frameStatus = function (f) {
-  if (f && window.WandLedge && WandLedge.under(f)) return 'standing';
+WandHardware.frameStatus = function (f, s) {          // s: the wall's state, when it is not the open one
+  if (f && window.WandLedge && WandLedge.under(f, s)) return 'standing';
   const hw = f && f.hardware;
   if (!hw) return 'unmeasured';
   if (hw.type === 'edge-only') return 'edge-only';
@@ -120,19 +120,19 @@ WandHardware.isValidStatus = function (status) {
 };
 
 /** True when the frame has nail points to drill (not edge-only, not standing on a ledge). */
-WandHardware.hasDrillPoints = function (f) {
-  return !(f && ((f.hardware && f.hardware.type === 'edge-only') || (window.WandLedge && WandLedge.under(f))));
+WandHardware.hasDrillPoints = function (f, s) {
+  return !(f && ((f.hardware && f.hardware.type === 'edge-only') || (window.WandLedge && WandLedge.under(f, s))));
 };
 
 /**
  * Plan kind for a set of frames: 'drill' (Bohrplan) when every frame has
  * valid hardware, else 'frame-edge' (Rahmenkanten-Plan). Plus counts.
  */
-WandHardware.planSummary = function (frames) {
+WandHardware.planSummary = function (frames, s) {
   const counts = { measured: 0, estimated: 0, unmeasured: 0, 'edge-only': 0, invalid: 0 };
   const problems = [];
   for (const f of frames || []) {
-    const st = WandHardware.frameStatus(f);
+    const st = WandHardware.frameStatus(f, s);
     counts[st] = (counts[st] || 0) + 1;
     if (st !== 'measured' && st !== 'standing') problems.push({ frameId: f.id, name: f.name || f.id, status: st });
   }

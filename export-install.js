@@ -186,7 +186,7 @@ WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
   // --- Plan with furniture, numbers as in the table ---
   kit.box(page, S.m, y, cw, 250, S.pale, 16);
   const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
-    ? WandSafety.lanes(WandZones.list(window.state), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
+    ? WandSafety.lanes(WandZones.list(WandExport.sourceOf(model)), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
   kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioLen(model.wall.heightMm, units)} ${u}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
   y += Math.max(250, ph) + 20;
 

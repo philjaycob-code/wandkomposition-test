@@ -13,6 +13,7 @@ function setWallType(type) {
   if (type !== 'flat' && type !== 'staircase') return;
   state.wall.type = type;
   if (type === 'staircase') {
+    if (window.WandRoom && state.activeWallId) WandRoom.forget(state, state.activeWallId);     // staircase walls are not joined at corners
     if (!state.wall.staircase || state.wall.staircase.startXcm === undefined) {
       state.wall.staircase = createDefaultStaircaseConfig(state.wall.width, state.wall.height);
     }

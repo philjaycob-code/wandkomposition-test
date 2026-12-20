@@ -25,7 +25,7 @@ const DATA_VERSION = 1;   // legacy envelope field, still written for old reader
 // Project schema version. Every saved project carries `schemaVersion`;
 // projects without it are version 1. Bump this together with a new entry
 // in SCHEMA_MIGRATIONS below — never change the data shape without one.
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 
 // ---------------------------------------------------------------------------
@@ -533,6 +533,15 @@ SCHEMA_MIGRATIONS.push({
         if (z && (z.kind === 'window' || z.kind === 'door') && z.look === undefined) z.look = null;
       }
     }
+  },
+});
+
+SCHEMA_MIGRATIONS.push({
+  to: 16,
+  name: 'room-row',
+  // Walls of a room can meet at corners (room.js): room.row, null = not joined, as before.
+  up(project) {
+    for (const r of (Array.isArray(project.state.rooms) ? project.state.rooms : [])) if (r && r.row === undefined) r.row = null;
   },
 });
 

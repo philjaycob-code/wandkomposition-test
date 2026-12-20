@@ -36,8 +36,8 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
     const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
     kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
     const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = x + d.xMm * k, dy = y + d.yMm * k;
-    const zone = r.ledge ? WandLedge.list(window.state).find(z => z.id === f.id) : null;
-    if (zone) kit.svg(page, WandFurniture.frontSvg(zone, x, y, w, h)); else await WandExport.drawFramed(kit, page, f, x, y, k);
+    const zone = r.ledge ? WandLedge.list(WandExport.sourceOf(model)).find(z => z.id === f.id) : null;
+    if (zone) kit.svg(page, WandFurniture.frontSvg(zone, x, y, w, h)); else await WandExport.drawFramed(kit, page, f, x, y, k, WandExport.sourceOf(model));
     const under = r.ledge ? Math.max(13, dy + 24 - y - h) : 13;             // a ledge is flat: below the cross
     for (const p of points) if (p !== d) WandExport.drawTarget(kit, page, x + p.xMm * k, y + p.yMm * k, 4, 8, '#8d8f99');
     WandExport.drawTarget(kit, page, dx, dy, 7, 14);

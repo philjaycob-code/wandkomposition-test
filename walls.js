@@ -34,6 +34,7 @@ window.WandWalls = window.WandWalls || {};
 
 WandWalls.MAX_WALLS = 20;
 WandWalls.MAX_ROOMS = 10;
+// Walls of a room that meet at corners: room.row, see room.js (schema 16).
 WandWalls.LAYOUT_KEYS = ['frames', 'constraints', 'decisions', 'groups', 'guides', 'guideLocks'];
 WandWalls.COUNTERS = ['nextFrameId', 'nextConstraintId', 'nextGuideId', 'nextGuideLockId', 'nextGroupId'];
 
@@ -138,7 +139,7 @@ function _wwUniqueName(names, base, word) {
 }
 
 function _wwNewRoom(s, name) {
-  const room = { id: _wwNextId(s.rooms, 'r'), name: _wwUniqueName(s.rooms.map(r => r.name), _wwName(name), 'Raum') };
+  const room = { id: _wwNextId(s.rooms, 'r'), name: _wwUniqueName(s.rooms.map(r => r.name), _wwName(name), 'Raum'), row: null };   // row: room.js
   s.rooms.push(room);
   return room;
 }
@@ -256,6 +257,7 @@ WandWalls.remove = function (s, id) {
     const same = WandWalls.wallsOf(s, w.roomId).filter(x => x !== w);
     WandWalls.switchTo(s, (same[0] || list.find(x => x !== w)).id);
   }
+  if (window.WandRoom) WandRoom.forget(s, w.id);
   s.walls = list.filter(x => x !== w);
   s.rooms = s.rooms.filter(r => s.walls.some(x => x.roomId === r.id));
   return true;
@@ -328,7 +330,7 @@ WandWalls.sanitize = function (d, sanitize, warnings) {
   for (const r of rawRooms) {
     const id = String(r.id);
     if (rooms.some(x => x.id === id) || rooms.length >= WandWalls.MAX_ROOMS) continue;
-    rooms.push({ id, name: _wwUniqueName(rooms.map(x => x.name), _wwName(r.name), 'Raum') });
+    rooms.push({ id, name: _wwUniqueName(rooms.map(x => x.name), _wwName(r.name), 'Raum'), row: r.row });
   }
 
   // A lost active id: the wall without stored data is the open one.
@@ -345,7 +347,7 @@ WandWalls.sanitize = function (d, sanitize, warnings) {
     if (walls.some(x => x.id === w.id) || walls.length >= WandWalls.MAX_WALLS) continue;
     let roomId = w.roomId == null ? '' : String(w.roomId);
     if (!rooms.some(r => r.id === roomId)) {
-      if (!rooms.length) rooms.push({ id: 'r1', name: 'Raum 1' });
+      if (!rooms.length) rooms.push({ id: 'r1', name: 'Raum 1', row: null });
       roomId = rooms[0].id;
     }
     const names = walls.filter(x => x.roomId === roomId).map(x => x.name);
@@ -376,4 +378,9 @@ WandWalls.sanitize = function (d, sanitize, warnings) {
   if (!walls.length) d.activeWallId = null;
   d.walls = walls;
   d.rooms = walls.length ? rooms.filter(r => walls.some(w => w.roomId === r.id)) : [];
+  // Rows (room.js): only walls that still exist, are in this room and are no staircase walls.
+  for (const r of d.rooms) {
+    const ok = walls.filter(w => w.roomId === r.id && ((w.data ? w.data.wall : d.wall) || {}).type !== 'staircase').map(w => w.id);
+    r.row = window.WandRoom ? WandRoom.sanitizeRow(r.row, ok) : null;
+  }
 };

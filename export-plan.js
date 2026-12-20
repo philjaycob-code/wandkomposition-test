@@ -78,8 +78,9 @@ WandExport.sheetSteps = function (kit, page, y, steps) {
 };
 
 /** One picture in its frame at x, y; k = points per mm. */
-WandExport.drawFramed = async function (kit, page, f, x, y, k) {
-  const live = window.state.frames.find(q => q.id === f.id) || {}, type = live.frameTypeId && typeof getFrameType === 'function' ? getFrameType(live.frameTypeId) : null;
+WandExport.drawFramed = async function (kit, page, f, x, y, k, src) {
+  src = src || window.state;
+  const live = src.frames.find(q => q.id === f.id) || {}, type = (live.frameTypeId && (src.frameTypes || []).find(t => t.id === live.frameTypeId)) || null;
   const round = f.shape === 'circle' || f.shape === 'oval', w = f.widthMm * k, h = f.heightMm * k;
   const bar = Math.min(((type && type.profileCm) || 2) * 10 * k, w / 4, h / 4), wood = (window.WandCard && WandCard.moulding(live)) || '#2b2b2e';
   const shape = (d, dx, dy, fill, extra = '') => kit.svg(page, round ? `<ellipse cx="${x + w / 2 + dx}" cy="${y + h / 2 + dy}" rx="${w / 2 - d}" ry="${h / 2 - d}" fill="${fill}" ${extra}/>` : `<rect x="${x + d + dx}" y="${y + d + dy}" width="${w - 2 * d}" height="${h - 2 * d}" fill="${fill}" ${extra}/>`);
@@ -105,14 +106,14 @@ WandExport.drawPrintBar = function (kit, page, x, y, units) {
 
 /** The wall as it will look, in the box x, y, w (height follows): colour, furniture, pictures in their frames. */
 WandExport.drawWallLook = async function (kit, page, model, x, y, w) {
-  const s = window.state, k = w / model.wall.widthMm, h = model.wall.heightMm * k, floor = 9;
+  const s = WandExport.sourceOf(model), k = w / model.wall.widthMm, h = model.wall.heightMm * k, floor = 9;
   kit.box(page, x, y, w, h, window.Wand3D ? Wand3D.wallColor() : '#f5f3ee');
   kit.box(page, x, y + h, w, floor, '#cdb392');
   const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
   for (const z of WandZones.list(s).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
     kit.svg(page, WandFurniture.frontSvg(z, x + z.x * 10 * k, y + z.y * 10 * k, z.width * 10 * k, z.height * 10 * k));
   }
-  for (const f of model.frames) await WandExport.drawFramed(kit, page, f, x + f.xMm * k, y + f.yMm * k, k);
+  for (const f of model.frames) await WandExport.drawFramed(kit, page, f, x + f.xMm * k, y + f.yMm * k, k, s);
   return h + floor;
 };
 
@@ -120,7 +121,7 @@ WandExport.drawWallLook = async function (kit, page, model, x, y, w) {
 WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) {
   const S = WandExport.SHEET, W = model.wall.widthMm, H = model.wall.heightMm, k = Math.min(w / W, maxH / H), pw = W * k, h = H * k;
   x += (w - pw) / 2;
-  const px = mm => x + mm * k, py = mm => y + mm * k, zones = WandZones.list(window.state), wall = { width: W / 10, height: H / 10 };
+  const px = mm => x + mm * k, py = mm => y + mm * k, zones = WandZones.list(WandExport.sourceOf(model)), wall = { width: W / 10, height: H / 10 };
   kit.box(page, x, y, pw, h, '#ffffff');
   for (const l of opts.lanes || []) kit.box(page, px(l.x * 10), py(l.y * 10), l.width * 10 * k, l.height * 10 * k, '#ffc93c', 0, 'opacity="0.28"');
   for (const z of zones) {
@@ -171,7 +172,7 @@ WandExport.appendLookPage = async function (doc, kit, model, opts) {
   WandExport.sheetTitle(kit, page, '*an die* Wand', 145, 40);
   // The front view takes what it needs, the room gets the rest (at least 150 pt, at most 5 : 3).
   const ratio = model.wall.heightMm / model.wall.widthMm, top = 168, free = S.h - 92 - 14 - top, floor = 9, gap = 14;
-  const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot, most = wants ? free - 150 - gap - floor : free - floor, w = Math.min(cw, most / ratio);
+  const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExport.sourceOf(model) === window.state,   /* the 3D picture shows the open wall */ most = wants ? free - 150 - gap - floor : free - floor, w = Math.min(cw, most / ratio);
   const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? await Wand3D.snapshot(1600, Math.round(1600 * room / cw)) : null;
   const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
   if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
@@ -188,7 +189,7 @@ WandExport.appendLookPage = async function (doc, kit, model, opts) {
 /** Last page: the safety check. */
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
-  const ids = new Set(model.frames.map(f => f.id)), r = WandSafety.check(window.state, window.state.frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
+  const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, src.frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
   let y = 116;
   // What the app found.
   const danger = r.findings.some(f => f.level === 'danger'), shown = r.findings.slice(0, 9), more = r.findings.length - shown.length;
@@ -202,7 +203,7 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   if (more) kit.text(page, `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, y + 44 + shown.length * 14, { size: 9.5 });
   y += boxH + 14;
   // Map of the usual zones.
-  const lanes = WandSafety.lanes(WandZones.list(window.state), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, r.country);
+  const lanes = WandSafety.lanes(WandZones.list(src), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, r.country);
   const mapH = WandExport.drawWallPlan(kit, page, model, S.m, y, cw * 0.56, 190, { lanes, rows: opts.rows, units: opts.units });
   const tx = S.m + cw * 0.56 + 18, tw = cw * 0.44 - 18;
   kit.text(page, 'Das gilt: ' + c.label, tx, y + 12, { size: 12, font: 'bold', track: -0.02 });
@@ -239,7 +240,7 @@ WandExport.renderMountingPlanPdf = async function (model, opts = {}) {
   await WandExport.ensurePdfLib();
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc);
   doc.setTitle('Montageplan'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
-  const o = { units: opts.units === 'imperial' ? 'imperial' : 'metric', order: opts.installOrder, country: WandSafety.country(window.state), room: opts.room, kit };
+  const o = { units: opts.units === 'imperial' ? 'imperial' : 'metric', order: opts.installOrder, country: WandSafety.country(WandExport.sourceOf(model)), room: opts.room, kit };
   o.ledges = true;
   o.rows = WandExport.buildDrillRows(model, o);
   await WandExport.appendLookPage(doc, kit, model, o);

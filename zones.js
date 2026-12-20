@@ -227,9 +227,9 @@ WandZones.findIssues = function (input, tol = 0) {
 };
 
 /** Frames of the app state in the shape findIssues expects (cm). */
-WandZones.framesForCheck = function (frames) {
+WandZones.framesForCheck = function (frames, s) {          // s: the wall's state, when it is not the open one
   return (frames || []).map(f => {
-    const edgeOnly = window.WandHardware ? !WandHardware.hasDrillPoints(f) : false;   // no nail
+    const edgeOnly = window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
     const mounts = edgeOnly ? [] : (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
     return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height,
              drillPoints: mounts.filter(m => Number.isFinite(m.x) && Number.isFinite(m.y))
