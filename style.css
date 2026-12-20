@@ -4242,10 +4242,10 @@ body:has(.bottom-image-strip.expanded) .wand-pool-toast { bottom: 236px; }
 .pass-dialog h1 { font-size: 20px; margin: 0 0 8px; }
 .pass-dialog p { line-height: 1.55; margin: 0 0 12px; }
 .pass-terms { font-size: var(--fs-sm); color: var(--text-muted); }
+html[data-plan="free"] { --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 1.5 16 20.5'%3E%3Cpath d='M8 10.5V7a4 4 0 0 1 8 0v3.5' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M5 10.5h14V21H5z'/%3E%3C/svg%3E"); }   /* here, so that theme-home.css can use it too */
 html[data-plan="free"] :is(#btn-variant-new, #btn-wall-new, #btn-room-new, #btn-export-open, #image-strip-upload-btn, #fe-image-upload-label, .tpl-item.is-locked [data-action="apply"])::after {
   content: ""; display: inline-block; width: 11px; height: 12px; margin-left: 6px; vertical-align: -1px; background: currentColor;
   -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat;
-  --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 1.5 16 20.5'%3E%3Cpath d='M8 10.5V7a4 4 0 0 1 8 0v3.5' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M5 10.5h14V21H5z'/%3E%3C/svg%3E");
 }
 .tpl-item.is-locked .tpl-thumb { opacity: 0.55; }
 

@@ -71,6 +71,8 @@ Wand3D.buildSceneModel = function () {
       imageWidth: iw || null, imageHeight: ih || null,
       imageUrl: (state.showImages !== false && typeof getFrameImageUrl === 'function') ? (getFrameImageUrl(f) || null) : null,
       sizeLabel: WandUnits.formatDimensions(f.width, f.height),
+      // Standing on a ledge: how deep the board is (the picture leans against the wall).
+      ledgeDepth: (l => l ? l.furniture.depthCm : null)(window.WandLedge ? WandLedge.under(f) : null),
       // From the frame type when it knows (catalogue types do), else defaults.
       depth: (ft && ft.depthCm) || D.frameDepthCm,
       profile: (ft && ft.profileCm) || D.frameProfileCm,
@@ -150,7 +152,10 @@ Wand3D.setViewMode = async function (mode) {
   if (status) { status.hidden = false; status.textContent = '3D-Ansicht wird geladen …'; }
   try {
     const mod = await Wand3D.ensureModule();
-    if (!Wand3D.view) Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
+    if (!Wand3D.view) {
+      Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
+      Wand3D.view.onRender = () => { if (window.WandFull) WandFull.update(); };   // "Von vorn" appears once the camera moved
+    }
     if (!Wand3D.active) return false;          // switched back while loading
     if (status) status.hidden = true;
     Wand3D.view.resize();

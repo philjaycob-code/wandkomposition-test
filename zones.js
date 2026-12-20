@@ -77,7 +77,9 @@ WandZones.kindOf = function (z) {
 /** Zone rectangle grown by its clearance. */
 WandZones.expanded = function (z) {
   const c = Math.max(0, Number(z.clearanceCm) || 0);
-  return { x: z.x - c, y: z.y - c, width: z.width + 2 * c, height: z.height + 2 * c };
+  // Pictures stand on a picture ledge: no distance above it (ledge.js).
+  const up = window.WandLedge && WandLedge.is(z) ? 0 : c;
+  return { x: z.x - c, y: z.y - up, width: z.width + 2 * c, height: z.height + up + c };
 };
 
 /** Clearance rectangle clipped to the wall (for drawing); null if empty. */
@@ -227,7 +229,7 @@ WandZones.findIssues = function (input, tol = 0) {
 /** Frames of the app state in the shape findIssues expects (cm). */
 WandZones.framesForCheck = function (frames) {
   return (frames || []).map(f => {
-    const edgeOnly = f.hardware && f.hardware.type === 'edge-only';   // no nail (hardware.js)
+    const edgeOnly = window.WandHardware ? !WandHardware.hasDrillPoints(f) : false;   // no nail
     const mounts = edgeOnly ? [] : (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
     return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height,
              drillPoints: mounts.filter(m => Number.isFinite(m.x) && Number.isFinite(m.y))

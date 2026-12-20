@@ -155,6 +155,10 @@ WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) 
       kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);
     }
   }
+  if (!opts.focus) for (const l of model.ledges || []) for (const d of l.drillPoints || []) {
+    const cx = px(d.absXMm), cy = py(d.absYMm);
+    kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="1.6" fill="none" stroke="${S.alarm}" stroke-width="0.7"/><path d="M${cx - 3} ${cy}L${cx + 3} ${cy}M${cx} ${cy - 3}L${cx} ${cy + 3}" fill="none" stroke="${S.alarm}" stroke-width="0.7"/>`);
+  }
   return h;
 };
 
@@ -170,9 +174,9 @@ WandExport.appendLookPage = async function (doc, kit, model, opts) {
   const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
   if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
   // Three facts, like the cards on the start page.
-  const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), holes = model.frames.reduce((n, f) => n + (f.drillPoints || []).length, 0);
+  const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + (f.drillPoints || []).length, 0);
   const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioLen(model.wall.heightMm, opts.units)} ${u}`, 'deine Wand'],
-    [S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}`],
+    [S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown ? ', dazu die Leiste' : ''}`],
     [S.blue, '#ffffff', `${_ioLen(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)} ${u}`, 'Mitte über dem Boden']];
   const fw = (cw - 20) / 3, fy = S.h - 92;
   facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: 15, track: -0.04, color: fg }); kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
@@ -186,7 +190,8 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   let y = 116;
   // What the app found.
   const danger = r.findings.some(f => f.level === 'danger'), shown = r.findings.slice(0, 9), more = r.findings.length - shown.length;
-  const head = !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : `${r.findings.length} von ${r.holes} ${r.findings.length === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
+  const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
+  const head = !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : `${r.findings.length} von ${r.holes} ${r.findings.length === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
   const boxH = 48 + (shown.length ? shown.length * 14 + (more ? 14 : 0) : 12);
   kit.box(page, S.m, y, cw, boxH, danger ? S.red : r.findings.length ? S.yellow : S.pale, 14);
   kit.text(page, head, S.m + 16, y + 25, { size: 15, track: -0.035 });
@@ -205,7 +210,7 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   y = Math.max(y + mapH, ty) + 34;
   // Checklist to tick off.
   kit.text(page, 'Zum Abhaken', S.m, y, { size: 15, track: -0.035 }); y += 18;
-  for (const t of WandSafety.CHECKLIST) {
+  for (const t of [...(ledge ? [WandLedge.SCREWS] : []), ...WandSafety.CHECKLIST]) {
     const lines = kit.wrap(t, cw - 30, { size: 10 });
     kit.box(page, S.m, y - 9, 11, 11, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="1"`);
     for (const line of lines) { kit.text(page, line, S.m + 22, y, { size: 10 }); y += 13; }
@@ -233,6 +238,7 @@ WandExport.renderMountingPlanPdf = async function (model, opts = {}) {
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc);
   doc.setTitle('Montageplan'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
   const o = { units: opts.units === 'imperial' ? 'imperial' : 'metric', order: opts.installOrder, country: WandSafety.country(window.state), room: opts.room, kit };
+  o.ledges = true;
   o.rows = WandExport.buildDrillRows(model, o);
   await WandExport.appendLookPage(doc, kit, model, o);
   await WandExport.appendInstallSheetPages(doc, model, o);

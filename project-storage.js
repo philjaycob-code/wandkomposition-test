@@ -245,7 +245,7 @@ WandProjects.restoreProjectToState = function(project) {
   s.guides           = d.guides || [];
   s.guideLocks       = d.guideLocks || [];
   s.decisions        = Array.isArray(d.decisions) ? d.decisions : [];
-  if (s.ui) s.ui._lastSolvedPos = null;   // kiwi neighbour order (stale ids)
+  if (s.ui) s.ui._lastSolvedPos = s.ui._ledge = null;   // kiwi neighbour order (stale ids)
   s.nextFrameId      = d.nextFrameId || 1;
   s.nextConstraintId = d.nextConstraintId || 1;
   s.nextTypeId       = d.nextTypeId || 1;

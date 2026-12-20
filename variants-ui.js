@@ -69,7 +69,7 @@ function _afterVariantSwap() {
   state.selectedGuideId = null;
   state.drag = null;
   state.marquee = null;
-  if (state.ui) state.ui._lastSolvedPos = null;
+  if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
   if (window.clearSmartSpacingFull) clearSmartSpacingFull();
   if (window.WandLocalImages) {
     WandLocalImages.preloadProjectImages(state.frames)

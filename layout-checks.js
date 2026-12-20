@@ -149,7 +149,7 @@ function _implicitChecks(s, tol) {
   if (window.WandZones && WandZones.list(s).length) {
     const zones = WandZones.list(s);
     const { frameHits, drillHits, cableHits } = WandZones.findIssues(
-      { zones, frames: WandZones.framesForCheck(frames), wall }, tol);
+      { zones, frames: [...WandZones.framesForCheck(frames), ...(window.WandLedge ? WandLedge.asFrames(s) : [])], wall }, tol);      // with the screws of the ledges
     if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach)) {
       out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
                  pass: frameHits.length === 0, status: frameHits.length ? 'fail' : 'pass', failures: frameHits });
@@ -164,6 +164,13 @@ function _implicitChecks(s, tol) {
                    pass: true, status: cableHits.length ? 'warn' : 'pass', failures: cableHits });
       }
     }
+  }
+
+  // 3a. Picture ledges: a hint when a standing picture reaches over the end (ledge.js).
+  if (window.WandLedge && frames.some(f => WandLedge.under(f, s))) {
+    const over = WandLedge.findIssues(s, tol);
+    out.push({ kind: 'implicit', check: 'ledge-end', label: 'Bilder stehen ganz auf der Leiste',
+               pass: true, status: over.length ? 'warn' : 'pass', failures: over });
   }
 
   // 3b. Gallery rail (only in rail mode; rail.js).

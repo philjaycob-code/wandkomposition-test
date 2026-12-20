@@ -211,8 +211,10 @@ function _ksSolve(s, opts, withOrder) {
     const zones = window.WandZones ? WandZones.list(s).filter(z => WandZones.kindOf(z).blocks === 'frame') : [];
     for (const z of zones) {
       const r = WandZones.expanded(z);
+      const ledge = window.WandLedge && WandLedge.is(z);
       for (const p of fr) {
-        const pp = at(p.id);
+        // A dragged picture may pass a ledge: people lift it onto the board from below (ledge.js).
+        const pp = ledge && moved.has(p.id) ? p : at(p.id);
         const ovX = Math.min(pp.x + p.width, r.x + r.width) - Math.max(pp.x, r.x);
         const ovY = Math.min(pp.y + p.height, r.y + r.height) - Math.max(pp.y, r.y);
         let e = null;

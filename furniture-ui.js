@@ -115,7 +115,7 @@ WandFurnitureUI.open = function () {
 
 function _fuNote(cat) {
   document.getElementById('furniture-note').textContent =
-    `${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : ''}Plan und 3D zeigen einen einfachen Stellvertreter, kein bestimmtes Produkt. Grösse, Platz, Farbe und Ausführung änderst du jederzeit am Möbel selbst.`;
+    `${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Plan und 3D zeigen einen einfachen Stellvertreter, kein bestimmtes Produkt. Grösse, Platz, Farbe und Ausführung änderst du jederzeit am Möbel selbst.`;
 }
 
 WandFurnitureUI.close = function () {

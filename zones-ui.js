@@ -89,6 +89,7 @@ function renderZoneInspector() {
     ${k.cables ? `<label class="iez-cables">Leitung in der Wand <select data-zone-cables="${escHtml(z.id)}">${_cableOptions(z)}</select><span>Vermutung, kein Messwert: vor dem Bohren mit einem Ortungsgerät prüfen.</span></label>` : ''}
     ${WandFurniture.openingOf(z) ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_openingOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}</div>` : ''}
     ${z.furniture ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_furnitureOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex)}</div>` : ''}
+    ${WandLedge.is(z) ? `<div class="iez-hint">${_ledgeText(z)}</div>` : ''}
     <div class="iez-hint">${home ? 'Werte eingeben oder auf der Wand ziehen.' : 'Werte genau eingeben: links unter „Sperrzonen“.'} Esc = zurück zu Bildern.</div>`;
 }
 
@@ -134,6 +135,12 @@ function _openingOptions(z) {
     + select('Flügel', 'look:sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)
     + (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
     + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
+}
+
+/** What stands on a picture ledge, and how to put something there. */
+function _ledgeText(z) {
+  const n = WandLedge.standing(z, state.frames).length;
+  return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : 'Trag Schrauben, Loch ab Ende und Loch unter Oberkante ein, dann prüft die App auch diese Löcher.'}`;
 }
 
 /** Number of boards of a wall shelf. The lowest board stays; new ones go above it, 30 cm apart or as far as the others. */
@@ -202,6 +209,10 @@ function renderZonesSvg() {
     const ty = inside ? p.y + fs + 3 : p.y - 4;
     out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
            `font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
+    if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
+      const q = toSvg(s.x, s.y);
+      out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+    }
     if (editing && sel) {
       const hs = 9;
       for (const [hid, hx, hy] of [['nw', p.x, p.y], ['ne', p.x + w, p.y], ['sw', p.x, p.y + h], ['se', p.x + w, p.y + h]]) {
@@ -319,6 +330,7 @@ function onZoneMouseMove(e) {
   if (!d.moved && Math.hypot(scale(dx), scale(dy)) < 3) return true;   // click, not drag
   d.moved = true;
   Object.assign(z, zoneDragRect(d.orig, d.handle, dx, dy, state.wall, _ZONE_SNAP_PX / scale(1)));
+  if (window.WandLedge) WandLedge.follow(state);
   render();
   renderZonesPanel();   // the panel's numbers follow too
   renderZoneInspector();
@@ -349,6 +361,7 @@ function _onZoneKeyDown(e) {
       const d = state.zoneDrag;
       const dz = WandZones.list(state).find(x => x.id === d.id);
       if (dz) Object.assign(dz, d.orig);
+      if (window.WandLedge) WandLedge.follow(state);
       state.zoneDrag = null;
       render();
       return;
@@ -455,7 +468,7 @@ function renderZonesPanel() {
         ${_furnitureOptions(z)}
       </div>${z.furniture ? WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex) : ''}${z.furniture && z.furniture.catalog && z.furniture.catalog.url
         ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
-      <div class="zone-hint">${k.reach ? 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.' : k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : 'Rahmen müssen ausserhalb bleiben.'}</div>
+      <div class="zone-hint">${k.reach ? 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.' : k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : WandLedge.is(z) ? _ledgeText(z) : 'Rahmen müssen ausserhalb bleiben.'}</div>
       ${status}
     </li>`;
   }).join('');
@@ -477,6 +490,25 @@ function addZone(kind) {
   setEditMode('zones');
   _commitZones();
   return z;
+}
+
+/** Put pictures on the nearest picture ledge (context menu, picture card). One undo step. */
+function placeFramesOnLedge(frames) {
+  const before = new Map(frames.map(f => [f, [f.x, f.y]])), { placed, full } = WandLedge.place(frames);
+  if (!placed.length) {
+    showRuleToast(full.length ? 'Auf der Leiste ist kein Platz mehr.' : 'Das Bild ist gesperrt.');
+    return placed;
+  }
+  applyAndCommit();          // no ids: their new places count, not the order the pictures had before
+  if (placed.some(f => !WandLedge.under(f))) {
+    for (const [f, [x, y]] of before) { f.x = x; f.y = y; }
+    applyAndCommit(); refreshUI();
+    showRuleToast('Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.');
+    return [];
+  }
+  saveToHistory(); refreshUI();
+  if (full.length) showRuleToast(`${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
+  return placed;
 }
 
 function deleteZone(id) {
@@ -512,6 +544,7 @@ function updateZoneField(id, field, raw) {
     z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorHex: keep.model ? keep.colorHex : null,
       params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
       catalog: keep.model === raw ? keep.catalog : null });
+    if (raw === 'bilderleiste' && z.height > 12) z.height = WandFurniture.MODELS.bilderleiste.h;      // its top edge stays
   } else if (field === 'depth') {
     if (z.kind !== 'furniture') return false;
     const v = WandUnits.parseNumberInput(raw);
@@ -545,6 +578,8 @@ function updateZoneField(id, field, raw) {
   } else if (field === 'round') {
     if (!z.furniture) return false;
     z.furniture.params.round = raw === '1';
+  } else if (field === 'param:screws' && raw === '' && z.furniture && z.furniture.params.screws != null) {
+    delete z.furniture.params.screws;                                   // not entered again: the app stops checking them
   } else if (field.startsWith('param:')) {
     const p = field.slice(6), range = WandFurniture.limits(p);
     if (!z.furniture || !range || !(WandFurniture.OPTIONS[z.furniture.model] || []).some(([o]) => o === p)) return false;

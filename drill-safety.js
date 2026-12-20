@@ -89,10 +89,12 @@ WandSafety.near = function (zones, wall, country, x, y, tol = 0.05) {
  * Check the holes of the given frames.
  * @returns {{country, findings:[{level:'danger'|'warn', frameId, name, text}], holes:number}}
  */
-WandSafety.check = function (s, frames) {
+WandSafety.check = function (s, frames, ledges = true) {
   const country = WandSafety.country(s), out = { country, findings: [], holes: 0 };
   if (window.WandRail && WandRail.isRail(s)) return out;                 // nothing is drilled per picture
   const zones = WandZones.list(s), list = WandZones.framesForCheck(frames || s.frames);
+  // With them the entered screw holes of the ledges they stand on (all ledges when all pictures are checked).
+  if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, frames ? z => frames.some(f => WandLedge.under(f, s) === z) : null));
   const { drillHits } = WandZones.findIssues({ zones, frames: list });
   for (const f of list) {
     out.holes += f.drillPoints.length;
@@ -122,6 +124,7 @@ WandSafety.renderPanel = function () {
       `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
     ${r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
       : `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : 'Noch keine Bohrlöcher.'}</p>`}
+    ${window.WandLedge && WandLedge.list(state).some(z => !WandLedge.screws(z).length) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>
       <p>Quelle: ${c.sources.map(q => `<a href="${escHtml(q.url)}" target="_blank" rel="noopener noreferrer">${escHtml(q.name)}</a>`).join(', ')}. Gelesen am ${WandSafety.READ_ON}.</p></details>
     <p class="safety-notice">${WandSafety.NOTICE}</p>`;

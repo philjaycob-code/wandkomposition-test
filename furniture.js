@@ -12,7 +12,7 @@
 //     colorHex: body colour
 //     params:   small numbers the model uses (doors, drawers, legHeightCm,
 //               seats, seatHeightCm, cols, rows, round, headboardHeightCm,
-//               boards, boardCm) and `design`, the model's style (DESIGNS)
+//               boards, boardCm, screws, screwEndCm, screwDownCm) and `design`, the model's style (DESIGNS)
 //     catalog:  origin, when it came from the library (ikea-furniture.js)
 //   } | null     // null = a plain furniture zone (drawn as a sideboard)
 //
@@ -36,9 +36,11 @@ WandFurniture.MODELS = {
   sofa:          { label: 'Sofa',          w: 210, d: 90, h: 80,  color: '#9a9488', params: { seats: 3, seatHeightCm: 44 } },
   regal:         { label: 'Regal',         w: 80,  d: 28, h: 200, color: '#f1efea', params: { cols: 1, rows: 5 } },
   'tv-bank':     { label: 'TV-Bank',       w: 180, d: 42, h: 40,  color: '#2b2b2e', params: { doors: 3, legHeightCm: 0 } },
-  // These two hang on the wall: `hang` says where the middle or the lower edge goes (cm above the floor).
+  // These hang on the wall: `hang` says where the middle or the lower edge goes (cm above the floor).
   tv:            { label: 'Fernseher',     w: 123.5, d: 8, h: 71, color: '#1b1b1e', params: {}, hang: { middle: 105 } },
   wandregal:     { label: 'Wandregal',     w: 110, d: 26, h: 5,   color: '#f1efea', params: { boards: 1, boardCm: 5 }, hang: { bottom: 150 } },
+  // Pictures stand on this one (ledge.js): the zone's top edge is where they stand.
+  bilderleiste:  { label: 'Bilderleiste',  w: 115, d: 12, h: 5,   color: '#f1efea', params: {}, hang: { bottom: 120 } },
   bett:          { label: 'Bett',          w: 160, d: 210, h: 100, color: '#f1efea', params: { headboardHeightCm: 100 } },
 };
 WandFurniture.MODEL_IDS = Object.keys(WandFurniture.MODELS);
@@ -46,6 +48,7 @@ WandFurniture.MODEL_IDS = Object.keys(WandFurniture.MODELS);
 const _WF_PARAM_LIMITS = {
   doors: [0, 8], drawers: [0, 12], legHeightCm: [0, 60], seats: [1, 6], seatHeightCm: [15, 80],
   cols: [1, 8], rows: [1, 12], headboardHeightCm: [20, 220], boards: [1, 6], boardCm: [0.5, 12],
+  screws: [2, 6], screwEndCm: [0, 200], screwDownCm: [0, 60],      // of a picture ledge (ledge.js); absent = not entered
 };
 
 function _wfNum(v, min, max) {
@@ -104,6 +107,7 @@ WandFurniture.OPTIONS = {
   sideboard: [['doors', 'Türen'], ['legHeightCm', 'Beinhöhe']], 'tv-bank': [['doors', 'Türen'], ['legHeightCm', 'Beinhöhe']],
   kommode: [['drawers', 'Schubladen'], ['legHeightCm', 'Beinhöhe']], regal: [['cols', 'Spalten'], ['rows', 'Fächer']],
   bett: [['headboardHeightCm', 'Kopfteil']],
+  bilderleiste: [['screws', 'Schrauben'], ['screwEndCm', 'Loch ab Ende'], ['screwDownCm', 'Loch unter Oberkante']],
 };
 
 /**
@@ -371,6 +375,7 @@ function _wfFront(z, x, y, w, h) {
     return many(b.n, i => { const s = WandFurniture.boardSpan(P, b.n - 1 - i, W);
       return box(s.x, b.step * i, s.w, b.t, c, 0.3) + box(s.x, b.step * i, s.w, b.t * 0.2, lift, 0.3) + box(s.x, b.step * i + b.t * 0.8, s.w, b.t * 0.2, shade(0.16)); });
   }
+  if (model === 'bilderleiste') return box(0, 0, W, H, c, 0.3) + box(0, 0, W, H * 0.26, lift, 0.3) + box(0, H * 0.26, W, 0.4, line) + box(0, H * 0.86, W, H * 0.14, shade(0.16));
   if (model === 'regal') {
     const t = 2, cols = Math.max(1, P.cols || 1), rows = Math.max(1, P.rows || 5), cw = (W - t) / cols, rh = (H - t) / rows;
     return (P.design === 'offen' ? '' : box(0, 0, W, H, shade(0.16)) + many(rows, r => box(t, t + rh * r, W - 2 * t, 2.6, shade(0.26))))      // back, shadow under each board

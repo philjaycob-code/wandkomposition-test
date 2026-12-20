@@ -116,7 +116,7 @@ WandTemplatesUI._render = function () {
   const st = WandTemplatesUI._state;
   const counts = document.getElementById('tpl-counts'), list = document.getElementById('tpl-list');
   if (!counts || !list) return;
-  const centres = WandTemplatesUI.centres(), zones = WandZones.list(state).filter(z => z.kind === 'furniture');
+  const centres = WandTemplatesUI.centres(), zones = WandZones.list(state).filter(z => z.kind === 'furniture' && !(window.WandLedge && WandLedge.is(z)));      // on a ledge pictures stand
   const tv = centres.find(z => z.kind === 'furniture');
   if (st.where && st.where !== 'wall' && !zones.some(z => z.id === st.where) && !centres.some(z => `around:${z.id}` === st.where)) st.where = null;
   const place = st.where || (tv ? `around:${tv.id}` : 'wall'), around = place.startsWith('around:');       // a TV is the obvious centre

@@ -57,12 +57,12 @@ WandHome.roomSvg = function (map) {
 /** "Was kommt über das Sofa?" — the biggest piece of furniture names it. */
 WandHome.question = function () {
   const ART = { sofa: 'das Sofa', sideboard: 'das Sideboard', kommode: 'die Kommode', esstisch: 'den Esstisch',
-                schreibtisch: 'den Schreibtisch', bett: 'das Bett', 'tv-bank': 'die TV-Bank', sessel: 'den Sessel', wandregal: 'das Wandregal' };
+                schreibtisch: 'den Schreibtisch', bett: 'das Bett', 'tv-bank': 'die TV-Bank', sessel: 'den Sessel', wandregal: 'das Wandregal', bilderleiste: 'die Bilderleiste' };
   // A TV is what people look at: the pictures go next to it, whatever stands below.
   if (WandZones.list(state).some(x => x.kind === 'furniture' && x.furniture && x.furniture.model === 'tv')) return ['neben', 'den Fernseher'];
   const z = WandZones.list(state).filter(x => x.kind === 'furniture' && x.furniture && ART[x.furniture.model])
     .sort((a, b) => b.width - a.width)[0];
-  return z ? ['über', ART[z.furniture.model]] : ['an', 'die Wand'];
+  return z ? [z.furniture.model === 'bilderleiste' ? 'auf' : 'über', ART[z.furniture.model]] : ['an', 'die Wand'];
 };
 
 function _whStart() {

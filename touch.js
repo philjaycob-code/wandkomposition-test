@@ -73,6 +73,7 @@ WandTouch.DOUBLE_MS = 320;
       const p = pair(e);
       zoomAtPoint(p.x, p.y, p.d / last.d);
       pan(p.x - last.x, p.y - last.y);
+      if (window.WandFull) WandFull.keepWall();
       last = p;
       render();
       return;
@@ -81,7 +82,7 @@ WandTouch.DOUBLE_MS = 320;
     if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > WandTouch.TAP_PX) moved = true;
     if (mode === 'mouse') { if (moved) fire('mousemove', plan, t); return; }
     if (mode === 'wait' && moved) mode = 'pan';
-    if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); last = p; render(); }
+    if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.keepWall(); last = p; render(); }
   });
 
   const end = once(e => {

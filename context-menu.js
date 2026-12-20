@@ -513,6 +513,7 @@ function buildSingleFrameMenu(f) {
     { label: 'Auf Wandmitte (H)', action: () => centerFrameOnWallOnce(f.id) },
     { label: 'Auf Wandmitte (V)', action: () => centerFrameOnWallVerticalOnce(f.id) },
     { label: `Auf Mittellinie setzen (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => placeFramesOnCentreLine([f]) },
+    ...(WandLedge.list(state).length ? [{ label: 'Auf die Bilderleiste stellen', action: () => placeFramesOnLedge([f]) }] : []),
     { label: `Mitte auf Augenhöhe halten (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => createCenterAtRule([f]) },
     { label: 'Deckenabstand halten', action: () => createMinEdgeRule([f], 'top') },
     { label: 'In Ansicht zentrieren', shortcut: _modKey + '2', action: centerSelectionInView },
@@ -623,6 +624,7 @@ function buildMultiFrameMenu(frames) {
   }
   items.push({ pillRow: [
     { label: 'Je auf Mittellinie', tooltip: `Jedes gewählte Bild einzeln mit seiner Mitte auf ${WandUnits.formatLength(WandCentreLine.get(state), 0)} setzen (ohne Regel)`, action: () => placeFramesOnCentreLine(getSelectedFrames()) },
+    ...(WandLedge.list(state).length ? [{ label: 'Auf die Bilderleiste stellen', action: () => placeFramesOnLedge(getSelectedFrames()) }] : []),
     { label: 'Mitte auf Augenhöhe', tooltip: `Mitte der Auswahl ${WandUnits.formatLength(WandCentreLine.get(state), 0)} über dem Boden halten`, action: () => createCenterAtRule(getSelectedFrames()) },
     { label: 'Deckenabstand halten', tooltip: 'Aktuellen Abstand zur Decke als Mindestabstand speichern', action: () => createMinEdgeRule(getSelectedFrames(), 'top') },
   ]});

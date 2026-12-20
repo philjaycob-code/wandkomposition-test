@@ -905,6 +905,7 @@ function applyAndCommit(movedFrameIds = null) {
   const movedSet = new Set(
     Array.isArray(movedFrameIds) ? movedFrameIds : (movedFrameIds ? [movedFrameIds] : [])
   );
+  if (window.WandLedge) WandLedge.follow(state);          // pictures on a ledge that moved come along
   const { pos, violations, rejected, engine } = solve([...movedSet]);
   // Legacy: dragged frames keep the drag position (drag wins over rules).
   // kiwi: the drag is only a suggestion — hard rules win, so every frame,
@@ -914,6 +915,7 @@ function applyAndCommit(movedFrameIds = null) {
     if (!writeMoved && movedSet.has(f.id)) continue;
     if (pos[f.id]) { f.x = pos[f.id].x; f.y = pos[f.id].y; }
   }
+  if (window.WandLedge) WandLedge.remember(state);
   state.violations = violations;
   state.solverRejected = rejected || [];
 
@@ -1010,7 +1012,7 @@ function restoreSnapshot(snap) {
   state.guides           = d.guides || [];
   state.guideLocks       = d.guideLocks || [];
   state.decisions        = Array.isArray(d.decisions) ? d.decisions : [];
-  if (state.ui) state.ui._lastSolvedPos = null;
+  if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
   state.nextGuideId      = d.nextGuideId || 1;
   state.nextGuideLockId  = d.nextGuideLockId || 1;
   state.groups           = d.groups || [];
@@ -1057,6 +1059,7 @@ function refreshUI() {
   // Keep the conflict analysis current after undo/redo/restore (which skip
   // the solver). Cached by signature; never auto-opens the dialog here.
   if (window.WandConflicts) WandConflicts.afterCommit(state);
+  if (window.WandLedge) WandLedge.remember(state);
   WandUnits.updateAllLabels();
   render(); updateFrameTypeList(); updateFrameList(); updateFrameEditor();
   updateConstraintList(); updateDrillTable(); updateViolations();
@@ -1214,6 +1217,7 @@ function render() {
   if (window.Wand3D && Wand3D.active) Wand3D.requestSync();
   if (window.WandMeasure) WandMeasure.draw();
   if (state.drag && window.WandCard) WandCard.figures();
+  if (window.WandFull) WandFull.update();
 }
 
 function renderFrame(f) {
@@ -1812,7 +1816,7 @@ function cancelFrameDrag() {
       const f = getFrame(p.id);
       if (f) { f.x = p.x; f.y = p.y; }
     }
-    if (state.ui) state.ui._lastSolvedPos = null;
+    if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
     applyAndCommit();
   }
   state.snapGuides = { x: null, y: null };
@@ -1981,6 +1985,20 @@ document.addEventListener('mousemove', (e) => {
       } else {
         state.smartSpacing.currentSuggestions = [];
         state.smartSpacing.activeSnap = null;
+      }
+    }
+  }
+
+  // A picture ledge has the last word on the height: standing means standing (ledge.js).
+  if (snapOn && window.WandLedge) {
+    const ledgeY = WandLedge.snapY(f, smartSnapX, rawY, snapToleranceCm());
+    if (ledgeY != null) {
+      smartSnapY = ledgeY;
+      state.snapGuides.y = ledgeY + f.height;
+      const sp = state.smartSpacing;
+      if (sp && sp.activeSnap && sp.activeSnap.snappedV) {
+        sp.currentSuggestions = sp.activeSnap.snappedH ? [sp.activeSnap.snappedH] : [];
+        sp.activeSnap = sp.activeSnap.snappedH ? { snappedH: sp.activeSnap.snappedH, snappedV: null } : null;
       }
     }
   }
@@ -2201,13 +2219,15 @@ function computeFitView() {
   const W = wrapper.clientWidth, H = wrapper.clientHeight;
   // On a phone the wall needs the width; below it stays room for its size label.
   const small = W < 480, padX = small ? 14 : 60, padY = small ? 32 : 60;
-  let s = Math.min((W - padX*2) / state.wall.width, (H - padY*2) / state.wall.height);
+  const edge = (window.WandFull && WandFull.insets()) || { left: padX, right: padX, top: padY, bottom: padY };   // home-full.js
+  const roomW = W - edge.left - edge.right, roomH = H - edge.top - edge.bottom;
+  let s = Math.min(roomW / state.wall.width, roomH / state.wall.height);
   // Wrapper narrower/shorter than the padding (hidden or tiny pane) would
   // give a negative scale → negative <rect> sizes. Keep a positive scale.
   if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
   // userAdjusted: false → the view still "is the fit" and follows the canvas
   // when it changes size (see the ResizeObserver in ui-panels.js).
-  return { pxPerCm: s, zoom: 1, panX: (W - state.wall.width * s) / 2, panY: (H - state.wall.height * s) / 2,
+  return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - state.wall.width * s) / 2, panY: edge.top + (roomH - state.wall.height * s) / 2,
            userAdjusted: false };
 }
 
@@ -3401,7 +3421,7 @@ function _renderSingleWarnings(f) {
   }
   // Usual cable zones of the country, beside doors, corners … (drill-safety.js)
   if (window.WandSafety && !warnings.some(w => /Bohrloch/.test(w.text))) {
-    for (const s of WandSafety.check(state, [f]).findings) {
+    for (const s of WandSafety.check(state, [f], false).findings) {
       warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
     }
   }
@@ -4846,7 +4866,10 @@ function updateDrillTable() {
           `<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, absX, absY)))}</td>`).join('')}
       </tr>`;
     });
-  }).join('');
+  }).join('') + (window.WandLedge ? WandLedge.list(state) : []).flatMap(z => WandLedge.screws(z).map((p, i) => `<tr class="drill-ledge">
+        <td>${escHtml(z.label)} #${i + 1}</td><td class="val">${WandUnits.formatValue(p.x)}</td><td class="val">${WandUnits.formatValue(state.wall.width - p.x)}</td>
+        <td class="val">${WandUnits.formatValue(p.y)}</td><td class="val">${WandUnits.formatValue(state.wall.height - p.y)}</td>${datums.map(d =>
+          `<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, p.x, p.y)))}</td>`).join('')}</tr>`)).join('');
   container.innerHTML = `
     <table class="drill-table">
       <thead><tr><th>Bild</th><th>X li.</th><th>X re.</th><th>Y Dck</th><th>Y Bod</th>${datums.map(d =>

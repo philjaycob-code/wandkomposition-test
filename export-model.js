@@ -205,6 +205,7 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       shape,
       frameTypeName: ft ? ft.name : null,
       mountOffsetMm: cmToMm(f.mountOffset),
+      standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
       hardware: {
         type:   f.hardware ? f.hardware.type : null,
         status: window.WandHardware ? WandHardware.frameStatus(f) : 'measured',
@@ -232,6 +233,12 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       id: d.id, kind: d.kind, label: d.label, orientation: d.orientation, positionMm: cmToMm(d.positionCm),
     })),
     frames,
+    // The ledges these pictures stand on (ledge.js): they have to be put up first.
+    ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => frames.some(f => f.standsOn === z.id)).map(z => ({
+      id: z.id, label: z.label, xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width),
+      // Its screw holes, when entered (same fields as a frame's drill points).
+      drillPoints: WandLedge.screws(z).map(p => { const x = cmToMm(p.x), y = cmToMm(p.y);
+        return { absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
     // Bohrplan only when every exported frame has valid hardware (spec §6).
     plan: (() => {
       if (!window.WandHardware) return { kind: 'drill', title: 'Bohrplan', summary: '' };

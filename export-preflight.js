@@ -212,6 +212,11 @@ WandExport.runPreflight = function (model, options) {
       x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
       drillPoints: (f.drillPoints || []).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
     const byId = new Map(model.frames.map(f => [f.id, f]));
+    // Entered screw holes of the picture ledges count like any hole (ledge.js).
+    for (const l of model.ledges || []) if (l.drillPoints.length) {
+      frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
+      byId.set(l.id, { id: l.id, name: l.label });
+    }
     const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
     const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames, wall }, OVERLAP_TOL_MM / 10);
     for (const h of frameHits) {
@@ -261,6 +266,12 @@ WandExport.runPreflight = function (model, options) {
   if (edgeOnly.length) {
     issues.push({ severity: 'info', type: 'hardware-edge-only',
       message: `Ohne Aufhängung: ${names(edgeOnly)} — nur Rahmenkanten, keine Bohrpunkte.` });
+  }
+
+  const standing = byStatus('standing');
+  if (standing.length) {
+    issues.push({ severity: 'info', type: 'hardware-standing',
+      message: `Auf der Leiste: ${names(standing)} — kein eigenes Bohrloch. Die Leiste selbst nach ihrer Anleitung montieren.` });
   }
 
   // -----------------------------------------------------------------

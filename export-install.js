@@ -7,7 +7,8 @@
 //                   composition centre; near-ties → larger frame first
 //   'left-to-right' by the frame's left edge, then top edge
 // Frames without hanging hardware (hardware.js 'edge-only') get one row
-// for their top-left corner instead of a drill point.
+// for their top-left corner instead of a drill point; pictures standing on a
+// ledge (ledge.js) one for their lower left corner.
 //
 // Everything here reads the export model (mm). CSV uses ";" and a
 // decimal comma (opens directly in German Excel / Numbers) with a BOM.
@@ -90,11 +91,22 @@ WandExport.buildDrillRows = function (model, opts = {}) {
     return l ? { cable: l.why } : {};
   };
   const rows = [];
+  // The screws of a picture ledge come first (ledge.js); only for the tables that ask for them.
+  if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, k) => rows.push({
+    step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
+    fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
+    ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) }));
   WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
     const base = { step: i + 1, frameId: f.id, frameName: f.name,
                    hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
                    statusId: (f.hardware && f.hardware.status) || 'measured' };
     const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
+    if (!dps.length && f.standsOn) {
+      const y = f.yMm + f.heightMm;
+      rows.push({ ...base, point: 'Ecke unten links', edgeOnly: true,
+                  fromLeftMm: f.xMm, fromRightMm: wallW - f.xMm, fromTopMm: y, fromFloorMm: wallH - y, ...fromDatums(f.xMm, y) });
+      return;
+    }
     if (!dps.length) {
       rows.push({ ...base, point: 'Ecke oben links', edgeOnly: true,
                   fromLeftMm: f.xMm, fromRightMm: wallW - f.xMm, fromTopMm: f.yMm, fromFloorMm: wallH - f.yMm,
@@ -131,7 +143,7 @@ WandExport.drillTableCsv = function (model, opts = {}) {
   // never change. Signed: + above / right of the line, - below / left.
   const datums = Array.isArray(model.datums) ? model.datums : [];
   for (const d of datums) head.push(WandDatums.columnLabel(d, u));
-  const rows = WandExport.buildDrillRows(model, opts), warn = rows.some(r => r.cable);
+  const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => r.cable);
   if (warn) head.push('Hinweis');
   const lines = [head.map(_ioCsvCell).join(';')];
   for (const r of rows) {
@@ -156,7 +168,7 @@ WandExport.DRILL_DISCLAIMER = [
  * @returns {Promise<number>} pages added
  */
 WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
-  const rows = WandExport.buildDrillRows(model, opts);
+  const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true });
   if (!rows.length) return 0;
   const kit = opts.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
   const units = opts.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
@@ -193,10 +205,10 @@ WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
     const w = kit.text(page, r.point + (est ? ' ~' : ''), S.m + 150, b, o);
     if (r.cable) { kit.box(page, S.m + 155 + w, y + 3, 11, 11, S.alarm, 5.5); kit.text(page, '!', S.m + 160.5 + w, y + 11.7, { size: 8.5, font: 'bold', color: '#ffffff', align: 'center' }); }
     [r.fromLeftMm, r.fromRightMm, r.fromTopMm, r.fromFloorMm].forEach((v, i) => kit.text(page, _ioLen(v, units), S.m + cols[3 + i][0], b, { ...o, align: 'right' }));
-    kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' ? S.quiet : '#8a5a00' });
+    kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' || r.statusId === 'standing' ? S.quiet : '#8a5a00' });
     y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
   }
-  const notes = [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+  const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioLen(mm, units)} ${u}`).map(t => [t, S.ink, 'bold']) : [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
   if (cables.length) notes.push([`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, S.alarm, 'bold']);
   if (rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
   y += 4;

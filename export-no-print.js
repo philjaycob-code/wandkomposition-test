@@ -95,6 +95,7 @@ function _npSteps(model, units) {
   return { wallX, compX, steps: [
     `Wandmitte anzeichnen: ${len(wallX)} von der linken Wandkante.`,
     off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} von der linken Wandkante. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
+    ...(window.WandLedge ? WandLedge.notes(model, len) : []),
     'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
     'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
     'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
@@ -102,7 +103,7 @@ function _npSteps(model, units) {
 
 WandExport.renderNoPrintGuideHtml = function (model, options = {}) {
   const units = window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => _ioLen(mm, units);
-  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country }), { steps } = _npSteps(model, units), controls = WandExport.generateControlMeasurements(model.frames);
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps } = _npSteps(model, units), controls = WandExport.generateControlMeasurements(model.frames);
   const open = model.plan && model.plan.kind !== 'drill', risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
   return `<style>
 .nopg{font-size:14px;line-height:1.45;color:#0c0c0f;max-width:760px}
@@ -146,7 +147,7 @@ WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
   const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? 'in' : 'cm';
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m, at = { page: null, y: 0 };
   doc.setTitle('Messanleitung'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
-  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
 
   // --- What to do, and where the two middle lines stand ---
   let page = await WandExport.sheetPage(doc, kit, 'Messen *ohne* Drucker'), y = 122, x = S.m;

@@ -121,6 +121,10 @@ WandCard.update = function () {
   if (own && !colors.some(c => c[0] === own.toLowerCase())) colors.push([own, 'Aktuelle Farbe']);
   document.getElementById('hc-colors').innerHTML = colors.map(([c, n]) =>
     `<button type="button" class="hc-color" style="background:${c}" data-color="${c}" aria-label="Rahmen ${n}" title="${n}" aria-pressed="${c === (own || '#26262a').toLowerCase()}"></button>`).join('');
+  const on = WandLedge.under(f), ledge = document.getElementById('hc-ledge');
+  ledge.hidden = !WandLedge.list(state).length;
+  ledge.querySelector('span').textContent = on ? `Steht auf „${on.label}“, kein eigenes Bohrloch.` : '';
+  document.getElementById('hc-stand').hidden = !!on;
   WandCard.figures();
 };
 
@@ -136,6 +140,7 @@ WandCard.update = function () {
     <div class="hc-stage"><img id="hc-img" alt=""></div>
     <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">${WandIcons.svg('photo', 17)} Eigenes Foto</button></div>
     <div id="hc-notes"></div>
+    <div class="hc-ledge" id="hc-ledge" hidden><span></span><button type="button" class="btn btn-secondary" id="hc-stand">Auf die Leiste stellen</button></div>
     <div class="hc-figures">${Object.entries(WandCard.FIELDS).map(([id, d]) =>
       `<label><span>${d.label}</span><span class="hc-value"><input type="number" step="0.1" id="${id}"><span data-unit></span></span></label>`).join('')}</div>
     <div class="hc-frame"><span>Rahmen</span><div id="hc-colors" role="group" aria-label="Rahmenfarbe"></div><button type="button" class="home-link" id="hc-all">Für alle</button></div>
@@ -163,6 +168,7 @@ WandCard.update = function () {
   });
   on('hc-swap', 'click', () => WandMotifs.open());
   on('hc-own', 'click', () => { if (WandPlan.allow('images')) document.getElementById('fe-image-file').click(); });
+  on('hc-stand', 'click', () => placeFramesOnLedge([WandCard.frame()]));
   on('hc-copy', 'click', () => duplicateSelectedFrames());
   on('hc-delete', 'click', () => deleteSelectedFrames());
   on('hc-colors', 'click', e => { const b = e.target.closest('[data-color]'); if (b) WandCard.setColor(b.dataset.color); });

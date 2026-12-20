@@ -294,7 +294,7 @@ export class Wall3D {
   start() {
     if (this._running) return;
     this._running = true;
-    this.controls.addEventListener('start', this._onUser = () => { this._userMoved = true; });
+    this.controls.addEventListener('start', this._onUser = () => { this._userMoved = true; if (this._glide) { this.camera.fov = this._glide.fov; this.camera.updateProjectionMatrix(); this._glide = null; } });
     this._dirty = true;
     requestAnimationFrame(this._frame);
   }
@@ -309,7 +309,8 @@ export class Wall3D {
   // A still view costs nothing.
   _frame() {
     if (!this._running) return;
-    const moved = this.controls.update();
+    const moved = this._glide ? this._glideStep() : this.controls.update();
+    if (moved && !this._glide) this._keepInRoom();
     if (moved || this._dirty) this.renderOnce();
     requestAnimationFrame(this._frame);
   }
@@ -324,6 +325,7 @@ export class Wall3D {
     if (win) win.visible = this.camera.position.x > 1;
     this.renderer.render(this.scene, this.camera);
     this.stats.renders++;
+    if (this.onRender) this.onRender();
   }
 
   /**
@@ -334,25 +336,75 @@ export class Wall3D {
     const m = this._model;
     if (!m) return;
     const W = m.wall.width, H = m.wall.height;
+    // A phone held upright would need to stand behind the back wall to see all
+    // of the wall: one saw the room from outside, like an open box. There the
+    // lens gets wider instead, and the camera stays inside.
+    const near = this._nearBox, depth = m.room.depth, inside = depth * 0.9;
+    if (!this._fov) this._fov = this.camera.fov;
+    const wide = THREE.MathUtils.radToDeg(2 * Math.atan(W * 1.24 / (2 * inside * this.camera.aspect)));
+    this.camera.fov = near ? this._fov : Math.min(88, Math.max(this._fov, wide));
+    this.camera.updateProjectionMatrix();
     const vFov = THREE.MathUtils.degToRad(this.camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect);
-    const dist = Math.max((H * 1.3) / (2 * Math.tan(vFov / 2)), (W * 1.24) / (2 * Math.tan(hFov / 2)));
+    const away = (w, h) => Math.max((h * 1.3) / (2 * Math.tan(vFov / 2)), (w * 1.24) / (2 * Math.tan(hFov / 2)));
+    const whole = away(W, H), dist = near ? Math.min(whole, Math.max(90, away(near.width, near.height))) : whole;
     // Stop any inertia left from the last drag — with damping on, the
     // controls would otherwise keep turning the camera after the reset.
     this.controls._sphericalDelta.set(0, 0, 0);
     this.controls._panOffset.set(0, 0, 0);
     this.controls._scale = 1;
-    const target = new THREE.Vector3(W / 2, H * 0.5, 0);
-    const eye = Math.min(165, H * 0.7);
+    const target = near ? new THREE.Vector3(near.x + near.width / 2, H - near.y - near.height / 2, 0) : new THREE.Vector3(W / 2, H * 0.5, 0);
+    const eye = near ? Math.max(target.y - dist * 0.5, Math.min(165, H * 0.7)) : Math.min(165, H * 0.7);
     const az = START_AZIMUTH;
     const dy = eye - target.y;
     const flat = Math.sqrt(Math.max(1, dist * dist - dy * dy));
     this.controls.target.copy(target);
     this.camera.position.set(target.x + Math.sin(az) * flat, eye, Math.cos(az) * flat);
     this.controls.minDistance = 40;
-    this.controls.maxDistance = dist * 2.2;
+    this.controls.maxDistance = near ? inside : Math.max(whole * 1.05, Math.min(whole * 1.5, inside));
     this.controls.update();
     this._userMoved = false;
+    this._home = { position: this.camera.position.clone(), target: this.controls.target.clone() };
+  }
+
+  /** Is the camera where resetView() put it? (cm; damping leaves a tiny rest) */
+  isHome() {
+    const h = this._home;
+    return !h || (h.position.distanceTo(this.camera.position) < 3 && h.target.distanceTo(this.controls.target) < 3);
+  }
+
+  /**
+   * Back to the start view, or with a box ({x, y, width, height}, cm) as near
+   * as these pictures allow. Gliding there shows where one was.
+   */
+  goHome(box, glide) {
+    const from = { position: this.camera.position.clone(), target: this.controls.target.clone(), fov: this.camera.fov };
+    this._nearBox = box || null;
+    this.resetView();
+    this._glide = glide && this._running ? { from, fov: this.camera.fov, t0: performance.now() } : null;
+    if (this._glide) { this.camera.position.copy(from.position); this.controls.target.copy(from.target); }
+    this.invalidate();
+  }
+
+  _glideStep() {
+    const g = this._glide, t = Math.min(1, (performance.now() - g.t0) / 320), k = 1 - Math.pow(1 - t, 3);
+    this.camera.position.lerpVectors(g.from.position, this._home.position, k);
+    this.controls.target.lerpVectors(g.from.target, this._home.target, k);
+    this.camera.fov = g.from.fov + (g.fov - g.from.fov) * k;
+    this.camera.updateProjectionMatrix();
+    this.camera.lookAt(this.controls.target);
+    if (t >= 1) { this._glide = null; this.controls.update(); }
+    return true;
+  }
+
+  /** The point one turns around stays on the wall: whatever the fingers do, the pictures are ahead. */
+  _keepInRoom() {
+    const m = this._model, t = this.controls.target;
+    if (!m) return;
+    const x = Math.min(m.wall.width, Math.max(0, t.x)) - t.x, y = Math.min(m.wall.height, Math.max(0, t.y)) - t.y, z = Math.min(60, Math.max(0, t.z)) - t.z;
+    if (!x && !y && !z) return;
+    t.set(t.x + x, t.y + y, t.z + z);
+    this.camera.position.set(this.camera.position.x + x, this.camera.position.y + y, this.camera.position.z + z);
   }
 
   /** Look at the wall from another side (radians; negative = from the left). */
@@ -520,6 +572,13 @@ export class Wall3D {
     const depth = f.depth, bar = Math.min(f.profile, f.width / 4, f.height / 4);
     const profileMat = mat(f.profileColor, { roughness: 0.36, metalness: 0.05 });
     const shadow = o => { o.castShadow = true; o.receiveShadow = true; return o; };
+    if (f.ledgeDepth) {
+      // Stands on a picture ledge: foot forward on the board, top against the wall.
+      const foot = Math.max(0, Math.min(f.ledgeDepth - depth - 2, f.height * 0.12)), a = Math.asin(foot / f.height);
+      g.rotation.x = -a;
+      g.position.y -= f.height / 2 * (1 - Math.cos(a));
+      g.position.z += foot / 2;
+    }
     g.add(this._contactShadow(f, f.shape === 'circle' || f.shape === 'oval'));
 
     if (f.shape === 'circle' || f.shape === 'oval') {
@@ -797,6 +856,11 @@ export class Wall3D {
         const s = WandFurniture.boardSpan(P, i, w);
         box(s.w, b.t, d, body, s.x + s.w / 2 - w / 2, b.t / 2 + b.step * i, d / 2).name = 'board';
       }
+    } else if (model === 'bilderleiste') {
+      const t = Math.min(1.6, h * 0.4);
+      box(w, t, d, body, 0, h - t / 2, d / 2).name = 'board';
+      box(w, h - t, 1.4, body, 0, (h - t) / 2, d - 0.7);                 // front edge
+      box(w, h - t, 1.4, body, 0, (h - t) / 2, 0.7);                     // against the wall
     } else if (model === 'regal') {
       const t = 2, cols = Math.max(1, P.cols || 1), rows = Math.max(1, P.rows || 5);
       if (P.design !== 'offen') box(w, h, 0.8, accent, 0, h / 2, 0.4);                    // back panel

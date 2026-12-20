@@ -48,6 +48,7 @@ WandHardware.STATUS_LABELS = {
   estimated:  'geschätzt',
   unmeasured: 'nicht gemessen',
   'edge-only': 'nur Rahmenkante',
+  standing:   'steht auf der Leiste',
   invalid:    'ungültig',
 };
 
@@ -96,8 +97,10 @@ WandHardware.mountsFor = function (hw, w, h) {
 /**
  * Status of one frame from its copied hardware and current size.
  *   'measured' | 'estimated' | 'unmeasured' | 'edge-only' | 'invalid'
+ *   or 'standing': it stands on a picture ledge (ledge.js), the hanger does not matter
  */
 WandHardware.frameStatus = function (f) {
+  if (f && window.WandLedge && WandLedge.under(f)) return 'standing';
   const hw = f && f.hardware;
   if (!hw) return 'unmeasured';
   if (hw.type === 'edge-only') return 'edge-only';
@@ -116,9 +119,9 @@ WandHardware.isValidStatus = function (status) {
   return status === 'measured' || status === 'estimated';
 };
 
-/** True when the frame has nail points to drill (not edge-only). */
+/** True when the frame has nail points to drill (not edge-only, not standing on a ledge). */
 WandHardware.hasDrillPoints = function (f) {
-  return !(f && f.hardware && f.hardware.type === 'edge-only');
+  return !(f && ((f.hardware && f.hardware.type === 'edge-only') || (window.WandLedge && WandLedge.under(f))));
 };
 
 /**
@@ -130,11 +133,11 @@ WandHardware.planSummary = function (frames) {
   const problems = [];
   for (const f of frames || []) {
     const st = WandHardware.frameStatus(f);
-    counts[st]++;
-    if (st !== 'measured') problems.push({ frameId: f.id, name: f.name || f.id, status: st });
+    counts[st] = (counts[st] || 0) + 1;
+    if (st !== 'measured' && st !== 'standing') problems.push({ frameId: f.id, name: f.name || f.id, status: st });
   }
   const total = (frames || []).length;
-  const valid = counts.measured + counts.estimated;
+  const valid = counts.measured + counts.estimated + (counts.standing || 0);
   return { kind: total > 0 && valid === total ? 'drill' : 'frame-edge', counts, total, problems };
 };
 
@@ -145,7 +148,7 @@ WandHardware.planTitle = function (kind) {
 /** One-line summary, e.g. "8 gemessen" or "6 gemessen · 2 nicht gemessen". */
 WandHardware.summaryText = function (summary) {
   const parts = [];
-  for (const k of ['measured', 'estimated', 'unmeasured', 'edge-only', 'invalid']) {
+  for (const k of ['measured', 'estimated', 'unmeasured', 'edge-only', 'standing', 'invalid']) {
     if (summary.counts[k]) parts.push(`${summary.counts[k]} ${WandHardware.STATUS_LABELS[k]}`);
   }
   return parts.join(' · ') || 'keine Bilder';
