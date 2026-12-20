@@ -734,7 +734,7 @@ WandExport._doExport = async function() {
       const { model, warnings } = WandExport._getExportModel({ selectedOnly });
       if (!model) return; // user-facing error already surfaced; no completion event
       if (warnings.length) WandExport._warn(warnEl, warnings.join(' | '));
-      const html = WandExport.renderNoPrintGuideHtml(model, { installOrder });
+      const html = WandExport.renderNoPrintGuideHtml(model, { installOrder, country: WandSafety.country(state) });
       document.getElementById('print-body').innerHTML = html;
       if (typeof _setPrintTitle === 'function') _setPrintTitle('Wandkomposition – Bohrpositionen');
       WandExport.closeExportModal();
@@ -744,7 +744,7 @@ WandExport._doExport = async function() {
     }
 
     // Calibration check for template workflows
-    const needsCalib = ['cards', 'tiled', 'printshop'].includes(workflow);
+    const needsCalib = workflow === 'tiled';      // the only one the user prints 1:1 at home
     if (needsCalib && inclCalib && !WandExport._calibration.done) {
       const proceed = confirm('Keine Kalibrierung durchgeführt. Trotzdem exportieren?\n\nFür präzise Ergebnisse empfehlen wir zuerst die Kalibrierungsseite zu drucken und zu messen.');
       if (!proceed) {

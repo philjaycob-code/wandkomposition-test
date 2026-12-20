@@ -1,8 +1,12 @@
 // ============================================================
-// WANDKOMPOSITION - Print Shop 1:1 PDF (CAD Blueprint Style)
+// WANDKOMPOSITION — Print shop file: the whole template 1:1 on one sheet
 // ============================================================
-// Output is black-and-white only. Page size matches the
+// Readable in black and white, in our look. Page size matches the
 // composition + 50 mm padding so the print stays 1:1 actual size.
+//
+// The correction of the user's own printer (corrX, corrY) is NOT applied:
+// the plotter of a print shop is another machine. Title and scale bar stand
+// in the 50 mm margin, never over the pictures.
 // ============================================================
 
 window.WandExport = window.WandExport || {};
@@ -146,72 +150,6 @@ WandExport.safeBlueprintText = function(value, maxLength = 80) {
   return s;
 };
 
-/** Format a length in cm as "X.X cm / Y.YY in" — always both units. */
-WandExport.formatBlueprintLength = function(cm, opts = {}) {
-  const cmDec = opts.cmDecimals != null ? opts.cmDecimals : 1;
-  const inDec = opts.inDecimals != null ? opts.inDecimals : 2;
-  const inches = cm / 2.54;
-  return `${cm.toFixed(cmDec)} cm / ${inches.toFixed(inDec)} in`;
-};
-
-/** Format from mm. */
-WandExport.formatBlueprintLengthMm = function(mm, opts = {}) {
-  return WandExport.formatBlueprintLength(mm / 10, opts);
-};
-
-/** Format pair "W × H — both units". */
-WandExport.formatBlueprintPair = function(wCm, hCm, opts = {}) {
-  const cmDec = opts.cmDecimals != null ? opts.cmDecimals : 1;
-  const inDec = opts.inDecimals != null ? opts.inDecimals : 2;
-  return `${wCm.toFixed(cmDec)} × ${hCm.toFixed(cmDec)} cm / ${(wCm/2.54).toFixed(inDec)} × ${(hCm/2.54).toFixed(inDec)} in`;
-};
-
-/**
- * Sort frames top-to-bottom, then left-to-right, and assign F01… IDs.
- * Returns { ordered: Frame[], idByFrameId: { [origId]: 'F01' } }.
- */
-WandExport.assignBlueprintFrameIds = function(frames) {
-  const ordered = [...frames].sort((a, b) => {
-    // Group into rough rows: if y-deltas are within 50 mm treat them as same row.
-    const dy = a.yMm - b.yMm;
-    if (Math.abs(dy) > 50) return dy;
-    return a.xMm - b.xMm;
-  });
-  const idByFrameId = {};
-  ordered.forEach((f, i) => {
-    idByFrameId[f.id] = 'F' + String(i + 1).padStart(2, '0');
-  });
-  return { ordered, idByFrameId };
-};
-
-/**
- * Walk frames in blueprint order, sort each frame's drill points left-to-right then
- * top-to-bottom, and assign D01… IDs.
- * Returns { idByDrillId: { [drillId]: 'D01' }, list: [{ frameBpId, drillBpId, dp, frame }] }.
- */
-WandExport.assignBlueprintDrillIds = function(orderedFrames, frameIdMap) {
-  const idByDrillId = {};
-  const list = [];
-  let counter = 1;
-  for (const frame of orderedFrames) {
-    const dps = [...(frame.drillPoints || [])].sort((a, b) => {
-      if (Math.abs(a.absYMm - b.absYMm) > 5) return a.absYMm - b.absYMm;
-      return a.absXMm - b.absXMm;
-    });
-    for (const dp of dps) {
-      const bpId = 'D' + String(counter++).padStart(2, '0');
-      idByDrillId[dp.id] = bpId;
-      list.push({
-        frameBpId: frameIdMap[frame.id],
-        drillBpId: bpId,
-        dp,
-        frame,
-      });
-    }
-  }
-  return { idByDrillId, list };
-};
-
 /** Composition bounding box (no padding). */
 WandExport.getCompositionBounds = function(frames) {
   if (!frames || frames.length === 0) return null;
@@ -336,9 +274,7 @@ The final printed size should be:
 ${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm
 ${wIn} × ${hIn} in
 
-After printing, please check that the control lines measure correctly:
-100 mm = 100 mm
-500 mm = 500 mm
+After printing, please check that the scale bar at the bottom left is exactly 10 cm long.
 
 A simple black and white print on matte 80-120 gsm paper is enough.
 No photo paper needed.
@@ -358,9 +294,7 @@ Das finale Druckformat soll sein:
 ${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm
 ${wIn} × ${hIn} Zoll
 
-Nach dem Druck bitte kurz prüfen, ob die Kontrolllinien exakt stimmen:
-100 mm = 100 mm
-500 mm = 500 mm
+Nach dem Druck bitte kurz prüfen, ob der Kontrollbalken unten links genau 10 cm lang ist.
 
 Ein einfacher Schwarz-Weiss-Druck auf mattem Papier mit ca. 80-120 g/m² reicht vollkommen aus.
 Kein Fotopapier nötig.
@@ -370,738 +304,141 @@ Vielen Dank.`;
 };
 
 // ---------------------------------------------------------------------------
-// INSTRUCTION PAGE (A4) — kept compatible with prior export
+// PAGE FOR THE PRINT SHOP (A4)
 // ---------------------------------------------------------------------------
 
-WandExport.renderPrintShopInstructionPage = async function(pdfDoc, widthMm, heightMm, options = {}) {
-  // Optional placement guidance: when `options.placement` is provided
-  // (top-left of the print bounds in wall coordinates, cm), the
-  // instruction page adds a bilingual "Platzierung an der Wand"
-  // section. The cropped 1:1 template is only useful if the user knows
-  // exactly where to apply it on the wall.
-  const { rgb, StandardFonts } = PDFLib;
-  const { mmToPt } = WandExport;
-  const font  = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontB = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-  const A4W = mmToPt(210);
-  const A4H = mmToPt(297);
-  const page = pdfDoc.addPage([A4W, A4H]);
-  const MAR  = mmToPt(20);
-  const wIn  = WandExport.mmToInch(widthMm).toFixed(1);
-  const hIn  = WandExport.mmToInch(heightMm).toFixed(1);
-  const black = rgb(0,0,0);
-  const grey  = rgb(0.45, 0.45, 0.45);
-  const dark  = rgb(0.15, 0.15, 0.15);
-
-  let y = A4H - MAR;
-  const line = (text, size = 10, col = black, fnt = font, indent = 0) => {
-    page.drawText(text, { x: MAR + indent, y, size, font: fnt, color: col });
-    y -= size * 1.6;
-  };
-  const gap = (mm = 5) => { y -= mmToPt(mm); };
-
-  line('DRUCKEREI-ANWEISUNGEN  /  PRINT SHOP INSTRUCTIONS', 13, black, fontB);
-  gap(2);
-  line('Dieses PDF ist eine 1:1 Wandmontage-Schablone (CAD Blueprint).', 10, grey);
-  line('This PDF is a 1:1 wall mounting blueprint.', 9, grey);
-  gap(5);
-
-  line('Druckanforderungen / Print Requirements:', 10, black, fontB);
-  line('- Bei 100 % / tatsächlicher Grösse drucken — PRINT AT 100% / ACTUAL SIZE', 10, black, font, 4);
-  line('- Nicht skalieren — DO NOT SCALE', 10, black, font, 4);
-  line('- Nicht "An Seite anpassen" — DO NOT FIT TO PAGE', 10, black, font, 4);
-  gap(5);
-
-  // Placement guidance — only printed when calculatePrintBounds gives
-  // us a placement origin (always true for printshop / tiled / cards;
-  // bohrtabelle skips the instruction page entirely).
+/**
+ * What the print shop must know (German and English), where the template
+ * goes on the wall, and a message to send along.
+ * options: placement, strategyLabel, stripLayout, model (for the plan), kit (shared: the caller finishes it)
+ */
+WandExport.renderPrintShopInstructionPage = async function (pdfDoc, widthMm, heightMm, options = {}) {
+  const kit = options.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(pdfDoc, kit, 'Für die *Druckerei*');
+  const strips = options.stripLayout && options.stripLayout.stripCount > 1 ? options.stripLayout : null;
+  let y = 116;
+  kit.box(page, S.m, y, cw, 78, S.yellow, 16);
+  kit.text(page, `${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm`, S.m + 18, y + 41, { size: 32, track: -0.05 });
+  kit.text(page, `Endformat, Originalgrösse  ·  final size, 1:1  ·  ${WandExport.mmToInch(widthMm).toFixed(1)} × ${WandExport.mmToInch(heightMm).toFixed(1)} in`, S.m + 18, y + 62, { size: 10 });
+  y = WandExport.sheetSteps(kit, page, y + 106, [
+    ['Mit 100 % drucken. Nicht skalieren, nicht an ein Format anpassen.', 'Print at 100 %. Do not scale, do not fit to page.'],
+    ['Mattes Papier, 80 bis 120 g/m². Schwarz-Weiss reicht, kein Beschnitt.', 'Matte paper, 80 to 120 gsm. Black and white is fine, no bleed.'],
+    ['Nach dem Druck den Balken unten links messen: genau 10 cm. Sonst nicht verwenden.', 'After printing, measure the bar at the bottom left: exactly 10 cm.'],
+    ...(strips ? [[`Die Schablone hat ${strips.stripCount} Bahnen für eine Rolle von ${Math.round(strips.rollWidthMm)} mm. Jede Bahn ist eine Seite.`, `${strips.stripCount} strips for a roll of ${Math.round(strips.rollWidthMm)} mm, one page each.`]] : []),
+  ]) + 8;
   if (options.placement) {
-    const p = options.placement;
-    const xCm = p.originXcm;
-    const yCm = p.originYcm;
-    const wCm = p.widthCm;
-    const hCm = p.heightCm;
-    line('Platzierung der Schablone an der Wand / Template placement on the wall:', 10, black, fontB);
-    line(`- Linke obere Ecke: ${xCm.toFixed(1)} cm von links · ${yCm.toFixed(1)} cm von oben`, 10, black, font, 4);
-    line(`  Top-left corner: ${xCm.toFixed(1)} cm from wall left · ${yCm.toFixed(1)} cm from wall top`, 9, grey, font, 4);
-    line(`- Schablonenbereich: ${wCm.toFixed(1)} × ${hCm.toFixed(1)} cm (1:1)`, 10, black, font, 4);
-    line('- Vor dem Bohren mit Klebeband locker fixieren; beide Kontrolllinien (100 mm) nachmessen.', 10, black, font, 4);
-    line('  Tape loosely before drilling; verify both 100 mm control lines.', 9, grey, font, 4);
-    if (options.strategyLabel) {
-      line(`- Empfohlene Druckstrategie: ${options.strategyLabel}`, 10, black, font, 4);
+    const p = options.placement, inch = options.units === 'imperial', num = cm => (inch ? `${(cm / 2.54).toFixed(2)} in` : `${cm.toFixed(1)} cm`);
+    kit.text(page, 'So kommt sie an die Wand', S.m, y, { size: 15, track: -0.035 }); y += 12;
+    let tx = S.m, h = 0;
+    if (options.model) {
+      const m = options.model, w = 210, k = Math.min(w / m.wall.widthMm, 128 / m.wall.heightMm), ox = S.m + (w - m.wall.widthMm * k) / 2;
+      h = WandExport.drawWallPlan(kit, page, m, S.m, y, w, 128, { focus: '-' });
+      kit.box(page, ox + p.originXcm * 10 * k, y + p.originYcm * 10 * k, p.widthCm * 10 * k, p.heightCm * 10 * k, 'none', 0, `stroke="${S.blue}" stroke-width="1.2" stroke-dasharray="4 2"`);
+      tx += w + 18;
     }
-    gap(5);
+    let ty = y + 10;
+    for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} von links, ${num(p.originYcm)} von der Decke.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
+      strips ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.' : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : ''].filter(Boolean)) {
+      for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
+    }
+    y = Math.max(y + h, ty) + 24;
   }
-
-  // Multi-strip assembly guidance — only when the export actually splits
-  // into vertical strips (options.stripLayout supplied by the renderer).
-  if (options.stripLayout && options.stripLayout.stripCount > 1) {
-    const sl = options.stripLayout;
-    line('Mehrfach-Bahnen / Multi-strip assembly:', 10, black, fontB);
-    line(`- Diese Schablone wird in ${sl.stripCount} Bahnen gedruckt (Rollenplot ${sl.rollWidthMm} mm).`, 10, black, font, 4);
-    line(`  This template prints as ${sl.stripCount} strips (${sl.rollWidthMm} mm roll).`, 9, grey, font, 4);
-    line('- Bahn 1 links beginnen, dann Bahn 2, 3 … von links nach rechts anlegen.', 10, black, font, 4);
-    line(`- Überlappungszonen (${sl.overlapMm} mm) Kante an Kante ausrichten — gleiche Buchstaben (A-A, B-B …) treffen sich.`, 10, black, font, 4);
-    line('  Align the overlap zones edge to edge; matching letters meet.', 9, grey, font, 4);
-    line('- Jede Bahn bleibt 1:1. Alle Seiten bei 100 % drucken. Nicht an Seite anpassen.', 10, black, font, 4);
-    gap(5);
-  }
-
-  line('Finales Druckformat / Final Printed Size:', 10, black, fontB);
-  line(`${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm   ·   ${wIn} × ${hIn} in`, 12, black, fontB, 4);
-  gap(5);
-
-  line('Massstab / Scale:', 10, black, fontB);
-  line('1:1  ·  100 %  ·  Actual Size', 11, black, fontB, 4);
-  gap(5);
-
-  line('Papier / Paper:', 10, black, fontB);
-  line('80-120 g/m² Matt, Schwarz-Weiss-Druck. Matte paper, B/W print is sufficient.', 9, grey, font, 4);
-  gap(5);
-
-  line('Kontrolllinien nach dem Druck messen / Verify control lines after printing:', 10, dark, fontB);
-  line('100 mm Linie = 100.0 mm  (3.94 in)', 10, black, font, 4);
-  line('Falls Abweichung > 1 mm: Schablone nicht zum Bohren verwenden.', 9, grey, font, 4);
-  line('If deviation > 1 mm: do not use template for drilling.', 9, grey, font, 4);
-  gap(8);
-
-  // German order message in box
-  const boxX = MAR;
-  const boxW = A4W - 2 * MAR;
-  const msgLines = WandExport.createPrintShopOrderMessage(widthMm, heightMm, 'de').split('\n');
-  const lineH = mmToPt(4.5);
-  const boxH  = (msgLines.length + 2) * lineH + mmToPt(6);
-  const boxY  = y - boxH;
-
-  page.drawRectangle({ x: boxX, y: boxY, width: boxW, height: boxH,
-    color: rgb(0.97, 0.97, 0.97), borderColor: rgb(0.4, 0.4, 0.4), borderWidth: 0.6 });
-  page.drawText('Nachricht an die Druckerei (kopieren & senden):', {
-    x: boxX + 6, y: boxY + boxH - lineH, size: 8, font: fontB, color: dark });
-  let my = boxY + boxH - lineH * 2.2;
-  for (const ml of msgLines) {
-    if (my < boxY + 4) break;
-    page.drawText(ml, { x: boxX + 6, y: my, size: 7.5, font, color: black });
-    my -= lineH;
-  }
-  y = boxY - mmToPt(5);
-
-  page.drawText('Wandkomposition  |  Druckerei-Anweisungen', {
-    x: MAR, y: mmToPt(12), size: 7, font, color: rgb(0.55, 0.55, 0.55),
-  });
+  const lines = WandExport.createPrintShopOrderMessage(widthMm, heightMm, 'de').split('\n').flatMap(l => (l ? kit.wrap(l, cw - 32, { size: 8.6 }) : [''])).filter((l, i, all) => l || all[i - 1]);
+  const lead = Math.min(11, (S.h - 44 - y - 40) / lines.length);
+  kit.box(page, S.m, y - 6, cw, lines.length * lead + 36, S.pale, 14);
+  kit.text(page, 'Nachricht zum Kopieren', S.m + 16, y + 12, { size: 10, font: 'bold' });
+  lines.forEach((l, i) => { if (l) kit.text(page, l, S.m + 16, y + 27 + i * lead, { size: Math.min(8.6, lead * 0.85) }); });
+  if (!options.kit) kit.finish();
 };
 
-// ===========================================================================
-// CAD BLUEPRINT DRAWING PRIMITIVES
-// ===========================================================================
-//
-// All primitives are pure helpers that take a pdf-lib `page`, a transform
-// `{ toX, toY }` mapping wall mm → page pt, and grayscale parameters.
-// No color is used anywhere in this section.
+// ---------------------------------------------------------------------------
+// THE TEMPLATE, 1:1
 // ---------------------------------------------------------------------------
 
-const BP_GREY = {
-  black:    [0, 0, 0],
-  ink:      [0.05, 0.05, 0.05],
-  dim:      [0.30, 0.30, 0.30],
-  mid:      [0.55, 0.55, 0.55],
-  light:    [0.78, 0.78, 0.78],
-  veryLight:[0.90, 0.90, 0.90],
-  white:    [1, 1, 1],
-};
-
-function _bpRgb(rgbFn, name) { const [r, g, b] = BP_GREY[name]; return rgbFn(r, g, b); }
-
-/** Draw subtle 10/50 cm grid clipped to the visible page (cm coords mapped via transform). */
-WandExport.drawBlueprintGrid = function(page, wall, transform, pageWidthPt, pageHeightPt) {
-  const { rgb } = PDFLib;
-  const { toX, toY } = transform;
-  const grey10 = _bpRgb(rgb, 'veryLight');
-  const grey50 = _bpRgb(rgb, 'light');
-
-  // Grid spans 0..wall.widthMm horizontally, 0..wall.heightMm vertically (wall coords).
-  // We clamp to [0, wall.widthMm] etc., then convert to page coords.
-  const wW = wall.widthMm;
-  const wH = wall.heightMm;
-
-  // Vertical lines every 10 mm of cm? No — grid is in cm: 10 cm = 100 mm, 50 cm = 500 mm.
-  for (let x = 0; x <= wW + 0.5; x += 100) {
-    const isMajor = (Math.round(x) % 500) === 0;
-    const px = toX(x);
-    if (px < -1 || px > pageWidthPt + 1) continue;
-    page.drawLine({
-      start: { x: px, y: toY(Math.min(wH, Math.max(0, 0))) },
-      end:   { x: px, y: toY(wH) },
-      thickness: isMajor ? 0.32 : 0.15,
-      color: isMajor ? grey50 : grey10,
-    });
-  }
-  for (let y = 0; y <= wH + 0.5; y += 100) {
-    const isMajor = (Math.round(y) % 500) === 0;
-    const py = toY(y);
-    if (py < -1 || py > pageHeightPt + 1) continue;
-    page.drawLine({
-      start: { x: toX(0),  y: py },
-      end:   { x: toX(wW), y: py },
-      thickness: isMajor ? 0.32 : 0.15,
-      color: isMajor ? grey50 : grey10,
-    });
-  }
-};
-
-/** Draw the wall outline as the strongest line (only the segments that fall on-page). */
-WandExport.drawBlueprintWallOutline = function(page, wall, transform) {
-  const { rgb } = PDFLib;
-  const { toX, toY } = transform;
-  const black = _bpRgb(rgb, 'black');
-  const w = 1.1;
-  // top
-  page.drawLine({ start: { x: toX(0), y: toY(0) }, end: { x: toX(wall.widthMm), y: toY(0) }, thickness: w, color: black });
-  // bottom
-  page.drawLine({ start: { x: toX(0), y: toY(wall.heightMm) }, end: { x: toX(wall.widthMm), y: toY(wall.heightMm) }, thickness: w, color: black });
-  // left
-  page.drawLine({ start: { x: toX(0), y: toY(0) }, end: { x: toX(0), y: toY(wall.heightMm) }, thickness: w, color: black });
-  // right
-  page.drawLine({ start: { x: toX(wall.widthMm), y: toY(0) }, end: { x: toX(wall.widthMm), y: toY(wall.heightMm) }, thickness: w, color: black });
-};
-
-/** Draw keep-clear zones (zones.js): light grey fill for frame zones,
- *  45° hatching for no-drill / outlet zones, dashed clearance outline and
- *  the zone name. Greyscale like the rest of the blueprint. */
-WandExport.drawBlueprintZones = function(page, zones, transform, fonts, wall) {
-  if (!Array.isArray(zones) || !zones.length) return;
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const { toX, toY } = transform;
-  const mid = _bpRgb(rgb, 'mid'), dim = _bpRgb(rgb, 'dim'), veryLight = _bpRgb(rgb, 'veryLight');
-  // Where cables may run: dashed lanes under everything else.
-  if (wall && window.WandZones) for (const z of zones) {
-    const cm = { kind: z.kind, cables: z.cables, x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 };
-    for (const l of WandZones.cableLanes(cm, { width: wall.widthMm / 10, height: wall.heightMm / 10 })) {
-      page.drawRectangle({ x: toX(l.x * 10), y: toY((l.y + l.height) * 10), width: mmToPt(l.width * 10), height: mmToPt(l.height * 10),
-        borderColor: mid, borderWidth: 0.4, borderDashArray: [1, 3] });
-      page.drawText(WandExport.safeBlueprintText('mögliche Leitung', 40), l.dir === 'senkrecht'
-        ? { x: toX(l.x * 10) + 3, y: toY(l.y * 10) - 8, size: 6, font: fonts.regular || fonts.bold, color: mid }
-        : { x: toX(l.x * 10) + 3, y: toY((l.y + l.height) * 10) + 3, size: 6, font: fonts.regular || fonts.bold, color: mid });
-    }
-  }
-  for (const z of zones) {
-    const x = toX(z.xMm), yTop = toY(z.yMm), yBot = toY(z.yMm + z.heightMm);
-    const w = mmToPt(z.widthMm), h = yTop - yBot;
-    if (z.clearanceMm > 0 && wall) {
-      // Clearance outline, clipped to the wall.
-      const c = z.clearanceMm;
-      const x0 = Math.max(0, z.xMm - c), y0 = Math.max(0, z.yMm - c);
-      const x1 = Math.min(wall.widthMm, z.xMm + z.widthMm + c), y1 = Math.min(wall.heightMm, z.yMm + z.heightMm + c);
-      if (x1 > x0 && y1 > y0) page.drawRectangle({ x: toX(x0), y: toY(y1), width: mmToPt(x1 - x0), height: mmToPt(y1 - y0),
-        borderColor: mid, borderWidth: 0.4, borderDashArray: [3, 2] });
-    }
-    if (z.blocks === 'drill') {
-      page.drawRectangle({ x, y: yBot, width: w, height: h, borderColor: dim, borderWidth: 0.6 });
-      // Hatch: lines y = x - k within the rectangle, every 10 mm.
-      const step = mmToPt(10);
-      for (let k = -h; k < w; k += step) {
-        const x1 = x + Math.max(0, k), y1 = yBot + Math.max(0, -k);
-        const len = Math.min(w - Math.max(0, k), h - Math.max(0, -k));
-        if (len <= 0) continue;
-        page.drawLine({ start: { x: x1, y: y1 }, end: { x: x1 + len, y: y1 + len }, thickness: 0.35, color: mid });
-      }
-    } else {
-      page.drawRectangle({ x, y: yBot, width: w, height: h, color: veryLight, borderColor: mid, borderWidth: 0.6 });
-    }
-    const label = WandExport.safeBlueprintText(z.label, 40);
-    if (label) page.drawText(label, { x: x + 3, y: yTop - 9, size: 7, font: fonts.bold, color: dim });
-  }
-};
-
-/** Draw frame outlines (medium black, no fill) and frame ID labels.
- *  Honours frame.shape: rectangle/square → rect, circle/oval → ellipse.
- *  Bounding box (xMm,yMm,widthMm,heightMm) is preserved either way so
- *  dimension lines, drill points, and exports stay correct. */
-WandExport.drawBlueprintFrames = function(page, frames, frameIdMap, transform, fonts) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const { toX, toY } = transform;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const white = _bpRgb(rgb, 'white');
-
-  for (const f of frames) {
-    const fx = toX(f.xMm);
-    const fyTop = toY(f.yMm);              // top in PDF coords
-    const fyBot = toY(f.yMm + f.heightMm); // bottom in PDF coords
-    const fw = mmToPt(f.widthMm);
-    const fh = fyTop - fyBot;
-    const id = frameIdMap[f.id];
-    const shape = f.shape || 'rectangle';
-
-    // Outline (no fill). Ellipse for circle/oval; rectangle otherwise.
-    if (shape === 'circle' || shape === 'oval') {
-      page.drawEllipse({
-        x: fx + fw / 2, y: fyBot + fh / 2,
-        xScale: fw / 2, yScale: fh / 2,
-        borderColor: ink, borderWidth: 0.85,
-      });
-    } else {
-      page.drawRectangle({
-        x: fx, y: fyBot, width: fw, height: fh,
-        borderColor: ink, borderWidth: 0.85,
-      });
-    }
-
-    // ID label inside top-left, with thin white background for readability over grid
-    const labelText = id;
-    const labelSize = 9;
-    const padPt = 1.6;
-    const labelW = labelText.length * labelSize * 0.58 + padPt * 2;
-    const labelH = labelSize + padPt * 1.4;
-    const lx = fx + 2;
-    const ly = fyTop - labelH - 1.5;
-    page.drawRectangle({ x: lx, y: ly, width: labelW, height: labelH,
-      color: white, borderColor: dim, borderWidth: 0.25 });
-    page.drawText(labelText, { x: lx + padPt, y: ly + padPt + 0.5, size: labelSize, font: fonts.bold, color: ink });
-
-    // Optional size sublabel inside top-left, just under the ID, if frame is wide enough.
-    if (f.widthMm >= 240 && f.heightMm >= 120) {
-      const subTxt = `${(f.widthMm/10).toFixed(1)} × ${(f.heightMm/10).toFixed(1)} cm  ·  ${(f.widthMm/25.4).toFixed(2)} × ${(f.heightMm/25.4).toFixed(2)} in`;
-      page.drawText(subTxt, { x: fx + 2, y: ly - 9, size: 6, font: fonts.regular, color: dim });
-    }
-
-    // Frame name (sanitized) in top-right corner if there is room.
-    const nm = WandExport.safeBlueprintText(f.name, 24);
-    if (nm && f.widthMm >= 200) {
-      const nameSize = 6.5;
-      const nameW = nm.length * nameSize * 0.55;
-      page.drawText(nm, { x: fx + fw - nameW - 3, y: fyTop - nameSize - 2, size: nameSize, font: fonts.regular, color: dim });
-    }
-  }
-};
-
-/** Draw drill points: small circle + crosshair + ID label. */
-WandExport.drawBlueprintDrillPoints = function(page, drillList, transform, fonts) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const { toX, toY } = transform;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const white = _bpRgb(rgb, 'white');
-
-  const r   = mmToPt(2.2);
-  const arm = mmToPt(4.2);
-
-  for (const item of drillList) {
-    const { dp, drillBpId, frameBpId, frame } = item;
-    const dx = toX(dp.absXMm);
-    const dy = toY(dp.absYMm);
-
-    // Circle
-    page.drawCircle({ x: dx, y: dy, size: r, borderColor: ink, borderWidth: 0.7, color: white });
-    // Crosshair (gap in centre so circle stays clean)
-    page.drawLine({ start: { x: dx - arm, y: dy }, end: { x: dx - r * 0.4, y: dy }, thickness: 0.7, color: ink });
-    page.drawLine({ start: { x: dx + r * 0.4, y: dy }, end: { x: dx + arm, y: dy }, thickness: 0.7, color: ink });
-    page.drawLine({ start: { x: dx, y: dy - arm }, end: { x: dx, y: dy - r * 0.4 }, thickness: 0.7, color: ink });
-    page.drawLine({ start: { x: dx, y: dy + r * 0.4 }, end: { x: dx, y: dy + arm }, thickness: 0.7, color: ink });
-
-    // ID label, place upper-right of marker; if outside frame, shift inward.
-    const labelSize = 7;
-    const label = drillBpId;
-    const labelW = label.length * labelSize * 0.58 + 3;
-    const labelH = labelSize + 2;
-    let lx = dx + arm + 1;
-    let ly = dy + 1;
-    // Keep inside frame if possible
-    const frameRight = toX(frame.xMm + frame.widthMm);
-    if (lx + labelW > frameRight - 2) lx = dx - arm - labelW - 1;
-    page.drawRectangle({ x: lx, y: ly, width: labelW, height: labelH, color: white, borderColor: dim, borderWidth: 0.2 });
-    page.drawText(label, { x: lx + 1.5, y: ly + 1.5, size: labelSize, font: fonts.bold, color: ink });
-  }
-};
-
 /**
- * Draw a horizontal CAD dimension line with end ticks and centred label.
- * Coords are in PAGE pt.
+ * Draw the part of the wall that begins at minX / minY (mm) on a page in real
+ * size: grid, zones, frames, gaps, distances to the walls, holes.
  */
-WandExport.drawBlueprintHDimensionLine = function(page, x1Pt, x2Pt, yPt, label, fonts) {
-  const { rgb } = PDFLib;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const white = _bpRgb(rgb, 'white');
-  const tick = 3;
-  const t = 0.45;
-  page.drawLine({ start: { x: x1Pt, y: yPt }, end: { x: x2Pt, y: yPt }, thickness: t, color: ink });
-  page.drawLine({ start: { x: x1Pt, y: yPt - tick }, end: { x: x1Pt, y: yPt + tick }, thickness: t, color: ink });
-  page.drawLine({ start: { x: x2Pt, y: yPt - tick }, end: { x: x2Pt, y: yPt + tick }, thickness: t, color: ink });
-  // Label on top of line, centred, with white blur background
-  const size = 6.5;
-  const labelW = label.length * size * 0.55 + 4;
-  const cx = (x1Pt + x2Pt) / 2;
-  const lx = cx - labelW / 2;
-  const ly = yPt + 1.5;
-  if (x2Pt - x1Pt > labelW + 4) {
-    page.drawRectangle({ x: lx, y: ly, width: labelW, height: size + 2, color: white });
-    page.drawText(label, { x: lx + 2, y: ly + 1.5, size, font: fonts.regular, color: ink });
-  } else {
-    // line too short: place label above end of segment
-    page.drawRectangle({ x: x2Pt + 2, y: ly, width: labelW, height: size + 2, color: white });
-    page.drawText(label, { x: x2Pt + 4, y: ly + 1.5, size, font: fonts.regular, color: dim });
+WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, units) {
+  const { mmToPt } = WandExport, S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+  const X = mm => mmToPt(mm - minX), Y = mm => mmToPt(mm - minY), wall = model.wall, live = window.state ? WandZones.list(window.state) : [];
+  const line = (x1, y1, x2, y2, color, width, dash = '') => kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`);
+  // Grid: 10 cm fine, 50 cm stronger, only on the wall.
+  const x0 = Math.max(0, X(0)), x1 = Math.min(W, X(wall.widthMm)), y0 = Math.max(0, Y(0)), y1 = Math.min(H, Y(wall.heightMm));
+  for (let mm = 0; mm <= wall.widthMm; mm += 100) if (X(mm) >= 0 && X(mm) <= W) line(X(mm), y0, X(mm), y1, mm % 500 ? '#e6e7ec' : '#c3c5ce', mm % 500 ? 0.4 : 0.7);
+  for (let mm = 0; mm <= wall.heightMm; mm += 100) if (Y(mm) >= 0 && Y(mm) <= H) line(x0, Y(mm), x1, Y(mm), mm % 500 ? '#e6e7ec' : '#c3c5ce', mm % 500 ? 0.4 : 0.7);
+  kit.box(page, X(0), Y(0), mmToPt(wall.widthMm), mmToPt(wall.heightMm), 'none', 0, `stroke="${S.ink}" stroke-width="1.4"`);
+  // Cable lanes, then furniture, windows … as outlines.
+  for (const z of live) for (const l of WandZones.cableLanes(z, { width: wall.widthMm / 10, height: wall.heightMm / 10 })) {
+    kit.box(page, X(l.x * 10), Y(l.y * 10), mmToPt(l.width * 10), mmToPt(l.height * 10), 'none', 0, `stroke="#8a5a00" stroke-width="0.8" stroke-dasharray="2 5"`);
+    kit.text(page, 'mögliche Leitung', Math.max(6, X(l.x * 10)) + 5, Math.max(6, Y(l.y * 10)) + 14, { size: 10, color: '#8a5a00' });
   }
+  for (const z of model.zones || []) {
+    kit.box(page, X(z.xMm), Y(z.yMm), mmToPt(z.widthMm), mmToPt(z.heightMm), '#ffffff', 0, `stroke="${S.quiet}" stroke-width="0.9" stroke-dasharray="7 4"`);
+    const from = Math.max(0, X(z.xMm)) + 8, room = Math.min(W, X(z.xMm + z.widthMm)) - from - 6;
+    // Not where a picture would cover part of it.
+    const free = !model.frames.some(f => X(f.xMm) < from + room && X(f.xMm + f.widthMm) > from && f.yMm < z.yMm + 12 && f.yMm + f.heightMm > z.yMm);
+    if (room > 50 && free) kit.text(page, kit.fit(`${z.label}, ${_ioLen(z.widthMm, units)} × ${len(z.heightMm)}`, room, { size: 12 }), from, Math.max(6, Y(z.yMm)) + 18, { size: 12, color: S.quiet });
+  }
+  const step = new Map(), risky = new Map(); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.frameId, r.cable); }
+  for (const f of model.frames) {
+    const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], at = `fill="#ffffff" stroke="${S.ink}" stroke-width="1.4"`;
+    kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${at}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${at}/>`);
+    // Below the middle, where no hole is; smaller on small frames.
+    // In the middle of what this page shows of it.
+    const from = Math.max(0, a[0]), seen = Math.min(W, a[0] + a[2]) - from, size = Math.min(26, a[2] * 0.14, a[3] * 0.14, seen * 0.14), ty = a[1] + a[3] * 0.62;
+    if (seen < 60) continue;
+    kit.text(page, kit.fit(f.name, seen - 16, { size, font: 'bold', track: -0.03 }), from + seen / 2, ty, { size, font: 'bold', track: -0.03, align: 'center' });
+    kit.text(page, kit.fit(`${step.has(f.id) ? `Nr. ${step.get(f.id)}, ` : ''}${_ioLen(f.widthMm, units)} × ${len(f.heightMm)}`, seen - 10, { size: size * 0.6 }), from + seen / 2, ty + size, { size: size * 0.6, color: S.quiet, align: 'center' });
+  }
+  // Gaps between neighbours.
+  const gaps = WandExport.findBlueprintGapDimensions(model.frames);
+  const dim = (xa, ya, xb, yb) => { const v = xa === xb; line(xa, ya, xb, yb, S.blue, 0.8); for (const [x, y] of [[xa, ya], [xb, yb]]) v ? line(x - 4, y, x + 4, y, S.blue, 0.8) : line(x, y - 4, x, y + 4, S.blue, 0.8); };
+  const tag = (t, x, y) => { const w = kit.width(t, { size: 9.5, font: 'bold' }) + 8; kit.box(page, x - w / 2, y - 10, w, 14, '#ffffff', 3); kit.text(page, t, x, y, { size: 9.5, font: 'bold', color: S.blue, align: 'center' }); };
+  for (const g of gaps.horizontal) if (g.gapMm >= 1) { dim(X(g.xStartMm), Y(g.yMidMm), X(g.xEndMm), Y(g.yMidMm)); tag(len(g.gapMm), (X(g.xStartMm) + X(g.xEndMm)) / 2, Y(g.yMidMm) - 9); }
+  for (const g of gaps.vertical) if (g.gapMm >= 1) { dim(X(g.xMidMm), Y(g.yStartMm), X(g.xMidMm), Y(g.yEndMm)); tag(len(g.gapMm), X(g.xMidMm) + kit.width(len(g.gapMm), { size: 9.5, font: 'bold' }) / 2 + 12, (Y(g.yStartMm) + Y(g.yEndMm)) / 2 + 4); }
+  // How far the group is from the walls: in the margin around it.
+  const b = WandExport.getCompositionBounds(model.frames), far = WandExport.getWallMarginsForBounds(b, wall), top = Y(b.minY) - 20, left = X(b.minX) - 20, o = { size: 11, font: 'bold' };
+  const la = Math.max(4, X(0)), ra = Math.min(W - 4, X(wall.widthMm)), ta = Math.max(4, Y(0)), ba = Math.min(H - 4, Y(wall.heightMm));
+  if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); kit.text(page, len(far.leftMm), la, top - 21, o); kit.text(page, 'zur Wand links', la, top - 8, { size: 10 }); }
+  if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); kit.text(page, len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); kit.text(page, 'zur Wand rechts', ra, top - 8, { size: 10, align: 'right' }); }
+  if (left > 40) {
+    if (Y(b.minY) - ta > 12) { dim(left, ta, left, Y(b.minY)); kit.text(page, len(far.topMm), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); kit.text(page, 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
+    if (ba - Y(b.maxY) > 12) { dim(left, Y(b.maxY), left, ba); kit.text(page, len(far.bottomMm), left - 8, Y(b.maxY) + 14, { ...o, align: 'right' }); kit.text(page, 'zum Boden', left - 8, Y(b.maxY) + 27, { size: 10, align: 'right' }); }
+  }
+  for (const f of model.frames) for (const d of f.drillPoints || []) {
+    const x = X(d.absXMm), y = Y(d.absYMm); if (x < -30 || x > W + 30) continue;
+    WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
+    const t = `${_ioLen(d.fromLeftWallMm, units)} von links`, t2 = `${len(d.fromFloorMm)} vom Boden`, right = x + 28 + kit.width(t2, { size: 9 }) > Math.min(W - 6, X(f.xMm + f.widthMm)), tx = right ? x - 28 : x + 28, al = right ? 'right' : 'left';
+    kit.text(page, t, tx, y + 14, { size: 9, color: S.alarm, align: al }); kit.text(page, t2, tx, y + 25, { size: 9, color: S.alarm, align: al });
+    if (risky.has(f.id)) kit.text(page, 'Leitung möglich: zuerst prüfen', x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
+  }
+  return { top: Y(b.minY), bottom: Y(b.maxY) };
 };
 
-/** Vertical dimension line (arrows top/bottom, label rotated to right of line). */
-WandExport.drawBlueprintVDimensionLine = function(page, xPt, y1Pt, y2Pt, label, fonts) {
-  const { rgb, degrees } = PDFLib;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const white = _bpRgb(rgb, 'white');
-  const tick = 3;
-  const t = 0.45;
-  page.drawLine({ start: { x: xPt, y: y1Pt }, end: { x: xPt, y: y2Pt }, thickness: t, color: ink });
-  page.drawLine({ start: { x: xPt - tick, y: y1Pt }, end: { x: xPt + tick, y: y1Pt }, thickness: t, color: ink });
-  page.drawLine({ start: { x: xPt - tick, y: y2Pt }, end: { x: xPt + tick, y: y2Pt }, thickness: t, color: ink });
-
-  const size = 6.5;
-  const labelW = label.length * size * 0.55 + 4;
-  const lineLen = Math.abs(y1Pt - y2Pt);
-  const cy = (y1Pt + y2Pt) / 2;
-  if (lineLen > labelW + 4) {
-    // Rotate text 90deg, draw with small white background.
-    const lx = xPt + 2;
-    const ly = cy - labelW / 2;
-    page.drawRectangle({ x: lx, y: ly, width: size + 2, height: labelW, color: white });
-    page.drawText(label, { x: lx + size + 0.5, y: ly + 2, size, font: fonts.regular, color: ink, rotate: degrees(90) });
-  } else {
-    // Label outside the segment, beside the lower tick
-    const ly = Math.max(y1Pt, y2Pt) + 2;
-    page.drawRectangle({ x: xPt + 4, y: ly, width: labelW, height: size + 2, color: white });
-    page.drawText(label, { x: xPt + 6, y: ly + 1.5, size, font: fonts.regular, color: dim });
-  }
-};
-
-/** Draw all neighbor-gap dimension lines for the composition. */
-WandExport.drawBlueprintGapDimensionLines = function(page, gaps, transform, fonts) {
-  const { toX, toY } = transform;
-  for (const g of gaps.horizontal) {
-    if (g.gapMm < 1) continue; // < 0.1 cm: skip
-    WandExport.drawBlueprintHDimensionLine(
-      page,
-      toX(g.xStartMm), toX(g.xEndMm), toY(g.yMidMm),
-      WandExport.formatBlueprintLengthMm(g.gapMm),
-      fonts,
-    );
-  }
-  for (const g of gaps.vertical) {
-    if (g.gapMm < 1) continue;
-    WandExport.drawBlueprintVDimensionLine(
-      page,
-      toX(g.xMidMm), toY(g.yStartMm), toY(g.yEndMm),
-      WandExport.formatBlueprintLengthMm(g.gapMm),
-      fonts,
-    );
-  }
-};
-
-/**
- * Draw bounding-box wall margin dimensions.
- * Lines run from the composition edge outward toward the wall edge if visible
- * on the page; otherwise toward the page edge with a label.
- */
-WandExport.drawBlueprintWallMarginDimensions = function(page, bounds, wall, margins, transform, pageWPt, pageHPt, fonts) {
-  const { toX, toY } = transform;
-  const { rgb } = PDFLib;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const white = _bpRgb(rgb, 'white');
-  const fmt = WandExport.formatBlueprintLengthMm;
-
-  // Helper: place horizontal margin dim from x_start..x_end at given page-y
-  const hDim = (x1, x2, y, label) => WandExport.drawBlueprintHDimensionLine(page, x1, x2, y, label, fonts);
-  const vDim = (x, y1, y2, label) => WandExport.drawBlueprintVDimensionLine(page, x, y1, y2, label, fonts);
-
-  // LEFT margin: from wall x=0 (or page edge) to bounds.minX, drawn above the composition.
-  {
-    const xStart = Math.max(toX(0), 4);             // wall edge or page edge
-    const xEnd   = toX(bounds.minX);
-    const y      = toY(bounds.minY) + 22;            // 22pt above composition top
-    if (xEnd - xStart > 6) {
-      hDim(xStart, xEnd, y, `Links ${fmt(margins.leftMm)}`);
-    }
-  }
-  // RIGHT margin
-  {
-    const xStart = toX(bounds.maxX);
-    const xEnd   = Math.min(toX(wall.widthMm), pageWPt - 4);
-    const y      = toY(bounds.minY) + 22;
-    if (xEnd - xStart > 6) {
-      hDim(xStart, xEnd, y, `Rechts ${fmt(margins.rightMm)}`);
-    }
-  }
-  // TOP (Oben) margin: vertical line above composition
-  {
-    const x   = toX(bounds.minX) - 22;
-    const y1  = Math.min(toY(0), pageHPt - 4);       // ceiling
-    const y2  = toY(bounds.minY);
-    if (y1 - y2 > 6) {
-      vDim(x, y1, y2, `Oben ${fmt(margins.topMm)}`);
-    }
-  }
-  // FLOOR (Boden) margin: vertical line below composition
-  {
-    const x   = toX(bounds.minX) - 22;
-    const y1  = toY(bounds.maxY);
-    const y2  = Math.max(toY(wall.heightMm), 4);
-    if (y1 - y2 > 6) {
-      vDim(x, y1, y2, `Boden ${fmt(margins.bottomMm)}`);
-    }
-  }
-
-  // Composition bounding box dashed rectangle (very subtle, for orientation)
-  const cx = toX(bounds.minX);
-  const cy = toY(bounds.maxY);
-  const cw = toX(bounds.maxX) - cx;
-  const ch = toY(bounds.minY) - cy;
-  const t  = 0.25;
-  const dash = (x1, y1, x2, y2) => {
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    const segs = Math.max(2, Math.floor(len / 4));
-    for (let i = 0; i < segs; i += 2) {
-      const a = i / segs, b = Math.min(1, (i + 1) / segs);
-      page.drawLine({
-        start: { x: x1 + (x2 - x1) * a, y: y1 + (y2 - y1) * a },
-        end:   { x: x1 + (x2 - x1) * b, y: y1 + (y2 - y1) * b },
-        thickness: t, color: dim,
-      });
-    }
-  };
-  dash(cx, cy, cx + cw, cy);
-  dash(cx, cy + ch, cx + cw, cy + ch);
-  dash(cx, cy, cx, cy + ch);
-  dash(cx + cw, cy, cx + cw, cy + ch);
-};
-
-/** Draw a 100 mm physical control line + label. Position is in PAGE pt. */
-WandExport.drawBlueprintControlLine = function(page, xPt, yPt, fonts) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const len = mmToPt(100);
-  page.drawLine({ start: { x: xPt, y: yPt }, end: { x: xPt + len, y: yPt }, thickness: 0.9, color: ink });
-  page.drawLine({ start: { x: xPt, y: yPt - 3 }, end: { x: xPt, y: yPt + 3 }, thickness: 0.9, color: ink });
-  page.drawLine({ start: { x: xPt + len, y: yPt - 3 }, end: { x: xPt + len, y: yPt + 3 }, thickness: 0.9, color: ink });
-  page.drawText('100 mm  /  3.94 in   Kontrolllinie', {
-    x: xPt, y: yPt + 5, size: 6.5, font: fonts.regular, color: dim,
-  });
-  page.drawText('Nach dem Druck nachmessen.', {
-    x: xPt, y: yPt - 10, size: 6, font: fonts.regular, color: dim,
-  });
-};
-
-/**
- * CAD title block — bottom-right of page.
- * info: { projectName, wallWMm, wallHMm, frameCount, selectedOnly, dateStr,
- *         pageWMm, pageHMm, totalFrames, hasStaircase }
- */
-WandExport.drawBlueprintTitleBlock = function(page, info, fonts, pageWPt, pageHPt) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const ink = _bpRgb(rgb, 'ink');
-  const dim = _bpRgb(rgb, 'dim');
-  const mid = _bpRgb(rgb, 'mid');
-  const white = _bpRgb(rgb, 'white');
-  const veryLight = _bpRgb(rgb, 'veryLight');
-
-  const padding = mmToPt(3);
-  const blockW  = mmToPt(85);
-  const blockH  = mmToPt(info.hardwareSummary ? 51 : 46);
-  const x0 = pageWPt - blockW - mmToPt(4);
-  const y0 = mmToPt(4);
-
-  // Outer border + white background so title block stays legible over grid
-  page.drawRectangle({ x: x0, y: y0, width: blockW, height: blockH,
-    color: white, borderColor: ink, borderWidth: 0.8 });
-
-  // Header bar
-  const hdrH = mmToPt(7);
-  page.drawRectangle({ x: x0, y: y0 + blockH - hdrH, width: blockW, height: hdrH,
-    color: veryLight, borderColor: ink, borderWidth: 0.4 });
-  // "Bohrplan" only when every frame has valid hanging hardware (hardware.js).
-  page.drawText(`WANDKOMPOSITION  ·  ${info.planTitle || 'Bohrplan'}`, {
-    x: x0 + padding, y: y0 + blockH - hdrH + padding, size: 8.5, font: fonts.bold, color: ink });
-
-  // Body lines (label : value)
-  const lines = [
-    ['Projekt / Project',   info.projectName],
-    ['Wand / Wall',         WandExport.formatBlueprintPair(info.wallWMm / 10, info.wallHMm / 10)],
-    ['Massstab / Scale',    '1:1  ·  Actual Size  ·  100 %'],
-    ['Einheiten / Units',   'cm / in'],
-    ['Bilder / Frames',     info.selectedOnly
-      ? `${info.frameCount} ausgewählt / selected (von ${info.totalFrames})`
-      : `${info.frameCount}`],
-    ['Datum / Date',        info.dateStr],
-  ];
-  if (info.hardwareSummary) lines.push(['Aufhängung', info.hardwareSummary]);
-
-  let ly = y0 + blockH - hdrH - mmToPt(5.2);
-  const lineH = mmToPt(4.7);
-  const labelX = x0 + padding;
-  const valX   = x0 + mmToPt(28);
-  for (const [k, v] of lines) {
-    page.drawText(k, { x: labelX, y: ly, size: 6.8, font: fonts.regular, color: mid });
-    page.drawText(WandExport.safeBlueprintText(v, 70), { x: valX, y: ly, size: 7.2, font: fonts.bold, color: ink });
-    ly -= lineH;
-  }
-
-  // Print warning bar
-  const warnH = mmToPt(7);
-  const warnY = y0;
-  page.drawRectangle({ x: x0, y: warnY, width: blockW, height: warnH,
-    color: ink });
-  page.drawText('PRINT AT 100% / DO NOT SCALE / DO NOT FIT TO PAGE', {
-    x: x0 + padding, y: warnY + padding, size: 7.2, font: fonts.bold, color: white });
-
-  // Optional staircase note
-  if (info.hasStaircase) {
-    page.drawText('Hinweis: Treppen-Wand. Treppenlinie nicht im Blueprint dargestellt.', {
-      x: x0, y: y0 + blockH + 2, size: 5.8, font: fonts.regular, color: mid });
-  }
-};
-
-/** Compact legend: square / drill / dim / grid. */
-WandExport.drawBlueprintLegend = function(page, xPt, yPt, fonts) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const ink = _bpRgb(rgb, 'ink');
-  const mid = _bpRgb(rgb, 'mid');
-  const white = _bpRgb(rgb, 'white');
-  const veryLight = _bpRgb(rgb, 'veryLight');
-
-  const blockW = mmToPt(70);
-  const blockH = mmToPt(15);
-  page.drawRectangle({ x: xPt, y: yPt, width: blockW, height: blockH,
-    color: white, borderColor: mid, borderWidth: 0.4 });
-
-  const padX = mmToPt(2);
-  let ix = xPt + padX;
-  const iy = yPt + mmToPt(8.5);
-  const labelY = yPt + mmToPt(2);
-
-  // Frame rect symbol
-  page.drawRectangle({ x: ix, y: iy, width: 14, height: 8, borderColor: ink, borderWidth: 0.85 });
-  page.drawText('Rahmen', { x: ix, y: labelY, size: 5.8, font: fonts.regular, color: ink });
-  ix += 36;
-
-  // Drill point symbol
-  const dx = ix + 7, dy = iy + 4;
-  page.drawCircle({ x: dx, y: dy, size: 3.2, borderColor: ink, borderWidth: 0.7, color: white });
-  page.drawLine({ start: { x: dx - 5, y: dy }, end: { x: dx - 1.5, y: dy }, thickness: 0.7, color: ink });
-  page.drawLine({ start: { x: dx + 1.5, y: dy }, end: { x: dx + 5, y: dy }, thickness: 0.7, color: ink });
-  page.drawLine({ start: { x: dx, y: dy - 5 }, end: { x: dx, y: dy - 1.5 }, thickness: 0.7, color: ink });
-  page.drawLine({ start: { x: dx, y: dy + 1.5 }, end: { x: dx, y: dy + 5 }, thickness: 0.7, color: ink });
-  page.drawText('Bohrpunkt', { x: ix, y: labelY, size: 5.8, font: fonts.regular, color: ink });
-  ix += 42;
-
-  // Dimension symbol
-  page.drawLine({ start: { x: ix, y: iy + 4 }, end: { x: ix + 14, y: iy + 4 }, thickness: 0.45, color: ink });
-  page.drawLine({ start: { x: ix, y: iy + 1 }, end: { x: ix, y: iy + 7 }, thickness: 0.45, color: ink });
-  page.drawLine({ start: { x: ix + 14, y: iy + 1 }, end: { x: ix + 14, y: iy + 7 }, thickness: 0.45, color: ink });
-  page.drawText('Abstand', { x: ix, y: labelY, size: 5.8, font: fonts.regular, color: ink });
-  ix += 38;
-
-  // Grid sample
-  page.drawRectangle({ x: ix, y: iy - 2, width: 14, height: 12, borderColor: mid, borderWidth: 0.25, color: white });
-  for (let g = 0; g < 14; g += 4) {
-    page.drawLine({ start: { x: ix + g, y: iy - 2 }, end: { x: ix + g, y: iy + 10 }, thickness: 0.12, color: veryLight });
-    page.drawLine({ start: { x: ix, y: iy - 2 + g }, end: { x: ix + 14, y: iy - 2 + g }, thickness: 0.12, color: veryLight });
-  }
-  page.drawText('Raster 10 / 50 cm', { x: ix - 4, y: labelY, size: 5.8, font: fonts.regular, color: ink });
-};
-
-/** Drill-point coordinate table appended to page bottom. Returns total height drawn. */
-WandExport.drawBlueprintDrillTable = function(page, drillList, fonts, xPt, yPt, maxWPt) {
-  const { rgb } = PDFLib;
-  const { mmToPt } = WandExport;
-  const ink = _bpRgb(rgb, 'ink');
-  const mid = _bpRgb(rgb, 'mid');
-  const veryLight = _bpRgb(rgb, 'veryLight');
-  const white = _bpRgb(rgb, 'white');
-
-  if (!drillList.length) return 0;
-
-  const cols = [
-    { key: 'drillBpId', label: 'ID',     w: 28 },
-    { key: 'frameBpId', label: 'Frame',  w: 32 },
-    { key: 'fromLeft',  label: 'Links / Left',   w: 78 },
-    { key: 'fromFloor', label: 'Boden / Floor',  w: 78 },
-  ];
-  const totalW = cols.reduce((s, c) => s + c.w, 0);
-  const rowH = 11;
-  const headerH = 12;
-  const maxRows = Math.max(0, Math.floor((mmToPt(40)) / rowH)); // limit table height
-  const rowsToDraw = Math.min(drillList.length, maxRows);
-
-  // White background
-  page.drawRectangle({ x: xPt, y: yPt, width: totalW, height: headerH + rowsToDraw * rowH + 2,
-    color: white, borderColor: mid, borderWidth: 0.4 });
-  // Header bg
-  page.drawRectangle({ x: xPt, y: yPt + rowsToDraw * rowH, width: totalW, height: headerH,
-    color: veryLight });
-
-  let cx = xPt;
-  for (const c of cols) {
-    page.drawText(c.label, { x: cx + 2, y: yPt + rowsToDraw * rowH + 3, size: 6.5, font: fonts.bold, color: ink });
-    cx += c.w;
-  }
-  // Rows
-  for (let i = 0; i < rowsToDraw; i++) {
-    const row = drillList[i];
-    const rowY = yPt + (rowsToDraw - 1 - i) * rowH;
-    let cx2 = xPt;
-    const cells = {
-      // "~": hanging hardware not measured / estimated (hardware.js)
-      drillBpId: row.drillBpId + (row.dp.hardwareStatus && row.dp.hardwareStatus !== 'measured' ? ' ~' : ''),
-      frameBpId: row.frameBpId,
-      fromLeft:  WandExport.formatBlueprintLengthMm(row.dp.fromLeftWallMm),
-      fromFloor: WandExport.formatBlueprintLengthMm(row.dp.fromFloorMm),
-    };
-    for (const c of cols) {
-      page.drawText(String(cells[c.key]), { x: cx2 + 2, y: rowY + 2, size: 6, font: fonts.regular, color: ink });
-      cx2 += c.w;
-    }
-    if (i < rowsToDraw - 1) {
-      page.drawLine({ start: { x: xPt, y: rowY }, end: { x: xPt + totalW, y: rowY }, thickness: 0.15, color: veryLight });
-    }
-  }
-  // Truncation note
-  if (drillList.length > rowsToDraw) {
-    page.drawText(`(+${drillList.length - rowsToDraw} weitere Bohrpunkte — siehe Bohrkarten-Export)`, {
-      x: xPt, y: yPt - 8, size: 5.5, font: fonts.regular, color: mid });
-  }
-  if (drillList.some(r => r.dp.hardwareStatus && r.dp.hardwareStatus !== 'measured')) {
-    page.drawText('~ = Aufhängung nicht gemessen / geschätzt: vor dem Bohren am Rahmen nachmessen', {
-      x: xPt, y: yPt - (drillList.length > rowsToDraw ? 15 : 8), size: 5.5, font: fonts.regular, color: mid });
-  }
-  return headerH + rowsToDraw * rowH + 2;
+/** Name, scale and the 10 cm bar in the empty margin below the pictures (above them when there is more room). */
+WandExport.drawTemplateFoot = async function (kit, page, model, area, title, info, units) {
+  const S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), need = 104, y = H - area.bottom >= need || H - area.bottom >= area.top ? H - need : 4, x = 24;
+  kit.box(page, 12, y, Math.min(W - 24, 560), need - 8, '#ffffff', 10);
+  await kit.picture(page, 'brand/mark.svg', x, y + 10, 26, 26);
+  kit.text(page, title, x + 35, y + 30, { size: 19, font: 'bold', track: -0.045 });
+  kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
+  WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
+  kit.text(page, 'Mit 100 % drucken, nicht skalieren  ·  Print at actual size', x, y + 90, { size: 9 });
 };
 
 // ===========================================================================
-// MAIN BLUEPRINT RENDERER
+// MAIN RENDERER
 // ===========================================================================
 
 WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   await WandExport.ensurePdfLib();
-  const { PDFDocument, rgb, StandardFonts } = PDFLib;
-  const { mmToPt, recommendPrintShopFormat,
-          getPrintShopPageSize, renderPrintShopInstructionPage,
-          assignBlueprintFrameIds, assignBlueprintDrillIds,
-          getCompositionBounds, getWallMarginsForBounds,
-          findBlueprintGapDimensions } = WandExport;
+  const { PDFDocument } = PDFLib;
+  const { mmToPt, recommendPrintShopFormat, getPrintShopPageSize, renderPrintShopInstructionPage } = WandExport;
 
   const {
     paddingMm = 50,
     formatId  = 'auto',
     includeInstructionPage = true,
-    corrX = 1,
-    corrY = 1,
     customRollWidthMm,
   } = options;
 
@@ -1111,11 +448,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
     throw new Error(`Ungültige Rollenbreite. Bitte Wert zwischen ${WandExport.ROLL_CUSTOM_MIN_MM} und ${WandExport.ROLL_CUSTOM_MAX_MM} mm eingeben.`);
   }
 
-  // Apply printer-distortion calibration (deep-clone) so geometry stays cm-accurate.
-  const { applyPrintCalibrationToGeometry } = WandExport;
-  const model = (corrX !== 1 || corrY !== 1)
-    ? applyPrintCalibrationToGeometry(exportModel, corrX, corrY)
-    : exportModel;
+  const model = exportModel;      // see the head of this file: no printer correction here
 
   if (!model.frames || model.frames.length === 0) {
     throw new Error('Keine Bilder zu exportieren.');
@@ -1168,9 +501,9 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   const pgH = mmToPt(effectiveHMm);
 
   const pdfDoc = await PDFDocument.create();
-  const font   = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontB  = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fonts  = { regular: font, bold: fontB };
+  const kit = await WandExport.typeKit(pdfDoc), units = options.units === 'imperial' ? 'imperial' : 'metric';
+  pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator('wandkomposition'); pdfDoc.setLanguage('de');
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country });
 
   // 1) Instruction page (optional, A4) — augmented with placement guidance
   // computed from the same shared bounds we used to size the page.
@@ -1201,21 +534,26 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
       if (_l && _l.stripCount > 1) stripLayout = _l;
     }
     await renderPrintShopInstructionPage(pdfDoc, bounds.widthMm, bounds.heightMm,
-      { ...options, placement, strategyLabel, stripLayout });
+      { units, placement, strategyLabel, stripLayout, model, kit });
   }
 
   // 1a) Check report (Prüfbericht), A4 — before the template pages so it
   // also precedes the multi-strip branch, which returns early.
   if (options.includeCheckReport && typeof WandExport.appendCheckReportPages === 'function') {
     await WandExport.appendCheckReportPages(pdfDoc, exportModel,
-      { units: options.units, selectedOnly: options.selectedOnly });
+      { units, selectedOnly: options.selectedOnly, kit });
   }
   // 1a') Montageblatt (export-install.js): ordered drill table, control
   // bars, drilling disclaimer.
   if (options.includeInstallSheet && typeof WandExport.appendInstallSheetPages === 'function') {
     await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
-      { units: options.units, order: options.installOrder, country: options.country });
+      { units, order: options.installOrder, country: options.country, kit });
   }
+  WandExport.sheetFooters(kit, pdfDoc.getPages());
+
+  const s = window.state || {}, plan = model.plan || {}, short = plan.counts && plan.counts.measured < model.frames.length ? `${model.frames.length - plan.counts.measured} Aufhängungen nicht gemessen` : '';
+  const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
+  const info = [name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 
   // 1b) MULTI-STRIP BRANCH (V2)
   // A dynamic roll format whose width cannot cover the print bounds in
@@ -1233,155 +571,27 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
       ? WandExport.STRIP_OVERLAP_MM : 5;
     const layout = WandExport.buildVerticalStripLayout(_sharedPb.print, rollWidthMm, overlapMm);
     if (layout && layout.stripCount > 1) {
-      const { ordered: orderedFrames, idByFrameId } = assignBlueprintFrameIds(model.frames);
-      const { list: drillList } = assignBlueprintDrillIds(orderedFrames, idByFrameId);
-      const gaps = findBlueprintGapDimensions(model.frames);
-      const black = rgb(0, 0, 0);
-      const grey  = rgb(0.45, 0.45, 0.45);
-      const seam  = rgb(0.83, 0.07, 0.13);
-
       for (const strip of layout.strips) {
-        const sPgW = mmToPt(strip.widthMm);
-        const sPgH = mmToPt(strip.heightMm);
-        const sPage = pdfDoc.addPage([sPgW, sPgH]);
-
-        // Strip-local 1:1 transform: world mm → page pt, origin shifted
-        // to this strip's top-left. Pure translation, no scale. Geometry
-        // outside [strip.minX, strip.maxX] lands off-page and is clipped
-        // by the PDF page bounds — frames crossing a seam therefore
-        // appear cut on both adjacent strips.
-        const sOffX = strip.minX;
-        const sOffY = strip.minY;
-        const sTransform = {
-          toX: (xMm) => mmToPt(xMm - sOffX),
-          toY: (yMm) => sPgH - mmToPt(yMm - sOffY),
-        };
-
-        WandExport.drawBlueprintGrid(sPage, model.wall, sTransform, sPgW, sPgH);
-        WandExport.drawBlueprintWallOutline(sPage, model.wall, sTransform);
-        WandExport.drawBlueprintZones(sPage, model.zones, sTransform, fonts, model.wall);
-        WandExport.drawBlueprintFrames(sPage, orderedFrames, idByFrameId, sTransform, fonts);
-        WandExport.drawBlueprintDrillPoints(sPage, drillList, sTransform, fonts);
-        WandExport.drawBlueprintGapDimensionLines(sPage, gaps, sTransform, fonts);
-
-        // Overlap seam markers. The seam between strip k and k+1 carries
-        // a shared letter (A, B, C…) printed on both adjacent strips so
-        // the installer knows which edges to align.
-        const dash = { dashArray: [4, 3] };
-        if (strip.overlapLeftMm > 0) {
-          const x = mmToPt(strip.overlapLeftMm);
-          const letter = String.fromCharCode(64 + strip.index - 1);  // prev seam
-          sPage.drawLine({ start: { x, y: 0 }, end: { x, y: sPgH }, thickness: 0.6, color: seam, ...dash });
-          sPage.drawText(`Überlappung ${letter}-${letter} mit Bahn ${strip.index - 1}`,
-            { x: x + 3, y: sPgH / 2, size: 7, font: fontB, color: seam });
-        }
-        if (strip.overlapRightMm > 0) {
-          const x = sPgW - mmToPt(strip.overlapRightMm);
-          const letter = String.fromCharCode(64 + strip.index);      // next seam
-          sPage.drawLine({ start: { x, y: 0 }, end: { x, y: sPgH }, thickness: 0.6, color: seam, ...dash });
-          sPage.drawText(`Überlappung ${letter}-${letter} mit Bahn ${strip.index + 1}`,
-            { x: x - mmToPt(2) - 90, y: sPgH / 2, size: 7, font: fontB, color: seam });
-        }
-
-        // Strip header (top padding strip — no geometry lives there).
-        const startXcm = (strip.minX / 10).toFixed(1);
-        const startYcm = (strip.minY / 10).toFixed(1);
-        const wholeWcm = (_sharedPb.print.widthMm  / 10).toFixed(1);
-        const wholeHcm = (_sharedPb.print.heightMm / 10).toFixed(1);
-        sPage.drawText(`Bahn ${strip.index} von ${strip.count}`,
-          { x: mmToPt(8), y: sPgH - mmToPt(8), size: 11, font: fontB, color: black });
-        sPage.drawText(`Start dieser Bahn: ${startXcm} cm von links · ${startYcm} cm von oben  ·  Gesamt-Schablone: ${wholeWcm} × ${wholeHcm} cm`,
-          { x: mmToPt(8), y: sPgH - mmToPt(13), size: 7.5, font, color: grey });
-
-        // 100 mm control line (1:1 proof) + footer warning.
-        WandExport.drawBlueprintControlLine(sPage, mmToPt(8), mmToPt(14), fonts);
-        sPage.drawText(`Bahn ${strip.index}/${strip.count}  —  PRINT AT 100% / ACTUAL SIZE  —  NICHT SKALIEREN`,
-          { x: mmToPt(8), y: sPgH - mmToPt(6), size: 7, font: fontB, color: black });
+        const page = pdfDoc.addPage([mmToPt(strip.widthMm), mmToPt(strip.heightMm)]), W = page.getWidth(), H = page.getHeight(), S = WandExport.SHEET;
+        const area = WandExport.drawTemplateSheet(kit, page, model, rows, strip.minX, strip.minY, units);
+        // The seam: a line where the neighbour begins, and crosses that both strips print at the same place.
+        for (const x of [strip.overlapLeftMm ? strip.overlapLeftMm : 0, strip.overlapRightMm ? strip.widthMm - strip.overlapRightMm : 0].filter(Boolean)) kit.svg(page, `<path d="M${mmToPt(x)} 0L${mmToPt(x)} ${H}" fill="none" stroke="${S.blue}" stroke-width="0.7" stroke-dasharray="6 4"/>`);
+        for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) kit.svg(page, `<circle cx="${mmToPt(x - strip.minX)}" cy="${H * t}" r="${mmToPt(1.2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${mmToPt(x - strip.minX - 2.3)} ${H * t}L${mmToPt(x - strip.minX + 2.3)} ${H * t}M${mmToPt(x - strip.minX)} ${H * t - mmToPt(6)}L${mmToPt(x - strip.minX)} ${H * t + mmToPt(6)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
+        await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioLen(strip.minX, units)} ${units === 'imperial' ? 'in' : 'cm'} von links  ·  ${info}`, units);
       }
-
+      kit.finish();
       return await pdfDoc.save();
     }
     // layout null / single strip → fall through to single-page path.
   }
 
-  // 2) Blueprint template page — exact physical size
-  const page  = pdfDoc.addPage([pgW, pgH]);
-
-  // Page coordinate transform (wall mm → page pt). bounds.minX / minY may be negative
-  // when composition starts close to wall edge. Mapping ensures 1:1 scaling.
-  const offsetXMm = bounds.minX;
-  const offsetYMm = bounds.minY;
-  const toX = (xMm) => mmToPt(xMm - offsetXMm);
-  const toY = (yMm) => pgH - mmToPt(yMm - offsetYMm);
-  const transform = { toX, toY };
-
-  // 2a) Subtle CAD grid (10 cm / 50 cm)
-  WandExport.drawBlueprintGrid(page, model.wall, transform, pgW, pgH);
-
-  // 2b) Wall outline (strongest line) — only on-page segments are visible.
-  WandExport.drawBlueprintWallOutline(page, model.wall, transform);
-  WandExport.drawBlueprintZones(page, model.zones, transform, fonts, model.wall);
-
-  // 2c) Composition margin dimensions (bounding box → wall edges)
-  const compBounds = getCompositionBounds(model.frames);
-  const margins    = getWallMarginsForBounds(compBounds, model.wall);
-  WandExport.drawBlueprintWallMarginDimensions(page, compBounds, model.wall, margins, transform, pgW, pgH, fonts);
-
-  // 2d) Frame outlines + IDs
-  const { ordered: orderedFrames, idByFrameId } = assignBlueprintFrameIds(model.frames);
-  WandExport.drawBlueprintFrames(page, orderedFrames, idByFrameId, transform, fonts);
-
-  // 2e) Drill points
-  const { list: drillList } = assignBlueprintDrillIds(orderedFrames, idByFrameId);
-  WandExport.drawBlueprintDrillPoints(page, drillList, transform, fonts);
-
-  // 2f) Gap dimensions for nearest neighbours
-  const gaps = findBlueprintGapDimensions(model.frames);
-  WandExport.drawBlueprintGapDimensionLines(page, gaps, transform, fonts);
-
-  // 2g) Title block (bottom-right) + control line (bottom-left) + legend
-  const projectName = ((window.state && state.project && state.project.currentProjectName) || 'Wandkomposition')
-    + (model.variant ? ` · ${model.variant.name}` : '');
-  const totalFrames = (window.state && state.frames) ? state.frames.length : model.frames.length;
-  const hasStaircase = !!(window.state && state.wall && state.wall.type === 'staircase');
-  WandExport.drawBlueprintTitleBlock(page, {
-    projectName: WandExport.safeBlueprintText(projectName, 60),
-    wallWMm: model.wall.widthMm,
-    wallHMm: model.wall.heightMm,
-    frameCount: model.frames.length,
-    totalFrames,
-    selectedOnly: model.frames.length !== totalFrames,
-    dateStr: new Date().toISOString().slice(0, 10),
-    hasStaircase,
-    planTitle: model.plan ? model.plan.title : 'Bohrplan',
-    // Compact for the 85 mm title block: "6 / 8 gemessen · 2 prüfen".
-    hardwareSummary: (model.plan && model.plan.counts) ? (() => {
-      const c = model.plan.counts, total = model.frames.length;
-      return `${c.measured} / ${total} gemessen` + (c.measured < total ? ` · ${total - c.measured} prüfen` : '');
-    })() : '',
-  }, fonts, pgW, pgH);
-
-  // Control line: bottom-left of page, inside padding strip.
-  WandExport.drawBlueprintControlLine(page, mmToPt(8), mmToPt(14), fonts);
-
-  // Legend: just above control line, only if there is room
-  if (mmToPt(40) < pgH * 0.5) {
-    WandExport.drawBlueprintLegend(page, mmToPt(8), mmToPt(28), fonts);
-  }
-
-  // Drill-point table to the right of the control line, only if room.
-  // Place it between control line area and title block.
-  const tblX = mmToPt(8);
-  const tblY = mmToPt(46);
-  const tblMaxW = pgW - mmToPt(95) - tblX;
-  if (tblMaxW > 180) {
-    WandExport.drawBlueprintDrillTable(page, drillList, fonts, tblX, tblY, tblMaxW);
-  }
-
-  // Footer: print warning across full bottom edge so it shows on every print
-  page.drawText('PRINT AT 100% / ACTUAL SIZE  —  BEI 100 % / TATSÄCHLICHER GRÖSSE DRUCKEN  —  DO NOT SCALE / NICHT SKALIEREN', {
-    x: mmToPt(8), y: pgH - mmToPt(6), size: 7, font: fontB, color: rgb(0, 0, 0),
-  });
-
+  // 2) The template on one sheet, in real size
+  const page = pdfDoc.addPage([pgW, pgH]);
+  const area = WandExport.drawTemplateSheet(kit, page, model, rows, bounds.minX, bounds.minY, units);
+  await WandExport.drawTemplateFoot(kit, page, model, area, 'wandkomposition', `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
+  kit.finish();
   return await pdfDoc.save();
 };
+
+/** Where (mm on the wall) a strip carries alignment crosses: the middle of each overlap. */
+WandExport.stripMarks = strip => [strip.overlapLeftMm ? strip.minX + strip.overlapLeftMm / 2 : null, strip.overlapRightMm ? strip.maxX - strip.overlapRightMm / 2 : null].filter(x => x != null);

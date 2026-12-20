@@ -380,7 +380,6 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .print-header h1 { font-size: 24px; }
   html[data-app="home"] .motif-grid { grid-template-columns: 1fr 1fr; max-height: none; overflow: visible; }
   html[data-app="home"] .ikea-list { max-height: none; overflow: visible; }
-  html[data-app="home"] .tpl-item { grid-template-columns: 1fr; }
   html[data-app="home"] :is(.btn-small, .btn-tiny, .furniture-tab) { min-height: 40px; }
   /* Under 16 px iOS zooms into a field when it gets the focus. */
   html[data-app="home"] :is(input, select, textarea), html[data-app="home"] .panel :is(input[type="number"], input[type="text"], select, textarea),

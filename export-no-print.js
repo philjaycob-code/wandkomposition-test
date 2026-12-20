@@ -85,284 +85,107 @@ WandExport.generateControlMeasurements = function(frames) {
 };
 
 // ---------------------------------------------------------------------------
-// HTML GUIDE (for existing print overlay)
+// GUIDE ON SCREEN (existing print overlay)
 // ---------------------------------------------------------------------------
 
-WandExport.renderNoPrintGuideHtml = function(exportModel, options = {}) {
-  const { wall, frames } = exportModel;
-  const { mmToInch, formatMeasurement, calculateWallCenterline, calculateCompositionCenterline,
-          generateMountingOrder, calculateDrillPointCoordinates, generateControlMeasurements } = WandExport;
+/** The steps both versions share. */
+function _npSteps(model, units) {
+  const u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+  const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
+  return { wallX, compX, steps: [
+    `Wandmitte anzeichnen: ${len(wallX)} von der linken Wandkante.`,
+    off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} von der linken Wandkante. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
+    'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
+    'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
+    'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
+}
 
-  const wallCX  = calculateWallCenterline(wall.widthMm);
-  const compCX  = calculateCompositionCenterline(frames);
-  const order   = generateMountingOrder(frames, compCX, options.installOrder);
-  const coords  = calculateDrillPointCoordinates(frames);
-  const ctrls   = generateControlMeasurements(frames);
-
-  const isImp = window.WandUnits ? WandUnits.isImperial() : false;
-  const fmt = (mm) => isImp ? `${(mm / 25.4).toFixed(2)}"` : `${mm.toFixed(0)} mm`;
-  const fmtCm = (mm) => isImp ? `${(mm / 25.4).toFixed(2)}"` : `${(mm / 10).toFixed(1)} cm`;
-
-  let html = `
-<style>
-.nopg-h1{font-size:18px;font-weight:700;margin:0 0 6px}
-.nopg-h2{font-size:14px;font-weight:700;margin:18px 0 6px;color:#1a1a2e}
-.nopg-step{border-left:3px solid #4361ee;padding:8px 10px;margin:6px 0;background:#f8f9fa;font-size:13px}
-.nopg-step b{color:#1a1a2e}
-.nopg-table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
-.nopg-table th{background:#1a1a2e;color:white;padding:5px 8px;text-align:left}
-.nopg-table td{padding:5px 8px;border-bottom:1px solid #dee2e6}
-.nopg-table tr:nth-child(even) td{background:#f8f9fa}
-.nopg-warn{background:#fff3cd;border-left:3px solid #ffc107;padding:8px 10px;font-size:12px;margin:8px 0;color:#856404}
-.nopg-safety{background:#f0f4ff;border:1px solid #c7d0f8;padding:10px;font-size:12px;margin-top:12px}
+WandExport.renderNoPrintGuideHtml = function (model, options = {}) {
+  const units = window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => _ioLen(mm, units);
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country }), { steps } = _npSteps(model, units), controls = WandExport.generateControlMeasurements(model.frames);
+  const open = model.plan && model.plan.kind !== 'drill', risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+  return `<style>
+.nopg{font-size:14px;line-height:1.45;color:#0c0c0f;max-width:760px}
+.nopg h2{font-size:30px;font-weight:500;letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}
+.nopg h2 i{font-family:'Bodoni Moda',Georgia,serif;font-weight:500;letter-spacing:-.01em}
+.nopg h3{font-size:18px;font-weight:500;letter-spacing:-.03em;margin:26px 0 8px}
+.nopg ol{list-style:none;counter-reset:n;margin:16px 0;padding:0}
+.nopg ol li{counter-increment:n;position:relative;padding:3px 0 9px 36px}
+.nopg ol li::before{content:counter(n);position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:#0c0c0f;color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.nopg table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.nopg th{font-size:12px;font-weight:500;color:#5b5d68;text-align:left;padding:6px 8px 6px 0;border-bottom:1.5px solid #0c0c0f}
+.nopg td{padding:7px 8px 7px 0;border-bottom:1px solid #d9dbe2}
+.nopg .note{background:#fff0c9;border-radius:12px;padding:11px 15px;margin:10px 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.nopg .alarm{color:#c22a12;font-weight:600}
 </style>
-<div class="nopg-h1">Messanleitung ohne Drucker - Wandkomposition</div>
-${exportModel.plan && exportModel.plan.kind !== 'drill' ? `<div class="nopg-warn"><b>${exportModel.plan.title}:</b> Aufhängung ${exportModel.plan.summary}. Bohrpunkte mit ~ beruhen auf Standard- oder Schätzwerten – vor dem Bohren am Rahmen nachmessen.</div>` : ''}
-<p style="font-size:12px;color:#666">Benötigte Werkzeuge: Massband/Zollstock, Bleistift, Wasserwaage/Laser, Malerklebeband</p>
-
-<div class="nopg-h2">Schritt 1: Referenzlinien markieren</div>
-<div class="nopg-step">
-  <b>Wandmitte:</b> Markiere die Wandmitte bei <b>${fmtCm(wallCX)} (= ${fmt(wallCX)})</b> ab der linken Wandkante.
-</div>
-<div class="nopg-step">
-  <b>Kompositionsmitte:</b> Markiere die Mitte der Bildkomposition bei <b>${fmtCm(compCX)} (= ${fmt(compCX)})</b> ab der linken Wandkante.
-  ${Math.abs(wallCX - compCX) > 5 ? `<br><i>(Versatz zur Wandmitte: ${fmtCm(Math.abs(wallCX - compCX))})</i>` : ''}
-</div>
-
-<div class="nopg-h2">Schritt 2: Bilder in dieser Reihenfolge montieren</div>`;
-
-  order.forEach((frame, i) => {
-    html += `<div class="nopg-step"><b>Schritt ${i + 2}: ${_esc(frame.name)}</b>`;
-    for (const dp of frame.drillPoints) {
-      const dpLabel = frame.drillPoints.length > 1 ? `<br><i>${dp.label}:</i> ` : '<br>';
-      html += `${dpLabel}Bohrpunkt: <b>${fmtCm(dp.fromLeftWallMm)}</b> ab links | <b>${fmtCm(dp.fromFloorMm)}</b> ab Boden<br>
-  In mm: ${fmt(dp.fromLeftWallMm)} ab links | ${fmt(dp.fromFloorMm)} ab Boden | ${fmt(dp.fromTopWallMm)} ab Oberkante Wand<br>
-  Halterungsoffset (ab Rahmenoberkante): ${fmt(dp.fromFrameTopMm)}`;
-    }
-    html += `</div>`;
-  });
-
-  html += `<div class="nopg-h2">Bohrpunkt-Tabelle (alle Masse)</div>
-<table class="nopg-table">
-  <thead><tr>
-    <th>Bild</th><th>Ab links (mm)</th><th>Ab Boden (mm)</th><th>Ab links (${isImp ? 'in' : 'cm'})</th><th>Ab Boden (${isImp ? 'in' : 'cm'})</th>
-  </tr></thead>
-  <tbody>`;
-  // Imperial: the second pair of columns is inches (was always cm).
-  const sec = mm => isImp ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1);
-  for (const dp of coords) {
-    html += `<tr>
-      <td><b>${_esc(dp.frameName)}</b></td>
-      <td>${dp.fromLeftWallMm.toFixed(0)}</td>
-      <td>${dp.fromFloorMm.toFixed(0)}</td>
-      <td>${sec(dp.fromLeftWallMm)}</td>
-      <td>${sec(dp.fromFloorMm)}</td>
-    </tr>`;
-  }
-  html += `</tbody></table>
-
-<div class="nopg-h2">Kontrollmasse (vor dem Bohren prüfen)</div>
-<table class="nopg-table">
-  <thead><tr><th>Von</th><th>Nach</th><th>Horizontal (mm)</th><th>Vertikal (mm)</th><th>Diagonal (mm)</th></tr></thead>
-  <tbody>`;
-  for (const c of ctrls) {
-    html += `<tr>
-      <td>${c.fromFrame}</td><td>${c.toFrame}</td>
-      <td>${c.horzMm.toFixed(0)}</td><td>${c.vertMm.toFixed(0)}</td><td>${c.distanceMm.toFixed(0)}</td>
-    </tr>`;
-  }
-  html += `</tbody></table>
-
-<div class="nopg-h2">Abschlusscheckliste</div>
-<div class="nopg-step">[ ] Wandmitte und Kompositionsmitte eingezeichnet</div>
-<div class="nopg-step">[ ] Alle Bohrpunkte mit Malerklebeband markiert (noch nicht gebohrt)</div>
-<div class="nopg-step">[ ] Mindestens 2 Kontrollmasse an der Wand geprüft</div>
-<div class="nopg-step">[ ] Wasserwaage oder Laser für alle horizontalen Referenzlinien eingesetzt</div>
-<div class="nopg-step">[ ] Erst dann bohren</div>
-
-<div class="nopg-safety">
-  <b>Sicherheitshinweis:</b> Vor dem Bohren immer Kontrollmasse prüfen.
-  Die Software reduziert Messfehler, ersetzt aber keine manuelle Kontrolle an der Wand.
-  Leitungen und Rohre in der Wand prüfen!
+<div class="nopg">
+<h2>Messen <i>ohne</i> Drucker</h2>
+<p>Du brauchst Massband, Bleistift, Wasserwaage oder Laser und Malerklebeband.</p>
+${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_esc(model.plan.summary)}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.</div>` : ''}
+<ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
+<h3>Loch für Loch</h3>
+<table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links (${u})</th><th>Ab Boden (${u})</th><th>Ab rechts (${u})</th><th>Ab Decke (${u})</th></tr></thead><tbody>
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(r.point)}${r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : ''}${r.cable ? ' <span class="alarm">!</span>' : ''}</td><td>${len(r.fromLeftMm)}</td><td>${len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${len(r.fromTopMm)}</td></tr>`).join('\n')}
+</tbody></table>
+${risky.length ? `<p class="alarm">! = Hier könnte eine Leitung liegen (${_esc(risky.join(', '))}): vor dem Bohren mit dem Ortungsgerät prüfen.</p>` : ''}
+${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
+<table><thead><tr><th>Von</th><th>Nach</th><th>Waagrecht (${u})</th><th>Senkrecht (${u})</th><th>Direkt (${u})</th></tr></thead><tbody>
+${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td><td>${len(c.horzMm)}</td><td>${len(c.vertMm)}</td><td>${len(c.distanceMm)}</td></tr>`).join('\n')}
+</tbody></table>` : ''}
+<h3>Vor dem Bohren</h3>
+<p>${WandExport.DRILL_DISCLAIMER.map(_esc).join(' ')}</p>
 </div>`;
-
-  return html;
 };
 
 // ---------------------------------------------------------------------------
-// PDF GUIDE
+// GUIDE AS PDF (our look: export-type.js, export-plan.js)
 // ---------------------------------------------------------------------------
 
-WandExport.renderNoPrintGuidePdf = async function(exportModel, options = {}) {
+WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
   await WandExport.ensurePdfLib();
-  const { PDFDocument, rgb, StandardFonts } = PDFLib;
-  const { mmToPt, calculateWallCenterline, calculateCompositionCenterline,
-          generateMountingOrder, calculateDrillPointCoordinates, generateControlMeasurements } = WandExport;
+  const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? 'in' : 'cm';
+  const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m, at = { page: null, y: 0 };
+  doc.setTitle('Messanleitung'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
 
-  const { wall, frames } = exportModel;
-  const pdfDoc = await PDFDocument.create();
-  const font   = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontB  = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-  const A4W = mmToPt(210), A4H = mmToPt(297);
-  const MAR = mmToPt(20);
-  const black = rgb(0,0,0), grey = rgb(0.45,0.45,0.45), blue = rgb(0.26,0.38,0.93), red = rgb(0.83,0.07,0.13);
-
-  const wallCX = calculateWallCenterline(wall.widthMm);
-  const compCX = calculateCompositionCenterline(frames);
-  const order  = generateMountingOrder(frames, compCX, options.installOrder);
-  const coords = calculateDrillPointCoordinates(frames);
-  const ctrls  = generateControlMeasurements(frames);
-
-  const isImpPdf = options.units ? options.units === 'imperial' : (window.WandUnits ? WandUnits.isImperial() : false);
-  const fmtCm  = (mm) => isImpPdf ? `${(mm / 25.4).toFixed(2)}"` : `${(mm / 10).toFixed(1)} cm`;
-  const fmt    = (mm) => isImpPdf ? `${(mm / 25.4).toFixed(2)}"` : `${mm.toFixed(0)} mm`;
-
-  const newPage = () => {
-    const p = pdfDoc.addPage([A4W, A4H]);
-    let cy = A4H - MAR;
-    const line = (t, sz = 10, col = black, fn = font, ind = 0) => {
-      if (cy < MAR + 20) return;
-      p.drawText(t, { x: MAR + ind, y: cy, size: sz, font: fn, color: col });
-      cy -= sz * 1.7;
-    };
-    const gap  = (mm = 4) => { cy -= mmToPt(mm); };
-    const hr   = () => {
-      cy -= mmToPt(2);
-      p.drawLine({ start:{x:MAR,y:cy}, end:{x:A4W-MAR,y:cy}, thickness:0.5, color:rgb(0.8,0.8,0.8) });
-      cy -= mmToPt(2);
-    };
-    return { p, line, gap, hr, getY: () => cy };
-  };
-
-  // ---- Page 1: Overview ----
-  let pg = newPage();
-  pg.line('Messanleitung ohne Drucker', 16, black, fontB);
-  pg.line('Wandkomposition', 10, grey);
-  // Honest output (hardware.js): not every frame has measured hardware.
-  if (exportModel.plan && exportModel.plan.kind !== 'drill') {
-    pg.gap(2);
-    pg.line(`${exportModel.plan.title}: Aufhängung ${exportModel.plan.summary}.`, 9, red, fontB);
-    pg.line('Bohrpunkte mit ~ beruhen auf Standard- oder Schätzwerten - vor dem Bohren am Rahmen nachmessen.', 8, red);
-  }
-  pg.gap(6);
-  pg.hr();
-  pg.line('Benötigte Werkzeuge:', 10, black, fontB);
-  pg.line('Massband oder Zollstock', 9, grey, font, 6);
-  pg.line('Bleistift', 9, grey, font, 6);
-  pg.line('Wasserwaage oder Laser', 9, grey, font, 6);
-  pg.line('Malerklebeband', 9, grey, font, 6);
-  pg.gap(6);
-  pg.hr();
-  pg.line('Schritt 1: Wandmitte markieren', 11, black, fontB);
-  pg.line(`Markiere bei ${fmtCm(wallCX)} = ${fmt(wallCX)} ab der linken Wandkante.`, 9, black, font, 6);
-  pg.gap(4);
-  pg.line('Schritt 2: Kompositionsmitte markieren', 11, black, fontB);
-  pg.line(`Markiere bei ${fmtCm(compCX)} = ${fmt(compCX)} ab der linken Wandkante.`, 9, black, font, 6);
-  if (Math.abs(wallCX - compCX) > 5) {
-    pg.line(`(Versatz zur Wandmitte: ${fmtCm(Math.abs(wallCX - compCX))})`, 9, grey, font, 6);
-  }
-  pg.gap(4);
-  pg.line('Schritt 3: Montagereihenfolge', 11, black, fontB);
-  pg.line('Bilder von der Mitte nach aussen montieren (zuerst zentralste Bilder):', 9, grey, font, 6);
-  pg.gap(2);
-  order.forEach((frame, i) => {
-    pg.line(`${i + 1}. ${frame.name}`, 10, black, fontB, 6);
-    for (const dp of frame.drillPoints) {
-      const dpLabel = frame.drillPoints.length > 1 ? `   ${dp.label}: ` : '   ';
-      pg.line(`${dpLabel}Links: ${fmtCm(dp.fromLeftWallMm)} = ${fmt(dp.fromLeftWallMm)}  |  Boden: ${fmtCm(dp.fromFloorMm)} = ${fmt(dp.fromFloorMm)}`, 8, grey, font, 6);
-    }
-  });
-  pg.gap(6);
-  pg.hr();
-  pg.line('Sicherheitshinweis', 9, red, fontB);
-  pg.line('Vor dem Bohren immer Kontrollmasse prüfen. Leitungen in der Wand vorher prüfen!', 8, grey, font, 4);
-
-  // ---- Page 2: Drill table ----
-  let pg2 = newPage();
-  pg2.line('Bohrpunkt-Tabelle', 14, black, fontB);
-  pg2.gap(4);
-
-  // Table header
-  const tblX = MAR, tblW = A4W - 2 * MAR;
-  const colWs = [mmToPt(40), mmToPt(30), mmToPt(30), mmToPt(30), mmToPt(30), mmToPt(20)];
-  const u2 = isImpPdf ? 'in' : 'cm';
-  const sec2 = mm => isImpPdf ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1);
-  const headers = ['Bild', `Links (${u2})`, 'Links (mm)', `Boden (${u2})`, 'Boden (mm)', 'Halterung (mm)'];
-  const rowH2 = mmToPt(7);
-  let ty = pg2.getY() - rowH2;
-
-  // Header row
-  pg2.p.drawRectangle({ x: tblX, y: ty, width: tblW, height: rowH2, color: rgb(0.10, 0.10, 0.18) });
-  let cx2 = tblX + 3;
-  headers.forEach((h, i) => {
-    pg2.p.drawText(h, { x: cx2, y: ty + 2, size: 7.5, font: fontB, color: rgb(1,1,1) });
-    cx2 += colWs[i];
-  });
-  ty -= rowH2;
-
-  coords.forEach((dp, i) => {
-    const bg = i % 2 === 0 ? rgb(0.97,0.97,0.97) : rgb(1,1,1);
-    pg2.p.drawRectangle({ x: tblX, y: ty, width: tblW, height: rowH2, color: bg });
-    const vals = [
-      dp.frameName,
-      sec2(dp.fromLeftWallMm),
-      dp.fromLeftWallMm.toFixed(0),
-      sec2(dp.fromFloorMm),
-      dp.fromFloorMm.toFixed(0),
-      dp.fromFrameTopMm.toFixed(0),
-    ];
-    let cvx = tblX + 3;
-    vals.forEach((v, vi) => {
-      pg2.p.drawText(v, { x: cvx, y: ty + 2, size: 7.5, font: vi === 0 ? fontB : font, color: black });
-      cvx += colWs[vi];
-    });
-    ty -= rowH2;
-  });
-
-  // Control measurements
-  ty -= mmToPt(8);
-  pg2.p.drawText('Kontrollmasse (vor dem Bohren prüfen)', { x: tblX, y: ty, size: 11, font: fontB, color: black });
-  ty -= mmToPt(8);
-  const ctrlHeaders = ['Von', 'Nach', 'Horizontal (mm)', 'Vertikal (mm)', 'Diagonal (mm)'];
-  const ctrlW = [mmToPt(35), mmToPt(35), mmToPt(32), mmToPt(32), mmToPt(32)];
-  const ctrlRowH = mmToPt(6.5);
-
-  pg2.p.drawRectangle({ x: tblX, y: ty - ctrlRowH, width: tblW, height: ctrlRowH, color: rgb(0.10,0.10,0.18) });
-  let chx = tblX + 3;
-  ctrlHeaders.forEach((h, i) => {
-    pg2.p.drawText(h, { x: chx, y: ty - ctrlRowH + 2, size: 7.5, font: fontB, color: rgb(1,1,1) });
-    chx += ctrlW[i];
-  });
-  ty -= ctrlRowH;
-
-  ctrls.forEach((c, i) => {
-    if (ty < MAR + 20) return;
-    const bg = i % 2 === 0 ? rgb(0.97,0.97,0.97) : rgb(1,1,1);
-    pg2.p.drawRectangle({ x: tblX, y: ty - ctrlRowH, width: tblW, height: ctrlRowH, color: bg });
-    const vals = [c.fromFrame, c.toFrame, c.horzMm.toFixed(0), c.vertMm.toFixed(0), c.distanceMm.toFixed(0)];
-    let cvx2 = tblX + 3;
-    vals.forEach((v, vi) => {
-      pg2.p.drawText(v, { x: cvx2, y: ty - ctrlRowH + 2, size: 7.5, font, color: black });
-      cvx2 += ctrlW[vi];
-    });
-    ty -= ctrlRowH;
-  });
-
-  // Footer on both pages
-  for (const p of [pg.p, pg2.p]) {
-    p.drawText(`Wandkomposition  |  Messanleitung  |  ${new Date().toLocaleDateString('de-DE')}`, {
-      x: MAR, y: mmToPt(10), size: 7, font, color: rgb(0.7,0.7,0.7) });
+  // --- What to do, and where the two middle lines stand ---
+  let page = await WandExport.sheetPage(doc, kit, 'Messen *ohne* Drucker'), y = 122, x = S.m;
+  for (const t of ['Massband', 'Bleistift', 'Wasserwaage oder Laser', 'Malerklebeband']) { const w = kit.width(t, { size: 10 }) + 22; kit.box(page, x, y - 14, w, 22, S.pale, 11); kit.text(page, t, x + 11, y + 0.5, { size: 10 }); x += w + 7; }
+  y += 24;
+  kit.box(page, S.m, y, cw, 276, S.pale, 16);
+  const pw = cw - 46, maxH = 214, k = Math.min(pw / model.wall.widthMm, maxH / model.wall.heightMm), px = S.m + 23 + (pw - model.wall.widthMm * k) / 2, apart = Math.abs(wallX - compX) > 5;
+  WandExport.drawWallPlan(kit, page, model, S.m + 23, y + 34, pw, maxH, { rows, units, guides: apart ? [{ mm: wallX, color: S.ink }, { mm: compX, color: S.blue }] : [{ mm: wallX, color: S.blue }] });
+  const mid = (mm, label, color, side) => { const lx = px + mm * k; kit.text(page, label, lx + (side < 0 ? -5 : side > 0 ? 5 : 0), y + 22, { size: 8.5, font: 'bold', color, align: side < 0 ? 'right' : side > 0 ? 'left' : 'center' }); };
+  if (apart) { const s = compX > wallX ? -1 : 1; mid(wallX, 'Wandmitte', S.ink, s); mid(compX, 'Mitte der Bilder', S.blue, -s); } else mid(wallX, 'Mitte von Wand und Bildern', S.blue, 0);
+  y = WandExport.sheetSteps(kit, page, y + 306, steps) + 4;
+  if (model.plan && model.plan.kind !== 'drill') {
+    const lines = kit.wrap(`${model.plan.title}, Aufhängung: ${model.plan.summary}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.`, cw - 32, { size: 10 });
+    kit.box(page, S.m, y - 6, cw, lines.length * 13.5 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 12 + i * 13.5, { size: 10 }));
   }
 
-  if (options.includeCheckReport && typeof WandExport.appendCheckReportPages === 'function') {
-    await WandExport.appendCheckReportPages(pdfDoc, exportModel,
-      { units: options.units, selectedOnly: options.selectedOnly });
+  // --- The holes, then the distances between them ---
+  const more = async () => { at.page = await WandExport.sheetPage(doc, kit, at.page ? 'Loch für *Loch*, weiter' : 'Loch für *Loch*'); at.y = 124; };
+  await more();
+  if (rows.length) await WandExport.sheetTable(kit, at, more, [
+    { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
+    { x: 162, label: 'Punkt', w: 80, get: r => ({ text: r.point + (r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : '') + (r.cable ? ' !' : ''), color: r.cable ? S.alarm : S.ink, font: r.cable ? 'bold' : 'text' }) },
+    { x: 310, label: `von links (${u})`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden (${u})`, right: true, bold: true, get: len('fromFloorMm') },
+    { x: 450, label: 'von rechts', right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
+  ], rows, { size: 10, rowH: 19 });
+  const risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+  if (risky.length) for (const l of kit.wrap(`! = Hier könnte eine Leitung liegen (${risky.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, cw, { size: 9, font: 'bold' })) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
+  const controls = WandExport.generateControlMeasurements(model.frames);
+  if (controls.length) {
+    if (at.y + 110 > S.h - 44) await more(); else at.y += 36;
+    kit.text(at.page, 'Kontrollmasse zwischen den Löchern', S.m, at.y, { size: 15, track: -0.035 }); at.y += 22;
+    await WandExport.sheetTable(kit, at, more, [
+      { x: 0, label: 'Von', w: 130, bold: true, get: c => c.fromFrame }, { x: 140, label: 'Nach', w: 130, bold: true, get: c => c.toFrame },
+      { x: 350, label: `waagrecht (${u})`, right: true, get: c => _ioLen(c.horzMm, units) }, { x: 430, label: `senkrecht (${u})`, right: true, get: c => _ioLen(c.vertMm, units) }, { x: cw, label: `direkt (${u})`, right: true, get: c => _ioLen(c.distanceMm, units) },
+    ], controls);
   }
-  if (options.includeInstallSheet && typeof WandExport.appendInstallSheetPages === 'function') {
-    await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
-      { units: options.units, order: options.installOrder, country: options.country });
-  }
-
-  return await pdfDoc.save();
+  if (options.includeCheckReport) await WandExport.appendCheckReportPages(doc, model, { units, selectedOnly: options.selectedOnly, kit });
+  if (options.includeInstallSheet) await WandExport.appendInstallSheetPages(doc, model, { units, order: options.installOrder, country: options.country, kit });
+  WandExport.sheetFooters(kit, doc.getPages());
+  kit.finish();
+  return doc.save();
 };

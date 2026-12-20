@@ -134,3 +134,74 @@ WandTemplates.find = function (id) {
 WandTemplates.forCount = function (n) {
   return (WandTemplates.LIST || []).filter(t => t.count === n);
 };
+
+/**
+ * Templates that go AROUND something, as numbers of pictures per side:
+ * computed for the real object instead of the fixed opening of the drawing.
+ */
+WandTemplates.AROUND = {
+  'l-shape-5':       { top: 2, right: 2, corners: ['tr'] },
+  'around-void-6':   { left: 3, right: 3, corners: [] },
+  'around-void-8':   { top: 1, bottom: 1, left: 1, right: 1, corners: ['tl', 'tr', 'bl', 'br'] },
+  'around-void-11':  { top: 3, left: 3, right: 3, corners: ['tl', 'tr'] },
+  'around-void-14':  { top: 3, bottom: 3, left: 2, right: 2, corners: ['tl', 'tr', 'bl', 'br'] },
+};
+
+/** Common picture formats, short × long side (cm). */
+WandTemplates.FORMATS = [[20, 30], [30, 30], [30, 40], [40, 40], [40, 50], [50, 50], [40, 60], [50, 70], [60, 80]];
+
+/**
+ * Hang a template around an object.
+ * Formats and gaps are picked so that the pictures keep at least `distCm` from
+ * it, the gaps stay even and the rows end close to its edges.
+ * @param {string} id       a key of AROUND
+ * @param {{x,y,width,height}} o  the object on the wall, cm
+ * @param {{gapCm:number, distCm:number}} opts
+ * @returns {{frames:object[], gap:number}|null} null: these few pictures do not reach around it
+ */
+WandTemplates.around = function (id, o, { gapCm: g, distCm: dist }) {
+  const A = WandTemplates.AROUND[id];
+  if (!A) return null;
+  const std = (w, h) => WandTemplates.FORMATS.some(([a, b]) => (a === w && b === h) || (a === h && b === w));
+  const sizes = WandTemplates.FORMATS.flatMap(([a, b]) => a === b ? [[a, b]] : [[a, b], [b, a]]);   // [along the side, away from it]
+  const cols = Math.max(A.left || 0, A.right || 0), rows = A.top || 0, both = A.left && A.right, ring = A.top && A.bottom;
+
+  // n pictures between two corners: total with a gap at either end; the gap may grow a little to reach.
+  const between = (n, size, need) => {
+    const gap = Math.max(g, (need - n * size) / (n + 1));
+    if (gap > g * 1.8 + 0.001) return null;
+    const total = n * size + (n + 1) * gap;
+    return { gap, total, cost: (total - need) / 2 + (gap - g) * 2 };
+  };
+  let best = null;
+  for (const [w, h] of rows ? sizes : [[0, 0]]) for (const [sh, sw] of sizes) {              // w × h above / below, sw × sh beside
+    if (h > 60 || sw > 50 || (A.corners.length && !std(sw, h))) continue;
+    let across = { gap: g, total: o.width + 2 * dist, cost: 0 }, down = { gap: g, cost: 0 };
+    if (rows && both) across = between(rows, w, o.width + 2 * dist);
+    else if (rows) { const reach = rows * (w + g) - (o.width + dist); if (reach < 0) continue; across = { gap: g, reach, cost: reach }; }
+    if (ring) down = between(cols, sh, o.height + 2 * dist);
+    else { const len = cols * sh + (cols - 1) * g + (rows ? g - dist : 0); down = { gap: g, cost: Math.abs(len - o.height) * 0.5 }; }
+    if (!across || !down) continue;
+    const cost = across.cost + down.cost + Math.abs(sw - 30) * 0.3 + (rows ? Math.abs(h - 30) * 0.3 : 0);
+    if (!best || cost < best.cost - 1e-9) best = { cost, w, h, sw, sh, across, down };
+  }
+  if (!best) return null;
+
+  const { w, h, sw, sh, across, down } = best, r = v => Math.round(v * 10) / 10, frames = [];
+  const put = (x, y, fw, fh) => frames.push({ x: r(x), y: r(y), width: fw, height: fh });
+  const side = both && rows ? (across.total - o.width) / 2 : dist;                           // object → columns
+  const left = o.x - side, right = both || !rows ? o.x + o.width + side : o.x + rows * (w + g);
+  const above = ring ? (down.total - o.height) / 2 : dist;                                  // object → rows
+  const top = o.y - above, bottom = o.y + o.height + above;
+  const x0 = both && rows ? left + across.gap : o.x, y0 = rows ? top + down.gap : o.y + o.height / 2 - (cols * sh + (cols - 1) * g) / 2;
+  const has = c => A.corners.includes(c);
+  if (has('tl')) put(left - sw, top - h, sw, h);
+  for (let i = 0; i < (A.top || 0); i++) put(x0 + i * (w + across.gap), top - h, w, h);
+  if (has('tr')) put(right, top - h, sw, h);
+  for (let i = 0; i < (A.left || 0); i++) put(left - sw, y0 + i * (sh + down.gap), sw, sh);
+  for (let i = 0; i < (A.right || 0); i++) put(right, y0 + i * (sh + down.gap), sw, sh);
+  if (has('bl')) put(left - sw, bottom, sw, h);
+  for (let i = 0; i < (A.bottom || 0); i++) put(x0 + i * (w + across.gap), bottom, w, h);
+  if (has('br')) put(right, bottom, sw, h);
+  return { frames, gap: r(Math.max(across.gap, down.gap)) };
+};

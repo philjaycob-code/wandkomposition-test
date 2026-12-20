@@ -42,6 +42,41 @@ WandExport.sheetFooters = function (kit, pages) {
   });
 };
 
+/**
+ * A plain table with hairlines. `at` = { page, y } moves along; `more` (async)
+ * starts a new page and sets both when a row does not fit.
+ * cols: [{ x, label, w, right?, bold?, get(row) → text or { text, color, font } }]
+ */
+WandExport.sheetTable = async function (kit, at, more, cols, rows, { size = 9.5, rowH = 17 } = {}) {
+  const S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
+  const head = () => {
+    for (const c of cols) kit.text(at.page, c.label, S.m + c.x, at.y, { size: 8, color: S.quiet, align: c.right ? 'right' : 'left' });
+    at.y += 6; kit.box(at.page, S.m, at.y, cw, 0.9, S.ink);
+  };
+  head();
+  for (const r of rows) {
+    if (at.y + rowH > end) { await more(); at.y += 6; head(); }
+    for (const c of cols) {
+      const v = c.get(r), t = v && typeof v === 'object' ? v : { text: v }, o = { size: t.size || size, font: t.font || (c.bold ? 'bold' : 'text') };
+      kit.text(at.page, kit.fit(t.text, c.w || 400, o), S.m + c.x, at.y + 11.8, { ...o, color: t.color, align: c.right ? 'right' : 'left' });
+    }
+    at.y += rowH; kit.box(at.page, S.m, at.y, cw, 0.5, S.line);
+  }
+};
+
+/** Numbered steps in black circles; returns the next y. `second` = the same in English, smaller. */
+WandExport.sheetSteps = function (kit, page, y, steps) {
+  const S = WandExport.SHEET;
+  steps.forEach((step, i) => {
+    const [t, second] = [].concat(step);
+    kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
+    for (const l of kit.wrap(t, S.w - 2 * S.m - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
+    if (second) { kit.text(page, second, S.m + 26, y - 1, { size: 9, color: S.quiet }); y += 12; }
+    y += 9;
+  });
+  return y;
+};
+
 /** One picture in its frame at x, y; k = points per mm. */
 WandExport.drawFramed = async function (kit, page, f, x, y, k) {
   const live = window.state.frames.find(q => q.id === f.id) || {}, type = live.frameTypeId && typeof getFrameType === 'function' ? getFrameType(live.frameTypeId) : null;
@@ -100,6 +135,8 @@ WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) 
     }
   }
   kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
+  // Guide lines (measuring guide) lie under the frames.
+  for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 3"/>`);
   const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
   for (const f of model.frames) {
     const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
