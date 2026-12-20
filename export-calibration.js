@@ -66,7 +66,7 @@ WandExport.applyPrintCalibrationToGeometry = function(exportModel, corrX, corrY)
   const m = JSON.parse(JSON.stringify(exportModel));
   m.wall.widthMm  *= corrX;
   m.wall.heightMm *= corrY;
-  for (const f of m.frames) {
+  for (const f of [...m.frames, ...(m.ledges || [])]) {
     f.xMm      *= corrX;
     f.yMm      *= corrY;
     f.widthMm  *= corrX;

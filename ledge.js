@@ -12,7 +12,8 @@
 //     undo, variants and deleting the ledge need no extra care
 //   - a standing picture has no drill point of its own (hardware.js)
 //   - the ledge's own screw holes are known only when the user entered them
-//     (params screws, screwEndCm, screwDownCm); the app never guesses them
+//     (params screws, screwDownCm and screwEndCm, or screwAt for uneven
+//     distances); the app never guesses them
 //   - when the ledge moves, or a standing picture changes its height, the
 //     pictures stay on it (follow)
 //
@@ -105,12 +106,18 @@ WandLedge.findIssues = function (s, tol = 0) {
 
 /**
  * Screw holes of a ledge, absolute on the wall (cm): the outer ones `screwEndCm` from each
- * end, the others evenly between, all `screwDownCm` below the top edge. [] until all three
- * values are entered and fit the ledge.
+ * end, the others evenly between (a single one in the middle); with `screwAt` each at its own distance from the left end.
+ * All `screwDownCm` below the top edge. [] until every value is entered and fits the ledge.
  */
 WandLedge.screws = function (z) {
   const P = (WandLedge.is(z) && z.furniture.params) || {}, n = P.screws, end = P.screwEndCm, down = P.screwDownCm;
-  if (!(n >= 2) || end == null || down == null || 2 * end >= z.width) return [];
+  if (!(n >= 1) || down == null) return [];
+  if (P.screwAt) {
+    const at = P.screwAt.slice(0, n);
+    return at.length === n && at.every(v => v != null && v <= z.width) && new Set(at).size === n ? at.sort((a, b) => a - b).map(v => ({ x: z.x + v, y: z.y + down })) : [];
+  }
+  if (n === 1) return [{ x: z.x + z.width / 2, y: z.y + down }];
+  if (end == null || 2 * end >= z.width) return [];
   return Array.from({ length: n }, (_, i) => ({ x: z.x + end + i * (z.width - 2 * end) / (n - 1), y: z.y + down }));
 };
 

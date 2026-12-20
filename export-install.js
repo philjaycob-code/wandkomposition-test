@@ -93,7 +93,7 @@ WandExport.buildDrillRows = function (model, opts = {}) {
   const rows = [];
   // The screws of a picture ledge come first (ledge.js); only for the tables that ask for them.
   if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, k) => rows.push({
-    step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
+    step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
     fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
     ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) }));
   WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {

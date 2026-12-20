@@ -48,7 +48,7 @@ WandFurniture.MODEL_IDS = Object.keys(WandFurniture.MODELS);
 const _WF_PARAM_LIMITS = {
   doors: [0, 8], drawers: [0, 12], legHeightCm: [0, 60], seats: [1, 6], seatHeightCm: [15, 80],
   cols: [1, 8], rows: [1, 12], headboardHeightCm: [20, 220], boards: [1, 6], boardCm: [0.5, 12],
-  screws: [2, 6], screwEndCm: [0, 200], screwDownCm: [0, 60],      // of a picture ledge (ledge.js); absent = not entered
+  screws: [1, 50], screwEndCm: [0, 200], screwDownCm: [0, 60],      // of a picture ledge (ledge.js); absent = not entered; as many as the user wants, 50 only stops typing errors
 };
 
 function _wfNum(v, min, max) {
@@ -67,6 +67,8 @@ WandFurniture.sanitize = function (f) {
     if (v != null) params[k] = k.endsWith('Cm') ? v : Math.round(v);
   }
   if (src.round === true) params.round = true;
+  // Holes of a picture ledge at uneven distances (cm from its left end; null = not entered yet), one per screw.
+  if (Array.isArray(src.screwAt) && params.screws) params.screwAt = Array.from({ length: params.screws }, (_, i) => _wfNum(src.screwAt[i], 0, 1000));
   if ((WandFurniture.DESIGNS[f.model] || []).slice(1).some(([id]) => id === src.design)) params.design = src.design;
   const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
   let catalog = null;
@@ -107,7 +109,7 @@ WandFurniture.OPTIONS = {
   sideboard: [['doors', 'Türen'], ['legHeightCm', 'Beinhöhe']], 'tv-bank': [['doors', 'Türen'], ['legHeightCm', 'Beinhöhe']],
   kommode: [['drawers', 'Schubladen'], ['legHeightCm', 'Beinhöhe']], regal: [['cols', 'Spalten'], ['rows', 'Fächer']],
   bett: [['headboardHeightCm', 'Kopfteil']],
-  bilderleiste: [['screws', 'Schrauben'], ['screwEndCm', 'Loch ab Ende'], ['screwDownCm', 'Loch unter Oberkante']],
+  bilderleiste: [['screws', 'Schrauben'], ['screwEndCm', 'Loch ab Ende'], ['screwDownCm', 'Loch von oben']],
 };
 
 /**

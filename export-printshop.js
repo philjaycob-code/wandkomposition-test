@@ -379,7 +379,7 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
     const free = !model.frames.some(f => X(f.xMm) < from + room && X(f.xMm + f.widthMm) > from && f.yMm < z.yMm + 12 && f.yMm + f.heightMm > z.yMm);
     if (room > 50 && free) kit.text(page, kit.fit(`${z.label}, ${_ioLen(z.widthMm, units)} × ${len(z.heightMm)}`, room, { size: 12 }), from, Math.max(6, Y(z.yMm)) + 18, { size: 12, color: S.quiet });
   }
-  const step = new Map(), risky = new Map(); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.frameId, r.cable); }
+  const step = new Map(), risky = new Map(); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, r.cable); }
   for (const f of model.frames) {
     const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], at = `fill="#ffffff" stroke="${S.ink}" stroke-width="1.4"`;
     kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${at}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${at}/>`);
@@ -397,7 +397,7 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
   for (const g of gaps.horizontal) if (g.gapMm >= 1) { dim(X(g.xStartMm), Y(g.yMidMm), X(g.xEndMm), Y(g.yMidMm)); tag(len(g.gapMm), (X(g.xStartMm) + X(g.xEndMm)) / 2, Y(g.yMidMm) - 9); }
   for (const g of gaps.vertical) if (g.gapMm >= 1) { dim(X(g.xMidMm), Y(g.yStartMm), X(g.xMidMm), Y(g.yEndMm)); tag(len(g.gapMm), X(g.xMidMm) + kit.width(len(g.gapMm), { size: 9.5, font: 'bold' }) / 2 + 12, (Y(g.yStartMm) + Y(g.yEndMm)) / 2 + 4); }
   // How far the group is from the walls: in the margin around it.
-  const b = WandExport.getCompositionBounds(model.frames), far = WandExport.getWallMarginsForBounds(b, wall), top = Y(b.minY) - 20, left = X(b.minX) - 20, o = { size: 11, font: 'bold' };
+  const b = WandExport.getCompositionBounds(WandExport.printItems(model)), far = WandExport.getWallMarginsForBounds(b, wall), top = Y(b.minY) - 20, left = X(b.minX) - 20, o = { size: 11, font: 'bold' };
   const la = Math.max(4, X(0)), ra = Math.min(W - 4, X(wall.widthMm)), ta = Math.max(4, Y(0)), ba = Math.min(H - 4, Y(wall.heightMm));
   if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); kit.text(page, len(far.leftMm), la, top - 21, o); kit.text(page, 'zur Wand links', la, top - 8, { size: 10 }); }
   if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); kit.text(page, len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); kit.text(page, 'zur Wand rechts', ra, top - 8, { size: 10, align: 'right' }); }
@@ -405,12 +405,12 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
     if (Y(b.minY) - ta > 12) { dim(left, ta, left, Y(b.minY)); kit.text(page, len(far.topMm), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); kit.text(page, 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
     if (ba - Y(b.maxY) > 12) { dim(left, Y(b.maxY), left, ba); kit.text(page, len(far.bottomMm), left - 8, Y(b.maxY) + 14, { ...o, align: 'right' }); kit.text(page, 'zum Boden', left - 8, Y(b.maxY) + 27, { size: 10, align: 'right' }); }
   }
-  for (const f of model.frames) for (const d of f.drillPoints || []) {
+  for (const f of WandExport.printItems(model)) for (const [i, d] of (f.drillPoints || []).entries()) {
     const x = X(d.absXMm), y = Y(d.absYMm); if (x < -30 || x > W + 30) continue;
     WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
     const t = `${_ioLen(d.fromLeftWallMm, units)} von links`, t2 = `${len(d.fromFloorMm)} vom Boden`, right = x + 28 + kit.width(t2, { size: 9 }) > Math.min(W - 6, X(f.xMm + f.widthMm)), tx = right ? x - 28 : x + 28, al = right ? 'right' : 'left';
     kit.text(page, t, tx, y + 14, { size: 9, color: S.alarm, align: al }); kit.text(page, t2, tx, y + 25, { size: 9, color: S.alarm, align: al });
-    if (risky.has(f.id)) kit.text(page, 'Leitung möglich: zuerst prüfen', x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
+    if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
   }
   return { top: Y(b.minY), bottom: Y(b.maxY) };
 };
@@ -460,7 +460,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   // negative wall coordinates. Script order guarantees
   // calculatePrintBounds is loaded; the legacy fallback was retired in
   // the "Retire legacy template bounds usage" commit.
-  const _sharedPb = WandExport.calculatePrintBounds(model.frames, {
+  const _sharedPb = WandExport.calculatePrintBounds(WandExport.printItems(model), {
     paddingMm,
     wallMm: model.wall ? { widthMm: model.wall.widthMm, heightMm: model.wall.heightMm } : null,
   });
@@ -503,7 +503,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   const pdfDoc = await PDFDocument.create();
   const kit = await WandExport.typeKit(pdfDoc), units = options.units === 'imperial' ? 'imperial' : 'metric';
   pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator('wandkomposition'); pdfDoc.setLanguage('de');
-  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country });
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true });
 
   // 1) Instruction page (optional, A4) — augmented with placement guidance
   // computed from the same shared bounds we used to size the page.
@@ -551,7 +551,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   }
   WandExport.sheetFooters(kit, pdfDoc.getPages());
 
-  const s = window.state || {}, plan = model.plan || {}, short = plan.counts && plan.counts.measured < model.frames.length ? `${model.frames.length - plan.counts.measured} Aufhängungen nicht gemessen` : '';
+  const s = window.state || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) : 0, short = open > 0 ? `${open} Aufhängungen nicht gemessen` : '';      // a picture on a ledge needs none
   const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
   const info = [name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 

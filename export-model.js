@@ -93,6 +93,17 @@ WandExport.formatMeasurement = function(mm, mode = 'auto', precision = 'mm') {
   return `${mm.toFixed(1)} mm`;
 };
 
+/**
+ * Everything a 1:1 template has to cover: the pictures and, when their holes are
+ * entered, the picture ledges (ledge.js) with those holes. Boxes in mm.
+ */
+WandExport.printItems = function (model) {
+  return [...model.frames, ...(model.ledges || []).filter(l => l.drillPoints.length).map(l => {
+    const top = Math.min(l.yMm, ...l.drillPoints.map(d => d.absYMm)), low = Math.max(l.yMm + l.heightMm, ...l.drillPoints.map(d => d.absYMm));
+    return { ...l, name: l.label, yMm: top, heightMm: low - top };
+  })];
+};
+
 // ---------------------------------------------------------------------------
 // DRILL POINT BUILDER
 // ---------------------------------------------------------------------------
@@ -234,11 +245,11 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
     })),
     frames,
     // The ledges these pictures stand on (ledge.js): they have to be put up first.
-    ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => frames.some(f => f.standsOn === z.id)).map(z => ({
-      id: z.id, label: z.label, xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width),
+    ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => frames.some(f => f.standsOn === z.id) || (!selectedOnly && WandLedge.screws(z).length)).map(z => ({
+      id: z.id, label: z.label, xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
       // Its screw holes, when entered (same fields as a frame's drill points).
       drillPoints: WandLedge.screws(z).map(p => { const x = cmToMm(p.x), y = cmToMm(p.y);
-        return { absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
+        return { xMm: x - cmToMm(z.x), yMm: y - cmToMm(z.y), fromFrameLeftMm: x - cmToMm(z.x), fromFrameTopMm: y - cmToMm(z.y), fromFrameRightMm: cmToMm(z.x + z.width) - x, absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
     // Bohrplan only when every exported frame has valid hardware (spec §6).
     plan: (() => {
       if (!window.WandHardware) return { kind: 'drill', title: 'Bohrplan', summary: '' };

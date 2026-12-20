@@ -171,19 +171,19 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
 
   // The shared helper measures the same geometry as the printshop file, the
   // preview and the preflight.
-  const pb = WandExport.calculatePrintBounds(model.frames, { paddingMm, wallMm: model.wall || null });
+  const pb = WandExport.calculatePrintBounds(WandExport.printItems(model), { paddingMm, wallMm: model.wall || null });
   if (!pb) throw new Error('Keine Bilder zu exportieren.');
   const bounds = { minX: pb.print.minX, minY: pb.print.minY, maxX: pb.print.maxX, maxY: pb.print.maxY, widthMm: pb.print.widthMm, heightMm: pb.print.heightMm };
-  const grid = WandExport.generateTileGrid(bounds, model.frames.flatMap(f => f.drillPoints), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
+  const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(f => f.drillPoints), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
 
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
   doc.setTitle('Schablone'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
   if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 
-  const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country }), step = new Map(), risky = new Map();
-  for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.frameId, r.cable); }
+  const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country, ledges: true }), step = new Map(), risky = new Map();
+  for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, r.cable); }
   // Numbers come from the uncorrected model.
-  const own = new Map(exportModel.frames.map(f => [f.id, f]));
+  const own = new Map(WandExport.printItems(exportModel).map(f => [f.id, f])), boards = (model.ledges || []).filter(l => l.drillPoints.length);
 
   // --- Page that explains it: which sheet goes where ---
   {
@@ -197,13 +197,14 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
       const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
       kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="#ffffff" stroke="${S.ink}" stroke-width="0.9"/>`);
     }
+    for (const l of boards) kit.box(page, px(l.xMm), py(l.yMm), l.widthMm * k, l.heightMm * k, '#ffffff', 0, `stroke="${S.ink}" stroke-width="0.9"`);
     for (const t of grid.tiles) {
       const x = px(t.worldMinX), y = py(t.worldMinY), w = Math.min(sx * k, ox + bounds.widthMm * k - x), h = Math.min(sy * k, oy + bounds.heightMm * k - y);
       kit.box(page, x, y, w, h, 'none', 0, `stroke="${S.blue}" stroke-width="0.8" stroke-dasharray="3 2"`);
       const tag = Math.min(15, w * 0.6, h * 0.6);
       kit.box(page, x + 3, y + 3, tag * 1.5, tag, S.blue, tag / 3); kit.text(page, t.label, x + 3 + tag * 0.75, y + 3 + tag * 0.74, { size: tag * 0.66, font: 'bold', color: '#ffffff', align: 'center' });
     }
-    for (const f of model.frames) for (const d of f.drillPoints) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
+    for (const f of WandExport.printItems(model)) for (const d of f.drillPoints) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
     let y = boxY + boxH + 32;
     ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Den Balken unten nachmessen.',
      'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
@@ -214,7 +215,7 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
       for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
       y += 9;
     });
-    const notes = [...new Set([...risky].map(([id, why]) => `${own.get(id).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : []))].slice(0, 6);
+    const notes = [...new Set([...risky].map(([id, why]) => `${own.get(id.replace(/:\d+$/, '')).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : []))].slice(0, 6);
     if (notes.length) {
       const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
       kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -239,18 +240,23 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
         kit.text(page, kit.fit(f.name, room, { size: 12, font: 'bold' }), nx + 24, ny, { size: 12, font: 'bold', track: -0.02 });
       }
     }
+    for (const l of boards) if (meets(l.xMm, l.yMm, l.widthMm, l.heightMm)) {
+      const a = [X(l.xMm), Y(l.yMm), mmToPt(l.widthMm), mmToPt(l.heightMm)], nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 16;
+      kit.box(page, ...a, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
+      if (Math.min(a[0] + a[2], W - M) - nx > 60 && ny < a[1] + a[3]) kit.text(page, kit.fit(l.label, Math.min(a[0] + a[2], W - M) - nx - 6, { size: 10, font: 'bold' }), nx, ny, { size: 10, font: 'bold' });
+    }
     for (const m of marks) if (meets(m.x - 4, m.y - 4, 8, 8)) kit.svg(page, `<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${mmToPt(2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${X(m.x) - mmToPt(4)} ${Y(m.y)}L${X(m.x) + mmToPt(4)} ${Y(m.y)}M${X(m.x)} ${Y(m.y) - mmToPt(4)}L${X(m.x)} ${Y(m.y) + mmToPt(4)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
     // Where the next sheet begins.
     const dash = `fill="none" stroke="${S.blue}" stroke-width="0.6" stroke-dasharray="4 3"`, nextX = X(t.overlapMinX), nextY = Y(t.overlapMinY);
     if (t.col < grid.cols - 1) kit.svg(page, `<path d="M${nextX} ${M}L${nextX} ${H - M}" ${dash}/>`);
     if (t.row < grid.rows - 1) kit.svg(page, `<path d="M${M} ${nextY}L${W - M} ${nextY}" ${dash}/>`);
-    for (const f of model.frames) f.drillPoints.forEach((d, i) => {
+    for (const f of WandExport.printItems(model)) f.drillPoints.forEach((d, i) => {
       if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
       const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
       WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
       const label = `${_ioLen(real.fromLeftWallMm, units)} von links, ${_ioLen(real.fromFloorMm, units)} ${u} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
       kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
-      if (risky.has(f.id)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
+      if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
     });
     // Nothing is printed outside the safe area, so cover what sticks out.
     for (const b of [[0, 0, W, M], [0, H - M, W, M], [0, 0, M, H], [W - M, 0, M, H]]) kit.box(page, ...b, '#ffffff');

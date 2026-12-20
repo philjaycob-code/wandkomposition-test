@@ -502,13 +502,13 @@ function _collectTileEdgeIssues(model, issues) {
     // points trigger the 15 mm tile-edge warning. Tile-edge is
     // about how a drill point relates to its TILE — not to the
     // wall — so the unclamped bounds are the correct input.
-    const pb = W.calculatePrintBounds(model.frames, {
+    const pb = W.calculatePrintBounds(WandExport.printItems(model), {
       paddingMm: W.TILED_PADDING_MM,
       wallMm: null,
     });
     if (!pb) return;
     bounds = pb.print;
-    const allDrillPoints = model.frames.flatMap(f => (f.drillPoints || []).map(dp => ({
+    const allDrillPoints = WandExport.printItems(model).flatMap(f => (f.drillPoints || []).map(dp => ({
       dp, frame: f,
     })));
     if (allDrillPoints.length === 0) return;
@@ -526,7 +526,7 @@ function _collectTileEdgeIssues(model, issues) {
   // physical A4 sheet. `generateTileGrid` exposes these as
   // safePrintMinX/Y..safePrintMaxX/Y in WORLD-mm.
   const seenKeys = new Set();
-  for (const f of model.frames) {
+  for (const f of WandExport.printItems(model)) {
     const drillPoints = f.drillPoints || [];
     for (let i = 0; i < drillPoints.length; i++) {
       const dp = drillPoints[i];
@@ -583,7 +583,7 @@ function _getSharedPrintBounds(model) {
     ? WandExport.PREFLIGHT_PADDING_MM
     : 50;
   try {
-    return WandExport.calculatePrintBounds(model.frames, {
+    return WandExport.calculatePrintBounds(WandExport.printItems(model), {
       paddingMm: pad,
       wallMm: model.wall || null,
     });

@@ -357,7 +357,7 @@ WandExport._runPreflightForModal = function() {
       // did not pass a wall, and the displayed Hochformat/Querformat
       // page count would change in corner cases if we wall-clamped.
       // Preserve that behaviour.
-      const pb = WandExport.calculatePrintBounds(model.frames, {
+      const pb = WandExport.calculatePrintBounds(WandExport.printItems(model), {
         paddingMm: WandExport.TILED_PADDING_MM,
         wallMm: null,
       });
@@ -510,7 +510,7 @@ WandExport._refreshModalEstimates = function() {
             estimateA4PageCount } = WandExport;
     const model = createExportModelFromState(window.state, { onWarn: () => {}, onError: () => {} });
     if (model && model.frames.length) {
-      const pb = calculatePrintBounds(model.frames, {
+      const pb = calculatePrintBounds(WandExport.printItems(model), {
         paddingMm: WandExport.TILED_PADDING_MM,
         wallMm: null,
       });
@@ -578,7 +578,7 @@ WandExport._refreshPrintPreview = function () {
 
   let pb = null;
   try {
-    pb = WandExport.calculatePrintBounds(model.frames, {
+    pb = WandExport.calculatePrintBounds(WandExport.printItems(model), {
       paddingMm,
       wallMm: model.wall ? { widthMm: model.wall.widthMm, heightMm: model.wall.heightMm } : null,
     });

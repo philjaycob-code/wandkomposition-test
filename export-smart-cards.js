@@ -24,8 +24,8 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
   doc.setTitle('Bohrkarten'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
   if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 
-  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country }).filter(r => !r.edgeOnly), byId = new Map(model.frames.map(f => [f.id, f])), seen = {};
-  if (!rows.length) throw new Error('Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen.');
+  const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
+  if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);
   for (const [n, r] of rows.entries()) {
     const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = points[seen[f.id] = (seen[f.id] ?? -1) + 1];
     const page = await WandExport.sheetPage(doc, kit, null);
@@ -36,16 +36,18 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
     const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
     kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
     const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = x + d.xMm * k, dy = y + d.yMm * k;
-    await WandExport.drawFramed(kit, page, f, x, y, k);
+    const zone = r.ledge ? WandLedge.list(window.state).find(z => z.id === f.id) : null;
+    if (zone) kit.svg(page, WandFurniture.frontSvg(zone, x, y, w, h)); else await WandExport.drawFramed(kit, page, f, x, y, k);
+    const under = r.ledge ? Math.max(13, dy + 24 - y - h) : 13;             // a ledge is flat: below the cross
     for (const p of points) if (p !== d) WandExport.drawTarget(kit, page, x + p.xMm * k, y + p.yMm * k, 4, 8, '#8d8f99');
     WandExport.drawTarget(kit, page, dx, dy, 7, 14);
     const tick = (x1, y1, x2, y2) => { const v = x1 === x2; kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}M${v ? x1 - 3 : x1} ${v ? y1 : y1 - 3}L${v ? x1 + 3 : x1} ${v ? y1 : y1 + 3}M${v ? x2 - 3 : x2} ${v ? y2 : y2 - 3}L${v ? x2 + 3 : x2} ${v ? y2 : y2 + 3}" fill="none" stroke="${S.ink}" stroke-width="0.7"/>`); };
-    tick(x, y + h + 13, dx, y + h + 13); kit.text(page, len(d.fromFrameLeftMm), (x + dx) / 2, y + h + 26, { size: 8.5, align: 'center' });
+    tick(x, y + h + under, dx, y + h + under); kit.text(page, len(d.fromFrameLeftMm), (x + dx) / 2, y + h + under + 13, { size: 8.5, align: 'center' });
     if (dy - y > 1) { tick(x - 13, y, x - 13, dy); kit.text(page, len(d.fromFrameTopMm), x - 19, (y + dy) / 2 + 3, { size: 8.5, align: 'right' }); }
     const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
     let ty = top + mh + 22;
-    for (const [t, font] of [['Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts der linken Kante des Rahmens.`, 'text'],
-      [r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text']]) {
+    for (const [t, font] of [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
+      [r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text']]) {
       for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
       ty += 4;
     }

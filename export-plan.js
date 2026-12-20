@@ -155,7 +155,9 @@ WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) 
       kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);
     }
   }
-  if (!opts.focus) for (const l of model.ledges || []) for (const d of l.drillPoints || []) {
+  // The screws of a ledge; the ledge itself stands out when a card is about it.
+  for (const l of model.ledges || []) if (opts.focus === l.id) kit.box(page, px(l.xMm), py(l.yMm), l.widthMm * k, Math.max(3, l.heightMm * k), S.yellow, 0, `stroke="${S.ink}" stroke-width="0.9"`);
+  for (const l of model.ledges || []) if (!opts.focus || opts.focus === l.id) for (const d of l.drillPoints || []) {
     const cx = px(d.absXMm), cy = py(d.absYMm);
     kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="1.6" fill="none" stroke="${S.alarm}" stroke-width="0.7"/><path d="M${cx - 3} ${cy}L${cx + 3} ${cy}M${cx} ${cy - 3}L${cx} ${cy + 3}" fill="none" stroke="${S.alarm}" stroke-width="0.7"/>`);
   }
@@ -186,7 +188,7 @@ WandExport.appendLookPage = async function (doc, kit, model, opts) {
 /** Last page: the safety check. */
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
-  const ids = new Set(model.frames.map(f => f.id)), r = WandSafety.check(window.state, window.state.frames.filter(f => ids.has(f.id))), c = WandSafety.COUNTRIES[r.country];
+  const ids = new Set(model.frames.map(f => f.id)), r = WandSafety.check(window.state, window.state.frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
   let y = 116;
   // What the app found.
   const danger = r.findings.some(f => f.level === 'danger'), shown = r.findings.slice(0, 9), more = r.findings.length - shown.length;

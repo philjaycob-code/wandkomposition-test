@@ -121,6 +121,14 @@ function _furnitureOptions(z) {
     const inch = WandFurniture.tvInch(z);
     return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
   }
+  if (model === 'bilderleiste' && P.screws) {
+    // Even distances need one number, uneven ones a number per hole.
+    const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">${WandUnits.unitLabelParen()}</span>`;
+    if (!P.screwAt && P.screws > 1) return numbers + mode;
+    const [min, max] = WandFurniture.limits('screws'), down = P.screwDownCm == null ? '' : WandUnits.formatValue(P.screwDownCm, 1), num = (f, lbl, v) => `<label><span>${lbl} ${unit}</span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${v}"></label>`;
+    return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', down)}`
+      + (P.screwAt || []).map((v, i) => num(`screwAt:${i}`, `Loch ${i + 1} ab links`, v == null ? '' : WandUnits.formatValue(v, 1))).join('');
+  }
   return style + (model === 'wandregal' ? select('Bretter', 'boards', [1, 2, 3, 4, 5, 6].map(i => [i, i]), P.boards || 1) : numbers);
 }
 
@@ -140,7 +148,7 @@ function _openingOptions(z) {
 /** What stands on a picture ledge, and how to put something there. */
 function _ledgeText(z) {
   const n = WandLedge.standing(z, state.frames).length;
-  return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : 'Trag Schrauben, Loch ab Ende und Loch unter Oberkante ein, dann prüft die App auch diese Löcher.'}`;
+  return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
 
 /** Number of boards of a wall shelf. The lowest board stays; new ones go above it, 30 cm apart or as far as the others. */
@@ -578,14 +586,24 @@ function updateZoneField(id, field, raw) {
   } else if (field === 'round') {
     if (!z.furniture) return false;
     z.furniture.params.round = raw === '1';
+  } else if (field === 'screwMode') {
+    const P = WandLedge.is(z) && z.furniture.params;
+    if (!P || !P.screws || !!raw === !!P.screwAt) return false;
+    // Starts with the even places, when they are known, so only the odd one has to be corrected.
+    if (raw) { const now = WandLedge.screws(z); P.screwAt = Array.from({ length: P.screws }, (_, i) => now[i] ? Math.round((now[i].x - z.x) * 100) / 100 : null); } else delete P.screwAt;
+  } else if (field.startsWith('screwAt:')) {
+    const at = WandLedge.is(z) && z.furniture.params.screwAt, i = Number(field.slice(8)), v = WandUnits.parseNumberInput(raw);
+    if (!at || !(i in at) || raw === '' || !Number.isFinite(v) || v < 0 || v > z.width || v === at[i]) return false;
+    at[i] = v;
   } else if (field === 'param:screws' && raw === '' && z.furniture && z.furniture.params.screws != null) {
-    delete z.furniture.params.screws;                                   // not entered again: the app stops checking them
+    delete z.furniture.params.screws; delete z.furniture.params.screwAt;      // not entered again: the app stops checking them
   } else if (field.startsWith('param:')) {
     const p = field.slice(6), range = WandFurniture.limits(p);
     if (!z.furniture || !range || !(WandFurniture.OPTIONS[z.furniture.model] || []).some(([o]) => o === p)) return false;
     const v = p.endsWith('Cm') ? WandUnits.parseNumberInput(raw) : Number(raw);
     if (raw === '' || !Number.isFinite(v) || v < range[0] || v > range[1] || (!p.endsWith('Cm') && !Number.isInteger(v))) return false;
     z.furniture.params[p] = v;
+    if (p === 'screws' && z.furniture.params.screwAt) z.furniture.params.screwAt = Array.from({ length: v }, (_, i) => z.furniture.params.screwAt[i] ?? null);
   } else if (field === 'kind') {
     if (!WandZones.KINDS[raw]) return false;
     const old = WandZones.kindOf(z);
