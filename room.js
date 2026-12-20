@@ -18,6 +18,7 @@
 //   plan(s, wallId)         the walls on the floor (cm), from widths and angles
 //   footprint / overlaps    what a picture or a piece of furniture takes up on
 //                           the floor, and whether two of them meet
+//   cornerFindings / neighbourLanes      what meets, hides or is risky at a corner (step R4)
 //   join / separate / setAngle           the only functions that write
 //
 // Pure: no DOM. Schema 16 (project-storage.js). Not part of undo yet.
@@ -43,8 +44,12 @@ WandRoom.angleFromChord = function (cm, arm = 100) {
 /** The other way round; outside corners are measured on the room side they open to (360 − angle). */
 WandRoom.chordFromAngle = (deg, arm = 100) => 2 * arm * Math.sin((deg > 180 ? 360 - deg : deg) * Math.PI / 360);
 
+/** The project behind a parked wall's view (stateOf); the live state is its own root. */
+WandRoom.root = s => (s && Object.prototype.hasOwnProperty.call(s, 'wallId') ? Object.getPrototypeOf(s) : s);
+
 WandRoom.stateOf = function (s, wallId) {
   s = s || window.state;
+  s = WandRoom.root(s);
   const w = WandWalls.list(s).find(q => q.id === wallId);
   if (!w || !w.data || w.id === s.activeWallId) return s;
   const d = w.data, view = Object.create(s);
@@ -54,8 +59,12 @@ WandRoom.stateOf = function (s, wallId) {
   view.activeVariantId = view.variants.length ? d.activeVariantId : null;
   view.selectedFrameIds = new Set();
   view.selectedFrameId = null;
+  view.wallId = w.id;                       // which wall this is (the live state has activeWallId)
   return view;
 };
+
+/** The id of the wall a state stands for: a parked wall's view, or the open wall. */
+WandRoom.idOf = s => (s && (Object.prototype.hasOwnProperty.call(s, 'wallId') ? s.wallId : s.activeWallId)) || null;
 
 /** Staircase walls keep their own code and are not joined. */
 WandRoom.joinable = function (s, wallId) {
@@ -259,3 +268,172 @@ WandRoom.items = function (s, wallId) {
 
 /** A wall is going: its row must not keep it. Called by WandWalls.remove / removeRoom. */
 WandRoom.forget = function (s, wallId) { if (WandRoom.row(s, wallId)) WandRoom.separate(s, wallId); };
+
+// ---- At the corner (docs/ROOM_PLAN.md 5.2) -----------------
+
+// Our own guide values, not a norm (to be confirmed by a craftsman): how near to a
+// square corner a hole can be drilled. Inside: the machine's body must fit; outside: the edge may break.
+WandRoom.CORNER_DRILL_CM = { inside: 8, outside: 10 };
+WandRoom.IN_FRONT_CM = 60;                 // furniture of the neighbour nearer than this stands "in front of" this wall
+
+/** Smallest distance of a hole from a corner of `angle` degrees (cm). Sharper corners need more. */
+WandRoom.drillLimit = function (angle) {
+  const L = WandRoom.CORNER_DRILL_CM, rad = d => d * Math.PI / 180;
+  return angle < 180 ? Math.max(3, Math.round(L.inside / Math.tan(rad(angle / 2)) * 10) / 10)
+                     : Math.max(L.outside, Math.round(L.outside / Math.tan(rad((360 - angle) / 2)) * 10) / 10);
+};
+
+/**
+ * Everything the corners of one wall have to say. Read only.
+ *   collisions  two pictures of neighbouring walls need the same place (cannot both hang)
+ *   touching    a picture and a piece of furniture of the neighbour wall, or two pieces of furniture
+ *   hidden      a picture hangs behind furniture that stands at the neighbour wall
+ *   inFront     furniture of a neighbour standing in front of this wall: { x, width, from, to, dist } on this wall
+ *   drill       holes nearer to a known corner than drillLimit()
+ * Each entry names things as { id, name, kind } `mine` (on this wall) and `theirs`, with `wallId` / `letter` of the neighbour.
+ */
+WandRoom.cornerFindings = function (s, wallId) {
+  s = s || window.state;
+  wallId = wallId == null ? WandRoom.idOf(s) : wallId;
+  s = WandRoom.root(s);
+  const out = { collisions: [], touching: [], hidden: [], inFront: [], drill: [] };
+  if (!WandRoom.row(s, wallId)) return out;
+  const plan = WandRoom.plan(s, wallId), me = plan.find(w => w.wallId === wallId), near = WandRoom.neighbours(s, wallId);
+  const mine = WandRoom.items(s, wallId), tag = i => ({ id: i.id, name: i.name, kind: i.kind });
+  for (const side of ['left', 'right']) {
+    const n = near[side];
+    if (!n || n.wallId === wallId) continue;
+    const them = plan.find(w => w.wallId === n.wallId), where = { wallId: n.wallId, letter: them.letter, side };
+    for (const b of WandRoom.items(s, n.wallId)) {
+      const fb = WandRoom.footprint(them, b);
+      // Seen from this wall: how far along it the thing reaches, and how far in front of it it stands.
+      const along = fb.poly.map(p => (p[0] - me.at[0]) * me.along[0] + (p[1] - me.at[1]) * me.along[1]);
+      const off = fb.poly.map(p => (p[0] - me.at[0]) * me.out[0] + (p[1] - me.at[1]) * me.out[1]);
+      const x0 = Math.max(0, Math.min(...along)), x1 = Math.min(me.width, Math.max(...along)), dist = Math.max(0, Math.min(...off));
+      const front = b.kind === 'furniture' && x1 - x0 > 0.5 && Math.max(...off) > 0 && dist < WandRoom.IN_FRONT_CM;
+      if (front) out.inFront.push({ ...where, theirs: tag(b), x: x0, width: x1 - x0, from: b.from, to: b.to, dist });
+      for (const a of mine) {
+        if (WandRoom.overlaps(WandRoom.footprint(me, a), fb)) {
+          (a.kind === 'picture' && b.kind === 'picture' ? out.collisions : out.touching).push({ ...where, mine: tag(a), theirs: tag(b) });
+        } else if (front && a.kind === 'picture' && Math.min(a.x + a.width, x1) - Math.max(a.x, x0) > 0.5 && Math.min(a.to, b.to) - Math.max(a.from, b.from) > 0.5) {
+          out.hidden.push({ ...where, mine: tag(a), theirs: tag(b), dist });
+        }
+      }
+    }
+    // Holes near this corner. With a gallery rail nothing is drilled per picture.
+    const d = WandRoom.stateOf(s, wallId), limit = WandRoom.drillLimit(n.angle);
+    if (window.WandRail && WandRail.isRail(d)) continue;
+    const holes = [...WandZones.framesForCheck(d.frames, d), ...(window.WandLedge ? WandLedge.asFrames(d) : [])];
+    for (const f of holes) for (const p of f.drillPoints) {
+      const gap = side === 'left' ? p.x : me.width - p.x;
+      if (gap < limit - 0.05) out.drill.push({ ...where, mine: { id: f.id, name: f.name, kind: 'picture' }, x: p.x, y: p.y, dist: Math.round(gap * 10) / 10, limit, inside: n.angle < 180, angle: n.angle });
+    }
+  }
+  return out;
+};
+
+/**
+ * Level cable lanes of outlets and switches on the neighbour walls, carried around the corner
+ * onto this wall at the same height above the floor (cm, this wall's coordinates).
+ * @param {boolean} level  the country assumes a level cable at every outlet (drill-safety.js)
+ */
+WandRoom.neighbourLanes = function (s, wallId, level) {
+  s = s || window.state;
+  wallId = wallId == null ? WandRoom.idOf(s) : wallId;
+  s = WandRoom.root(s);
+  const out = [], near = WandRoom.neighbours(s, wallId);
+  if (!WandRoom.row(s, wallId)) return out;
+  const me = WandRoom.stateOf(s, wallId).wall, seen = new Set();
+  for (const side of ['left', 'right']) {
+    const n = near[side];
+    if (!n || seen.has(n.wallId) || n.wallId === wallId) continue;
+    seen.add(n.wallId);
+    const d = WandRoom.stateOf(s, n.wallId), letter = WandRoom.letter(s, n.wallId);
+    for (const z of WandZones.list(d)) {
+      if (!WandZones.kindOf(z).cables || z.cables === 'none' || !(level || z.cables === 'both')) continue;
+      const h = Math.max(WandZones.CABLE_LANE_CM, z.height), mid = d.wall.height - (z.y + z.height / 2);
+      const r = WandZones.clipToWall({ x: 0, y: me.height - mid - h / 2, width: me.width, height: h }, me);
+      if (r && r.height > 0) out.push({ why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
+    }
+  }
+  return out;
+};
+
+// ---- How well a composition carries round the corner (steps R6, R7) ----
+
+WandRoom.NEARLY_CM = 1.5;                  // closer than this and not equal: probably meant to be equal
+
+/**
+ * Per corner of a wall: how far the nearest picture on each side is from it, and which of their
+ * heights agree. Facts for the check report; nothing here is a rule.
+ * @returns {{side, letter, angle, mine, theirs, gap: 'equal'|'nearly'|'free'|null, heights: {what, state, diff}[]}[]}
+ */
+WandRoom.cornerReport = function (s, wallId, tol = 0.05) {
+  s = s || window.state;
+  wallId = wallId == null ? WandRoom.idOf(s) : wallId;
+  s = WandRoom.root(s);
+  const near = WandRoom.neighbours(s, wallId), out = [], say = d => (d <= tol ? 'equal' : d <= WandRoom.NEARLY_CM ? 'nearly' : 'free');
+  const pick = (id, side) => {
+    const d = WandRoom.stateOf(s, id), W = d.wall.width, gap = f => (side === 'left' ? f.x : W - f.x - f.width);
+    const f = [...(d.frames || [])].sort((a, b) => gap(a) - gap(b))[0];
+    if (!f) return null;
+    const low = d.wall.height - f.y - f.height;
+    return { id: f.id, name: f.name || f.id, gap: gap(f), top: low + f.height, middle: low + f.height / 2, bottom: low };
+  };
+  for (const side of ['left', 'right']) {
+    const n = near[side];
+    if (!n || n.wallId === wallId) continue;
+    const mine = pick(wallId, side), theirs = pick(n.wallId, side === 'left' ? 'right' : 'left'), both = mine && theirs;
+    out.push({ side, wallId: n.wallId, letter: WandRoom.letter(s, n.wallId), angle: n.angle, mine, theirs, gap: both ? say(Math.abs(mine.gap - theirs.gap)) : null,
+      heights: both ? ['top', 'middle', 'bottom'].map(k => ({ what: k, diff: Math.abs(mine[k] - theirs[k]), state: say(Math.abs(mine[k] - theirs[k])) })) : [] });
+  }
+  return out;
+};
+
+/**
+ * "Band über Eck": n pictures of one size and one gap on one height over several joined walls.
+ * Walls between two others carry their pictures in the middle; the walls at the ends begin at the
+ * corner, as far from it as the neighbour's picture — so the distance to a corner is the same on both
+ * sides. Pure: returns places, writes nothing.
+ * @param {string[]} ids   walls next to each other in the row
+ * @param {{count, width, height, gap, clear, centre}} o   cm; clear = least distance to a wall's ends; centre above the floor
+ * @returns {{ok: boolean, notes: string[], walls: {wallId, letter, left, right, frames: {x, y, width, height}[]}[]}}
+ */
+WandRoom.band = function (s, ids, o) {
+  s = WandRoom.root(s || window.state);
+  const row = WandRoom.row(s, ids[0]), bad = t => ({ ok: false, notes: [t], walls: [] });
+  if (!row || ids.length < 2) return bad('Wähle mindestens zwei verbundene Wände.');
+  const at = ids.map(id => row.wallIds.indexOf(id)), round = row.closed && ids.length === row.wallIds.length;
+  if (at.some((p, i) => p < 0 || (i && p !== at[i - 1] + 1))) return bad('Die Wände müssen nebeneinander liegen.');
+  const { count, width: w, height: h, gap, clear, centre } = o;
+  if (![w, h, centre].every(v => v > 0) || !(gap >= 0) || !(clear >= 0) || !(Number.isInteger(count) && count > 0)) return bad('Bitte alle Masse angeben.');
+  const size = ids.map(id => _wrSize(s, id)), letter = ids.map(id => WandRoom.letter(s, id)), m = ids.length;
+  for (let i = 0; i < m; i++) if (centre + h / 2 > size[i].height || centre - h / 2 < 0) return bad(`An Wand ${letter[i]} reicht die Höhe nicht.`);
+  const cap = size.map(z => Math.max(0, Math.floor((z.width - 2 * clear + gap + 1e-6) / (w + gap))));
+  const narrow = cap.findIndex(c => !c);
+  if (narrow >= 0) return bad(`Wand ${letter[narrow]} ist zu schmal für ein Bild mit diesem Abstand.`);
+  if (count < m) return bad(`Mindestens ${m} Bilder: eines pro Wand.`);
+  const group = c => c * w + (c - 1) * gap, inner = i => round || (i > 0 && i < m - 1);
+  for (let guard = 0; guard < 200; guard++) {
+    if (cap.reduce((a, b) => a + b, 0) < count) return bad(`Hier haben höchstens ${cap.reduce((a, b) => a + b, 0)} Bilder Platz.`);
+    const n = ids.map(() => 1);
+    for (let k = m; k < count; k++) {                            // the next picture goes to the emptiest wall
+      let best = -1;
+      for (let i = 0; i < m; i++) if (n[i] < cap[i] && (best < 0 || n[i] / size[i].width < n[best] / size[best].width - 1e-9)) best = i;
+      n[best]++;
+    }
+    const mid = n.map((c, i) => (size[i].width - group(c)) / 2), dist = i => (inner(i) ? mid[i] : clear);
+    const left = [], right = [];
+    for (let i = 0; i < m; i++) {
+      if (inner(i)) left[i] = right[i] = mid[i];
+      else if (i === 0) { right[i] = dist(1); left[i] = size[i].width - group(n[i]) - right[i]; }
+      else { left[i] = dist(i - 1); right[i] = size[i].width - group(n[i]) - left[i]; }
+    }
+    const over = left.findIndex((v, i) => Math.min(v, right[i]) < clear - 0.005);
+    if (over >= 0) { cap[over] = n[over] - 1; if (!cap[over]) return bad(`Wand ${letter[over]} ist zu schmal für ein Bild mit diesem Abstand.`); continue; }
+    const r = v => Math.round(v * 100) / 100;
+    return { ok: true, notes: [], walls: ids.map((id, i) => ({ wallId: id, letter: letter[i], left: r(left[i]), right: r(right[i]),
+      frames: Array.from({ length: n[i] }, (_, k) => ({ x: r(left[i] + k * (w + gap)), y: r(size[i].height - centre - h / 2), width: w, height: h })) })) };
+  }
+  return bad('Dafür finde ich keine Verteilung.');
+};

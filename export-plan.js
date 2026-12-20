@@ -12,13 +12,15 @@
 
 window.WandExport = window.WandExport || {};
 
-WandExport.SHEET = { w: 595.28, h: 841.89, m: 42, ink: '#0c0c0f', quiet: '#5b5d68', line: '#d9dbe2', pale: '#f1f2f6', red: '#ff5a36', yellow: '#ffc93c', blue: '#2b2bff', alarm: '#c22a12' };
+// Name, sign and the loud colours come from brand.js: a partner's sheets carry the partner's.
+WandExport.SHEET = { w: 595.28, h: 841.89, m: 42, quiet: '#5b5d68', line: '#d9dbe2', pale: '#f1f2f6', alarm: '#c22a12',
+  ink: WandBrand.colors.ink, red: WandBrand.colors.red, yellow: WandBrand.colors.yellow, blue: WandBrand.colors.blue };
 
 /** Sign, name, project at the top; returns the page. */
 WandExport.sheetPage = async function (doc, kit, title) {
   const S = WandExport.SHEET, page = doc.addPage([S.w, S.h]);
-  await kit.picture(page, 'brand/mark.svg', S.m, 30, 22, 22);
-  kit.text(page, 'wandkomposition', S.m + 30, 46, { size: 15, font: 'bold', track: -0.045 });
+  await kit.picture(page, WandBrand.mark, S.m, 30, 22, 22);
+  kit.text(page, WandBrand.name, S.m + 30, 46, { size: 15, font: 'bold', track: -0.045 });
   const name = (window.state && state.project && state.project.currentProjectName) || '';
   kit.text(page, kit.fit([name === 'Unbenanntes Projekt' ? '' : name, new Date().toLocaleDateString('de-CH')].filter(Boolean).join('  ·  '), 260, { size: 9 }), S.w - S.m, 45, { size: 9, color: S.quiet, align: 'right' });
   if (title) WandExport.sheetTitle(kit, page, title, 96, 30);
@@ -34,9 +36,10 @@ WandExport.sheetTitle = function (kit, page, title, y, size) {
   }
 };
 
-WandExport.sheetFooters = function (kit, pages) {
-  const S = WandExport.SHEET;
+WandExport.sheetFooters = function (kit, pages, model) {
+  const S = WandExport.SHEET, wall = WandExport.sides(model).foot;          // which wall of a room this sheet is for
   pages.forEach((p, i) => {
+    if (wall) kit.text(p, kit.fit(wall, 250, { size: 7.5, font: 'bold' }), S.w / 2 + 40, S.h - 24, { size: 7.5, font: 'bold', align: 'center' });
     kit.text(p, 'Alle Angaben ohne Gewähr. Vor dem Bohren nachmessen.', S.m, S.h - 24, { size: 7.5, color: S.quiet });
     kit.text(p, `${i + 1} / ${pages.length}`, S.w - S.m, S.h - 24, { size: 7.5, color: S.quiet, align: 'right' });
   });
@@ -203,7 +206,7 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
   if (more) kit.text(page, `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, y + 44 + shown.length * 14, { size: 9.5 });
   y += boxH + 14;
   // Map of the usual zones.
-  const lanes = WandSafety.lanes(WandZones.list(src), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, r.country);
+  const lanes = WandExport.safetyLanes(model, r.country);
   const mapH = WandExport.drawWallPlan(kit, page, model, S.m, y, cw * 0.56, 190, { lanes, rows: opts.rows, units: opts.units });
   const tx = S.m + cw * 0.56 + 18, tw = cw * 0.44 - 18;
   kit.text(page, 'Das gilt: ' + c.label, tx, y + 12, { size: 12, font: 'bold', track: -0.02 });
@@ -239,14 +242,14 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
 WandExport.renderMountingPlanPdf = async function (model, opts = {}) {
   await WandExport.ensurePdfLib();
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc);
-  doc.setTitle('Montageplan'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  doc.setTitle('Montageplan'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
   const o = { units: opts.units === 'imperial' ? 'imperial' : 'metric', order: opts.installOrder, country: WandSafety.country(WandExport.sourceOf(model)), room: opts.room, kit };
   o.ledges = true;
   o.rows = WandExport.buildDrillRows(model, o);
   await WandExport.appendLookPage(doc, kit, model, o);
   await WandExport.appendInstallSheetPages(doc, model, o);
   await WandExport.appendSafetyPage(doc, kit, model, o);
-  WandExport.sheetFooters(kit, doc.getPages());
+  WandExport.sheetFooters(kit, doc.getPages(), model);
   kit.finish();
   return doc.save();
 };

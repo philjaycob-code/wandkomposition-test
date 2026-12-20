@@ -42,6 +42,7 @@ WandPlan.TEXT = {
 
 /** Refuse: explain, change nothing. Always returns false. */
 WandPlan.refuse = function (kind) {
+  if (window.WandEvents) WandEvents.track('limit.shown', { kind });
   const [title, text] = WandPlan.TEXT[kind]();
   document.getElementById('pass-title').textContent = title;
   document.getElementById('pass-text').textContent = text;

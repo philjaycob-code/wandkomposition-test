@@ -690,7 +690,8 @@ function initZonesUI() {
     e.target.blur();   // let the panel rebuild with the stored value
     if (ok) _commitZones(); else renderZonesPanel();
   });
-  renderZonesPanel();
+  // A saved project may hold furniture, whose colours come from furniture-ui.js, loaded after this file.
+  if (window.WandFurnitureUI) renderZonesPanel(); else document.addEventListener('DOMContentLoaded', renderZonesPanel);
 }
 
 initZonesUI();

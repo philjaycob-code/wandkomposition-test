@@ -322,7 +322,7 @@ export class Wall3D {
     this._dirty = false;
     // The walls are see-through from outside, so the window must be too.
     const win = this.room.getObjectByName('side-window');
-    if (win) win.visible = this.camera.position.x > 1;
+    if (win) win.visible = !win.userData.hidden && this.camera.position.x > 1;
     this.renderer.render(this.scene, this.camera);
     this.stats.renders++;
     if (this.onRender) this.onRender();
@@ -457,7 +457,11 @@ export class Wall3D {
     // Side walls and ceiling are single-sided planes facing INTO the room:
     // from outside they are see-through, so they never block the camera
     // when it swings to the side.
+    // Walls joined at corners (model.row): on such a side the real wall stands instead of the scenery.
+    const row = m.row ? m.row.walls : null, me = row ? row.findIndex(w => w.open) : -1;
+    const joined = sx => !!row && (m.row.closed || (sx < 0 ? me > 0 : me < row.length - 1));
     for (const sx of [-1, 1]) {
+      if (joined(sx)) continue;
       // Seen from inside, the planned wall is on the right of the left wall.
       const ao = cornerTexture(D, H, sx < 0 ? [0, 0.42, 0.34, 0.3] : [0.42, 0, 0.34, 0.3]);
       add(new THREE.PlaneGeometry(D, H), mat(m.wall.color, { roughness: 0.95, aoMap: ao }), 'side-wall', sx < 0 ? 0 : W, H / 2, D / 2)
@@ -474,13 +478,14 @@ export class Wall3D {
 
     const base = add(new THREE.BoxGeometry(W, 7, 1.4), mat('#f8f9fa', { roughness: 0.5 }), 'skirting', W / 2, 3.5, 0.7);
     base.castShadow = true;
-    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(1.4, 7, D), base.material, 'skirting', sx < 0 ? 0.7 : W - 0.7, 3.5, D / 2);
+    for (const sx of [-1, 1]) if (!joined(sx)) add(new THREE.BoxGeometry(1.4, 7, D), base.material, 'skirting', sx < 0 ? 0.7 : W - 0.7, 3.5, D / 2);
 
     // The window the light comes from, in the left wall.
     const pane = { w: 130, h: Math.min(140, H * 0.56), z: 215, y: H * 0.56 };
     const white = mat('#fbfbfa', { roughness: 0.45 }), win = new THREE.Group();
     win.name = 'side-window';
     this.room.add(win);
+    if (joined(-1)) win.userData.hidden = true;                    // a real wall stands there now
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(pane.w, pane.h), new THREE.MeshBasicMaterial({ color: '#f4f8ff', toneMapped: false }));
     sky.rotation.y = Math.PI / 2; sky.position.set(0.3, pane.y, pane.z); win.add(sky);
     const strip = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), white); o.position.set(x, y, z); win.add(o); };
@@ -500,6 +505,8 @@ export class Wall3D {
       this.room.add(stairs);
     }
 
+    if (row) this._buildRow(m, add, base.material);
+
     // Light from the upper left, about 55° off the wall's normal: a 2 cm deep
     // frame throws a shadow of a few centimetres down and to the right, which
     // is what makes it read as an object on the wall. The cone covers the wall
@@ -511,6 +518,51 @@ export class Wall3D {
     this.sun.shadow.camera.near = far * 0.4;
     this.sun.shadow.camera.far = far * 1.8;
     this.sun.shadow.needsUpdate = true;
+  }
+
+  /** A group whose x runs along a joined wall and whose z points into the room. */
+  _wallGroup(w) {
+    const g = new THREE.Group();
+    g.position.set(w.x, 0, w.z);
+    g.rotation.y = Math.atan2(-w.dz, w.dx);
+    return g;
+  }
+
+  /**
+   * The other walls of the row, the scenery walls at its two free ends, and a
+   * floor and ceiling under all of it (the single wall's are W wide only).
+   */
+  _buildRow(m, add, skirt) {
+    const row = m.row.walls, D = m.room.depth, H = m.wall.height;
+    for (const w of row) {
+      if (w.open) continue;
+      const g = this._wallGroup(w);
+      g.name = 'neighbour'; g.userData.wallId = w.wallId;
+      // A plane facing into the room, like the scenery walls: from behind it is see-through and never blocks the camera.
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(w.width, w.height), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
+      wall.position.set(w.width / 2, w.height / 2, 0); wall.receiveShadow = true; wall.name = 'neighbour-wall';
+      const base = new THREE.Mesh(new THREE.BoxGeometry(w.width, 7, 1.4), skirt);
+      base.position.set(w.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
+      g.add(wall, base);
+      this.room.add(g);
+    }
+    // Where the row ends the room goes on, as beside a single wall.
+    if (!m.row.closed) for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
+      if (w.open) continue;
+      const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, w.height), mat(m.wall.color, { roughness: 0.95 }));
+      side.position.set(sx < 0 ? 0 : w.width, w.height / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
+      g.add(side);
+      this.room.add(g);
+    }
+    // One floor and one ceiling under everything; the boards keep running the same way.
+    const pts = row.flatMap(w => [[w.x, w.z], [w.x + w.dx * w.width, w.z + w.dz * w.width]]);
+    const x0 = Math.min(...pts.map(p => p[0])) - D, x1 = Math.max(...pts.map(p => p[0])) + D, z0 = Math.min(...pts.map(p => p[1])) - D, z1 = Math.max(...pts.map(p => p[1])) + D;
+    const old = this.room.getObjectByName('floor'), geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = geo.attributes.uv, at = geo.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getY(i) - (z0 + z1) / 2 + D / 2) / 160, (at.getX(i) + (x0 + x1) / 2) / 320);
+    old.geometry.dispose(); old.geometry = geo; old.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const top = this.room.getObjectByName('ceiling');
+    top.geometry.dispose(); top.geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0); top.position.set((x0 + x1) / 2, H, (z0 + z1) / 2);
+    top.material.aoMap = null; top.material.needsUpdate = true;
   }
 
   /** A picture behind glass: the print itself is matt, the clear coat on top reflects the room. */
@@ -891,7 +943,7 @@ export class Wall3D {
   sync(model) {
     this._model = model;
     const H = model.wall.height;
-    const roomKey = JSON.stringify([model.wall, model.room, model.staircase]);
+    const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open])]);
     if (roomKey !== this._roomKey) {
       this._roomKey = roomKey;
       this._buildRoom(model);
@@ -909,6 +961,19 @@ export class Wall3D {
     for (const z of model.zones) {
       const g = this._buildZone(z, H);
       if (g) { this.content.add(g); this.stats.zones++; }
+    }
+    // Pictures and furniture of the walls joined at corners, each in its own wall's frame.
+    this.stats.neighbours = [];
+    for (const w of (model.row ? model.row.walls : [])) {
+      if (w.open) continue;
+      const g = this._wallGroup(w), seen = [];
+      g.name = 'neighbour-content';
+      for (const f of w.frames) { const o = this._buildFrame(f, w.height); g.add(o); seen.push([f.id, o]); }
+      for (const z of w.zones) { const o = this._buildZone(z, w.height); if (o) g.add(o); }
+      this.content.add(g);
+      g.updateMatrixWorld(true);
+      this.stats.neighbours.push({ wallId: w.wallId, at: [w.x, w.z], dir: [w.dx, w.dz],
+        frames: seen.map(([id, o]) => { const p = o.getWorldPosition(new THREE.Vector3()); return { id, x: p.x, y: p.y, z: p.z }; }) });
     }
     this.stats.datums = 0;
     for (const d of model.datums) {
@@ -942,7 +1007,7 @@ export class Wall3D {
       }
     }
     // Textures of pictures that are no longer on the wall.
-    const used = new Set(model.frames.map(f => f.imageUrl).filter(Boolean));
+    const used = new Set([...model.frames, ...(model.row ? model.row.walls.flatMap(w => w.frames || []) : [])].map(f => f.imageUrl).filter(Boolean));
     for (const [url, tex] of this._textures) if (!used.has(url)) { tex.dispose(); this._textures.delete(url); }
 
     this.renderer.shadowMap.needsUpdate = true;
@@ -951,6 +1016,12 @@ export class Wall3D {
   }
 
   /** For tests: where a wall point (cm, app coordinates) lands on the canvas, in CSS px. */
+  /** For tests: any point of the room (cm; x along the open wall, y above the floor, z into the room) on the canvas. */
+  projectPoint(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(this.camera), r = this.renderer.domElement.getBoundingClientRect();
+    return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, front: v.z < 1 };
+  }
+
   projectWallPoint(x, y) {
     const v = new THREE.Vector3(x, this._model.wall.height - y, 0).project(this.camera);
     const r = this.renderer.domElement.getBoundingClientRect();

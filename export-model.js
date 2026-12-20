@@ -181,6 +181,12 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
 
   const wallW = appState.wall.width;
   const wallH = appState.wall.height;
+  const room = (() => {
+    const id = window.WandRoom ? WandRoom.idOf(appState) : null, root = id ? WandRoom.root(appState) : null;
+    if (!id || !WandRoom.row(root, id)) return null;
+    const n = WandRoom.neighbours(root, id), w = WandWalls.list(root).find(q => q.id === id), side = q => q ? { letter: WandRoom.letter(root, q.wallId), angle: q.angle } : null;
+    return { letter: WandRoom.letter(root, id), name: w.name, left: side(n.left), right: side(n.right) };
+  })();
 
   const frames = framesToExport.map(f => {
     const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
@@ -265,12 +271,37 @@ WandExport.createExportModelFromState = function(appState, options = {}) {
       return v ? { id: v.id, name: v.name } : null;
     })(),
     generatedAt: new Date().toISOString(),
+    // A wall joined to others at corners (room.js): its letter and what lies behind each corner. Absent otherwise.
+    ...(room ? { room } : {}),
   };
   // The wall this model was made from: the open one, or a parked wall of the
   // room (room.js). Sheets that draw furniture or check cables read it here,
   // never the global state. Not enumerable: the model's JSON stays as it was.
   Object.defineProperty(model, 'source', { value: appState });
   return model;
+};
+
+/**
+ * Words for the two sides of a wall on the sheets. Where a wall is joined at that corner, the corner is
+ * the thing to measure from and is named; a wall on its own reads as it always did.
+ */
+WandExport.sides = function (model) {
+  const r = model && model.room, L = r && r.left, R = r && r.right, corner = q => `Ecke ${q.letter}`;
+  return {
+    left: L ? `ab ${corner(L)}` : 'von links', right: R ? `ab ${corner(R)}` : 'von rechts',
+    leftHead: L ? `ab ${corner(L)}` : 'ab links', rightHead: R ? `ab ${corner(R)}` : 'ab rechts',
+    leftWall: L ? `zur ${corner(L)}` : 'zur Wand links', rightWall: R ? `zur ${corner(R)}` : 'zur Wand rechts',
+    leftEdge: L ? `von der Ecke zu Wand ${L.letter}` : 'von der linken Wandkante', rightEdge: R ? `von der Ecke zu Wand ${R.letter}` : 'von der rechten Wandkante',
+    // "Wand B (Sofawand) · links Ecke zu A · rechts Ecke zu C, 135°"
+    foot: !r ? '' : [`Wand ${r.letter}${/^Wand \d+$/.test(r.name) ? '' : ` (${r.name})`}`, ...[[L, 'links'], [R, 'rechts']].filter(q => q[0]).map(([q, w]) => `${w} Ecke zu ${q.letter}${q.angle === 90 ? '' : `, ${String(q.angle).replace('.', ',')}°`}`)].join('  ·  '),
+  };
+};
+
+/** Usual cable zones of a wall as the safety check sees them: real corners only, and cables coming round a corner. */
+WandExport.safetyLanes = function (model, country) {
+  const src = WandExport.sourceOf(model), wall = { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, r = model.room;
+  const lanes = WandSafety.lanes(WandZones.list(src), wall, country, r ? { left: !!r.left, right: !!r.right } : undefined);
+  return r ? [...lanes, ...WandRoom.neighbourLanes(src, WandRoom.idOf(src), !!WandSafety.COUNTRIES[country].level)] : lanes;
 };
 
 /** State behind a model (see above); models made elsewhere mean the open wall. */
@@ -299,5 +330,7 @@ WandExport.buildChecksForExport = function(appState) {
       check: c.check, label: c.label, status: c.status, pass: c.pass,
       failures: c.failures.map(f => ({ message: f.message, residualMm: mm(f.residual) })),
     })),
+    // How the composition carries round the corners (room.js cornerReport). Absent for a wall on its own.
+    ...(c => (c.length ? { corners: c } : {}))(window.WandRoom && WandRoom.idOf(appState) ? WandRoom.cornerReport(appState, null, e.toleranceCm) : []),
   };
 };

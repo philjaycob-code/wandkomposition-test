@@ -13,7 +13,13 @@
 //                Nobody has a protractor: the angle comes from one length.
 //
 // The open wall is drawn by render() as always; this file adds to it and
-// never draws it. Joining and separating are not undo steps yet (R5).
+// never draws it.
+//
+// Across the corner (step R5): pictures snap to the heights of the neighbours'
+// pictures; a picture dragged onto a neighbour wall hangs there; the distances
+// of the nearest pictures to a corner can be made equal. Undo covers the whole
+// row: a snapshot (app.js) carries which wall was open and the parked walls of
+// the row, so one step can change two walls.
 // ============================================================
 
 window.WandRoomUI = window.WandRoomUI || {};
@@ -87,7 +93,26 @@ WandRoomUI.front = function () {
     const x = p.x + u.width * k, top = Math.min(p.y, toSvg(0, flat[flat.indexOf(u) + 1].y).y), text = `${_ruNum(u.corner)}°`;
     out += `<g class="room-seam" data-room-seam="${escHtml(u.wallId)}" role="button" tabindex="0" aria-label="${escHtml(`Ecke zwischen ${u.letter} und ${flat[flat.indexOf(u) + 1].letter}, ${text}, ändern`)}">
       <line x1="${_ruNum(x)}" y1="${_ruNum(top - 4)}" x2="${_ruNum(x)}" y2="${_ruNum(p.y + u.height * k + 6)}"/>
-      <rect x="${_ruNum(x - 24)}" y="${_ruNum(top - 34)}" width="48" height="24" rx="12"/><text x="${_ruNum(x)}" y="${_ruNum(top - 17.5)}" text-anchor="middle">${text}</text></g>`;
+      <rect x="${_ruNum(x - 24)}" y="${_ruNum(top - 34)}" width="48" height="24" rx="12"/><text x="${_ruNum(x)}" y="${_ruNum(top - 17.5)}" text-anchor="middle">${text}</text>${(g => g.left && g.right ? `<text class="room-gaps" x="${_ruNum(x)}" y="${_ruNum(p.y + u.height * k + 22)}" text-anchor="middle">${WandUnits.formatValue(g.left.gap, 1)} | ${WandUnits.formatLength(g.right.gap, 1)}</text>` : '')(WandRoomUI.cornerGaps(u.wallId))}</g>`;
+  }
+  // At the corner (room.js cornerFindings): furniture of the neighbour standing in front of this wall as a pale
+  // side view, and a coral frame around pictures that meet one of the neighbour.
+  if (flat && !state.drag) {
+    const c = WandRoom.cornerFindings(state, state.activeWallId), o0 = toSvg(0, 0);
+    for (const f of c.inFront) out += `<g class="room-infront"><title>${escHtml(`${f.theirs.name} von Wand ${f.letter}, steht ${Math.round(f.dist)} cm vor dieser Wand`)}</title><rect x="${_ruNum(o0.x + f.x * k)}" y="${_ruNum(o0.y + (H - f.to) * k)}" width="${_ruNum(f.width * k)}" height="${_ruNum((f.to - f.from) * k)}"/></g>`;
+    for (const id of new Set(c.collisions.map(x => x.mine.id))) {
+      const p = state.frames.find(q => q.id === id); if (!p) continue;
+      const a = toSvg(p.x, p.y);
+      out += `<rect class="room-clash" x="${_ruNum(a.x - 3)}" y="${_ruNum(a.y - 3)}" width="${_ruNum(p.width * k + 6)}" height="${_ruNum(p.height * k + 6)}"><title>Stösst in der Ecke an ein Bild der Nachbarwand</title></rect>`;
+    }
+    for (const d of c.drill) { const a = toSvg(d.x, d.y); out += `<circle class="room-tight" cx="${_ruNum(a.x)}" cy="${_ruNum(a.y)}" r="9"><title>${escHtml(`${d.dist} cm neben der Ecke, Richtwert ${d.limit} cm`)}</title></circle>`; }
+  }
+  // Dragging a picture over a neighbour wall: say what letting go will do.
+  const drop = WandRoomUI._drop;
+  if (drop && state.drag) {
+    const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y + drop.y), f = getFrame(state.drag.frameId), text = `Loslassen: an Wand ${u.letter} hängen`;
+    out += `<g class="room-drop" pointer-events="none"><rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(f.width * k)}" height="${_ruNum(f.height * k)}"/>
+      <rect class="room-drop-chip" x="${_ruNum(p.x + f.width * k / 2 - text.length * 3.7 - 10)}" y="${_ruNum(p.y - 34)}" width="${_ruNum(text.length * 7.4 + 20)}" height="26" rx="13"/><text x="${_ruNum(p.x + f.width * k / 2)}" y="${_ruNum(p.y - 16.5)}" text-anchor="middle">${text}</text></g>`;
   }
   if (flat && flat[0].wallId !== state.activeWallId && flat[flat.length - 1].wallId !== state.activeWallId) return out;
   if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return out;
@@ -114,7 +139,8 @@ WandRoomUI.open = function (id) {
   cancelCameraAnimation();
   state.view.panX += u.x * k; state.view.panY += u.y * k;
   if (state.ui) state.ui.selectedZoneId = null;
-  _afterVariantSwap();
+  // Same content, another wall on screen: not a step of its own. Undo later goes back to the wall a change was made on.
+  WandRoomUI._keepHistory(() => _afterVariantSwap(), 'replace');
   if (fitted) { if (WandRoomUI.whole()) Object.assign(state.view, computeFitView()); else animateViewTo(computeFitView()); }
   refreshUI();
   return true;
@@ -124,6 +150,226 @@ WandRoomUI.setWhole = function (on) {
   WandRoomUI._whole = !!on;
   animateViewTo(computeFitView());
   WandRoomUI.update();
+};
+
+// ---- Across the corner -------------------------------------
+
+/** Run something that would start a fresh history, and keep the history. 'replace': the top entry becomes the present state; 'step': a new entry. */
+WandRoomUI._keepHistory = function (fn, how) {
+  const h = state.history, i = state.historyIndex;
+  fn();
+  if (!WandRoom.row(state, state.activeWallId) && how === 'replace') return;      // not in a row: a fresh history, as always
+  state.history = h; state.historyIndex = i;
+  if (how === 'replace' && i >= 0) { state.history[i] = getSnapshot(); updateUndoRedoButtons(); } else saveToHistory();
+};
+
+/** For getSnapshot: the wall on screen and, in a row, the row with its parked walls. Nothing for a project without walls. */
+WandRoomUI.snapshotExtra = function () {
+  if (!window.WandRoom || !state.activeWallId) return {};
+  const row = WandRoom.row(state, state.activeWallId);
+  if (!row) return { wallId: state.activeWallId };
+  const walls = {};
+  for (const id of row.wallIds) if (id !== state.activeWallId) walls[id] = _ruWall(id).data;
+  return { wallId: state.activeWallId, room: { row, walls } };
+};
+
+/** Before a snapshot is put back: open the wall it was taken on. */
+WandRoomUI.beforeRestore = function (d) {
+  if (d.wallId && d.wallId !== state.activeWallId && _ruWall(d.wallId)) WandWalls.switchTo(state, d.wallId);
+};
+
+/** After it: the parked walls of the row and the row itself as they were then. */
+WandRoomUI.afterRestore = function (d) {
+  if (!window.WandRoom || !state.activeWallId) return;
+  const me = WandWalls.active(state), room = WandWalls.rooms(state).find(r => r.id === me.roomId);
+  if (!d.room) { if (WandRoom.row(state, me.id)) WandRoom.separate(state, me.id); return; }
+  for (const [id, data] of Object.entries(d.room.walls || {})) { const w = _ruWall(id); if (w && w.id !== me.id && data) w.data = data; }
+  const ok = WandWalls.wallsOf(state, room.id).filter(w => WandRoom.joinable(state, w.id)).map(w => w.id);
+  room.row = WandRoom.sanitizeRow(d.room.row, ok);
+};
+
+/** Tops, middles and bottoms of the neighbours' pictures, as heights on the open wall (cm from its top). */
+WandRoomUI.snapHeights = function () {
+  const flat = WandRoomUI.flat(), out = [];
+  for (const u of flat || []) {
+    if (u.open) continue;
+    for (const f of WandRoom.stateOf(state, u.wallId).frames) out.push(u.y + f.y, u.y + f.y + f.height / 2, u.y + f.y + f.height);
+  }
+  return out;
+};
+
+/** Left and right end of all joined walls on screen (px), or null. */
+WandRoomUI.spanPx = function () {
+  const flat = WandRoomUI.flat();
+  return flat ? [toSvg(flat[0].x, 0).x, toSvg(flat[flat.length - 1].x + flat[flat.length - 1].width, 0).x] : null;
+};
+
+/** While a single, unlocked picture is dragged: is the pointer over a neighbour wall? Then letting go hangs it there. */
+WandRoomUI.dragAt = function (pt, f) {
+  WandRoomUI._drop = null;
+  const d = state.drag, flat = WandRoomUI.flat();
+  if (!flat || !d || !d.active || d.others.length || f.locked) return;
+  const p = toWall(pt.x, pt.y), near = WandRoom.neighbours(state, state.activeWallId);
+  const side = p.x < 0 ? 'left' : p.x > state.wall.width ? 'right' : null, n = side && near[side];
+  const u = n && flat.find(q => q.wallId === n.wallId && (side === 'left' ? q.x < 0 : q.x > 0));
+  if (!u) return;
+  const grab = toWall(d.startSvgX, d.startSvgY), gx = grab.x - d.startFrameX, gy = grab.y - d.startFrameY;
+  const fits = (v, max) => Math.round(Math.max(0, Math.min(max, v)) * 10) / 10;
+  if (f.width > u.width || f.height > u.height) return;
+  WandRoomUI._drop = { wallId: u.wallId, x: fits(p.x - u.x - gx, u.width - f.width), y: fits(p.y - u.y - gy, u.height - f.height) };
+};
+
+/** The drag ended over a neighbour wall: the picture moves there. @returns {boolean} handled */
+WandRoomUI.dropAcross = function () {
+  const t = WandRoomUI._drop, id = state.drag && state.drag.frameId;
+  WandRoomUI._drop = null;
+  if (!t || !id) return false;
+  cancelFrameDrag();                                         // back to where it hung: the move is one clean step from there
+  WandRoomUI.moveAcross(id, t.wallId, t.x, t.y);
+  return true;
+};
+
+/**
+ * Hang a picture of the open wall on another wall of the row and open that wall.
+ * Rules and fixed places it had with pictures of the old wall end. One undo step.
+ */
+WandRoomUI.moveAcross = function (frameId, toWallId, x, y) {
+  const f = getFrame(frameId), row = WandRoom.row(state, state.activeWallId);
+  if (!f || f.locked || !row || !row.wallIds.includes(toWallId) || toWallId === state.activeWallId) return false;
+  const flat = WandRoomUI.flat(), u = flat.find(q => q.wallId === toWallId), k = state.view.pxPerCm * state.view.zoom;
+  const ids = new Set([f.id]), rules = state.constraints.filter(c => WandRules.referencesAny(c, ids)).length;
+  state.frames = state.frames.filter(q => q !== f);
+  state.constraints = state.constraints.filter(c => !WandRules.referencesAny(c, ids));
+  if (state.guideLocks) state.guideLocks = state.guideLocks.filter(l => l.frameId !== f.id);
+  cleanupInvalidGroups();
+  applyAndCommit();
+  WandWalls.switchTo(state, toWallId);
+  state.view.panX += u.x * k; state.view.panY += u.y * k;     // the walls stay where they are on screen
+  f.x = x; f.y = y; f.staircaseLineLocked = false;
+  state.frames.push(f);
+  WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id]); selectFrame(f.id); }, 'step');
+  if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
+  refreshUI();
+  showRuleToast(`„${f.name}“ hängt jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}`);
+  return true;
+};
+
+/** Distance of the nearest picture to the corner on the right of `wallId` (on that wall) and on the other side of it. */
+WandRoomUI.cornerGaps = function (wallId) {
+  const n = WandRoom.neighbours(state, wallId).right;
+  if (!n) return { left: null, right: null };
+  const a = WandRoom.stateOf(state, wallId), b = WandRoom.stateOf(state, n.wallId);
+  const pick = (frames, gap) => frames.length ? frames.map(f => ({ frameId: f.id, gap: Math.round(gap(f) * 100) / 100 })).sort((p, q) => p.gap - q.gap)[0] : null;
+  return { left: pick(a.frames, f => a.wall.width - f.x - f.width), right: pick(b.frames, f => f.x), other: n.wallId };
+};
+
+/** Put the nearest picture on both sides of the corner right of `wallId` at `cm` from it. One undo step. */
+WandRoomUI.setCornerGap = function (wallId, cm) {
+  const g = WandRoomUI.cornerGaps(wallId), from = state.activeWallId, held = [];
+  if (!g.left || !g.right || !(cm >= 0)) return false;
+  WandRoomUI._keepHistory(() => {
+    for (const [id, pick, side] of [[wallId, g.left, 'right'], [g.other, g.right, 'left']]) {
+      if (Math.abs(pick.gap - cm) < 0.005) continue;
+      if (state.activeWallId !== id) WandWalls.switchTo(state, id);
+      const f = getFrame(pick.frameId), x = side === 'left' ? cm : state.wall.width - cm - f.width;
+      if (f.locked || x < 0 || x + f.width > state.wall.width) { held.push(f.name); continue; }
+      const dx = x - f.x, moved = [f.id];
+      f.x = x;
+      for (const [cid, d] of Object.entries(computeDistanceClusterCoMovement(moved, dx, 0))) { const c = getFrame(cid); if (c && !c.locked && !moved.includes(cid)) { c.x += d.dx; moved.push(cid); } }
+      applyAndCommit(moved);
+    }
+    if (state.activeWallId !== from) WandWalls.switchTo(state, from);
+    if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
+  }, 'step');
+  refreshUI();
+  const now = WandRoomUI.cornerGaps(wallId);
+  showRuleToast(held.length ? `„${held[0]}“ ist gesperrt oder hat dort keinen Platz und bleibt, wo es ist.`
+    : Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder hängen jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.');
+  return true;
+};
+
+// ---- "Band über Eck" (room.js band) --------------------------
+
+WandRoomUI._openBand = function (box, title) {
+  const row = WandRoom.row(state, state.activeWallId), u = WandUnits.unitLabel(), v = cm => _ruNum(WandUnits.cmToDisplay(cm));
+  const name = id => `${WandRoom.letter(state, id)}`, me = row.wallIds.indexOf(state.activeWallId), from = me < row.wallIds.length - 1 ? me : me - 1;
+  const pick = (id, label, on) => `<label class="room-field">${label}<select id="${id}">${row.wallIds.map((w, i) => `<option value="${i}"${i === on ? ' selected' : ''}>Wand ${name(w)}</option>`).join('')}</select></label>`;
+  const num = (id, label, value, unit = u) => `<label class="room-field">${label}<span><input type="number" id="${id}" inputmode="decimal" step="any" min="0" value="${value}"> ${unit}</span></label>`;
+  title.innerHTML = 'Band <i>über Eck</i>';
+  box.innerHTML = `<div class="room-band-view" id="room-band-view"></div><p class="room-says" id="room-band-says" role="status"></p><button type="button" class="btn btn-secondary" id="room-band-wider" hidden></button>
+    <div class="room-size">${pick('band-from', 'Von', row.closed ? 0 : from)}${pick('band-to', 'Bis', row.closed ? row.wallIds.length - 1 : Math.min(from + 1, row.wallIds.length - 1))}
+      ${num('band-count', 'Anzahl Bilder', 6, 'Stück')}${num('band-centre', 'Mitte ab Boden', v(WandCentreLine.get(state)))}
+      ${num('band-width', 'Bildbreite', v(40))}${num('band-height', 'Bildhöhe', v(50))}
+      ${num('band-gap', 'Abstand', v(8))}${num('band-clear', 'Mindestens zur Ecke', v(20))}</div>
+    <label class="room-check"><input type="checkbox" id="band-replace"> Bilder, die dort hängen, ersetzen</label>
+    <p class="room-bad" id="room-bad" role="alert" hidden></p>
+    <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Aufhängen</button></div>`;
+  document.getElementById('room-overlay').style.display = 'flex';
+  WandRoomUI._bandChanged();
+  document.getElementById('band-count').focus();
+};
+
+/** The sheet's choice, computed. */
+WandRoomUI._band = function () {
+  const row = WandRoom.row(state, state.activeWallId), $ = id => document.getElementById(id), cm = id => WandUnits.parseNumberInput($(id).value);
+  const a = +$('band-from').value, b = +$('band-to').value, ids = row.wallIds.slice(Math.min(a, b), Math.max(a, b) + 1);
+  const r = WandRoom.band(state, ids, { count: Number($('band-count').value), width: cm('band-width'), height: cm('band-height'), gap: cm('band-gap'), clear: cm('band-clear'), centre: cm('band-centre') });
+  // Few pictures on a wide middle wall leave a hole at the corners: the gap that lets the row run through.
+  let wider = null;
+  const mid = r.ok && r.walls.length === 3 ? r.walls[1] : null, clear = cm('band-clear'), w0 = cm('band-width');
+  if (mid && mid.frames.length > 1 && mid.left > clear + 5) {
+    const W = WandRoom.stateOf(state, mid.wallId).wall.width, g = Math.floor((W - 2 * clear - mid.frames.length * w0) / (mid.frames.length - 1) * 10) / 10;
+    const t = WandRoom.band(state, ids, { count: Number($('band-count').value), width: w0, height: cm('band-height'), gap: g, clear, centre: cm('band-centre') });
+    if (t.ok && t.walls[1].left < clear + 5) wider = g;
+  }
+  // What hangs or stands there already: said, not forbidden.
+  const hang = ids.reduce((n, id) => n + WandRoom.stateOf(state, id).frames.length, 0);
+  if (r.ok) for (const w of r.walls) {
+    const d = WandRoom.stateOf(state, w.wallId), zones = WandZones.list(d);
+    const hit = WandZones.findIssues({ zones, wall: d.wall, frames: w.frames.map((f, i) => ({ id: String(i), name: '', ...f, drillPoints: [] })) }, 0.05).frameHits[0];
+    if (hit) r.notes.push(`An Wand ${w.letter} ist „${zones.find(z => z.id === hit.zoneId).label}“ im Weg.`);
+    if (!$('band-replace').checked && d.frames.some(q => w.frames.some(f => q.x < f.x + f.width && f.x < q.x + q.width && q.y < f.y + f.height && f.y < q.y + q.height))) r.notes.push(`An Wand ${w.letter} hängt dort schon ein Bild.`);
+  }
+  return { ...r, ids, hang, wider };
+};
+
+WandRoomUI._bandChanged = function () {
+  const r = WandRoomUI._band(), all = WandRoom.unfold(state, state.activeWallId), W = all[all.length - 1].x + all[all.length - 1].width, H = Math.max(...all.map(u => u.y + u.height)), rep = document.getElementById('band-replace').checked;
+  document.getElementById('room-band-view').innerHTML = `<svg viewBox="-2 -2 ${_ruNum(W + 4)} ${_ruNum(H + 4)}" role="img" aria-label="Vorschau">${all.map(u => {
+    const on = r.ids.includes(u.wallId), d = WandRoom.stateOf(state, u.wallId), put = (f, c) => `<rect class="${c}" x="${_ruNum(u.x + f.x)}" y="${_ruNum(u.y + f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}"/>`;
+    return `<g class="${on ? '' : 'is-off'}"><rect class="band-wall" x="${_ruNum(u.x)}" y="${_ruNum(u.y)}" width="${_ruNum(u.width)}" height="${_ruNum(u.height)}"/>${WandZones.list(d).filter(z => ['furniture', 'window', 'door'].includes(z.kind)).map(z => put(z, 'band-thing')).join('')}${on && rep ? '' : d.frames.map(f => put(f, 'band-old')).join('')}${((r.walls.find(w => w.wallId === u.wallId) || {}).frames || []).map(f => put(f, 'band-new')).join('')}</g>`; }).join('')}</svg>`;
+  document.getElementById('room-band-says').textContent = r.ok ? [r.walls.map(w => `Wand ${w.letter}: ${w.frames.length}`).join(', ') + '.',
+    `Zur Ecke ${r.walls.slice(0, -1).map((w, i) => (Math.abs(w.right - r.walls[i + 1].left) < 0.05 ? WandUnits.formatLength(w.right, 1) : `${WandUnits.formatLength(w.right, 1)} | ${WandUnits.formatLength(r.walls[i + 1].left, 1)}`)).join(', ')}.`, ...r.notes].join(' ') : r.notes[0];
+  const tip = document.getElementById('room-band-wider');
+  tip.hidden = r.wider == null;
+  if (r.wider != null) { tip.dataset.gap = r.wider; tip.textContent = `Bis an die Ecken ziehen: Abstand ${WandUnits.formatLength(r.wider, 1)}`; }
+  document.getElementById('band-replace').closest('label').hidden = !r.hang;
+  document.getElementById('btn-room-apply').disabled = !r.ok;
+};
+
+/** Hang the band: new empty frames on every chosen wall. One undo step for all walls. */
+WandRoomUI.applyBand = function () {
+  const r = WandRoomUI._band(), rep = document.getElementById('band-replace').checked && r.hang > 0, from = state.activeWallId;
+  if (!r.ok) return _ruBad(r.notes[0]);
+  if (!WandPlan.allow('walls')) return false;
+  if (rep && !confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`)) return false;
+  WandRoomUI.closeSheet();
+  let n = 0;
+  WandRoomUI._keepHistory(() => {
+    for (const w of r.walls) {
+      if (state.activeWallId !== w.wallId) WandWalls.switchTo(state, w.wallId);
+      if (rep) { state.frames = []; state.constraints = []; state.groups = []; state.guideLocks = []; }
+      const made = w.frames.map(f => createFrame({ name: `Band ${++n}`, ...f, orientation: f.width > f.height ? 'landscape' : 'portrait', shape: f.width === f.height ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(f.height / 4)) }));
+      state.frames.push(...made);
+      applyAndCommit(made.map(f => f.id));
+    }
+    if (state.activeWallId !== from) WandWalls.switchTo(state, from);
+    _afterVariantSwap();
+  }, 'step');
+  if (window.setEditMode) setEditMode('frames');
+  refreshUI();
+  showRuleToast(`${n} Bilder über ${r.walls.length} Wände gehängt. Rückgängig nimmt alle zusammen zurück.`);
+  return true;
 };
 
 // ---- Floor plan --------------------------------------------
@@ -188,6 +434,7 @@ function _ruAngle() {
 WandRoomUI.openSheet = function (what) {
   const box = document.getElementById('room-body'), title = document.getElementById('room-title'), letter = id => WandRoom.letter(state, id);
   WandRoomUI._sheet = what;
+  if (what.mode === 'band') return WandRoomUI._openBand(box, title);
   if (what.mode === 'join') {
     const me = WandWalls.active(state), row = me && WandRoom.row(state, me.id);      // no rooms yet: they begin when the wall is joined
     const free = !me ? [] : WandWalls.wallsOf(state, me.roomId).filter(w => w.id !== me.id && !WandRoom.row(state, w.id) && WandRoom.joinable(state, w.id));
@@ -206,7 +453,10 @@ WandRoomUI.openSheet = function (what) {
     box.innerHTML = `${_ruCornerFields(row.corners[i])}<p class="room-bad" id="room-bad" role="alert" hidden></p>
       <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Übernehmen</button>
         ${[what.wallId, other].filter(id => { const k = row.wallIds.indexOf(id); return row.closed || k === 0 || k === row.wallIds.length - 1 || row.wallIds.length === 2; }).map(id => `<button type="button" class="btn btn-secondary" data-room-separate="${escHtml(id)}">Wand ${letter(id)} abtrennen</button>`).join('')}</div>
-      <p class="room-hint">Abtrennen löscht nichts: Die Wand und ihre Bilder bleiben im Raum.</p>`;
+      <p class="room-hint">Abtrennen löscht nichts: Die Wand und ihre Bilder bleiben im Raum.</p>
+      <button type="button" class="btn btn-secondary" id="btn-room-band">Bilderreihe über die Ecke setzen</button>
+      ${(g => g.left && g.right ? `<div class="room-equal"><p><b>Abstand zur Ecke.</b> Das nächste Bild an Wand ${letter(what.wallId)}: ${WandUnits.formatLength(g.left.gap, 1)}, an Wand ${letter(other)}: ${WandUnits.formatLength(g.right.gap, 1)}.</p>
+        ${Math.abs(g.left.gap - g.right.gap) < 0.05 ? '<p class="room-hint">Beide sind gleich weit von der Ecke.</p>' : `<div class="room-acts">${[g.left.gap, g.right.gap].map(v => `<button type="button" class="btn btn-secondary" data-room-equal="${v}">Beide auf ${WandUnits.formatLength(v, 1)}</button>`).join('')}</div>`}</div>` : '')(WandRoomUI.cornerGaps(what.wallId))}`;
   }
   document.getElementById('room-overlay').style.display = 'flex';
   WandRoomUI._sheetChanged();
@@ -217,6 +467,7 @@ WandRoomUI.closeSheet = function () { document.getElementById('room-overlay').st
 
 /** Keep the two ways to say an angle in step, and say what will happen. */
 WandRoomUI._sheetChanged = function (from) {
+  if (WandRoomUI._sheet && WandRoomUI._sheet.mode === 'band') return WandRoomUI._bandChanged();
   const picked = +document.querySelector('input[name="room-corner"]:checked').value, other = document.getElementById('room-other');
   other.hidden = !!picked;
   const chord = document.getElementById('room-chord'), angle = document.getElementById('room-angle'), out = document.getElementById('room-outside'), says = document.getElementById('room-says');
@@ -233,6 +484,7 @@ WandRoomUI._sheetChanged = function (from) {
 function _ruBad(text) { const b = document.getElementById('room-bad'); b.textContent = text || ''; b.hidden = !text; return !!text; }
 
 WandRoomUI.apply = function () {
+  if (WandRoomUI._sheet.mode === 'band') return WandRoomUI.applyBand();
   const what = WandRoomUI._sheet, a = _ruAngle();
   if (a == null) return _ruBad('Gib die Ecke an: eine der drei Formen, die Strecke von Marke zu Marke oder den Winkel.');
   if (what.mode === 'corner') {
@@ -262,7 +514,7 @@ WandRoomUI.apply = function () {
 WandRoomUI._done = function () {
   WandRoomUI.closeSheet();
   if (state.ui) state.ui.selectedZoneId = null;
-  _afterVariantSwap();
+  WandRoomUI._keepHistory(() => _afterVariantSwap(), 'step');          // joining, separating, another angle: one undo step
   if (window.WandProjects) WandProjects.markProjectDirty();
   refreshUI();
   fitView();
@@ -281,7 +533,7 @@ WandRoomUI._done = function () {
   area.append(map);
   const ov = document.createElement('div');
   ov.id = 'room-overlay'; ov.className = 'print-overlay'; ov.style.display = 'none';
-  ov.innerHTML = `<div class="print-content room-dialog" role="dialog" aria-labelledby="room-title"><div class="print-header"><h1 id="room-title"></h1><button type="button" id="btn-room-close" class="btn btn-secondary">Schliessen</button></div><div id="room-body"></div></div>`;
+  ov.innerHTML = `<div class="print-content room-dialog" role="dialog" aria-labelledby="room-title"><div class="print-header"><h1 id="room-title"></h1><button type="button" id="btn-room-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 18)}</button></div><div id="room-body"></div></div>`;
   document.body.append(ov);
   document.getElementById('btn-room-close').addEventListener('click', WandRoomUI.closeSheet);
   ov.addEventListener('input', e => WandRoomUI._sheetChanged(e.target.id));
@@ -289,8 +541,13 @@ WandRoomUI._done = function () {
   ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); WandRoomUI.apply(); } });
   ov.addEventListener('click', e => {
     if (e.target.closest('#btn-room-apply')) return WandRoomUI.apply();
+    const wide = e.target.closest('#room-band-wider');
+    if (wide) { document.getElementById('band-gap').value = _ruNum(WandUnits.cmToDisplay(+wide.dataset.gap)); return WandRoomUI._bandChanged(); }
+    if (e.target.closest('#btn-room-band')) return WandRoomUI.openSheet({ mode: 'band' });
     const sep = e.target.closest('[data-room-separate]');
     if (sep) { WandRoom.separate(state, sep.dataset.roomSeparate); WandRoomUI._done(); }
+    const eq = e.target.closest('[data-room-equal]');
+    if (eq) { const id = WandRoomUI._sheet.wallId; WandRoomUI.closeSheet(); WandRoomUI.setCornerGap(id, +eq.dataset.roomEqual); }
   });
 
   // Taps in the plan and on the floor plan. A press that moved was a pan, not a tap.

@@ -41,7 +41,7 @@ function renderVariantsPanel() {
   const add = document.getElementById('btn-variant-new');
   if (add) add.disabled = variants.length >= WandVariants.MAX;
   if (!variants.length) {
-    list.innerHTML = '<li class="variant-empty">Noch keine Varianten. „+ Variante“ legt eine Kopie des aktuellen Layouts an — so lässt sich eine Alternative ausprobieren, ohne das Original zu verlieren.</li>';
+    list.innerHTML = '<li class="variant-empty">Eine Variante ist eine Kopie zum Ausprobieren. Das Original bleibt.</li>';
     return;
   }
   // Do not rebuild while the user is typing a name (would drop focus).
@@ -163,7 +163,7 @@ function _variantCompareCard(v) {
     <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</div>
     <table class="vc-table">${rows.map(([k, val]) => `<tr><th>${k}</th><td>${val}</td></tr>`).join('')}</table>
     ${active ? '<div class="vc-current">auf der Wand</div>'
-             : `<button type="button" class="btn btn-small btn-primary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
+             : `<button type="button" class="btn btn-small btn-secondary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
   </div>`;
 }
 
@@ -216,7 +216,7 @@ function _vcPane(v, letter) {
       <div class="vc-pane-text"><div class="vc-name">${escHtml(v.name)}</div>
         <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</span></div></div>
       ${active ? '<span class="vc-current">auf der Wand</span>'
-               : `<button type="button" class="btn btn-small btn-primary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
+               : `<button type="button" class="btn btn-small btn-secondary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
     </div>
   </div>`;
 }

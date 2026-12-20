@@ -73,10 +73,6 @@ WandConstants.LS_KEYS = Object.freeze({
   // Global asset libraries (frame-types.js)
   USER_FRAME_TYPES:     'wandkomposition.userFrameTypes',
 
-  // Privacy-first analytics (events.js) — no remote calls in V1
-  LOCAL_STATS:                'wandkomposition.localStats',
-  ANALYTICS_REMOTE_ENABLED:   'wandkomposition.analytics.remoteEnabled',
-  ANALYTICS_LOCAL_ENABLED:    'wandkomposition.analytics.localEnabled',
 });
 
 // ---------------------------------------------------------------------------

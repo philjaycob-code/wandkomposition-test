@@ -188,6 +188,27 @@ function _implicitChecks(s, tol) {
     }
   }
 
+  // 3c. Walls joined at corners (room.js): what meets or hides in a corner. Only for a wall in a row.
+  const wallId = window.WandRoom ? WandRoom.idOf(s) : null;
+  if (wallId && WandRoom.row(WandRoom.root(s), wallId)) {
+    const c = WandRoom.cornerFindings(s, wallId), q = n => `„${n}“`;
+    const hit = c.collisions.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
+      message: `${q(x.mine.name)} und ${q(x.theirs.name)} an Wand ${x.letter} stossen in der Ecke zusammen. Beide können so nicht hängen.` }));
+    out.push({ kind: 'implicit', check: 'corner-pictures', label: 'Über Eck: Bilder stossen nicht zusammen',
+               pass: hit.length === 0, status: hit.length ? 'fail' : 'pass', failures: hit });
+    const soft = [
+      ...c.touching.map(x => ({ frameIds: x.mine.kind === 'picture' ? [x.mine.id] : [], wallId: x.wallId,
+        message: x.mine.kind === 'picture' ? `${q(x.mine.name)} stösst an ${q(x.theirs.name)} von Wand ${x.letter}.`
+          : x.theirs.kind === 'picture' ? `${q(x.mine.name)} steht im Weg von ${q(x.theirs.name)} an Wand ${x.letter}.`
+          : `${q(x.mine.name)} und ${q(x.theirs.name)} von Wand ${x.letter} brauchen in der Ecke denselben Platz.` })),
+      ...c.hidden.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
+        message: `${q(x.mine.name)} hängt hinter ${q(x.theirs.name)} von Wand ${x.letter} (steht ${Math.round(x.dist)} cm davor).` })),
+    ];
+    // Hints only: furniture can be moved, and a picture may hang behind a sofa on purpose.
+    out.push({ kind: 'implicit', check: 'corner-furniture', label: 'Über Eck: Möbel und Bilder kommen sich nicht in den Weg',
+               pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
+  }
+
   // 4. Staircase safety distance (only on staircase walls).
   // The staircase code works on the open wall only; parked staircase walls are not joined into rows (room.js).
   if (s === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&

@@ -37,6 +37,8 @@ html[data-app="home"] {
   --radius: 10px;
   --header-h: 68px;
   --panel-width: 324px;
+  /* Two weights: 400 for text, 500 for what leads. Nothing heavier, so one bold word never shouts. */
+  --fw-semi: 500; --fw-bold: 500; --fw-heavy: 500;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-md: 14px;
@@ -48,7 +50,7 @@ html[data-app="home"], html[data-app="home"] body { font-family: 'Onest', system
 /* ---- Shell: header on the ground, three white cards under it ---- */
 html[data-app="home"] .app-header { background: var(--shell); color: var(--ink); padding: 0 20px; }
 html[data-app="home"] .app-header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.045em; text-transform: lowercase; }
-html[data-app="home"] .app-header h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin-right: 11px; vertical-align: -9px; background: url(brand/mark.svg) center / contain no-repeat; }
+html[data-app="home"] .app-header h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin-right: 11px; vertical-align: -9px; background: var(--brand-mark, url(brand/mark.svg)) center / contain no-repeat; }
 html[data-app="home"] .app-header h1 .app-tag { font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; letter-spacing: -0.02em; opacity: 1; }
 html[data-app="home"] .project-name { color: var(--ink); font-size: 14px; }
 html[data-app="home"] .project-name:hover { background: #fff; color: var(--ink); }
@@ -60,17 +62,20 @@ html[data-app="home"] .header-secondary { border: 0; border-radius: 14px; paddin
 
 html[data-app="home"] .app-body { gap: 12px; padding: 0 16px 12px; }
 html[data-app="home"] .panel { border: 0; border-radius: 22px; }
-html[data-app="home"] .panel-section { padding: 18px 18px 20px; border-bottom-color: #eceef2; }
+html[data-app="home"] .panel-section { padding: var(--s6) 18px; border-bottom-color: #eceef2; }
 html[data-app="home"] .canvas-area { border-radius: 22px; background: #fff; }
 html[data-app="home"] .canvas-toolbar { height: 52px; padding: 0 12px; border-bottom: 0; }
 html[data-app="home"] .canvas-toolbar > span[style*="width:1px"] { visibility: hidden; }
 
 /* ---- Headings: sentence case, no shouting ---- */
-html[data-app="home"] .section-title { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; text-transform: none; color: var(--ink); margin-bottom: 10px; }
-html[data-app="home"] .section-header { margin-bottom: 4px; }
+html[data-app="home"] .section-title { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; text-transform: none; color: var(--ink); margin-bottom: var(--s3); }
+html[data-app="home"] .section-header { margin-bottom: var(--s3); }
+html[data-app="home"] .section-header .section-title { margin-bottom: 0; }
+html[data-app="home"] :is(b, strong, th, summary) { font-weight: 500; }
+html[data-app="home"] #section-project-info { display: none; }      /* the name stands in the header */
 html[data-app="home"] :is(.align-section-label, .inspector-section-title) { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
 html[data-app="home"] .inspector-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 4px; }
-html[data-app="home"] .lt-tabs { border-bottom: 0; padding: 0 12px; gap: 4px; }
+html[data-app="home"] .lt-tabs { border-bottom: 0; padding: 0 12px var(--s2); gap: 4px; }
 html[data-app="home"] .lt-tab { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; border: 0; border-radius: 10px; padding: 9px 0; }
 html[data-app="home"] .lt-tab:hover { background: var(--quiet); }
 html[data-app="home"] .lt-tab.lt-tab-active { background: var(--quiet); color: var(--ink); }
@@ -154,22 +159,88 @@ html[data-app="home"] .image-asset-badge.badge-missing { color: #b3261e; }
 html[data-app="home"] .image-asset-aspect { border: 0; padding: 0; color: var(--text-muted); }
 html[data-app="home"] .image-strip-delete-btn { background: none; border-color: transparent; color: #b3261e; }
 
-/* ---- Dialogs ---- */
+/* ---- Dialogs: 28 px around, 24 under the heading, 16 between groups ---- */
 html[data-app="home"] .print-overlay { background: rgba(20, 20, 40, 0.42); }
 html[data-app="home"] .print-content { border-radius: 26px; padding: 28px; }
-html[data-app="home"] .print-header h1, html[data-app="home"] .pass-dialog h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.05; }
+html[data-app="home"] .print-header { margin-bottom: var(--s6); align-items: flex-start; }
+html[data-app="home"] .print-header h1, html[data-app="home"] .pass-dialog h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.15; text-wrap: balance; }
+html[data-app="home"] .btn-close { width: 40px; height: 40px; padding: 0; margin: -3px -6px 0 0; border-radius: 50%; }
+html[data-app="home"] .dialog-filters { margin-bottom: var(--s5); }
+html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]) { border: 1px solid transparent; background-color: var(--quiet); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--ink); min-height: 42px; }
+html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]):hover { border-color: #c9ccd5; }
+html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]):focus { background-color: #fff; border-color: var(--blue); outline: none; }
+html[data-app="home"] .tpl-check { margin-bottom: var(--s5); }
+html[data-app="home"] .furniture-palette { height: 42px; display: grid; align-items: center; }
+html[data-app="home"] .furniture-tabs { gap: 6px; margin-bottom: var(--s4); flex-shrink: 0; }
 html[data-app="home"] .furniture-tab { border: 0; background: var(--quiet); border-radius: 10px; font-size: 13px; padding: 8px 13px; min-height: 34px; }
 html[data-app="home"] .furniture-tab:hover { background: var(--surface-hover); }
 html[data-app="home"] .furniture-tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--ink); color: #fff; font-weight: 500; }
-html[data-app="home"] :is(.ikea-item, .tpl-item, .vc-card) { border: 0; background: var(--quiet); border-radius: 14px; padding: 14px; }
+html[data-app="home"] .motifs-bar { margin-bottom: var(--s4); }
+html[data-app="home"] .motif-grid { gap: var(--s6) var(--s4); }
+html[data-app="home"] .motif-card .btn { margin-top: auto; }
+html[data-app="home"] .motif-card .motif-meta:last-of-type { margin-bottom: var(--s2); }
+html[data-app="home"] .motif-meta a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration-color: #c3c6cf; text-underline-offset: 3px; }
+html[data-app="home"] .ikea-list { gap: var(--s3); }
+html[data-app="home"] .tpl-list { gap: var(--s4); }
+html[data-app="home"] :is(.ikea-item, .tpl-item, .vc-card) { border: 0; background: var(--quiet); border-radius: 16px; padding: var(--s4); }
+html[data-app="home"] .tpl-thumb { border-radius: 10px; background: #fff; }
+html[data-app="home"] :is(.ikea-item, .tpl-item, .vc-card) .btn-secondary { background: #fff; }
+html[data-app="home"] :is(.ikea-item, .tpl-item, .vc-card) .btn-secondary:hover:not(:disabled) { background: var(--ink); color: #fff; }
+html[data-app="home"] .ikea-name { font-size: 15px; letter-spacing: -0.01em; margin-bottom: 2px; }
+html[data-app="home"] .ikea-note { margin-top: var(--s4); }
 html[data-app="home"] .vc-card.active { box-shadow: inset 0 0 0 2px var(--ink); }
 html[data-app="home"] .vc-current { color: var(--ink); }
 html[data-app="home"] .vc-name { font-size: 17px; font-weight: 500; letter-spacing: -0.02em; }
 html[data-app="home"] .vc-look { border-radius: 16px; }
-html[data-app="home"] .export-section-title { text-transform: none; letter-spacing: -0.02em; font-size: 16px; font-weight: 500; color: var(--ink); }
-html[data-app="home"] .export-workflow-card { border: 2px solid transparent; background: var(--quiet); border-radius: 14px; }
-html[data-app="home"] .export-workflow-card:hover { background: var(--surface-hover); }
-html[data-app="home"] .export-workflow-card:has(input:checked) { border-color: var(--ink); background: #fff; }
+
+/* Export: one line per choice, the sentence only for the chosen one; the buttons stay in reach. */
+html[data-app="home"] .export-section { padding: var(--s6) 0; border-bottom-color: #eceef2; }
+html[data-app="home"] .print-header + .export-section { padding-top: 0; }
+html[data-app="home"] .export-section-title { text-transform: none; letter-spacing: -0.02em; font-size: 17px; font-weight: 500; color: var(--ink); margin-bottom: var(--s3); }
+html[data-app="home"] .export-workflow-card { align-items: center; gap: var(--s3); border: 0; background: none; border-radius: 12px; padding: 10px 12px; }
+html[data-app="home"] .export-workflows { gap: 2px; }
+html[data-app="home"] .export-workflow-card:hover { background: #f7f8fa; }
+html[data-app="home"] .export-workflow-card:has(input:checked) { align-items: flex-start; background: var(--quiet); padding: 14px 12px; }
+html[data-app="home"] .export-workflow-card input[type="radio"] { margin-top: 0; }
+html[data-app="home"] .export-workflow-card:has(input:checked) input[type="radio"] { margin-top: 4px; }
+html[data-app="home"] .export-workflow-card:not(:has(input:checked)) .ewc-desc { display: none; }
+html[data-app="home"] .ewc-title { font-size: 15px; font-weight: 400; letter-spacing: -0.01em; }
+html[data-app="home"] .export-workflow-card:has(input:checked) .ewc-title { font-weight: 500; }
+html[data-app="home"] .ewc-desc { font-size: 13px; margin-top: var(--s1); max-width: 62ch; }
+html[data-app="home"] .ewc-badge { background: var(--accent-bg); color: var(--blue); border-radius: 6px; padding: 2px 8px; }
+html[data-app="home"] .export-rest summary { padding: 10px 12px; font-size: 14px; }
+html[data-app="home"] .export-check { font-size: 14px; padding: 6px 0; }
+html[data-app="home"] .export-grid { gap: var(--s3) var(--s4); align-items: center; margin-top: var(--s3); }
+html[data-app="home"] .export-section p.text-muted, html[data-app="home"] .export-remind { font-size: 13px; max-width: 68ch; }
+html[data-app="home"] .export-warning { border-left: 0; border-radius: 14px; padding: var(--s4); margin: var(--s6) 0 0; font-size: 13px; line-height: 1.5; }
+html[data-app="home"] .export-actions { bottom: -28px; margin: var(--s5) 0 -28px; padding: var(--s4) 0 var(--s6); }
+
+html[data-app="home"] .safety-more { margin: var(--s3) 0; }
+html[data-app="home"] .safety-more summary { color: var(--text-muted); }
+html[data-app="home"] .vc-bar { margin-bottom: var(--s5); }
+html[data-app="home"] .vc-card .btn { margin-top: var(--s2); }
+
+/* Only what the chosen format uses (export-modal.js reads the same fields; a hidden one keeps its value). */
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="cards"], [value="tiled"]):checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+
+/* Projects: the same dialog as all others. */
+html[data-app="home"] .pm-modal { border-radius: 26px; padding: 28px; max-width: 720px; box-sizing: border-box; overflow-y: auto; }
+html[data-app="home"] .pm-header { padding: 0; border: 0; margin-bottom: var(--s6); align-items: flex-start; }
+html[data-app="home"] .pm-header h2 { font-size: 30px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.15; }
+html[data-app="home"] .pm-actions-bar { padding: 0; border: 0; background: none; gap: var(--s2); margin-bottom: var(--s5); }
+html[data-app="home"] .pm-list { padding: 0; overflow: visible; display: grid; gap: var(--s2); }
+html[data-app="home"] .pm-item { border-radius: 16px; padding: var(--s3); gap: var(--s4); background: var(--quiet); }
+html[data-app="home"] .pm-item-current { background: var(--quiet); box-shadow: inset 0 0 0 2px var(--ink); }
+html[data-app="home"] .pm-thumb { width: 76px; height: 54px; border: 0; border-radius: 8px; background: #fff; }
+html[data-app="home"] .pm-item-name { font-size: 15px; }
+html[data-app="home"] .pm-item-meta { font-size: 13px; }
+html[data-app="home"] .pm-current-badge { background: none; color: var(--text-muted); padding: 0 0 0 4px; font-size: 13px; font-weight: 400; }
+html[data-app="home"] .pm-btn { font-size: 13px !important; padding: 8px 10px !important; background: none; }
+html[data-app="home"] .pm-btn:hover { background: #fff; }
+html[data-app="home"] .pm-files { padding: var(--s5) 0 0; }
+html[data-app="home"] .pm-storage-info { border: 0; padding: var(--s5) 0 0; }
 html[data-app="home"] .project-toast { border-radius: 12px; font-size: 14px; }
 
 /* ---- Switches in the toolbar, type groups, fields of the picture card ---- */
@@ -223,7 +294,7 @@ html[data-app="home"] .home-own b { font-size: 17px; font-weight: 500; letter-sp
 html[data-app="home"] .home-own p { color: var(--text-muted); margin: 2px 0 10px; line-height: 1.4; }
 html[data-app="home"] .home-own .btn { background: #fff; }
 html[data-app="home"] .home-link { border: 0; background: none; padding: 8px 4px; font-size: 14px; font-weight: 500; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; color: var(--ink); border-radius: 6px; }
-html[data-app="home"] .home-back { padding: 14px 18px 8px; align-self: flex-start; flex: none; }
+html[data-app="home"] .home-back { padding: var(--s5) 18px var(--s3); align-self: flex-start; flex: none; }
 html[data-app="home"] .home-wall-color { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
 html[data-app="home"] .home-wall-color input { width: 34px; height: 34px; padding: 3px; border: 0; border-radius: 10px; background: var(--quiet); cursor: pointer; }
 
@@ -274,10 +345,11 @@ html[data-app="home"] .has-card > #fe-single-content :is([data-section-key="s-bi
 html[data-app="home"] #home-card[hidden], html[data-app="home"] #hc-img[hidden] { display: none; }
 html[data-app="home"] .panel-right #frame-editor #hc-name { width: calc(100% + 20px); margin: 0 -10px; font-size: 28px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.1; background: none; padding: 4px 10px; min-height: 0; }
 html[data-app="home"] .panel-right #frame-editor #hc-name:hover { background: var(--quiet); border-color: transparent; }
-html[data-app="home"] #hc-sub { color: var(--text-muted); line-height: 1.35; margin: 2px 0 14px; }
+html[data-app="home"] #hc-sub { color: var(--text-muted); line-height: 1.35; margin: 2px 0 var(--s4); }
 html[data-app="home"] .hc-stage { height: 168px; border-radius: 14px; background: var(--quiet); display: grid; place-items: center; padding: 14px; }
+html[data-app="home"] .hc-stage:has(#hc-img[hidden]) { display: none; }      /* no picture yet: no empty box */
 html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 0; object-fit: cover; border: 4px solid #26262a; box-shadow: 0 3px 10px rgba(12, 12, 15, 0.22); }
-html[data-app="home"] .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 16px; }
+html[data-app="home"] .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
 html[data-app="home"] .hc-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html[data-app="home"] .hc-figures label { background: var(--quiet); border-radius: 12px; padding: 9px 12px 7px; border: 1px solid transparent; cursor: text; }
 html[data-app="home"] .hc-figures label:hover { border-color: #c9ccd5; }
@@ -290,7 +362,7 @@ html[data-app="home"] .hc-value input:disabled { color: var(--text-muted); }
 html[data-app="home"] .hc-value [data-unit] { font-size: 13px; color: var(--text-muted); }
 html[data-app="home"] .hc-ledge { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--text-muted); }
 html[data-app="home"] .hc-ledge .btn { width: 100%; }
-html[data-app="home"] .hc-frame { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-weight: 500; }
+html[data-app="home"] .hc-frame { display: flex; align-items: center; gap: var(--s3); margin: var(--s6) 0 var(--s4); }
 html[data-app="home"] #hc-colors { display: flex; gap: 10px; margin-left: auto; }
 html[data-app="home"] .hc-color { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); cursor: pointer; padding: 0; }
 html[data-app="home"] .hc-color[aria-pressed="true"] { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -301,8 +373,8 @@ html[data-app="home"] .panel-right #frame-editor #hc-gaps .inspector-tiny-btn { 
 html[data-app="home"] #hc-hint { color: var(--text-muted); font-size: 13px; line-height: 1.45; margin: 0 0 14px; }
 html[data-app="home"] kbd { font: inherit; font-weight: 600; color: var(--ink); background: var(--quiet); border-radius: 6px; padding: 1px 7px; }
 html[data-app="home"] .hc-delete { color: #b3261e; }
-html[data-app="home"] #hc-exact { width: 100%; border: 0; border-top: 1px solid #e1e3e9; background: none; padding: 14px 0 4px; display: flex; justify-content: space-between; align-items: center; text-align: left; font: inherit; font-weight: 500; color: var(--ink); cursor: pointer; }
-html[data-app="home"] #hc-exact small { display: block; font-size: 13px; font-weight: 400; color: var(--text-muted); }
+html[data-app="home"] #hc-exact { width: 100%; border: 0; border-top: 1px solid #eceef2; background: none; margin-top: var(--s6); padding: var(--s5) 0 var(--s2); display: flex; justify-content: space-between; align-items: center; text-align: left; font: inherit; font-weight: 500; color: var(--ink); cursor: pointer; }
+html[data-app="home"] #hc-exact small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--text-muted); }
 html[data-app="home"] #hc-exact::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
 html[data-app="home"] #hc-exact[aria-expanded="true"]::after { transform: rotate(225deg); }
 html[data-app="home"] #hc-exact:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
@@ -378,12 +450,24 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   /* Dialogs rise from the bottom and use the whole width. */
   html[data-app="home"] .print-overlay { align-items: flex-end; }
   html[data-app="home"] .print-content { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px 24px; }
-  html[data-app="home"] .print-header { position: sticky; top: -20px; background: #fff; margin: -20px 0 12px; padding: 18px 0 8px; z-index: 2; }
+  html[data-app="home"] .print-header { position: sticky; top: -20px; background: #fff; margin: -20px 0 var(--s3); padding: 20px 0 var(--s2); z-index: 2; }
+  html[data-app="home"] .pm-modal { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px 24px; }
+  html[data-app="home"] .pm-item { flex-wrap: wrap; }
+  html[data-app="home"] .pm-item-actions { width: 100%; }
+  html[data-app="home"] .furniture-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  html[data-app="home"] .furniture-tab { flex: none; }
+  html[data-app="home"] .dialog-filters label { flex-basis: 100%; }
+  html[data-app="home"] .dialog-filters label.is-short { flex: 1 1 130px; }
+  html[data-app="home"] .tpl-dialog .dialog-filters label:not(.is-short) { order: 1; }
+  html[data-app="home"] #frame-editor.has-card { padding-top: var(--s4); }
+  html[data-app="home"] .export-actions { bottom: -24px; margin-bottom: -24px; }
+  html[data-app="home"] .export-actions .btn { flex: 1; min-height: 48px; }
   html[data-app="home"] .print-header h1 { font-size: 24px; }
   html[data-app="home"] .motif-grid { grid-template-columns: 1fr 1fr; max-height: none; overflow: visible; }
   html[data-app="home"] .ikea-list { max-height: none; overflow: visible; }
   html[data-app="home"] :is(.btn-small, .btn-tiny, .furniture-tab) { min-height: 40px; }
   /* Under 16 px iOS zooms into a field when it gets the focus. */
+  html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]),
   html[data-app="home"] :is(input, select, textarea), html[data-app="home"] .panel :is(input[type="number"], input[type="text"], select, textarea),
   html[data-app="home"] .panel-right #frame-editor :is(input[type="number"], input[type="text"], select, textarea):not(#hc-name) { font-size: 16px; }
   html[data-app="home"] .hc-color { width: 36px; height: 36px; }

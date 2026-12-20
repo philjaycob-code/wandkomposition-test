@@ -42,7 +42,7 @@ function renderWallsPanel() {
   const addRoom = document.getElementById('btn-room-new');
   if (addRoom) addRoom.disabled = rooms.length >= WandWalls.MAX_ROOMS || walls.length >= WandWalls.MAX_WALLS;
   if (!walls.length) {
-    tree.innerHTML = '<p class="variant-empty">Dieses Projekt hat eine Wand. „+ Wand“ legt eine weitere Wand im selben Raum an, „+ Raum“ einen neuen Raum mit eigener Wand. Rahmentypen und Bildpool gelten für das ganze Projekt.</p>';
+    tree.innerHTML = '<p class="variant-empty">Bisher eine Wand. Weitere teilen sich Rahmentypen und Bildpool.</p>';
     return;
   }
   // Do not rebuild while the user is typing a name (would drop focus).

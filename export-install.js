@@ -87,7 +87,9 @@ WandExport.buildDrillRows = function (model, opts = {}) {
     const c = window.WandZones ? WandZones.nearCable(zones, wall, xMm / 10, yMm / 10, 0.05) : null;
     if (c) return { cable: c.zone.label };
     // With a country also its usual zones beside doors, corners … (drill-safety.js)
-    const l = opts.country && window.WandSafety ? WandSafety.near(zones, wall, opts.country, xMm / 10, yMm / 10) : null;
+    const r = model.room, x = xMm / 10, y = yMm / 10;                    // joined at corners: real corners only, and cables coming round them
+    const l = opts.country && window.WandSafety ? WandSafety.near(zones, wall, opts.country, x, y, 0.05, r ? { left: !!r.left, right: !!r.right } : undefined)
+      || (r ? WandExport.safetyLanes(model, opts.country).find(q => q.wallId && x > q.x && x < q.x + q.width && y > q.y + 0.05 && y < q.y + q.height - 0.05) : null) : null;
     return l ? { cable: l.why } : {};
   };
   const rows = [];
@@ -137,7 +139,7 @@ WandExport.drillTableCsv = function (model, opts = {}) {
   const units = opts.units === 'imperial' ? 'imperial' : 'metric';
   const u = units === 'imperial' ? 'in' : 'cm';
   const num = mm => _ioLen(mm, units).replace('.', ',');
-  const head = ['Schritt', 'Bild', 'Punkt', `ab links (${u})`, `ab rechts (${u})`, `ab Decke (${u})`,
+  const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead} (${u})`, `${WandExport.sides(model).rightHead} (${u})`, `ab Decke (${u})`,
                 `ab Boden (${u})`, 'Aufhängung', 'Status'];
   // Datum columns go at the END, so the positions of the existing columns
   // never change. Signed: + above / right of the line, - below / left.
@@ -186,7 +188,7 @@ WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
   // --- Plan with furniture, numbers as in the table ---
   kit.box(page, S.m, y, cw, 250, S.pale, 16);
   const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
-    ? WandSafety.lanes(WandZones.list(WandExport.sourceOf(model)), { width: model.wall.widthMm / 10, height: model.wall.heightMm / 10 }, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
+    ? WandExport.safetyLanes(model, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
   kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioLen(model.wall.heightMm, units)} ${u}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
   y += Math.max(250, ph) + 20;
 

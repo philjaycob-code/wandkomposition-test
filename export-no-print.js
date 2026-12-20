@@ -93,8 +93,8 @@ function _npSteps(model, units) {
   const u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
   const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
   return { wallX, compX, steps: [
-    `Wandmitte anzeichnen: ${len(wallX)} von der linken Wandkante.`,
-    off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} von der linken Wandkante. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
+    `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
+    off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
     ...(window.WandLedge ? WandLedge.notes(model, len) : []),
     'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
     'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
@@ -146,7 +146,7 @@ WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
   await WandExport.ensurePdfLib();
   const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? 'in' : 'cm';
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m, at = { page: null, y: 0 };
-  doc.setTitle('Messanleitung'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  doc.setTitle('Messanleitung'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
   const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
 
   // --- What to do, and where the two middle lines stand ---
@@ -170,8 +170,8 @@ WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
   if (rows.length) await WandExport.sheetTable(kit, at, more, [
     { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
     { x: 162, label: 'Punkt', w: 80, get: r => ({ text: r.point + (r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : '') + (r.cable ? ' !' : ''), color: r.cable ? S.alarm : S.ink, font: r.cable ? 'bold' : 'text' }) },
-    { x: 310, label: `von links (${u})`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden (${u})`, right: true, bold: true, get: len('fromFloorMm') },
-    { x: 450, label: 'von rechts', right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
+    { x: 310, label: `${WandExport.sides(model).left} (${u})`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden (${u})`, right: true, bold: true, get: len('fromFloorMm') },
+    { x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
   ], rows, { size: 10, rowH: 19 });
   const risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
   if (risky.length) for (const l of kit.wrap(`! = Hier könnte eine Leitung liegen (${risky.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, cw, { size: 9, font: 'bold' })) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
@@ -186,7 +186,7 @@ WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
   }
   if (options.includeCheckReport) await WandExport.appendCheckReportPages(doc, model, { units, selectedOnly: options.selectedOnly, kit });
   if (options.includeInstallSheet) await WandExport.appendInstallSheetPages(doc, model, { units, order: options.installOrder, country: options.country, kit });
-  WandExport.sheetFooters(kit, doc.getPages());
+  WandExport.sheetFooters(kit, doc.getPages(), model);
   kit.finish();
   return doc.save();
 };

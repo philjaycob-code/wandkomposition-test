@@ -67,7 +67,7 @@ WandExport._renderPreflight = function(result) {
   const items = sorted.map(i => `
     <li class="export-preflight-item export-preflight-${escape(i.severity)}" data-issue-type="${escape(i.type)}"${i.frameId ? ` data-frame-id="${escape(i.frameId)}"` : ''}>
       <span class="export-preflight-icon" aria-hidden="true">${iconFor(i.severity)}</span>
-      <span class="export-preflight-msg">${escape(i.message)}</span>
+      <span class="export-preflight-msg">${escape(i.message)}${i.wallId && i.wallId !== state.activeWallId ? ` <button type="button" class="export-open-wall" data-open-wall="${escape(i.wallId)}">Wand ${escape(i.letter)} öffnen</button>` : ''}</span>
     </li>`).join('');
 
   warnEl.innerHTML = `
@@ -344,11 +344,22 @@ WandExport._runPreflightForModal = function() {
     const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
     const formatId    = document.getElementById('export-ps-format')?.value || 'auto';
     const customRollWidthMm = WandExport._readCustomRollWidthMm();
+    if (WandExport._allWalls()) return WandExport.roomPreflight(WandExport.roomWalls(state), m => WandExport._preflightOf(m, workflow, formatId, customRollWidthMm));
     const model = WandExport.createExportModelFromState(window.state, {
       selectedOnly,
       onWarn: () => {},   // preflight subsumes these; collect via WandExport.runPreflight
       onError: () => {},
     });
+    return WandExport._preflightOf(model, workflow, formatId, customRollWidthMm);
+  } catch (e) {
+    // Defensive: never let preflight failure block the existing UI flow.
+    console.error('[WandExport] preflight failed', e);
+    return null;
+  }
+};
+
+/** Preflight of one wall's model for the chosen workflow. */
+WandExport._preflightOf = function (model, workflow, formatId, customRollWidthMm) {
     let tiledEstimate = null;
     if (workflow === 'tiled' && model && model.frames.length > 0 &&
         typeof WandExport.calculatePrintBounds === 'function' &&
@@ -364,11 +375,25 @@ WandExport._runPreflightForModal = function() {
       if (pb) tiledEstimate = WandExport.estimateA4PageCount(pb.print);
     }
     return WandExport.runPreflight(model, { workflow, formatId, tiledEstimate, customRollWidthMm });
-  } catch (e) {
-    // Defensive: never let preflight failure block the existing UI flow.
-    console.error('[WandExport] preflight failed', e);
-    return null;
-  }
+};
+
+/** "Alle Wände im Raum" chosen, and possible for the chosen workflow. */
+WandExport._allWalls = () => !document.getElementById('export-scope').hidden && document.querySelector('input[name="export-scope"]:checked')?.value === 'all';
+
+/** Show the choice of walls for a wall in a row, and say what it will give. */
+WandExport._refreshScope = function () {
+  const box = document.getElementById('export-scope'), workflow = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
+  const room = WandExport.roomWalls(window.state);
+  box.hidden = !room || !WandExport.ROOM_WORKFLOWS.includes(workflow);
+  const all = WandExport._allWalls(), only = document.getElementById('export-sel-only');
+  if (only) only.disabled = all;                                  // a selection belongs to the open wall
+  if (box.hidden) return;
+  const letters = room.walls.map(w => w.letter), me = WandRoom.letter(state, state.activeWallId);
+  document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
+  document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
+  const files = ['tiled', 'printshop'].includes(workflow);
+  document.getElementById('export-scope-note').textContent = !all ? '' : [files ? `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf. Vorschau und Seitenzahl unten gelten für Wand ${me}.`
+    : ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', WandExport.skippedText(room.skipped)].filter(Boolean).join(' ');
 };
 
 WandExport._getExportModel = function(options) {
@@ -469,6 +494,8 @@ WandExport.openExportModal = function() {
   if (typeof WandExport._restorePrintShopOptionsToDom === 'function') {
     WandExport._restorePrintShopOptionsToDom();
   }
+  const one = document.querySelector('input[name="export-scope"][value="one"]');
+  if (one) one.checked = true;                                     // never remembered: most people drill one wall at a time
   WandExport._applyHangingToWorkflows();
   WandSafety.renderPanel();
   WandExport._refreshModalEstimates();
@@ -489,6 +516,8 @@ WandExport._applyHangingToWorkflows = function () {
     const first = document.querySelector(`input[name="export-workflow"][value="${rail ? 'rail' : 'plan'}"]`);
     if (first) { first.checked = true; first.dispatchEvent(new Event('change', { bubbles: true })); }
   }
+  const rest = document.getElementById('export-rest');      // never hide the choice that is made
+  if (rest) rest.open = !!rest.querySelector('input:checked');
 };
 
 WandExport.closeExportModal = function() {
@@ -496,6 +525,7 @@ WandExport.closeExportModal = function() {
 };
 
 WandExport._refreshModalEstimates = function() {
+  WandExport._refreshScope();
   // Page count estimator for tiled mode. Uses the shared
   // calculatePrintBounds + TILED_PADDING_MM so the page-count number
   // shown in the modal matches what the A4 tiled exporter will
@@ -643,16 +673,8 @@ WandExport._refreshPrintPreview = function () {
 // EXPORT ACTIONS
 // ---------------------------------------------------------------------------
 
-// Workflow → analytics format identifier (kept local so the dispatcher
-// owns the mapping and exporters stay untouched).
-const _WORKFLOW_FORMAT = {
-  cards:      'smart_drill_cards',
-  tiled:      'a4_tiled',
-  printshop:  'blueprint',
-  noprint:    'no_print_guide',
-  noprintpdf: 'no_print_guide',
-  // 'bohrtabelle' is the legacy browser print dialog — out of brief's scope, intentionally untracked.
-};
+// What is counted about an export is its kind, by the name it has here (events.js).
+const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'bohrtabelle'].map(w => [w, w]));
 
 function _trackEvent(name, payload) {
   if (window.WandEvents && typeof WandEvents.track === 'function') {
@@ -662,7 +684,8 @@ function _trackEvent(name, payload) {
 
 WandExport._doExport = async function() {
   const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
-  const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
+  const all = WandExport._allWalls();
+  const selectedOnly = !all && (document.getElementById('export-sel-only')?.checked || false);
   const inclCalib   = document.getElementById('export-incl-calib')?.checked !== false;
   const units       = window.WandUnits ? WandUnits.getSystem() : 'metric';
   const installOrder = document.getElementById('export-install-order')?.value || 'center-out';
@@ -707,36 +730,39 @@ WandExport._doExport = async function() {
 
     // Gallery rail (rail.js): mounting sheet in the print overlay, or CSV.
     if (workflow === 'rail') {
-      document.getElementById('print-body').innerHTML = WandRail.sheetHtml(state, { units });
+      document.getElementById('print-body').innerHTML = all ? WandExport.roomWalls(state).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandRail.sheetHtml(w.src, { units })}`).join('') : WandRail.sheetHtml(state, { units });
       // The shared print overlay says "Bohrpositionen" — not on a rail.
-      if (typeof _setPrintTitle === 'function') _setPrintTitle('Wandkomposition – Galerieschiene');
+      if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Galerieschiene`);
       WandExport.closeExportModal();
       document.getElementById('print-overlay').style.display = 'flex';
       return;
     }
     if (workflow === 'railcsv') {
       WandExport._downloadBlob(new Blob([WandRail.csv(state, { units })], { type: 'text/csv;charset=utf-8' }), 'seilliste.csv');
+      _trackEvent('export.started', { format }); _trackEvent('export.completed', { format });
       return;
     }
 
     // Drill table as CSV (export-install.js) — data download, no gate.
     if (workflow === 'csv') {
-      const { model } = WandExport._getExportModel({ selectedOnly });
+      const model = all ? true : WandExport._getExportModel({ selectedOnly }).model;
       if (!model) return;
-      const csv = WandExport.drillTableCsv(model, { units, order: installOrder, country: WandSafety.country(state) });
+      const o = { units, order: installOrder, country: WandSafety.country(state) }, csv = all ? WandExport.roomCsv(o) : WandExport.drillTableCsv(model, o);
       WandExport._downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'bohrtabelle.csv');
+      _trackEvent('export.started', { format }); _trackEvent('export.completed', { format });
       return;
     }
 
     // No Print Guide (HTML in overlay)
     if (workflow === 'noprint') {
       _trackEvent('export.started', { format }); trackedStart = true;
-      const { model, warnings } = WandExport._getExportModel({ selectedOnly });
+      const { model, warnings } = all ? { model: true, warnings: [] } : WandExport._getExportModel({ selectedOnly });
       if (!model) return; // user-facing error already surfaced; no completion event
       if (warnings.length) WandExport._warn(warnEl, warnings.join(' | '));
-      const html = WandExport.renderNoPrintGuideHtml(model, { installOrder, country: WandSafety.country(state) });
+      const go = { installOrder, country: WandSafety.country(state) };
+      const html = all ? WandExport.roomWalls(state).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandExport.renderNoPrintGuideHtml(w.model, go)}`).join('') : WandExport.renderNoPrintGuideHtml(model, go);
       document.getElementById('print-body').innerHTML = html;
-      if (typeof _setPrintTitle === 'function') _setPrintTitle('Wandkomposition – Bohrpositionen');
+      if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Bohrpositionen`);
       WandExport.closeExportModal();
       document.getElementById('print-overlay').style.display = 'flex';
       _trackEvent('export.completed', { format });
@@ -754,6 +780,16 @@ WandExport._doExport = async function() {
     }
 
     if (format) { _trackEvent('export.started', { format }); trackedStart = true; }
+
+    if (all) {
+      const { corrX, corrY } = WandExport._calibration;
+      const out = await WandExport.exportRoom(workflow, { includeCalibration: inclCalib, units, corrX, corrY, installOrder, country: WandSafety.country(state),
+        orientation: document.getElementById('export-orientation')?.value || 'auto', formatId: document.getElementById('export-ps-format')?.value || 'auto', customRollWidthMm: WandExport._readCustomRollWidthMm() });
+      for (const [i, f] of out.files.entries()) { if (i) await new Promise(r => setTimeout(r, 300)); WandExport._downloadPdf(f.bytes, f.name); }      // browsers drop downloads started at the same moment
+      if (format) _trackEvent('export.completed', { format });
+      if (out.skipped.length) showRuleToast(WandExport.skippedText(out.skipped));
+      return;
+    }
 
     const { model, warnings } = WandExport._getExportModel({ selectedOnly });
     if (!model) return;
@@ -881,6 +917,11 @@ WandExport.initExportModal = function() {
       WandExport._refreshModalEstimates();
     });
   }
+  document.querySelectorAll('input[name="export-scope"]').forEach(r => r.addEventListener('change', () => { WandExport._refreshModalEstimates(); WandSafety.renderPanel(); }));
+  document.getElementById('export-warning').addEventListener('click', e => {
+    const b = e.target.closest('[data-open-wall]');
+    if (b) { WandExport.closeExportModal(); WandRoomUI.open(b.dataset.openWall); }
+  });
   const customWidth = document.getElementById('export-ps-custom-roll-width');
   // `input` covers typing; `change` covers paste/blur. Both refresh
   // preflight and persist the value so a reload survives.

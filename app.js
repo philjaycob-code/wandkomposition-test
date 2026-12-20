@@ -952,6 +952,7 @@ function getSnapshot() {
   });
 
   return JSON.stringify({
+    ...(window.WandRoomUI ? WandRoomUI.snapshotExtra() : {}),     // walls joined at corners: which wall this is, and its row
     frames:      snapshotFrames,
     constraints: state.constraints,
     frameTypes:  state.frameTypes,
@@ -981,12 +982,14 @@ function saveToHistory() {
   if (state.history.length > MAX_HISTORY) state.history.shift();
   else state.historyIndex++;
   updateUndoRedoButtons();
+  if (window.WandInsight) WandInsight.saved();
   // Mark project dirty whenever actual state changes
   if (window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
 }
 
 function restoreSnapshot(snap) {
   const d = JSON.parse(snap);
+  if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
   state.frames      = d.frames;
   state.constraints = d.constraints;
   state.frameTypes  = d.frameTypes;
@@ -1026,12 +1029,14 @@ function restoreSnapshot(snap) {
   state.selectedGroupId  = null;
   state.drag    = null;
   state.marquee = null;
+  if (window.WandRoomUI) WandRoomUI.afterRestore(d);
   if (window.clearSmartSpacingFull) clearSmartSpacingFull();
   if (window.WandImagePool) WandImagePool.renderStrip();
 }
 
 function undo() {
   if (state.historyIndex <= 0) return;
+  if (window.WandInsight) WandInsight.note('undo');
   state.historyIndex--;
   restoreSnapshot(state.history[state.historyIndex]);
   // Use refreshUI (not refreshAll) so the solver doesn't override
@@ -1567,7 +1572,8 @@ function renderSnapGuides() {
   }
   if (y !== null) {
     const py = toSvg(0, y).y;
-    html += `<line x1="${o.x}" y1="${py}" x2="${end.x}" y2="${py}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
+    const span = window.WandRoomUI ? WandRoomUI.spanPx() : null;      // across all joined walls
+    html += `<line x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
   }
   html += '</g>';
   return html;
@@ -1600,6 +1606,8 @@ function computeSnap(rawX, rawY, draggingFrame) {
   // Also snap to wall edges and horizontal/vertical center
   xTargets.push(0, state.wall.width / 2, state.wall.width);
   yTargets.push(0, state.wall.height / 2, state.wall.height);
+  // Heights of the pictures on the walls joined at corners: a composition goes on round the corner.
+  if (window.WandRoomUI) yTargets.push(...WandRoomUI.snapHeights());
 
   const framePtsX = [
     { val: rawX,       offset: 0    },   // left edge
@@ -1816,6 +1824,7 @@ const DRAG_THRESHOLD_PX = 3;
 function cancelFrameDrag() {
   const d = state.drag;
   if (!d) return;
+  if (window.WandRoomUI) WandRoomUI._drop = null;
   state.drag = null;
   document.getElementById('svg-wrapper')?.classList.remove('is-dragging');
   if (d.active) {
@@ -1878,6 +1887,7 @@ document.addEventListener('mousemove', (e) => {
   if (!f) return;
   const rawX = state.drag.startFrameX + (pt.x - state.drag.startSvgX) / s;
   const rawY = state.drag.startFrameY + (pt.y - state.drag.startSvgY) / s;
+  if (window.WandRoomUI) WandRoomUI.dragAt(pt, f);                  // over a neighbour wall: letting go hangs it there
 
   // Snap guard: skip all snapping when globally disabled or while Alt is
   // held (one modifier suspends every snap: frames, guides, staircase, spacing)
@@ -2056,6 +2066,7 @@ document.addEventListener('mouseup', () => {
   if (window.onGuideMouseUp && onGuideMouseUp()) return;
 
   const wrapper = document.getElementById('svg-wrapper');
+  if (state.drag && window.WandRoomUI && WandRoomUI.dropAcross()) return;       // the picture went to the neighbour wall
 
   if (state.marquee) {
     const { x1, y1, x2, y2, additive, subtractive, didDrag } = state.marquee;
@@ -2110,6 +2121,7 @@ document.addEventListener('mouseup', () => {
   if (wrapper) wrapper.classList.remove('is-dragging');
   if (state.drag) {
     const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
+    if (window.WandInsight && state.drag.active) WandInsight.note('moved', state.drag.frameId);
     applyAndCommit(allMoved);
     _explainPinnedDrag(state.drag);
     state.drag = null;
@@ -5338,7 +5350,7 @@ document.getElementById('btn-clear').onclick = () => {
   if (window.renderGuideLocksPanel) renderGuideLocksPanel();
 };
 
-document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle('Wandkomposition – Bohrpositionen'); document.getElementById('print-overlay').style.display = 'flex'; };
+document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle(`${WandBrand.title} – Bohrpositionen`); document.getElementById('print-overlay').style.display = 'flex'; };
 function _setPrintTitle(t) { const el = document.getElementById('print-title'); if (el) el.textContent = t; }
 document.getElementById('btn-print-close').onclick = () => { document.getElementById('print-overlay').style.display = 'none'; };
 

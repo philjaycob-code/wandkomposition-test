@@ -90,14 +90,65 @@ WandProjects.loadProject = function(projectId) {
   }
 };
 
+/**
+ * Delete a project AND its pictures. A picture another project still shows (a copy of this one) stays.
+ * @returns {Promise<number>} pictures removed from the device
+ */
 WandProjects.deleteProject = function(projectId) {
+  let own = null;
   try {
+    const raw = localStorage.getItem(_PK.PREFIX + projectId) || '';
+    own = new Set(WandProjects._imageIdsIn(raw));
     localStorage.removeItem(_PK.PREFIX + projectId);
     const index = WandProjects.getProjectIndex().filter(p => p.id !== projectId);
     WandProjects.saveProjectIndex(index);
   } catch(e) {
     console.error('Projekt löschen fehlgeschlagen:', e);
+    return Promise.resolve(0);
   }
+  return WandProjects.removeLooseImages(img => img.projectId === projectId || own.has(img.id));
+};
+
+// ---------------------------------------------------------------------------
+// PICTURES NOBODY SHOWS ANY MORE
+// ---------------------------------------------------------------------------
+// Deleted means deleted (docs/PRIVACY_INSIGHT_PLAN.md 2). The picture files lie in IndexedDB, apart from
+// the projects; a file goes as soon as no saved project, nothing on screen and no undo step refers to it.
+
+WandProjects._imageIdsIn = text => [...String(text || '').matchAll(/"imageId":"([^"]+)"/g)].map(m => m[1]);
+
+/** Every picture file something still refers to. Throws when the storage cannot be read: then nothing may be deleted. */
+WandProjects.imagesInUse = function() {
+  const used = new Set(), add = text => { for (const id of WandProjects._imageIdsIn(text)) used.add(id); };
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(_PK.PREFIX)) add(localStorage.getItem(k)); }
+  add(JSON.stringify(WandProjects.serializeCurrentProject()));
+  for (const step of state.history || []) add(step);
+  return used;
+};
+
+/** Delete the files `which` picks among those nothing refers to. @returns {Promise<number>} */
+WandProjects.removeLooseImages = async function(which = () => true) {
+  if (!window.WandLocalImages) return 0;
+  try {
+    const all = (await WandLocalImages.listAllImages()).filter(which), used = WandProjects.imagesInUse();      // asked last: nothing can slip in between
+    let n = 0;
+    for (const img of all) if (!used.has(img.id)) { await WandLocalImages.deleteImage(img.id); n++; }
+    return n;
+  } catch (err) {
+    console.warn('[Bilder] Aufräumen nicht möglich:', err);
+    return 0;
+  }
+};
+
+/**
+ * Once at the start: files left behind (deleted from the pool, uploaded and never saved). Not while the
+ * app is open in another tab: its unsaved pictures are known only there.
+ */
+WandProjects.tidyImages = async function() {
+  if (!navigator.locks) return 0;
+  await new Promise(done => navigator.locks.request('wand-open', { mode: 'shared' }, () => { done(); return new Promise(() => {}); }));      // held as long as this tab lives
+  const tabs = (await navigator.locks.query()).held.filter(l => l.name === 'wand-open').length;
+  return tabs > 1 ? 0 : WandProjects.removeLooseImages();
 };
 
 WandProjects.getLastProjectId = function() {
@@ -960,18 +1011,13 @@ function _reconcileCounter(current, items, prefix) {
 // PROJECT ACTIONS
 // ---------------------------------------------------------------------------
 
-WandProjects.createNewProject = function() {
-  WandProjects.ensureProjectState();
-  if (!WandPlan.allowNewProject()) return false;
-
-  // Ask for project name
-  const name = prompt('Name für das neue Projekt:', 'Unbenanntes Projekt');
-  if (name === null) return false; // cancelled
-
+/** An empty wall, nothing of the project that was open. */
+WandProjects._clearState = function() {
   // Reset state
   state.wall = { width: 430, height: 242, zones: [], datums: [], hanging: { method: 'drill', railYCm: 3, cordMaxKg: null, railMaxKgPerM: null } };
   state.frameTypes = [];
   state.frames = [];
+  state.imageAssets = [];             // the pool belongs to the project, with its pictures
   state.constraints = [];
   state.guides = [];
   state.guideLocks = [];
@@ -994,6 +1040,17 @@ WandProjects.createNewProject = function() {
   state.marquee = null;
   state.violations = [];
   if (window.clearSmartSpacingFull) clearSmartSpacingFull();
+};
+
+WandProjects.createNewProject = function() {
+  WandProjects.ensureProjectState();
+  if (!WandPlan.allowNewProject()) return false;
+
+  // Ask for project name
+  const name = prompt('Name für das neue Projekt:', 'Unbenanntes Projekt');
+  if (name === null) return false; // cancelled
+
+  WandProjects._clearState();
 
   // Update wall inputs
   document.getElementById('wall-width').value = 430;
@@ -1430,10 +1487,10 @@ WandProjects.renderProjectManagerList = function() {
       ${thumbHtml}
       <div class="pm-item-info">
         <div class="pm-item-name">${_escHtml(entry.name || 'Unbenannt')}${isCurrent ? ' <span class="pm-current-badge">Aktuell</span>' : ''}</div>
-        <div class="pm-item-meta">Zuletzt: ${updatedStr} · Bilder: ${entry.frameCount || 0}</div>
+        <div class="pm-item-meta">${updatedStr} · ${entry.frameCount === 1 ? '1 Bild' : `${entry.frameCount || 0} Bilder`}</div>
       </div>
       <div class="pm-item-actions">
-        ${!isCurrent ? `<button class="btn btn-small btn-primary pm-btn" onclick="WandProjects._pmOpen('${entry.id}')">Öffnen</button>` : ''}
+        ${!isCurrent ? `<button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmOpen('${entry.id}')">Öffnen</button>` : ''}
         <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate('${entry.id}')">Duplizieren</button>
         <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmRename('${entry.id}')">Umbenennen</button>
         <button class="btn btn-small btn-danger pm-btn" onclick="WandProjects._pmDelete('${entry.id}')">Löschen</button>
@@ -1484,12 +1541,13 @@ WandProjects._pmRename = function(id) {
 };
 
 WandProjects._pmDelete = function(id) {
-  if (!confirm('Projekt wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return;
+  if (!confirm('Projekt und seine Bilder wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
 
   WandProjects.ensureProjectState();
   const wasCurrent = state.project.currentProjectId === id;
 
-  WandProjects.deleteProject(id);
+  if (wasCurrent) { WandProjects._clearState(); state.history = []; state.historyIndex = -1; }      // nothing of it stays on screen or in undo
+  WandProjects.deleteProject(id).then(() => WandProjects.updateStorageInfo());
 
   if (wasCurrent) {
     // Load another project or create empty
@@ -1503,6 +1561,11 @@ WandProjects._pmDelete = function(id) {
       state.project.isDirty = false;
       state.project.lastSavedAt = null;
       WandProjects.setLastProjectId(null);
+      saveToHistory();
+      state.project.isDirty = false;
+      refreshAll();
+      if (window.WandImagePool) WandImagePool.renderStrip();
+      fitView();
       WandProjects.updateProjectHeader();
     }
   }
@@ -1733,12 +1796,8 @@ WandProjects.cleanupUnusedImages = async function() {
     return;
   }
 
-  // Collect all imageIds referenced by frames — every variant of every wall
-  const usedIds = window.WandWalls ? WandWalls.allImageIds(state)
-    : state.frames.filter(f => f.imageId).map(f => f.imageId);
-
   try {
-    const removed = await WandLocalImages.cleanupUnusedImages(projectId, usedIds);
+    const removed = await WandProjects.removeLooseImages(img => img.projectId === projectId);
     if (removed > 0) {
       WandProjects._showToast(`${removed} ungenutzte${removed > 1 ? '' : 's'} Bild${removed > 1 ? 'er' : ''} entfernt.`);
     } else {
@@ -1863,6 +1922,8 @@ WandProjects.initProjectSystem = function() {
 
   const btnCleanup = document.getElementById('btn-pm-cleanup');
   if (btnCleanup) btnCleanup.addEventListener('click', () => WandProjects.cleanupUnusedImages());
+
+  addEventListener('load', () => WandProjects.tidyImages());
 
   // Try to auto-load last project
   const lastId = WandProjects.getLastProjectId();

@@ -956,19 +956,17 @@
   <div class="print-content ikea-dialog tpl-dialog">
     <div class="print-header">
       <h1 id="templates-title">Kompositions-Vorlagen</h1>
-      <button id="btn-templates-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-templates-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
-    <div class="tpl-bar">
-      <span class="tpl-bar-label" id="tpl-counts-label">Anzahl Bilder</span>
-      <div class="furniture-tabs" id="tpl-counts" role="tablist" aria-labelledby="tpl-counts-label"></div>
+    <div class="dialog-filters">
+      <label class="is-short"><span>Anzahl Bilder</span><select id="tpl-counts"></select></label>
+      <label><span>Wo</span><select id="tpl-where"></select></label>
+      <label class="is-short"><span>Abstand (cm)</span><input type="text" inputmode="decimal" id="tpl-gap" placeholder="automatisch" size="8"></label>
     </div>
-    <div class="tpl-options">
-      <label>Wo <select id="tpl-where"></select></label>
-      <label>Abstand (cm) <input type="text" inputmode="decimal" id="tpl-gap" placeholder="wie Vorlage" size="8"></label>
-      <label class="tpl-check"><input type="checkbox" id="tpl-replace"> Bestehende Bilder ersetzen</label>
-    </div>
+    <label class="tpl-check"><input type="checkbox" id="tpl-replace"> Bestehende Bilder ersetzen</label>
+    <button type="button" id="btn-tpl-band" class="tpl-band" hidden><b>Band über Eck</b><span>Eine Bilderreihe über mehrere Wände, mit gleichem Abstand zu jeder Ecke</span></button>
     <ul id="tpl-list" class="ikea-list tpl-list" aria-label="Vorlagen"></ul>
-    <p class="ikea-note">Die Vorlagen setzen neue Rahmen in den angegebenen Grössen. Danach sind es gewöhnliche Rahmen: Grösse, Rahmentyp und Position bleiben frei. Höhen und Abstände folgen der Galerie- und Museumspraxis (Mitte der Gruppe auf 150 cm, 20 cm über Möbeln); jede Vorlage nennt, wie gut sie belegt ist.</p>
+    <details class="dialog-more"><summary>Woher kommen die Masse?</summary><p>Die Vorlagen setzen neue Rahmen in den angegebenen Grössen. Danach sind es gewöhnliche Rahmen: Grösse, Rahmentyp und Position bleiben frei. Höhen und Abstände folgen der Galerie- und Museumspraxis (Mitte der Gruppe auf 150 cm, 20 cm über Möbeln); jede Vorlage nennt, wie gut sie belegt ist.</p></details>
   </div>
 </div>
 
@@ -977,7 +975,7 @@
   <div class="print-content ikea-dialog motifs-dialog">
     <div class="print-header">
       <h1 id="motifs-title">Motive aus Museen</h1>
-      <button id="btn-motifs-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-motifs-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
     <div class="furniture-tabs" id="motifs-tabs" role="tablist" aria-label="Kategorie"></div>
     <div class="motifs-bar">
@@ -994,9 +992,12 @@
   <div class="print-content ikea-dialog furniture-dialog">
     <div class="print-header">
       <h1 id="furniture-title">Möbel-Bibliothek</h1>
-      <button id="btn-furniture-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-furniture-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
-    <div class="furniture-tabs" id="furniture-tabs" role="tablist" aria-label="Kategorie"></div>
+    <div class="dialog-filters">
+      <label><span>Möbel</span><select id="furniture-kind"></select></label>
+      <div class="furniture-palette" id="furniture-palette"></div>
+    </div>
     <ul id="furniture-list" class="ikea-list furniture-list" aria-label="Möbel"></ul>
     <p class="ikea-note" id="furniture-note"></p>
   </div>
@@ -1007,7 +1008,7 @@
   <div class="print-content ikea-dialog">
     <div class="print-header">
       <h1 id="ikea-catalog-title">IKEA-Katalog</h1>
-      <button id="btn-ikea-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-ikea-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
     <div class="ikea-filters">
       <input type="search" id="ikea-search" placeholder="Suchen: Serie, Farbe, Grösse (z. B. rödalm 50x70)" aria-label="Im IKEA-Katalog suchen">
@@ -1026,7 +1027,7 @@
   <div class="print-content variant-compare-dialog">
     <div class="print-header">
       <h1 id="variant-compare-title">Varianten vergleichen</h1>
-      <button id="btn-variant-compare-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-variant-compare-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
     <div class="vc-bar">
       <div class="vc-switch" role="group" aria-label="Ansicht">
@@ -1050,12 +1051,12 @@
 
     <div class="print-header">
       <h1>Montage-Export</h1>
-      <button id="btn-export-close" class="btn btn-secondary no-print">Schließen</button>
+      <button id="btn-export-close" class="btn btn-secondary btn-close no-print" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
 
     <!-- WORKFLOW SELECTOR -->
     <div class="export-section">
-      <div class="export-section-title">Workflow wählen</div>
+      <div class="export-section-title">Was brauchst du?</div>
       <div class="export-workflows">
 
         <label class="export-workflow-card">
@@ -1099,6 +1100,15 @@
         </label>
 
         <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="rail">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="rail" data-size="20"></span> Montageblatt Galerieschiene</div>
+            <div class="ewc-desc">Pro Seil: Gleiter ab linker Wandkante, Haken ab Schiene, Mindestlänge – zum Ausdrucken.</div>
+          </div>
+        </label>
+
+        <details class="export-rest" id="export-rest"><summary>Weitere Formate</summary>
+        <label class="export-workflow-card">
           <input type="radio" name="export-workflow" value="noprintpdf">
           <div class="ewc-body">
             <div class="ewc-title"><span data-icon="pdf" data-size="20"></span> Messanleitung als PDF</div>
@@ -1111,14 +1121,6 @@
           <div class="ewc-body">
             <div class="ewc-title"><span data-icon="table" data-size="20"></span> Bohrtabelle als CSV</div>
             <div class="ewc-desc">Alle Bohrpunkte in Montagereihenfolge, ab links, rechts, Decke und Boden – für Excel oder Numbers.</div>
-          </div>
-        </label>
-
-        <label class="export-workflow-card">
-          <input type="radio" name="export-workflow" value="rail">
-          <div class="ewc-body">
-            <div class="ewc-title"><span data-icon="rail" data-size="20"></span> Montageblatt Galerieschiene</div>
-            <div class="ewc-desc">Pro Seil: Gleiter ab linker Wandkante, Haken ab Schiene, Mindestlänge – zum Ausdrucken.</div>
           </div>
         </label>
 
@@ -1137,27 +1139,30 @@
             <div class="ewc-desc">Einfache HTML-Bohrtabelle im bestehenden Druckdialog.</div>
           </div>
         </label>
+        </details>
 
       </div>
     </div>
 
+    <!-- WHICH WALLS (export-room.js): only for a wall joined to others at corners -->
+    <fieldset class="export-section export-scope" id="export-scope" hidden>
+      <legend class="export-section-title">Welche Wände</legend>
+      <div class="export-scope-row">
+        <label><input type="radio" name="export-scope" value="one" checked> <span id="export-scope-one">Diese Wand</span></label>
+        <label><input type="radio" name="export-scope" value="all"> <span id="export-scope-all">Alle Wände im Raum</span></label>
+      </div>
+      <p class="text-muted" id="export-scope-note" role="status"></p>
+    </fieldset>
+
     <!-- COMMON OPTIONS -->
     <div class="export-section">
       <div class="export-section-title">Optionen</div>
-      <div class="form-grid" style="max-width:420px">
-        <label>Bildauswahl</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px">
-          <input type="checkbox" id="export-sel-only"> Nur ausgewählte Bilder
-        </label>
-
-        <label>Kalibrierung</label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px">
-          <input type="checkbox" id="export-incl-calib" checked> Kalibrierungsseite einschliessen
-        </label>
-
+      <label class="export-check"><input type="checkbox" id="export-sel-only"> Nur ausgewählte Bilder</label>
+      <label class="export-check"><input type="checkbox" id="export-incl-calib" checked> Kalibrierungsseite einschliessen</label>
+      <div class="form-grid export-grid">
         <label for="export-install-order">Montagereihenfolge</label>
         <select id="export-install-order" class="export-select">
-          <option value="center-out">Von der Mitte nach aussen (empfohlen)</option>
+          <option value="center-out">Von der Mitte nach aussen</option>
           <option value="left-to-right">Von links nach rechts</option>
         </select>
 
@@ -1176,8 +1181,8 @@
     <!-- TILED-SPECIFIC INFO -->
     <div id="export-opts-tiled" style="display:none" class="export-section">
       <div class="export-section-title">A4-Schablone – Informationen</div>
-      <div id="export-tiled-pagecount" class="text-muted" style="font-size:12px;padding:6px 0"></div>
-      <p class="text-muted" style="font-size:11px;margin-top:4px">
+      <div id="export-tiled-pagecount" class="text-muted"></div>
+      <p class="text-muted">
         Überlappung: 12 mm · Sicherheitsrand: 15 mm · Passermarken gedruckt<br>
         Seiten anhand der gedruckten Marken ausrichten – nicht anhand der Papierkante.
       </p>
@@ -1186,7 +1191,7 @@
     <!-- PRINTSHOP-SPECIFIC OPTIONS -->
     <div id="export-opts-printshop" style="display:none" class="export-section">
       <div class="export-section-title">Druckerei-PDF – Format</div>
-      <div id="export-ps-format-rec" class="text-muted" style="font-size:11px;margin-bottom:6px"></div>
+      <div id="export-ps-format-rec" class="text-muted"></div>
       <div class="form-grid" style="max-width:320px">
         <label for="export-ps-format">Format</label>
         <select id="export-ps-format" class="export-select">
@@ -1208,22 +1213,22 @@
                min="300" max="3000" step="1" value="914"
                data-testid="export-ps-custom-roll-width">
       </div>
-      <p id="export-ps-custom-roll-hint" class="text-muted" style="font-size:11px;margin-top:4px;display:none">
+      <p id="export-ps-custom-roll-hint" class="text-muted" style="display:none">
         Für Druckereien mit eigener Rollenbreite. Länge wird automatisch aus der Komposition berechnet (1:1).
       </p>
-      <p class="text-muted" style="font-size:11px;margin-top:6px">
+      <p class="text-muted">
         Druckerei-Anweisungsseite (A4) + Schablonenseite (Originalformat) werden im gleichen PDF generiert.
       </p>
     </div>
 
     <!-- CALIBRATION STATUS + BUTTON -->
-    <div class="export-section">
+    <div class="export-section" id="export-calib-section">
       <div class="export-section-title">Druckerkalibrierung</div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="export-calib-status" class="text-muted" style="font-size:12px">Noch nicht kalibriert</span>
+        <span id="export-calib-status" class="text-muted">Noch nicht kalibriert</span>
         <button id="btn-export-calibrate" class="btn btn-secondary btn-small">Kalibrierungsseite drucken & messen</button>
       </div>
-      <p class="text-muted" style="font-size:11px;margin-top:4px">
+      <p class="text-muted">
         Für Bohrkarten und A4-Schablone empfohlen. Druckerabweichungen können erkannt und korrigiert werden.
       </p>
     </div>
@@ -1242,15 +1247,13 @@
       <div id="export-print-preview-caption" class="export-print-preview-caption text-muted"></div>
     </div>
 
-    <!-- ACTIONS -->
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <button id="btn-export-go" class="btn btn-primary">Exportieren</button>
-      <button id="btn-export-close2" class="btn btn-secondary" onclick="WandExport.closeExportModal()">Abbrechen</button>
-    </div>
+    <p class="export-remind">Vor dem Bohren immer Kontrollmasse prüfen. Die Software reduziert Messfehler, ersetzt aber keine manuelle Kontrolle an der Wand.</p>
 
-    <p style="font-size:11px;color:#5f6670;margin-top:10px">
-      Vor dem Bohren immer Kontrollmasse prüfen. Die Software reduziert Messfehler, ersetzt aber keine manuelle Kontrolle an der Wand.
-    </p>
+    <!-- ACTIONS: always in reach -->
+    <div class="export-actions">
+      <button id="btn-export-close2" class="btn btn-secondary" onclick="WandExport.closeExportModal()">Abbrechen</button>
+      <button id="btn-export-go" class="btn btn-primary">Exportieren</button>
+    </div>
 
   </div>
 </div>
@@ -1262,7 +1265,7 @@
   <div class="print-content" style="max-width:500px">
     <div class="print-header">
       <h1>Druckerkalibrierung</h1>
-      <button id="btn-calib-close" class="btn btn-secondary">Schließen</button>
+      <button id="btn-calib-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
     <p style="font-size:13px;margin-bottom:12px">
       Lade die Kalibrierungsseite herunter, drucke sie bei <strong>100 % / Originalgrösse</strong> (nicht "An Seite anpassen"),
@@ -1300,7 +1303,7 @@
   <div class="print-content">
     <div class="print-header">
       <h1 id="print-title">Wandkomposition – Bohrpositionen</h1>
-      <button id="btn-print-close" class="btn btn-secondary no-print">Schließen</button>
+      <button id="btn-print-close" class="btn btn-secondary btn-close no-print" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
       <button onclick="window.print()" class="btn btn-primary no-print">Drucken</button>
     </div>
     <div id="print-body"></div>
@@ -1314,22 +1317,21 @@
   <div class="pm-modal">
     <div class="pm-header">
       <h2>Projekte</h2>
-      <button id="btn-pm-close" class="btn btn-secondary btn-small">Schließen</button>
+      <button id="btn-pm-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
     </div>
 
     <div class="pm-actions-bar">
       <button id="btn-pm-new" class="btn btn-primary btn-small">+ Neues Projekt</button>
-      <button id="btn-pm-save" class="btn btn-secondary btn-small"><span data-icon="save" data-size="16"></span> Aktuelles speichern</button>
-      <button id="btn-pm-save-as" class="btn btn-secondary btn-small">Speichern unter…</button>
-      <span class="pm-sep"></span>
-      <button id="btn-pm-export-file" class="btn btn-secondary btn-small"><span data-icon="download" data-size="16"></span> Projekt exportieren</button>
-      <button id="btn-pm-import-file" class="btn btn-secondary btn-small"><span data-icon="upload" data-size="16"></span> Projekt importieren</button>
-      <span class="pm-sep"></span>
-      <button id="btn-pm-backup-export" class="btn btn-secondary btn-small" title="Vollständiges Backup mit allen Bildern (lokal gespeichert)"><span data-icon="backup" data-size="16"></span> Backup exportieren</button>
-      <button id="btn-pm-backup-import" class="btn btn-secondary btn-small" title="Backup mit Bildern wiederherstellen"><span data-icon="backup" data-size="16"></span> Backup importieren</button>
+      <button id="btn-pm-save" class="btn btn-secondary btn-small"><span data-icon="save" data-size="16"></span> Speichern</button>
+      <button id="btn-pm-save-as" class="btn btn-secondary btn-small">Als Kopie speichern…</button>
     </div>
 
     <div id="project-manager-list" class="pm-list"></div>
+
+    <details class="dialog-more pm-files"><summary>Sichern und übertragen</summary>
+      <div class="pm-file-row"><span>Dieses Projekt als Datei</span><button id="btn-pm-export-file" class="btn btn-secondary btn-small"><span data-icon="download" data-size="16"></span> Sichern</button><button id="btn-pm-import-file" class="btn btn-secondary btn-small"><span data-icon="upload" data-size="16"></span> Öffnen</button></div>
+      <div class="pm-file-row"><span>Alles, mit allen Bildern</span><button id="btn-pm-backup-export" class="btn btn-secondary btn-small" title="Vollständiges Backup mit allen Bildern (lokal gespeichert)"><span data-icon="backup" data-size="16"></span> Sichern</button><button id="btn-pm-backup-import" class="btn btn-secondary btn-small" title="Backup mit Bildern wiederherstellen"><span data-icon="backup" data-size="16"></span> Zurückholen</button></div>
+    </details>
 
     <div id="pm-storage-info" class="pm-storage-info" style="display:none">
       <div class="pm-storage-bar-wrap">
@@ -1387,6 +1389,8 @@
   </div>
 </div>
 
+<script src="tenant.js"></script>
+<script src="brand.js"></script>
 <script src="icons.js"></script>
 <script src="app-constants.js"></script>
 <script src="rules.js"></script>
@@ -1402,6 +1406,7 @@
 <script src="hardware.js"></script>
 <script src="keyboard-helpers.js"></script>
 <script src="user-mode.js"></script>
+<script src="insight-places.js"></script>
 <script src="events.js"></script>
 <script src="units.js"></script>
 <script src="centre-line.js"></script>
@@ -1430,6 +1435,7 @@
      -calibration so it can read their helpers; BEFORE export-modal which
      dispatches into runPreflight on open and on workflow/format change. -->
 <script src="export-preflight.js"></script>
+<script src="export-room.js"></script>
 <script src="export-modal.js"></script>
 <script src="guides.js"></script>
 <script src="smart-spacing.js"></script>
@@ -1487,6 +1493,7 @@
 <script src="measure.js"></script>
 <script src="touch.js"></script>
 <script src="dialogs.js"></script>
+<script src="insight.js"></script>
 <!--
   Test-mode hooks. Inert in production: only attaches `window.WandTest`
   when the page is opened with `?test=1`. Used by the Playwright smoke

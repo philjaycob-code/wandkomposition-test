@@ -21,7 +21,7 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
   await WandExport.ensurePdfLib();
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
   const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
-  doc.setTitle('Bohrkarten'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
   if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 
   const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
@@ -30,7 +30,7 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
     const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = points[seen[f.id] = (seen[f.id] ?? -1) + 1];
     const page = await WandExport.sheetPage(doc, kit, null);
     WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 ? ` *${r.point}*` : ''), 96, 30);
-    kit.text(page, kit.fit([`Bohrloch ${n + 1} von ${rows.length}`, `${_ioLen(f.widthMm, units)} × ${_ioLen(f.heightMm, units)} ${u}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
+    kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', `Bohrloch ${n + 1} von ${rows.length}`, `${_ioLen(f.widthMm, units)} × ${_ioLen(f.heightMm, units)} ${u}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
 
     // The picture with its hole, and the wall with the picture.
     const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
@@ -54,13 +54,13 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
 
     // What to measure: two large, two to check.
     const half = (cw - 12) / 2, my = 452;
-    [['von der linken Wandkante', r.fromLeftMm], ['vom Boden', r.fromFloorMm]].forEach(([t, v], i) => {
+    [[WandExport.sides(model).leftEdge, r.fromLeftMm], ['vom Boden', r.fromFloorMm]].forEach(([t, v], i) => {
       const bx = S.m + i * (half + 12);
       kit.box(page, bx, my, half, 92, i ? S.blue : S.yellow, 16);
       kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
       kit.text(page, t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
     });
-    [['Kontrolle: von der rechten Wandkante', r.fromRightMm], ['Kontrolle: von der Decke', r.fromTopMm]].forEach(([t, v], i) => {
+    [[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], ['Kontrolle: von der Decke', r.fromTopMm]].forEach(([t, v], i) => {
       const bx = S.m + i * (half + 12);
       kit.box(page, bx, my + 102, half, 48, S.pale, 14);
       kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 }); kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
@@ -77,7 +77,7 @@ WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
       kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
     }
   }
-  WandExport.sheetFooters(kit, doc.getPages());
+  WandExport.sheetFooters(kit, doc.getPages(), model);
   kit.finish();
   return doc.save();
 };

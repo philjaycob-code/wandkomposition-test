@@ -76,6 +76,25 @@ WandExport.appendCheckReportPages = async function (pdfDoc, model, opts = {}) {
   }
   at.y += 20;
 
+  // --- Round the corner: facts, and what is nearly but not quite equal ---
+  if (checks.corners && checks.corners.length) {
+    await heading('Über Eck');
+    const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' }, len = cm => _crLen(cm * 10, units);
+    for (const c of checks.corners) {
+      const near = c.gap === 'nearly' || (c.heights.some(h => h.state === 'nearly') && !c.heights.some(h => h.state === 'equal')), [word, color] = _CR_STATUS[near ? 'warn' : 'pass'];
+      await room(17);
+      kit.text(at.page, c.gap ? (near ? word : 'gemessen') : 'offen', S.m, at.y, { size: 9.5, font: 'bold', color: c.gap ? color : S.quiet });
+      kit.text(at.page, `Ecke zu Wand ${c.letter}, ${String(c.angle).replace('.', ',')}°`, S.m + 60, at.y, { size: 9.5 }); at.y += 15;
+      const same = c.heights.filter(h => h.state === 'equal').map(h => HEIGHT[h.what]), almost = c.heights.filter(h => h.state === 'nearly');
+      const lines = !c.gap ? ['Auf einer der beiden Seiten hängt kein Bild.'] : [
+        `Abstand zur Ecke: „${c.mine.name}“ ${len(c.mine.gap)}, „${c.theirs.name}“ an Wand ${c.letter} ${len(c.theirs.gap)}${c.gap === 'equal' ? ', gleich weit.' : c.gap === 'nearly' ? `. Fast gleich: ${len(Math.abs(c.mine.gap - c.theirs.gap))} Unterschied.` : '.'}`,
+        same.length ? `${same.join(' und ')} auf gleicher Höhe.` : almost.length ? `${HEIGHT[almost[0].what]} fast auf gleicher Höhe: ${len(almost[0].diff)} Unterschied.` : 'Auf verschiedenen Höhen.'];
+      for (const t of lines) for (const l of kit.wrap(T(t, 300), cw - 60, { size: 8.8 })) { await room(13); kit.text(at.page, l, S.m + 60, at.y, { size: 8.8, color: near && /ast (gleich|auf)/.test(t) ? color : S.quiet }); at.y += 12.5; }
+      at.y += 5;
+    }
+    at.y += 20;
+  }
+
   // --- Every rule: wanted, is, difference ---
   await heading('Regeln');
   const state = r => (r.soft && r.status === 'fail') ? 'soft' : r.status, num = k => r => (r.status === 'invalid' ? '–' : _crLen(r[k], units, k === 'residualMm'));

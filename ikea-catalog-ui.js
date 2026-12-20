@@ -116,6 +116,9 @@ WandIkea._renderList = function () {
   const hits = WandIkea.search(q, series);
   document.getElementById('ikea-count').textContent =
     `${hits.length} von ${WandIkea.list().length} Rahmen`;
+  // Looked for and not found: what the catalogue lacks. Once the typing has stopped (insight.js, off without a yes).
+  clearTimeout(WandIkea._missed);
+  if (!hits.length && q.trim() && window.WandEvents) WandIkea._missed = setTimeout(() => WandEvents.track('search.empty', { catalog: 'ikea', term: q }), 1200);
   const unit = 'cm';
   list.innerHTML = hits.slice(0, 200).map(e => {
     const inProject = !!WandIkea.typeInProject(e);
@@ -129,7 +132,7 @@ WandIkea._renderList = function () {
         <div class="ikea-meta">Aussen ${escHtml(_ikeaSize(e.outer))} · Tiefe ${escHtml(_ikeaNum(e.depth))} · ${escHtml(mat)}</div>
         <div class="ikea-meta ikea-art">Art.-Nr. ${escHtml(e.article)} · <a href="${escHtml(e.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>${e.note ? ` · <span class="ikea-warn">${escHtml(e.note)}</span>` : ''}</div>
       </div>
-      <button type="button" class="btn btn-small ${inProject ? 'btn-secondary' : 'btn-primary'}" data-action="add"${inProject ? ' disabled' : ''}
+      <button type="button" class="btn btn-small btn-secondary" data-action="add"${inProject ? ' disabled' : ''}
         aria-label="${escHtml(WandIkea.label(e))} ${inProject ? 'ist schon im Projekt' : 'als Rahmentyp hinzufügen'}">${inProject ? 'Im Projekt' : 'Hinzufügen'}</button>
     </li>`;
   }).join('') || '<li class="ikea-empty">Kein Rahmen passt zur Suche.</li>';

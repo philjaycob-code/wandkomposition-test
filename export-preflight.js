@@ -109,6 +109,11 @@ WandExport.runPreflight = function (model, options) {
     return _finalize(issues);
   }
 
+  // Walls joined at corners (room.js): two pictures that meet, furniture in the way. Never blocks.
+  if (model.room && model.checks) for (const c of model.checks.implicit) {
+    if (c.check === 'corner-pictures' || c.check === 'corner-furniture') for (const f of c.failures) issues.push({ severity: c.check === 'corner-pictures' ? 'warning' : 'info', type: c.check, message: f.message });
+  }
+
   // -----------------------------------------------------------------
   // 3. Per-frame checks
   // -----------------------------------------------------------------

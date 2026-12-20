@@ -271,21 +271,6 @@ async function deleteImage(imageId) {
   });
 }
 
-/**
- * Delete ALL images associated with a specific project.
- * @param {string} projectId
- * @returns {Promise<number>} count of deleted images
- */
-async function deleteImagesForProject(projectId) {
-  const images = await listImagesForProject(projectId);
-  let count = 0;
-  for (const img of images) {
-    await deleteImage(img.id);
-    count++;
-  }
-  return count;
-}
-
 // -------------------------------------------------------------------------
 // LIST / QUERY
 // -------------------------------------------------------------------------
@@ -336,30 +321,6 @@ async function listAllImages() {
     };
     req.onerror = (e) => reject(e.target.error);
   });
-}
-
-// -------------------------------------------------------------------------
-// CLEANUP
-// -------------------------------------------------------------------------
-
-/**
- * Remove images for a project that are no longer referenced by any frame.
- * @param {string} projectId
- * @param {Array<string>} usedImageIds – IDs still referenced by frames
- * @returns {Promise<number>} count of removed images
- */
-async function cleanupUnusedImages(projectId, usedImageIds) {
-  const usedSet = new Set(usedImageIds || []);
-  const all = await listImagesForProject(projectId);
-  let removed = 0;
-
-  for (const img of all) {
-    if (!usedSet.has(img.id)) {
-      await deleteImage(img.id);
-      removed++;
-    }
-  }
-  return removed;
 }
 
 // -------------------------------------------------------------------------
@@ -736,14 +697,10 @@ window.WandLocalImages = {
 
   // Delete
   deleteImage,
-  deleteImagesForProject,
 
   // List / Query
   listImagesForProject,
   listAllImages,
-
-  // Cleanup
-  cleanupUnusedImages,
 
   // Storage
   estimateStorageUsage,

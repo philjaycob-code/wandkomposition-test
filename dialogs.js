@@ -71,6 +71,7 @@ WandDialogs.close = function (ov) {
 
 WandDialogs._onShown = function (ov) {
   if (WandDialogs._openers.has(ov)) return;
+  if (window.WandInsight) WandInsight.dialog(ov.id, true);
   const active = document.activeElement;
   WandDialogs._openers.set(ov, active && active !== document.body && !ov.contains(active) ? active : null);
   // A dialog that focused something itself (e.g. its first action) keeps it.
@@ -82,6 +83,7 @@ WandDialogs._onShown = function (ov) {
 
 WandDialogs._onHidden = function (ov) {
   if (!WandDialogs._openers.has(ov)) return;
+  if (window.WandInsight) WandInsight.dialog(ov.id, false);
   const opener = WandDialogs._openers.get(ov);
   WandDialogs._openers.delete(ov);
   // Only pull focus back if it was left in the closed dialog (or nowhere).

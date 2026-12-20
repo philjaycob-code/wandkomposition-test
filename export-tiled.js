@@ -177,7 +177,7 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
   const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(f => f.drillPoints), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
 
   const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
-  doc.setTitle('Schablone'); doc.setCreator('wandkomposition'); doc.setLanguage('de');
+  doc.setTitle('Schablone'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
   if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 
   const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country, ledges: true }), step = new Map(), risky = new Map();
@@ -222,7 +222,7 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
     }
     WandExport.drawPrintBar(kit, page, S.m, Math.min(y + 4, S.h - 60), units);
   }
-  WandExport.sheetFooters(kit, doc.getPages());
+  WandExport.sheetFooters(kit, doc.getPages(), exportModel);
 
   // --- One sheet per tile, 1:1 ---
   for (const t of grid.tiles) {
@@ -254,7 +254,7 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
       if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
       const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
       WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
-      const label = `${_ioLen(real.fromLeftWallMm, units)} von links, ${_ioLen(real.fromFloorMm, units)} ${u} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
+      const label = `${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}, ${_ioLen(real.fromFloorMm, units)} ${u} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
       kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
       if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
     });
@@ -265,6 +265,8 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
     const beside = [t.col ? `links: ${WandExport.generatePageLabel(t.row, t.col - 1)}` : '', t.col < grid.cols - 1 ? `rechts: ${WandExport.generatePageLabel(t.row, t.col + 1)}` : '', t.row ? `oben: ${WandExport.generatePageLabel(t.row - 1, t.col)}` : '', t.row < grid.rows - 1 ? `unten: ${WandExport.generatePageLabel(t.row + 1, t.col)}` : ''].filter(Boolean).join('  ·  ');
     kit.text(page, beside, M + 44, M - 11.5, { size: 9, color: S.quiet });
     kit.text(page, 'Massstab 1:1, nicht skalieren', W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
+    // Sheets of two walls must never get mixed up: every sheet says which wall it belongs to.
+    if (exportModel.room) kit.text(page, WandExport.sides(exportModel).foot, W - M, H - M + 15, { size: 9, font: 'bold', align: 'right' });
     if (t.hasDrillPointNearEdge) kit.text(page, 'Ein Bohrloch liegt nah am Blattrand: auch auf dem Nachbarblatt prüfen.', M, H - M + 15, { size: 9, font: 'bold', color: S.alarm });
     else kit.text(page, 'Blaue Kreuze übereinander legen, dann kleben.', M, H - M + 15, { size: 9, color: S.quiet });
   }

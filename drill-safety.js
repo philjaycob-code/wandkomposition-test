@@ -63,13 +63,14 @@ WandSafety.country = function (s) {
 };
 
 /** Usual cable zones of a country on this wall: rectangles (cm) with the reason. */
-WandSafety.lanes = function (zones, wall, country) {
+/** @param {object} [ends] { left, right }: is there a known corner? (walls joined at corners, room.js). Without it both edges count, as always. */
+WandSafety.lanes = function (zones, wall, country, ends) {
   const c = WandSafety.COUNTRIES[country] || WandSafety.COUNTRIES.ch, q = c.zones, W = wall.width, H = wall.height, out = [];
   const add = (why, x, y, width, height) => { const r = WandZones.clipToWall({ x, y, width, height }, wall); if (r) out.push({ why, ...r }); };
   const cm = ([a, b]) => (a ? `${a} bis ${b} cm` : `bis ${b} cm`);
   if (q.top) add(`${cm(q.top)} unter der Decke`, 0, q.top[0], W, q.top[1] - q.top[0]);
   if (q.bottom) add(`${cm(q.bottom)} über dem Boden`, 0, H - q.bottom[1], W, q.bottom[1] - q.bottom[0]);
-  if (q.corner) for (const x of [q.corner[0], W - q.corner[1]]) add(`${cm(q.corner)} neben der Ecke`, x, 0, q.corner[1] - q.corner[0], H);
+  if (q.corner) for (const [x, known] of [[q.corner[0], !ends || ends.left], [W - q.corner[1], !ends || ends.right]]) add(`${cm(q.corner)} neben der Ecke${known ? '' : ', falls hier eine Ecke ist'}`, x, 0, q.corner[1] - q.corner[0], H);
   for (const z of zones || []) {
     const side = z.kind === 'door' ? q.door : z.kind === 'window' ? q.window : null;
     if (side) for (const x of [z.x - side[1], z.x + z.width + side[0]]) add(`${cm(side)} neben „${z.label}“`, x, 0, side[1] - side[0], H);
@@ -80,8 +81,8 @@ WandSafety.lanes = function (zones, wall, country) {
 };
 
 /** The zone a point lies in (the narrowest reason first: outlets before strips), or null. */
-WandSafety.near = function (zones, wall, country, x, y, tol = 0.05) {
-  const hits = WandSafety.lanes(zones, wall, country).filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
+WandSafety.near = function (zones, wall, country, x, y, tol = 0.05, ends) {
+  const hits = WandSafety.lanes(zones, wall, country, ends).filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
   return hits.find(l => l.why.includes(' bei ')) || hits[0] || null;
 };
 
@@ -96,6 +97,11 @@ WandSafety.check = function (s, frames, ledges = true) {
   // With them the entered screw holes of the picture ledges: all, none (false) or those with the given ids.
   if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, Array.isArray(ledges) ? z => ledges.includes(z.id) : null));
   const { drillHits } = WandZones.findIssues({ zones, frames: list });
+  // Walls joined at corners (room.js): which edges are real corners, cables coming round them, holes too near to them.
+  const id = window.WandRoom ? WandRoom.idOf(s) : null, row = id && WandRoom.row(WandRoom.root(s), id);
+  const around = row ? WandRoom.neighbours(WandRoom.root(s), id) : null, ends = around ? { left: !!around.left, right: !!around.right } : undefined;
+  const round = row ? WandRoom.neighbourLanes(s, id, !!WandSafety.COUNTRIES[country].level) : [];
+  const tight = row ? WandRoom.cornerFindings(s, id).drill : [];
   for (const f of list) {
     out.holes += f.drillPoints.length;
     const hit = drillHits.find(h => h.frameIds[0] === f.id);
@@ -104,9 +110,14 @@ WandSafety.check = function (s, frames, ledges = true) {
       continue;
     }
     for (const p of f.drillPoints) {
-      const l = WandSafety.near(zones, s.wall, country, p.x, p.y);
+      const l = WandSafety.near(zones, s.wall, country, p.x, p.y, 0.05, ends) || round.find(r => p.x > r.x && p.x < r.x + r.width && p.y > r.y + 0.05 && p.y < r.y + r.height - 0.05);
       if (l) { out.findings.push({ level: 'warn', frameId: f.id, name: f.name, text: `Übliche Leitungszone: ${l.why}.` }); break; }
     }
+  }
+  for (const t of tight) {
+    if (!list.some(f => f.id === t.mine.id) || out.findings.some(x => x.frameId === t.mine.id && x.corner)) continue;
+    out.findings.push({ level: 'warn', frameId: t.mine.id, name: t.mine.name, corner: true,
+      text: `Das Loch liegt ${t.dist} cm neben der Ecke zu Wand ${t.letter}. Unter ${t.limit} cm ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
   }
   out.findings.sort((a, b) => (a.level === 'danger' ? 0 : 1) - (b.level === 'danger' ? 0 : 1));
   return out;
@@ -117,14 +128,17 @@ WandSafety.renderPanel = function () {
   const box = document.getElementById('export-safety');
   if (!box) return;
   box.hidden = !!(window.WandRail && WandRail.isRail(state));
-  const r = WandSafety.check(state), c = WandSafety.COUNTRIES[r.country];
+  // All walls of the room chosen for the export: what is found on any of them, with its wall.
+  const all = window.WandExport && WandExport._allWalls && WandExport._allWalls() ? WandExport.roomWalls(state).walls : null;
+  const r = !all ? WandSafety.check(state) : all.map(w => ({ w, r: WandSafety.check(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
+    findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
   const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
   box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
     <label class="safety-country">Land <select id="safety-country" class="export-select">${Object.entries(WandSafety.COUNTRIES).map(([id, x]) =>
       `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
     ${r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
       : `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : 'Noch keine Bohrlöcher.'}</p>`}
-    ${window.WandLedge && WandLedge.list(state).some(z => !WandLedge.screws(z).length) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
+    ${window.WandLedge && (all ? all.map(w => w.src) : [state]).flatMap(s => WandLedge.list(s)).some(z => !WandLedge.screws(z).length) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>
       <p>Quelle: ${c.sources.map(q => `<a href="${escHtml(q.url)}" target="_blank" rel="noopener noreferrer">${escHtml(q.name)}</a>`).join(', ')}. Gelesen am ${WandSafety.READ_ON}.</p></details>
     <p class="safety-notice">${WandSafety.NOTICE}</p>`;

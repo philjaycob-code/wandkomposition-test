@@ -336,7 +336,7 @@ WandExport.renderPrintShopInstructionPage = async function (pdfDoc, widthMm, hei
       tx += w + 18;
     }
     let ty = y + 10;
-    for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} von links, ${num(p.originYcm)} von der Decke.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
+    for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${num(p.originYcm)} von der Decke.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
       strips ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.' : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : ''].filter(Boolean)) {
       for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
     }
@@ -399,8 +399,8 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
   // How far the group is from the walls: in the margin around it.
   const b = WandExport.getCompositionBounds(WandExport.printItems(model)), far = WandExport.getWallMarginsForBounds(b, wall), top = Y(b.minY) - 20, left = X(b.minX) - 20, o = { size: 11, font: 'bold' };
   const la = Math.max(4, X(0)), ra = Math.min(W - 4, X(wall.widthMm)), ta = Math.max(4, Y(0)), ba = Math.min(H - 4, Y(wall.heightMm));
-  if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); kit.text(page, len(far.leftMm), la, top - 21, o); kit.text(page, 'zur Wand links', la, top - 8, { size: 10 }); }
-  if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); kit.text(page, len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); kit.text(page, 'zur Wand rechts', ra, top - 8, { size: 10, align: 'right' }); }
+  if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); kit.text(page, len(far.leftMm), la, top - 21, o); kit.text(page, WandExport.sides(model).leftWall, la, top - 8, { size: 10 }); }
+  if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); kit.text(page, len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); kit.text(page, WandExport.sides(model).rightWall, ra, top - 8, { size: 10, align: 'right' }); }
   if (left > 40) {
     if (Y(b.minY) - ta > 12) { dim(left, ta, left, Y(b.minY)); kit.text(page, len(far.topMm), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); kit.text(page, 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
     if (ba - Y(b.maxY) > 12) { dim(left, Y(b.maxY), left, ba); kit.text(page, len(far.bottomMm), left - 8, Y(b.maxY) + 14, { ...o, align: 'right' }); kit.text(page, 'zum Boden', left - 8, Y(b.maxY) + 27, { size: 10, align: 'right' }); }
@@ -408,7 +408,7 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
   for (const f of WandExport.printItems(model)) for (const [i, d] of (f.drillPoints || []).entries()) {
     const x = X(d.absXMm), y = Y(d.absYMm); if (x < -30 || x > W + 30) continue;
     WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
-    const t = `${_ioLen(d.fromLeftWallMm, units)} von links`, t2 = `${len(d.fromFloorMm)} vom Boden`, right = x + 28 + kit.width(t2, { size: 9 }) > Math.min(W - 6, X(f.xMm + f.widthMm)), tx = right ? x - 28 : x + 28, al = right ? 'right' : 'left';
+    const t = `${_ioLen(d.fromLeftWallMm, units)} ${WandExport.sides(model).left}`, t2 = `${len(d.fromFloorMm)} vom Boden`, right = x + 28 + kit.width(t2, { size: 9 }) > Math.min(W - 6, X(f.xMm + f.widthMm)), tx = right ? x - 28 : x + 28, al = right ? 'right' : 'left';
     kit.text(page, t, tx, y + 14, { size: 9, color: S.alarm, align: al }); kit.text(page, t2, tx, y + 25, { size: 9, color: S.alarm, align: al });
     if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
   }
@@ -419,8 +419,9 @@ WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, uni
 WandExport.drawTemplateFoot = async function (kit, page, model, area, title, info, units) {
   const S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), need = 104, y = H - area.bottom >= need || H - area.bottom >= area.top ? H - need : 4, x = 24;
   kit.box(page, 12, y, Math.min(W - 24, 560), need - 8, '#ffffff', 10);
-  await kit.picture(page, 'brand/mark.svg', x, y + 10, 26, 26);
+  await kit.picture(page, WandBrand.mark, x, y + 10, 26, 26);
   kit.text(page, title, x + 35, y + 30, { size: 19, font: 'bold', track: -0.045 });
+  if (model.room) kit.text(page, `Wand ${model.room.letter}`, Math.min(W - 24, 560), y + 30, { size: 19, font: 'bold', track: -0.045, align: 'right' });     // which wall of the room: large, a strip is narrow
   kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
   WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
   kit.text(page, 'Mit 100 % drucken, nicht skalieren  ·  Print at actual size', x, y + 90, { size: 9 });
@@ -502,7 +503,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
 
   const pdfDoc = await PDFDocument.create();
   const kit = await WandExport.typeKit(pdfDoc), units = options.units === 'imperial' ? 'imperial' : 'metric';
-  pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator('wandkomposition'); pdfDoc.setLanguage('de');
+  pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator(WandBrand.name); pdfDoc.setLanguage('de');
   const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true });
 
   // 1) Instruction page (optional, A4) — augmented with placement guidance
@@ -549,7 +550,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
     await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
       { units, order: options.installOrder, country: options.country, kit });
   }
-  WandExport.sheetFooters(kit, pdfDoc.getPages());
+  WandExport.sheetFooters(kit, pdfDoc.getPages(), model);
 
   const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) : 0, short = open > 0 ? `${open} Aufhängungen nicht gemessen` : '';      // a picture on a ledge needs none
   const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
@@ -577,7 +578,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
         // The seam: a line where the neighbour begins, and crosses that both strips print at the same place.
         for (const x of [strip.overlapLeftMm ? strip.overlapLeftMm : 0, strip.overlapRightMm ? strip.widthMm - strip.overlapRightMm : 0].filter(Boolean)) kit.svg(page, `<path d="M${mmToPt(x)} 0L${mmToPt(x)} ${H}" fill="none" stroke="${S.blue}" stroke-width="0.7" stroke-dasharray="6 4"/>`);
         for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) kit.svg(page, `<circle cx="${mmToPt(x - strip.minX)}" cy="${H * t}" r="${mmToPt(1.2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${mmToPt(x - strip.minX - 2.3)} ${H * t}L${mmToPt(x - strip.minX + 2.3)} ${H * t}M${mmToPt(x - strip.minX)} ${H * t - mmToPt(6)}L${mmToPt(x - strip.minX)} ${H * t + mmToPt(6)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
-        await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioLen(strip.minX, units)} ${units === 'imperial' ? 'in' : 'cm'} von links  ·  ${info}`, units);
+        await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioLen(strip.minX, units)} ${units === 'imperial' ? 'in' : 'cm'} ${WandExport.sides(model).left}  ·  ${info}`, units);
       }
       kit.finish();
       return await pdfDoc.save();
@@ -588,7 +589,7 @@ WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
   // 2) The template on one sheet, in real size
   const page = pdfDoc.addPage([pgW, pgH]);
   const area = WandExport.drawTemplateSheet(kit, page, model, rows, bounds.minX, bounds.minY, units);
-  await WandExport.drawTemplateFoot(kit, page, model, area, 'wandkomposition', `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
+  await WandExport.drawTemplateFoot(kit, page, model, area, WandBrand.name, `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
   kit.finish();
   return await pdfDoc.save();
 };

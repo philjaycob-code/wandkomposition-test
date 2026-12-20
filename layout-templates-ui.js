@@ -124,8 +124,8 @@ WandTemplatesUI._render = function () {
   WandTemplatesUI._place = place;
   const available = [...new Set(usable.map(t => t.count))].sort((a, b) => a - b);
   if (available.length && !available.includes(st.count)) st.count = available[0];
-  counts.innerHTML = available.map(n =>
-    `<button type="button" role="tab" class="furniture-tab tpl-count" data-count="${n}" aria-selected="${n === st.count}" aria-label="${n} Bilder">${n}</button>`).join('');
+  counts.innerHTML = available.map(n => `<option value="${n}">${n} Bilder</option>`).join('');
+  counts.value = String(st.count);
 
   const where = document.getElementById('tpl-where');
   where.innerHTML = centres.map(z => `<option value="around:${escHtml(z.id)}">Rund um „${escHtml(z.label)}“ · mindestens ${_wtFmt(z.clearanceCm)} cm Abstand</option>`).join('') +
@@ -145,13 +145,16 @@ WandTemplatesUI._render = function () {
     return `<li class="tpl-item${has ? '' : ' is-locked'}" data-template-id="${escHtml(t.id)}">
       ${around ? _wtAroundThumb(p) : _wtThumb(t, p.gap)}
       <div class="tpl-body">
-        <div class="ikea-name">${escHtml(t.name)} <span class="ikea-colour">${t.name.startsWith(t.familyLabel) ? '' : escHtml(t.familyLabel) + ' · '}${escHtml(t.character)}</span></div>
-        <div class="ikea-meta">${around ? `Berechnet für „${escHtml(p.around.label)}“ (${_wtFmt(p.around.width)} × ${_wtFmt(p.around.height)} cm), mit üblichen Bildformaten.` : escHtml(t.description)}</div>
-        <div class="ikea-meta ikea-art">Gesamt ${_wtFmt(pl.w)} × ${_wtFmt(pl.h)} cm · Abstand ${_wtFmt(p.gap)} cm${around || t.gapAdjustable ? '' : ' (fest)'} · ${around ? _wtSizes(pl.frames) : escHtml(t.sizes)}</div>
-        ${around ? '<div class="ikea-meta ikea-art">Eigene Berechnung, keine Regel aus der Galeriepraxis</div>' : `<div class="ikea-meta ikea-art">Passt: ${escHtml(t.suits)} · ${escHtml(t.evidence)}</div>`}
+        <div class="ikea-name">${escHtml(t.name)}</div>
+        <div class="ikea-meta">${_wtFmt(pl.w)} × ${_wtFmt(pl.h)} cm · ${escHtml(t.character)}</div>
         ${pl.notes.length ? `<div class="tpl-note${pl.fits ? '' : ' is-bad'}">${escHtml(pl.notes.join(' '))}</div>` : ''}
+        <details class="tpl-more"><summary>Mehr dazu</summary>
+          <p>${around ? `Berechnet für „${escHtml(p.around.label)}“ (${_wtFmt(p.around.width)} × ${_wtFmt(p.around.height)} cm), mit üblichen Bildformaten.` : escHtml(t.description)}</p>
+          <p>${around ? _wtSizes(pl.frames) : escHtml(t.sizes)}, Abstand ${_wtFmt(p.gap)} cm${around || t.gapAdjustable ? '' : ' (fest)'}</p>
+          <p>${around ? 'Eigene Berechnung, keine Regel aus der Galeriepraxis' : `Passt: ${escHtml(t.suits)} · ${escHtml(t.evidence)}`}</p>
+        </details>
       </div>
-      <button type="button" class="btn btn-small btn-primary" data-action="apply"${pl.fits || !has ? '' : ' disabled'}>${has ? 'Anwenden' : 'Mit Pass'}</button>
+      <button type="button" class="btn btn-small btn-secondary" data-action="apply"${pl.fits || !has ? '' : ' disabled'}>${has ? 'Anwenden' : 'Mit Pass'}</button>
     </li>`;
   }).join('');
 };
@@ -159,6 +162,7 @@ WandTemplatesUI._render = function () {
 WandTemplatesUI.open = function () {
   const ov = document.getElementById('templates-overlay');
   if (!ov) return;
+  document.getElementById('btn-tpl-band').hidden = !(window.WandRoom && WandRoom.row(state, state.activeWallId));      // room-ui.js
   WandTemplatesUI._render();
   ov.style.display = 'flex';
 };
@@ -174,13 +178,8 @@ WandTemplatesUI.close = function () {
   const st = WandTemplatesUI._state;
   btn.addEventListener('click', WandTemplatesUI.open);
   document.getElementById('btn-templates-close').addEventListener('click', WandTemplatesUI.close);
-  document.getElementById('tpl-counts').addEventListener('click', e => {
-    const b = e.target.closest('[data-count]');
-    if (!b) return;
-    st.count = Number(b.dataset.count);
-    WandTemplatesUI._render();
-    document.querySelector(`#tpl-counts [data-count="${st.count}"]`)?.focus();
-  });
+  document.getElementById('btn-tpl-band').addEventListener('click', () => { WandTemplatesUI.close(); WandRoomUI.openSheet({ mode: 'band' }); });
+  document.getElementById('tpl-counts').addEventListener('change', e => { st.count = Number(e.target.value); WandTemplatesUI._render(); });
   document.getElementById('tpl-where').addEventListener('change', e => { st.where = e.target.value; WandTemplatesUI._render(); });
   document.getElementById('tpl-replace').addEventListener('change', e => { st.replace = e.target.checked; });
   document.getElementById('tpl-gap').addEventListener('change', e => {

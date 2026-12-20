@@ -63,11 +63,11 @@ WandFurnitureUI.add = function (itemId, model, inch, colorHex, design) {
 };
 
 WandFurnitureUI._render = function () {
-  const tabs = document.getElementById('furniture-tabs'), list = document.getElementById('furniture-list');
-  if (!tabs || !list) return;
+  const kind = document.getElementById('furniture-kind'), list = document.getElementById('furniture-list');
+  if (!kind || !list) return;
   const cat = WandFurnitureUI._category || WandFurniture.MODEL_IDS[0];
-  tabs.innerHTML = WandFurniture.MODEL_IDS.map(id =>
-    `<button type="button" role="tab" class="furniture-tab" data-model="${id}" aria-selected="${id === cat}">${escHtml(WandFurniture.MODELS[id].label)}</button>`).join('');
+  kind.innerHTML = WandFurniture.MODEL_IDS.map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('');
+  kind.value = cat;
   const def = WandFurniture.MODELS[cat];
   _fuNote(cat);
   const items = WandFurnitureUI.items().filter(x => x.model === cat).slice(0, 4);
@@ -79,10 +79,10 @@ WandFurnitureUI._render = function () {
       ${drawing}
       <div class="ikea-body">
         <div class="ikea-name">${title}</div>
-        <div class="ikea-meta">${sub}</div>
+        ${sub ? `<div class="ikea-meta">${sub}</div>` : ''}
         <div class="ikea-meta ikea-art">${meta}${link}</div>
       </div>
-      <button type="button" class="btn btn-small btn-primary" data-action="add">Auf die Wand</button>
+      <button type="button" class="btn btn-small btn-secondary" data-action="add">Auf die Wand</button>
     </li>`;
   const screens = cat !== 'tv' ? '' : WandFurniture.TV_INCHES.map(i => {
     const s = WandFurniture.tvSize(i);
@@ -90,13 +90,12 @@ WandFurnitureUI._render = function () {
       `Breite ${_fuNum(s.widthCm)} · Tiefe ${_fuNum(def.d)} · Höhe ${_fuNum(s.heightCm)} cm`, pic(s.widthCm, s.heightCm, null, def.color), `data-model="tv" data-inch="${i}"`, '');
   }).join('');
   // One card per model (style). Every size is a start, not a choice to make here.
-  const free = 'Breite, Höhe und Tiefe stellst du danach frei ein.';
   const own3 = (WandFurniture.DESIGNS[cat] || [[null, screens ? 'Eigene Grösse' : '']]).map(([id, name]) => card(
-      `${escHtml(def.label)} <span class="ikea-colour">${escHtml(name)}</span>`, free,
-      `Startet mit ${_fuNum(def.w)} × ${_fuNum(def.h)} cm, ${_fuNum(def.d)} cm tief`, pic(def.w, def.h, { design: id, ...(cat === 'wandregal' && id === 'versetzt' ? { boards: 3 } : {}) }, own),
+      escHtml(name || def.label), '',
+      `${_fuNum(def.w)} × ${_fuNum(def.h)} cm, ${_fuNum(def.d)} cm tief`, pic(def.w, def.h, { design: id, ...(cat === 'wandregal' && id === 'versetzt' ? { boards: 3 } : {}) }, own),
       `data-model="${cat}"${id ? ` data-design="${id}"` : ''}`, '')).join('');
-  const colours = WandFurnitureUI.colourButtons(cat, own);
-  list.innerHTML = (colours ? `<li class="furniture-palette">${colours}</li>` : '') + screens + own3
+  document.getElementById('furniture-palette').innerHTML = WandFurnitureUI.colourButtons(cat, own);
+  list.innerHTML = screens + own3
     + (!items.length ? '' : `<li class="furniture-more"><details${WandFurnitureUI._ikea ? ' open' : ''}><summary>Masse von IKEA-Möbeln übernehmen</summary><ul class="ikea-list">${items.map(it => card(
       `${escHtml(it.series)} <span class="ikea-colour">${escHtml(it.colour || '')}</span>`,
       `${escHtml(it.name)}`,
@@ -115,7 +114,7 @@ WandFurnitureUI.open = function () {
 
 function _fuNote(cat) {
   document.getElementById('furniture-note').textContent =
-    `${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Plan und 3D zeigen einen einfachen Stellvertreter, kein bestimmtes Produkt. Grösse, Platz, Farbe und Ausführung änderst du jederzeit am Möbel selbst.`;
+    `${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Breite, Höhe, Tiefe und Farbe stellst du danach frei ein. Gezeigt wird ein Stellvertreter, kein bestimmtes Produkt.`;
 }
 
 WandFurnitureUI.close = function () {
@@ -128,22 +127,17 @@ WandFurnitureUI.close = function () {
   if (!btn) return;
   btn.addEventListener('click', WandFurnitureUI.open);
   document.getElementById('btn-furniture-close').addEventListener('click', WandFurnitureUI.close);
-  document.getElementById('furniture-tabs').addEventListener('click', e => {
-    const t = e.target.closest('[data-model]');
-    if (!t) return;
-    WandFurnitureUI._category = t.dataset.model;
-    WandFurnitureUI._render();
-    document.querySelector(`#furniture-tabs [data-model="${t.dataset.model}"]`)?.focus();
-  });
+  document.getElementById('furniture-kind').addEventListener('change', e => { WandFurnitureUI._category = e.target.value; WandFurnitureUI._render(); });
   document.getElementById('furniture-list').addEventListener('toggle', e => { WandFurnitureUI._ikea = e.target.open; }, true);
+  document.getElementById('furniture-palette').addEventListener('click', e => {
+    const c = e.target.closest('[data-colour]');
+    if (!c) return;
+    WandFurnitureUI._colour[WandFurnitureUI._category || WandFurniture.MODEL_IDS[0]] = c.dataset.colour;
+    WandFurnitureUI._render();
+    document.querySelector(`#furniture-palette [data-colour="${c.dataset.colour}"]`)?.focus();
+  });
   document.getElementById('furniture-list').addEventListener('click', e => {
-    const li = e.target.closest('.furniture-item'), c = e.target.closest('[data-colour]');
-    if (c) {
-      WandFurnitureUI._colour[WandFurnitureUI._category || WandFurniture.MODEL_IDS[0]] = c.dataset.colour;
-      WandFurnitureUI._render();
-      document.querySelector(`#furniture-list [data-colour="${c.dataset.colour}"]`)?.focus();
-      return;
-    }
+    const li = e.target.closest('.furniture-item');
     if (!li || !e.target.closest('[data-action="add"]')) return;
     const z = WandFurnitureUI.add(li.dataset.itemId || null, li.dataset.model || null, Number(li.dataset.inch) || null,
       WandFurnitureUI._colour[li.dataset.model], li.dataset.design);
