@@ -118,7 +118,11 @@ return true;
 function deleteVariant(id, skipConfirm) {
 const v = WandVariants.list(state).find(x => x.id === id);
 if (!v) return false;
-if (!skipConfirm && !confirm(`${WandWords.say('Variante')} „${v.name}“ löschen? Das lässt sich nicht rückgängig machen.`)) return false;
+if (!skipConfirm) {
+let gone = false;                                               // a test's window.confirm answers at once
+WandDialogs.confirm(`${WandWords.say('Variante')} „${v.name}“ löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: `${WandWords.say('Variante')} löschen`, danger: true }, () => { gone = deleteVariant(id, true); });
+return gone;
+}
 const wasActive = v.id === state.activeVariantId;
 if (!WandVariants.remove(state, id)) return false;
 _vuParked.delete(id);                                    // the id may be given again

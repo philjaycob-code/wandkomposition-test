@@ -14,6 +14,43 @@ WandDialogs.REGISTRY = {
 'variant-compare-overlay': { close: 'btn-variant-compare-close', ownEscape: true },
 };
 WandDialogs._openers = new Map();   // overlay → element focused before it opened
+WandDialogs._stubbed = () => typeof window.confirm === 'function' && !/\[native code\]/.test(Function.prototype.toString.call(window.confirm));
+WandDialogs.ask = function (text, opts, done) {
+if (WandDialogs._stubbed()) { done(window.confirm(text) ? opts.buttons[0].id : 'cancel'); return; }
+document.getElementById('wand-ask')?._answer('cancel');
+const opener = document.activeElement;
+const ov = document.createElement('div');
+ov.id = 'wand-ask'; ov.className = 'wand-ask';
+const paras = String(text).split(/\n\s*\n/).map(p => `<p>${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+const btn = b => `<button type="button" class="btn ${b.kind === 'danger' ? 'btn-danger' : b.kind === 'primary' ? 'btn-primary' : 'btn-secondary'}" data-answer="${escHtml(b.id)}">${escHtml(b.label)}</button>`;
+ov.innerHTML = `<div class="wand-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="wand-ask-title" aria-describedby="wand-ask-text">
+      <h2 id="wand-ask-title">${escHtml(opts.title || String(text).split(/\n/)[0])}</h2>
+      <div id="wand-ask-text">${opts.title ? paras : paras.replace(/^<p>[^]*?<\/p>/, '')}</div>
+      <div class="wand-ask-acts">${btn({ id: 'cancel', label: opts.cancel || 'Abbrechen' })}${opts.buttons.map(btn).join('')}</div></div>`;
+document.body.append(ov);
+ov._answer = id => {
+ov.remove();
+if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
+done(id);
+};
+ov.addEventListener('click', e => {
+const b = e.target.closest('[data-answer]');
+if (b) ov._answer(b.dataset.answer); else if (e.target === ov) ov._answer('cancel');
+});
+ov.addEventListener('keydown', e => {
+if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov._answer('cancel'); return; }
+if (e.key !== 'Tab') return;
+const all = [...ov.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+e.preventDefault();
+all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+});
+ov.querySelector('[data-answer="cancel"]').focus({ preventScroll: true });
+};
+WandDialogs.confirm = function (text, opts, yes, no) {
+const o = opts || {};
+WandDialogs.ask(text, { title: o.title, cancel: o.cancel, buttons: [{ id: 'ok', label: o.ok || 'OK', kind: o.danger ? 'danger' : 'primary' }] },
+id => { if (id === 'ok') { if (yes) yes(); } else if (no) no(); });
+};
 WandDialogs.isOpen = function (ov) {
 return !!ov && getComputedStyle(ov).display !== 'none';
 };

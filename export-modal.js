@@ -515,11 +515,10 @@ return;
 }
 const needsCalib = workflow === 'tiled';      // the only one the user prints 1:1 at home
 if (needsCalib && inclCalib && !WandExport._calibration.done) {
-const proceed = confirm('Keine Kalibrierung durchgeführt. Trotzdem exportieren?\n\nFür präzise Ergebnisse empfehlen wir zuerst die Kalibrierungsseite zu drucken und zu messen.');
-if (!proceed) {
-WandExport.showCalibrationDialog(() => {});
-return; // user opted into calibration first — no started/completed events for this attempt
-}
+const answer = await new Promise(done => WandDialogs.ask('Für genaue Masse druckst du zuerst die Kalibrierseite und misst sie nach.',
+{ title: 'Noch nicht kalibriert', buttons: [{ id: 'go', label: 'Trotzdem exportieren', kind: 'primary' }, { id: 'calib', label: 'Erst kalibrieren' }] }, done));
+if (answer === 'calib') WandExport.showCalibrationDialog(() => {});
+if (answer !== 'go') return; // calibration first, or not now — no started/completed events for this attempt
 }
 if (format) { _trackEvent('export.started', { format }); trackedStart = true; }
 if (all) {

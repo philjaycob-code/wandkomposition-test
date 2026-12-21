@@ -97,7 +97,9 @@ return state.groups.find(g => [...g.frameIds].sort().join(',') === selIds);
 function deleteGroupWithFrames(groupId) {
 const g = getGroupById(groupId);
 if (!g) return;
-if (!confirm(`Gruppe "${g.name}" und alle ${g.frameIds.length} Bilder löschen?`)) return;
+WandDialogs.confirm(`Gruppe „${g.name}“ und alle ${g.frameIds.length} Bilder löschen?`, { ok: 'Gruppe und Bilder löschen', danger: true }, () => _deleteGroupNow(groupId, g));
+}
+function _deleteGroupNow(groupId, g) {
 const idsToDelete = new Set(g.frameIds);
 state.frames = state.frames.filter(f => !idsToDelete.has(f.id));
 state.constraints = state.constraints.filter(c => !WandRules.referencesAny(c, idsToDelete));

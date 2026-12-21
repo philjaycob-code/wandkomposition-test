@@ -155,12 +155,15 @@ const li = e.target.closest('.tpl-item');
 if (!li || !e.target.closest('[data-action="apply"]')) return;
 if (!WandPlan.allowTemplate(li.dataset.templateId)) return;   // before the question below
 const home = !!(window.WandHome && WandHome.on()), old = st.replace ? state.frames.length : 0;
-if (old && !home && !confirm(`Alle ${state.frames.length} bestehenden Bilder und ihre Regeln durch die Vorlage ersetzen?`)) return;
+if (old && !home) { WandDialogs.confirm(`Alle ${state.frames.length} bestehenden Bilder und ihre Regeln durch die Vorlage ersetzen?`, { ok: 'Vorlage anwenden' }, () => _wtApplyNow(li, home, old)); return; }
+_wtApplyNow(li, home, old);
+});
+function _wtApplyNow(li, home, old) {
 const made = WandTemplatesUI.apply(li.dataset.templateId,
 { gapCm: st.gap, ..._wtPlace(WandTemplatesUI._place), replace: st.replace });
 if (!made) return;
 WandTemplatesUI.close();
 if (home) WandImagePool.showUndoToast(old ? `Die Vorlage hängt statt ${old === 1 ? 'des bisherigen Bildes' : `der ${old} bisherigen Bilder`}.` : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
 else showRuleToast(`${made.length} Bilder nach Vorlage gesetzt. Grössen und Positionen sind frei änderbar; Rückgängig nimmt alles zurück.`);
-});
+}
 })();

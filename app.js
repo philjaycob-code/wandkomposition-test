@@ -2028,9 +2028,9 @@ if (isNaN(outerW) || isNaN(outerH) || outerW <= 0 || outerH <= 0) {
 alert('Bitte gültige Aussenmasse eingeben.'); return;
 }
 if ((shape === 'square' || shape === 'circle') && Math.abs(outerW - outerH) > 0.01) {
-if (!confirm('Quadrat/Kreis benötigt gleiche Breite und Höhe. Höhe wird auf Breite gesetzt?')) return;
-outerH = outerW;
-WandUnits.setInputValue('fte-long', outerH);
+WandDialogs.confirm('Quadrat und Kreis brauchen gleiche Breite und Höhe.\n\nDie Höhe wird auf die Breite gesetzt.', { ok: 'Höhe angleichen' },
+() => { WandUnits.setInputValue('fte-long', outerW); document.getElementById('btn-type-save').onclick(); });
+return;
 }
 const hw = _readHardwareEditor(outerW, outerH, mounts);
 if (hw.error) { alert(hw.error); return; }
@@ -2094,7 +2094,9 @@ updateDrillTable();
 };
 document.getElementById('btn-type-delete').onclick = () => {
 if (!editingTypeId) return;
-if (!confirm('Rahmentyp löschen? Zugeordnete Rahmen behalten ihre aktuellen Masse.')) return;
+WandDialogs.confirm('Rahmentyp löschen?\n\nZugeordnete Rahmen behalten ihre aktuellen Masse.', { ok: 'Rahmentyp löschen', danger: true }, _deleteEditingType);
+};
+function _deleteEditingType() {
 const inProject = state.frameTypes.some(t => t.id === editingTypeId);
 if (inProject) {
 for (const f of WandWalls.allFrames(state)) {
@@ -2108,7 +2110,7 @@ WandFrameTypes.deleteUserFrameType(editingTypeId);
 closeTypeEditor();
 populateTypeSelects();
 updateFrameTypeList();
-};
+}
 function populateTypeSelects() {
 const sel = document.getElementById('fe-type');
 if (!sel) return;
@@ -2452,12 +2454,15 @@ const ids = new Set(state.selectedFrameIds);
 if (ids.size === 0 && state.selectedFrameId) ids.add(state.selectedFrameId);
 if (ids.size === 0) return;
 const defaultLabel = ids.size === 1 ? 'Bild löschen?' : `${ids.size} Bilder löschen?`;
-const label = confirmMessage
+const label = (typeof confirmMessage === 'string' && confirmMessage)        // the button passes its click event
 || (typeof getDeleteConfirmMessageForSelection === 'function'
 ? getDeleteConfirmMessageForSelection(defaultLabel)
 : defaultLabel);
 const home = !!(window.WandHome && WandHome.on()), gone = ids.size === 1 ? (getFrame([...ids][0]) || {}).name : null;
-if (!home && !confirm(label)) return;
+if (home) _deleteFrames(ids, home, gone);
+else WandDialogs.confirm(label, { ok: ids.size === 1 ? 'Bild löschen' : `${ids.size} Bilder löschen`, danger: true }, () => _deleteFrames(ids, home, gone));
+}
+function _deleteFrames(ids, home, gone) {
 const affectedRules = state.constraints.filter(c =>
 isDistanceRule(c) && (ids.has(c.frameA) || ids.has(c.frameB))
 );
@@ -3132,13 +3137,12 @@ showSelectionBlockedToast({ message: 'Gesperrte Rahmen blockieren Rahmentyp-Wech
 }
 renderMultiInspector(); return;
 }
-if (!confirm(`Rahmentyp auf ${frames.length} Rahmen anwenden? Masse und Aufhängung werden übernommen.`)) {
-renderMultiInspector(); return;
-}
+WandDialogs.confirm(`Rahmentyp auf ${frames.length} Rahmen anwenden?\n\nMasse und Aufhängung werden übernommen.`, { ok: 'Rahmentyp anwenden' }, () => {
 for (const f of frames) applyTypeToFrame(f, typeId, f.orientation);
 applyAndCommit();
 saveToHistory();
 refreshUI();
+}, () => renderMultiInspector());
 });
 const clusterBtn = document.getElementById('fe-m-warn-cluster-btn');
 if (clusterBtn) clusterBtn.addEventListener('click', () => {
@@ -4228,7 +4232,9 @@ document.getElementById('toggle-drills').onchange      = (e) => { state.showDril
 document.getElementById('toggle-dims').onchange        = (e) => { state.showDimensions = e.target.checked; render(); };
 document.getElementById('toggle-images').onchange      = (e) => { state.showImages = e.target.checked; render(); };
 document.getElementById('btn-clear').onclick = () => {
-if (!confirm('Alle Bilder, Regeln und Hilfslinien im aktuellen Projekt löschen?')) return;
+WandDialogs.confirm('Alle Bilder, Regeln und Hilfslinien dieser Wand löschen?\n\nMit „Rückgängig“ kommen sie zurück.', { ok: 'Alles löschen', danger: true }, _clearAll);
+};
+function _clearAll() {
 state.frames = []; state.constraints = []; state.frameTypes = [];
 state.guides = []; state.guideLocks = []; state.selectedGuideId = null;
 state.nextGuideId = 1; state.nextGuideLockId = 1;
@@ -4238,7 +4244,7 @@ saveToHistory();
 closeTypeEditor(); render(); updateFrameList(); updateFrameEditor(); updateConstraintList(); updateFrameTypeList(); updateDrillTable(); updateViolations();
 if (window.renderGuidesPanel) renderGuidesPanel();
 if (window.renderGuideLocksPanel) renderGuideLocksPanel();
-};
+}
 document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle(`${WandBrand.title} – Bohrpositionen`); document.getElementById('print-overlay').style.display = 'flex'; };
 function _setPrintTitle(t) { const el = document.getElementById('print-title'); if (el) el.textContent = t; }
 document.getElementById('btn-print-close').onclick = () => { document.getElementById('print-overlay').style.display = 'none'; };
@@ -4338,13 +4344,13 @@ if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Das
 return;
 }
 if (state.frames.length > 0) {
-if (window.WandProjects && WandProjects.hasUnsavedChanges()) {
-const result = WandProjects.confirmDiscardChanges('Laden');
-if (result === 'cancel') return;
-} else {
-if (!confirm('Aktuellen Inhalt ersetzen?')) return;
+if (window.WandProjects && WandProjects.hasUnsavedChanges()) WandProjects.confirmDiscardChanges('Laden', r => { if (r !== 'cancel') _loadExample(); });
+else WandDialogs.confirm('Den jetzigen Inhalt durch das Beispiel ersetzen?', { ok: 'Beispiel laden' }, _loadExample);
+return;
 }
+_loadExample();
 }
+function _loadExample() {
 saveToHistory();
 populateExampleBilderwand();
 document.getElementById('wall-width').value  = 430;

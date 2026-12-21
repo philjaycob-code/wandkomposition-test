@@ -268,7 +268,13 @@ WandRoomUI.applyBand = function () {
 const r = WandRoomUI._band(), rep = document.getElementById('band-replace').checked && r.hang > 0, from = state.activeWallId;
 if (!r.ok) return _ruBad(r.notes[0]);
 if (!WandPlan.allow('walls')) return false;
-if (rep && !confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`)) return false;
+if (rep) {
+WandDialogs.confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`, { ok: 'Band hängen' }, () => _ruHangBand(r, rep, from));
+return false;                                                   // done on the answer
+}
+return _ruHangBand(r, rep, from);
+};
+function _ruHangBand(r, rep, from) {
 WandRoomUI.closeSheet();
 let n = 0;
 WandRoomUI._keepHistory(() => {
@@ -286,7 +292,7 @@ if (window.setEditMode) setEditMode('frames');
 refreshUI();
 showRuleToast(`${n} Bilder über ${r.walls.length} Wände gehängt. Rückgängig nimmt alle zusammen zurück.`);
 return true;
-};
+}
 WandRoomUI.mapSvg = function (size = 104) {
 const plan = WandRoom.plan(state, state.activeWallId), pts = plan.flatMap(w => [w.at, w.end]);
 const items = plan.map(w => WandRoom.items(state, w.wallId).map(i => ({ kind: i.kind, poly: WandRoom.footprint(w, i.kind === 'picture' ? { ...i, depth: Math.max(i.depth, 5) } : i).poly })));

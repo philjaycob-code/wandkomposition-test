@@ -93,7 +93,15 @@ msg += '\n\nAuch in einer anderen Variante oder Wand verwendet — dort wird die
 }
 msg = WandWords.say(msg);                              // counts only, no names in it
 const quiet = !elsewhere && !!(window.WandHome && WandHome.on());
-if (!quiet && !confirm(msg)) return { removed: 0, confirmed: false };
+if (!quiet) {
+let done = null;                                                 // a test's window.confirm answers at once
+WandDialogs.ask(msg, { title: total === 1 ? 'Bild löschen?' : `${total} Bilder löschen?`, buttons: [{ id: 'ok', label: total === 1 ? 'Bild löschen' : `${total} Bilder löschen`, kind: 'danger' }] },
+a => { done = a === 'ok' ? _ipDelete(ids) : { removed: 0, confirmed: false }; });
+return done || { removed: 0, confirmed: false, asking: true };
+}
+return _ipDelete(ids);
+};
+function _ipDelete(ids) {
 const result = WandImagePool.deleteAssets(ids);
 const undoFn = (typeof undo === 'function') ? undo : null;
 const message = result.removed === 1 ? 'Bild gelöscht' : `${result.removed} Bilder gelöscht`;
@@ -103,4 +111,4 @@ WandImagePool.showUndoToast(message, undoFn);
 WandImagePool._toast(message + '.');
 }
 return { ...result, confirmed: true };
-};
+}

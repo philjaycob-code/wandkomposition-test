@@ -323,7 +323,7 @@ return;
 }
 if (e.key === 'Delete' || e.key === 'Backspace') {
 e.preventDefault(); e.stopImmediatePropagation();   // never deletes frames in this mode
-if (z && confirm(`„${z.label}“ löschen?`)) deleteZone(z.id);
+if (z) WandDialogs.confirm(`„${z.label}“ löschen?`, { ok: 'Löschen', danger: true }, () => deleteZone(z.id));
 }
 }
 function _zoneKindOptions(selected) {

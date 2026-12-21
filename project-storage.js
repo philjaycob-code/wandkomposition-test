@@ -970,31 +970,17 @@ WandProjects.hasUnsavedChanges = function() {
 WandProjects.ensureProjectState();
 return state.project.isDirty;
 };
-WandProjects.showUnsavedChangesPromptIfNeeded = function() {
-if (!WandProjects.hasUnsavedChanges()) return 'proceed';
-const choice = confirm(
-'Du hast ungespeicherte Änderungen.\n\n' +
-'OK = Änderungen verwerfen und fortfahren\n' +
-'Abbrechen = Zurück'
-);
-if (!choice) return 'cancel';
-return 'discard';
-};
-WandProjects.confirmDiscardChanges = function(actionLabel) {
-if (!WandProjects.hasUnsavedChanges()) return 'proceed';
-const wantSave = confirm(
-'Du hast ungespeicherte Änderungen.\n\n' +
-'Möchtest du vor dem ' + (actionLabel || 'Fortfahren') + ' speichern?\n\n' +
-'OK = Speichern\n' +
-'Abbrechen = Nicht speichern'
-);
-if (wantSave) {
-return WandProjects.saveCurrentProject() ? 'saved' : 'cancel';
+WandProjects.confirmDiscardChanges = function(actionLabel, done) {
+if (!WandProjects.hasUnsavedChanges()) { done('proceed'); return; }
+const save = () => done(WandProjects.saveCurrentProject() ? 'saved' : 'cancel');
+if (WandDialogs._stubbed()) {                                    // a test's window.confirm: the two questions of the browser box
+if (window.confirm('Möchtest du vor dem ' + (actionLabel || 'Fortfahren') + ' speichern?')) save();
+else done(window.confirm('Änderungen wirklich verwerfen?') ? 'discard' : 'cancel');
+return;
 }
-const discard = confirm(
-'Änderungen wirklich verwerfen?'
-);
-return discard ? 'discard' : 'cancel';
+WandDialogs.ask('Möchtest du sie vor dem ' + (actionLabel || 'Fortfahren') + ' speichern?',
+{ title: 'Du hast ungespeicherte Änderungen', buttons: [{ id: 'discard', label: 'Nicht speichern', kind: 'danger' }, { id: 'save', label: 'Speichern', kind: 'primary' }] },
+a => { if (a === 'save') save(); else done(a); });
 };
 WandProjects.generateProjectThumbnail = function() {
 try {
@@ -1124,10 +1110,11 @@ html += `<div class="pm-item${isCurrent ? ' pm-item-current' : ''}" data-project
 container.innerHTML = html;
 };
 WandProjects._pmOpen = function(id) {
-const result = WandProjects.confirmDiscardChanges('Laden');
+WandProjects.confirmDiscardChanges('Laden', result => {
 if (result === 'cancel') return;
 WandProjects.openProject(id);
 WandProjects.closeProjectManagerModal();
+});
 };
 WandProjects._pmDuplicate = function(id) {
 WandProjects.duplicateProjectById(id);
@@ -1153,7 +1140,9 @@ WandProjects.renderProjectManagerList();
 WandProjects._showToast('Projekt umbenannt.');
 };
 WandProjects._pmDelete = function(id) {
-if (!confirm('Projekt und seine Bilder wirklich löschen? Das lässt sich nicht rückgängig machen.')) return;
+WandDialogs.confirm('Projekt und seine Bilder löschen?\n\nDas lässt sich nicht rückgängig machen.', { ok: 'Projekt löschen', danger: true }, () => WandProjects._pmDeleteNow(id));
+};
+WandProjects._pmDeleteNow = function(id) {
 WandProjects.ensureProjectState();
 const wasCurrent = state.project.currentProjectId === id;
 if (wasCurrent) { WandProjects._clearState(); state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); state.historyIndex = -1; }      // nothing of it stays on screen or in undo
@@ -1218,12 +1207,9 @@ console.warn('Import-Bereinigung:', sanitizeResult.warnings);
 migrated.id = WandProjects._generateId();
 migrated.updatedAt = new Date().toISOString();
 WandProjects.saveProject(migrated);
-if (confirm('Projekt "' + migrated.name + '" importiert. Jetzt öffnen?')) {
-const result = WandProjects.confirmDiscardChanges('Laden');
-if (result !== 'cancel') {
-WandProjects.openProject(migrated.id);
-}
-}
+WandDialogs.confirm('Projekt „' + migrated.name + '“ importiert. Jetzt öffnen?', { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+if (result !== 'cancel') WandProjects.openProject(migrated.id);
+}));
 WandProjects.renderProjectManagerList();
 } catch(err) {
 alert('Fehler beim Importieren: ' + err.message);
@@ -1300,12 +1286,9 @@ migrated.updatedAt = new Date().toISOString();
 WandProjects.saveProject(migrated);
 const imgCount = (backup.images || []).length;
 WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
-if (confirm('Backup "' + migrated.name + '" importiert. Jetzt öffnen?')) {
-const result = WandProjects.confirmDiscardChanges('Laden');
-if (result !== 'cancel') {
-WandProjects.openProject(migrated.id);
-}
-}
+WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?', { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+if (result !== 'cancel') WandProjects.openProject(migrated.id);
+}));
 WandProjects.renderProjectManagerList();
 } catch (err) {
 console.error('[Backup] Import failed:', err);
@@ -1397,8 +1380,7 @@ const btnSave = document.getElementById('btn-project-save');
 if (btnSave) btnSave.addEventListener('click', () => WandProjects.saveCurrentProject());
 const btnNew = document.getElementById('btn-project-new');
 if (btnNew) btnNew.addEventListener('click', () => {
-const result = WandProjects.confirmDiscardChanges('Erstellen');
-if (result !== 'cancel') WandProjects.createNewProject();
+WandProjects.confirmDiscardChanges('Erstellen', result => { if (result !== 'cancel') WandProjects.createNewProject(); });
 });
 const btnProjects = document.getElementById('btn-project-manager');
 if (btnProjects) btnProjects.addEventListener('click', () => WandProjects.openProjectManagerModal());
@@ -1424,11 +1406,11 @@ WandProjects.renderProjectManagerList();
 });
 const btnMNew = document.getElementById('btn-pm-new');
 if (btnMNew) btnMNew.addEventListener('click', () => {
-const result = WandProjects.confirmDiscardChanges('Erstellen');
-if (result !== 'cancel') {
+WandProjects.confirmDiscardChanges('Erstellen', result => {
+if (result === 'cancel') return;
 WandProjects.createNewProject();
 WandProjects.closeProjectManagerModal();
-}
+});
 });
 const btnExportFile = document.getElementById('btn-pm-export-file');
 if (btnExportFile) btnExportFile.addEventListener('click', () => WandProjects.exportProjectFile());

@@ -96,7 +96,11 @@ function deleteWall(id, skipConfirm) {
 const w = WandWalls.list(state).find(x => x.id === id);
 if (!w) return false;
 const n = WandWalls.summary(state, w).frames;
-if (!skipConfirm && !confirm(`Wand „${w.name}“ mit ${n} ${n === 1 ? 'Bild' : 'Bildern'} löschen? Das lässt sich nicht rückgängig machen.`)) return false;
+if (!skipConfirm) {
+let gone = false;
+WandDialogs.confirm(`Wand „${w.name}“ mit ${n} ${n === 1 ? 'Bild' : 'Bildern'} löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: 'Wand löschen', danger: true }, () => { gone = deleteWall(id, true); });
+return gone;
+}
 const wasActive = w.id === state.activeWallId;
 if (!WandWalls.remove(state, id)) return false;
 if (wasActive) _afterWallSwap();
@@ -107,7 +111,11 @@ function deleteRoom(id, skipConfirm) {
 const r = WandWalls.rooms(state).find(x => x.id === id);
 if (!r) return false;
 const n = WandWalls.wallsOf(state, id).length;
-if (!skipConfirm && !confirm(`Raum „${r.name}“ mit ${n} ${n === 1 ? 'Wand' : 'Wänden'} löschen? Das lässt sich nicht rückgängig machen.`)) return false;
+if (!skipConfirm) {
+let gone = false;
+WandDialogs.confirm(`Raum „${r.name}“ mit ${n} ${n === 1 ? 'Wand' : 'Wänden'} löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: 'Raum löschen', danger: true }, () => { gone = deleteRoom(id, true); });
+return gone;
+}
 const open = WandWalls.active(state);
 const wasActive = !!open && open.roomId === id;
 if (!WandWalls.removeRoom(state, id)) return false;
