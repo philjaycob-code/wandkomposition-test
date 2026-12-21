@@ -873,10 +873,17 @@ r = box(g);
 if (frames.some(f => hits(r, f.r)) || placed.some(q => hits(r, q))) { g.setAttribute('visibility', 'hidden'); continue; }
 placed.push(r);
 }
-const gaps = placed;
+const gaps = placed, lines = [...svg.querySelectorAll('.frame-gaps line')].map(box);
 for (const d of dims) {
-const r = box(d), own = d.closest('[data-frame-id]')?.dataset.frameId;
-if (gaps.some(g => hits(r, g)) || frames.some(f => f.id !== own && hits(r, f.r))) d.setAttribute('visibility', 'hidden');
+const own = d.closest('[data-frame-id]')?.dataset.frameId;
+const blocked = () => { const r = box(d); return gaps.some(g => hits(r, g)) || lines.some(l => hits(r, l)) || frames.some(f => f.id !== own && hits(r, f.r)); };
+if (!blocked()) continue;
+const at = (x, y) => { d.setAttribute('x', x); d.setAttribute('y', y); if (d.dataset.altX) d.setAttribute('transform', `rotate(90,${x},${y})`); return !blocked(); };
+const x0 = d.getAttribute('x'), y0 = d.getAttribute('y');
+const tries = d.dataset.altX ? [[x0, d.dataset.upY], [d.dataset.altX, y0], [d.dataset.altX, d.dataset.upY]] : d.dataset.altY ? [[x0, d.dataset.altY]] : [];
+if (tries.some(([x, y]) => at(x, y))) continue;
+at(x0, y0);
+d.setAttribute('visibility', 'hidden');
 }
 const shown = [...gaps, ...dims.filter(d => d.getAttribute('visibility') !== 'hidden').map(box)];
 for (const t of svg.querySelectorAll('.frame-name, .frame-size')) if (shown.some(m => hits(box(t), m))) t.setAttribute('visibility', 'hidden');
@@ -1022,10 +1029,10 @@ html += `<line x1="${drill.x}" y1="${drill.y-r*1.5}" x2="${drill.x}" y2="${drill
 }
 if (state.showDimensions && !calm && w > 40) {
 const ls = Math.max(7, scale(2.2)), gap = 8;                        // clear of the border and of the selection ring (4 px)
-html += `<text class="dim-label" x="${x+w/2}" y="${y-gap}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.screenLength(f.width)}</text>`;
+html += `<text class="dim-label" x="${x+w/2}" y="${y-gap}" data-alt-y="${y+h+gap+ls}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.screenLength(f.width)}</text>`;
 if (h > 25) {
-const hx = x + w + gap + ls * 0.75;                                    // turned: the letters stand left of the line, outside the frame
-html += `<text class="dim-label" x="${hx}" y="${y+h/2}" text-anchor="middle" dominant-baseline="middle"
+const hx = x + w + gap + ls * 0.75, ax = x - gap - ls * 0.75;          // turned: the letters stand left of the line, outside the frame
+html += `<text class="dim-label" x="${hx}" y="${y+h/2}" data-alt-x="${ax}" data-up-y="${y + Math.max(h * 0.22, ls * 2)}" text-anchor="middle" dominant-baseline="middle"
         font-size="${ls}" fill="#555" pointer-events="none" transform="rotate(90,${hx},${y+h/2})">${WandUnits.screenLength(f.height)}</text>`;
 }
 }
