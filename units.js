@@ -41,6 +41,7 @@ const d = decimals !== undefined ? decimals : 1;
 return cm.toFixed(d);
 };
 WandUnits.formatDimensions = function(wCm, hCm, decimals) {
+if (decimals === undefined && WandUnits.compact() && WandUnits.isImperial()) return `${WandUnits.feetInches(wCm)} × ${WandUnits.feetInches(hCm)}`;
 if (WandUnits.isImperial()) {
 const d = decimals !== undefined ? decimals : 2;
 return `${(wCm * UNIT_INCH_PER_CM).toFixed(d)}×${(hCm * UNIT_INCH_PER_CM).toFixed(d)} in`;
@@ -55,6 +56,8 @@ return WandUnits.displayToCm(raw);
 if (typeof raw !== 'string') return NaN;
 let s = raw.trim().toLowerCase().replace(',', '.');
 if (!s) return NaN;
+const fi = WandUnits.parseFeetInches(s);
+if (fi != null) return fi;
 if (s.endsWith('cm')) {
 return parseFloat(s);
 }
@@ -68,6 +71,24 @@ return parseFloat(s) / 10;
 const num = parseFloat(s);
 if (isNaN(num)) return NaN;
 return WandUnits.displayToCm(num);
+};
+WandUnits.parseFeetInches = function (s) {
+const t = String(s).trim().toLowerCase().replace(/[’′]|ft|fuss|fuß/g, "'").replace(/[”″]|zoll|in\b/g, '"').replace(/\s+/g, ' ');
+const m = t.match(/^(?:(\d+(?:\.\d+)?)\s*')?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?|(\d+)\s*\/\s*(\d+))?\s*("?)$/);
+if (!m || !(m[1] != null || m[7] || m[3] || m[5])) return null;       // a bare number is the display unit, not this
+const ft = m[1] != null ? parseFloat(m[1]) : 0;
+let inch = m[2] != null ? parseFloat(m[2]) : 0;
+if (m[3] && +m[4]) inch += +m[3] / +m[4];
+if (m[5] && +m[6]) inch += +m[5] / +m[6];
+const total = ft * 12 + inch;
+return Number.isFinite(total) ? total * UNIT_CM_PER_INCH : null;
+};
+WandUnits.feetInches = function (cm) {
+const n = Math.round(cm / UNIT_CM_PER_INCH * 8), neg = n < 0 ? '−' : '', a = Math.abs(n);
+const ft = Math.floor(a / 96), rest = a - ft * 96, whole = Math.floor(rest / 8), e = rest % 8;
+const gcd = (x, y) => (y ? gcd(y, x % y) : x), g = e ? gcd(e, 8) : 1, frac = e ? `${e / g}/${8 / g}` : '';
+const inch = whole || !frac ? `${whole}${frac ? ' ' + frac : ''}″` : `${frac}″`;
+return neg + (ft ? (rest ? `${ft}′ ${inch}` : `${ft}′`) : inch);
 };
 WandUnits.parseNumberInput = function(val) {
 const n = parseFloat(val);
@@ -101,7 +122,17 @@ document.querySelectorAll('.nudge-unit').forEach(el => {
 el.textContent = unit;
 });
 };
+WandUnits.compact = () => document.documentElement.dataset.app === 'home';
+WandUnits.screen = function (cm) {
+if (WandUnits.compact() && WandUnits.isImperial()) return WandUnits.feetInches(cm);
+if (!WandUnits.compact()) return WandUnits.formatValue(cm);
+const r = Math.round(cm * 10) / 10;
+return Number.isInteger(r) ? String(r) : r.toFixed(1);
+};
+WandUnits.fieldUnit = () => (WandUnits.compact() && WandUnits.isImperial() ? '″' : WandUnits.unitLabel());
+WandUnits.screenLength = cm => (WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.screen(cm)} ${WandUnits.unitLabel()}`);
 WandUnits.formatInputValue = function(cm) {
+if (WandUnits.compact()) return WandUnits.screen(cm);                     // Zuhause, Gratis: 151 or 4′ 11 1/2″
 const imperial = WandUnits.isImperial();
 const v = imperial ? cm * UNIT_INCH_PER_CM : cm;
 const d = imperial ? 2 : 1;
@@ -113,6 +144,7 @@ WandUnits.setInputValue = function(el, cmValue, decimals) {
 if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return;
 const text = decimals !== undefined ? WandUnits.formatValue(cmValue, decimals) : WandUnits.formatInputValue(cmValue);
+if (WandUnits.compact() && WandUnits.isImperial() && el.type === 'number') { el.type = 'text'; el.inputMode = 'decimal'; el.autocomplete = 'off'; }
 el.value = text;
 el._wandShown = { text, cm: cmValue };
 el.step = WandUnits.inputStep();
@@ -128,7 +160,7 @@ return Number.isFinite(v) ? v : currentCm;
 WandUnits.getInputValue = function(el) {
 if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return NaN;
-return WandUnits.parseNumberInput(el.value);
+return WandUnits.parseInput(String(el.value));                    // a number, "60,5", "60 cm", 4' 9 3/8"
 };
 WandUnits.formatExportMm = function(mm, precision) {
 if (WandUnits.isImperial()) {

@@ -846,3 +846,28 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
 }
 /* A sheet is pulled by its grabber and its title (home-ui.js): the browser does not scroll there. */
 html[data-app="home"] :is(.home-sheet-grab, .home-sheet-head) { touch-action: none; }
+
+/* "Deine Bilder": the filter as one row of chips (owner, 21.12.2026: "A · Filter-Chips"); it scrolls sideways on narrow phones. */
+html[data-app="home"] .pool-chips { order: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding: 2px 0; }
+html[data-app="home"] .pool-chip { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--quiet); color: var(--ink); font: 500 14px/1 'Onest', sans-serif; white-space: nowrap; cursor: pointer; letter-spacing: 0.02em; }
+html[data-app="home"] .pool-chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .pool-chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+html[data-app="home"] .image-strip-header:has(#image-strip-delete-btn) .pool-chips { display: none; }
+html[data-app="home"] .hs-pool .image-strip-header { justify-content: flex-start; }
+html[data-app="home"] .hs-pool .image-strip-spacer { display: none; }
+html[data-app="home"] .hs-acts { flex-wrap: wrap; }
+html[data-app="home"] .hs-acts .btn { flex: 1 1 130px; white-space: nowrap; }
+html[data-app="home"] .hs-pool .image-strip-header { padding: 0; }
+html[data-app="home"] .hs-own { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html[data-app="home"] .hs-own input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 0; border-radius: 13px; background: var(--quiet); font: 500 16px 'Onest', sans-serif; color: var(--ink); }
+html[data-app="home"] .hs-own input:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+/* Phone: a select with 16 px text (iOS) needs its own height, or Safari cuts the text off at the bottom (owner's screenshot). */
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] :is(.panel, .home-sheet, .print-content) select { height: auto; min-height: 44px; padding-top: 0; padding-bottom: 0; line-height: 1.25; }
+  html[data-app="home"] .panel-right #frame-editor select, html[data-app="home"] .panel-left select { height: auto !important; min-height: 44px !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.25; }      /* over the card's :is(input[type=…]) rule */
+}
+/* "Aus deinen Bildern" says where the picture comes from; it is no field (owner's screenshot): a quiet line, no box. */
+html[data-app="home"] .inspector-chip { border: 0; background: none; padding: 0; min-height: 0; font-size: 13px; color: var(--text-muted); }
+html[data-app="home"] .pool-chip { display: inline-flex; align-items: center; gap: 2px; }
+html[data-app="home"] .pool-stars { display: inline-flex; gap: 1px; }
+html[data-app="home"] .pool-stars svg { fill: currentColor; }

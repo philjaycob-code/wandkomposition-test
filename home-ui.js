@@ -52,7 +52,7 @@ if (!n) return '';
 const long = Math.max(...WandHang.open().map(f => Math.max(f.width, f.height)));
 return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie gross ist dein Bild?' : `Wie gross sind deine ${n} Bilder?`}</h3>
       <p id="home-sizes-how">Angenommen sind ${WandUnits.formatLength(long, 0)} für die längere Seite, mit Rahmen. ${n === 1 ? 'Miss nach, bevor du bohrst.' : 'Sind sie verschieden gross, tippe sie einzeln an.'}</p>
-      <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.unitLabel()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
+      <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
 function _whStart() {
 if (WandHome.small()) return `${_whWall()}
@@ -113,8 +113,8 @@ return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen hä
       <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
 `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
-      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.unitLabel()})<input type="number" step="0.1" id="hs-own-w"></label>
-        <label>Höhe (${WandUnits.unitLabel()})<input type="number" step="0.1" id="hs-own-h"></label><button type="submit" class="btn btn-primary">Hängen</button></form>` : ''}
+      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-w" placeholder="z. B. 45"></label>
+        <label>Höhe (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-h" placeholder="z. B. 60"></label><button type="submit" class="btn btn-primary">Hängen</button></form>` : ''}
       <p class="hs-note">Mehrere Grössen nacheinander tippen, alle hängen. Bilder kommen später hinein.</p>`;
 }
 if (kind === 'pictures') {
@@ -182,12 +182,14 @@ return `<div class="home-photos">${photos}<button type="button" class="home-idea
 }
 WandHome.poolHeader = function () {
 const n = state.ui.selectedAssetIds ? state.ui.selectedAssetIds.size : 0, min = state.ui.imageStripRatingMin || 0;
-const now = state.ui.imageStripFilter === 'unused' ? 'unused' : String(min);
-const opt = (v, t) => `<option value="${v}"${v === now ? ' selected' : ''}>${t}</option>`;
+if (![0, 4, 5].includes(min)) state.ui.imageStripRatingMin = 0;                       // "ab 3, 2, 1" are no chips: back to all
+const now = state.ui.imageStripFilter === 'unused' ? 'unused' : String(min >= 5 ? 5 : min >= 4 ? 4 : 0), all = (state.imageAssets || []).length;
+const stars = n => `<span class="pool-stars" aria-hidden="true">${WandIcons.svg('star', 12).repeat(n)}</span>`;      // drawn stars, no symbol characters
+const chip = (v, text, name) => `<button type="button" class="pool-chip" data-pool-filter="${v}" aria-pressed="${v === now}"${name ? ` aria-label="${name}"` : ''}>${text}</button>`;
 return `<button id="image-strip-upload-btn" class="home-idea is-new" type="button" title="Fotos von deinem Gerät">+ Fotos</button>
     <span class="image-strip-spacer"></span>
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
-    <select id="home-pool-filter" aria-label="Bilder filtern">${opt('0', 'Alle Sterne')}${[5, 4, 3, 2, 1].map(v => opt(String(v), v === 5 ? '5 Sterne' : `Ab ${v} ${v === 1 ? 'Stern' : 'Sternen'}`)).join('')}${opt('unused', 'Hängt noch nicht')}</select>`;
+    ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Hängt noch nicht')}</div>` : ''}`;
 };
 WandHome.fitArea = function () {
 const root = document.documentElement, area = document.querySelector('.canvas-area'), wrap = document.getElementById('svg-wrapper');

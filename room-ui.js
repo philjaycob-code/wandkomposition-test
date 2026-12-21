@@ -112,7 +112,9 @@ return out;
 };
 WandRoomUI.pillSvg = function (cx, top, extra, left) {
 const w = state.wall, letter = WandRoom.letter(state, state.activeWallId) || 'A';
-const text = `Wand ${letter} · ${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}${extra || ''}`, width = Math.round(text.length * 7.8 + 46);
+let text = `Wand ${letter} · ${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(w.width, w.height) : `${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}`}${extra || ''}`, width = Math.round(text.length * 7.8 + 46);
+const room = (document.getElementById('svg-wrapper') || {}).clientWidth || 999;
+if (left != null && left + width > room - 118) { text = text.replace(/^Wand /, ''); width = Math.round(text.length * 7.8 + 46); }      // narrow: clear of "Gross"
 if (left != null) cx = left + width / 2;                                    // phone: from the wall's left edge, clear of "Gross"
 return `<g class="room-pill" data-room-pill="1" role="button" tabindex="0" aria-label="${escHtml(`Dein Raum: ${text}`)}"><title>Dein Raum</title>
     <rect x="${_ruNum(cx - width / 2)}" y="${_ruNum(top)}" width="${width}" height="32" rx="16"/>
@@ -435,11 +437,13 @@ const near = WandRoom.neighbours(state, state.activeWallId), row = WandRoom.row(
 const ends = row ? { left: row.wallIds[0], right: row.wallIds[row.wallIds.length - 1] } : { left: state.activeWallId, right: state.activeWallId };
 const side = s => (add && !(row && row.closed) ? `<button type="button" class="btn ${mark === s ? 'btn-primary is-marked' : 'btn-secondary'} room-add-side" data-room-add-side="${s}" aria-label="${escHtml(`Wand ${s === 'left' ? 'links' : 'rechts'} von Wand ${WandRoom.letter(state, ends[s]) || 'A'} anfügen`)}">anfügen</button>` : '<span></span>');
 const kind = window.WandStuds && state.wall.studs ? { solid: 'Beton, Ziegel', drywall: 'Gipskarton' }[state.wall.studs.material] : null;
-box.innerHTML = `<p class="room-hint room-from-above">von oben gesehen</p>
+const unit = WandUnits.getSystem();
+box.innerHTML = `<div class="room-units" role="group" aria-label="Masse in"><span>Masse in</span>${[['metric', 'cm'], ['imperial', 'Fuss und Zoll']].map(([v, t]) => `<button type="button" class="room-unit" data-room-unit="${v}" aria-pressed="${unit === v}">${t}</button>`).join('')}</div>
+    <p class="room-hint room-from-above">von oben gesehen</p>
     <div class="room-top">${side('left')}<div class="room-top-map">${WandRoomUI.mapSvg(220, 18)}</div>${side('right')}</div>
     ${add || WandRoomUI.canClose() ? `<button type="button" class="home-link room-join-detail" id="room-join-detail" data-side="${mark || 'right'}">Mit eigener Breite und Ecke anfügen</button>` : ''}
     <p class="room-hint">${row ? 'Wand antippen: dorthin wechseln.' : 'Mit einer Nebenwand siehst du Bilder über die Ecke.'}${add ? '' : row && row.closed ? ' Der Raum ist geschlossen.' : row ? ` Höchstens ${WandRoom.MAX_WALLS} Wände.` : ''}</p>
-    <div class="room-size-row"><span>${escHtml(`${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>
+    <div class="room-size-row"><span>${escHtml(`${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(state.wall.width, state.wall.height) : `${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}`}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>
     ${window.WandWalls && WandWalls.list(state).length > 1 ? `<div class="room-size-row"><span class="room-colour-now"><i style="background:${escHtml(Wand3D.wallColor())}"></i>Farbe von Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}</span><button type="button" class="home-link" id="btn-room-colour-all">Für alle Wände übernehmen</button></div>` : ''}`;
 document.getElementById('room-overlay').style.display = 'flex';
 (document.querySelector('.room-add-side.is-marked') || document.getElementById('btn-room-measures')).focus();
@@ -523,6 +527,12 @@ if (e.target.closest('#btn-room-apply')) return WandRoomUI.apply();
 const addSide = e.target.closest('[data-room-add-side]');
 if (addSide) { WandRoomUI.closeSheet(); return WandRoomUI.addSide(addSide.dataset.roomAddSide); }
 if (e.target.closest('#btn-room-measures')) { WandRoomUI.closeSheet(); return WandRoomUI.measures(); }
+const unit = e.target.closest('[data-room-unit]');
+if (unit) {                                                       // the whole project: every wall, picture, the card and the plan
+if (unit.dataset.roomUnit !== WandUnits.getSystem()) { handleUnitSystemChange(unit.dataset.roomUnit); WandUnits.updateAllLabels(); }
+WandRoomUI._openRoom(document.getElementById('room-body'), document.getElementById('room-title'), WandRoomUI._sheet && WandRoomUI._sheet.side);
+return document.querySelector(`[data-room-unit="${unit.dataset.roomUnit}"]`)?.focus();
+}
 if (e.target.closest('#btn-room-colour-all')) { Wand3D.setWallColor(Wand3D.wallColor(), true); WandRoomUI.closeSheet(); refreshUI(); return showRuleToast('Alle Wände haben jetzt diese Farbe. Rückgängig nimmt es zurück.'); }
 const detail = e.target.closest('#room-join-detail');
 if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: detail.dataset.side }); return; }

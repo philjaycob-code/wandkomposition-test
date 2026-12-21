@@ -82,13 +82,12 @@ const filterDropdown = headerEl.querySelector('.image-strip-filter');
 if (filterDropdown && typeof WandImagePool.bindImageStripFilterDropdown === 'function') {
 WandImagePool.bindImageStripFilterDropdown(filterDropdown);
 }
-const homeFilter = headerEl.querySelector('#home-pool-filter');
-if (homeFilter) homeFilter.onchange = () => {
-const v = homeFilter.value;
+for (const chip of headerEl.querySelectorAll('[data-pool-filter]')) chip.onclick = () => {
+const v = chip.dataset.poolFilter;
 state.ui.imageStripFilter = v === 'unused' ? 'unused' : 'all';
 state.ui.imageStripRatingMin = Number(v) || 0;
 WandImagePool.renderStrip();
-document.getElementById('home-pool-filter').focus({ preventScroll: true });
+document.querySelector(`[data-pool-filter="${v}"]`)?.focus({ preventScroll: true });
 };
 const deleteBtn = headerEl.querySelector('#image-strip-delete-btn');
 if (deleteBtn) {
@@ -121,7 +120,7 @@ scrollEl.innerHTML = '';
 const ratingMin = (typeof state.ui.imageStripRatingMin === 'number') ? state.ui.imageStripRatingMin : 0;
 const noAssets = all.length === 0;
 const noActiveFilter = (filter === 'all' && ratingMin === 0);
-const hint = noAssets && window.WandHome && WandHome.on() ? 'Noch keine Bilder. Wähle Fotos, sie hängen sofort.' : noAssets
+const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine eigenen Bilder. Hol dir Werke aus Museen, oder schalte mit dem Pass deine eigenen Fotos frei.' : 'Noch keine Bilder. Wähle Fotos, sie hängen sofort.') : noAssets
 ? 'Noch keine Bilder. Ziehe Bilder hier hin, klicke auf „+ Bilder" oder nimm freie Museumsbilder unter „Motive".'
 : (noActiveFilter
 ? 'Keine Bilder.'

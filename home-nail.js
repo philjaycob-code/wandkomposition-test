@@ -22,11 +22,11 @@ saveToHistory();
 refreshUI();
 return true;
 };
-const _nlBig = (cm, what) => `<div><span class="nail-figure">${WandUnits.formatValue(cm, 1)} <small>${WandUnits.unitLabel()}</small></span><span class="nail-what">${what}</span></div>`;
+const _nlBig = (cm, what) => `<div><span class="nail-figure">${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.formatValue(cm, 1)} <small>${WandUnits.unitLabel()}</small>`}</span><span class="nail-what">${what}</span></div>`;
 WandNail.figures = p => `<div class="nail-figures">${_nlBig(p.left, 'von der linken Wand')}${_nlBig(p.floor, 'ab Boden')}</div>`;
 function _nlAsk(title, text, value) {
 return `<div class="nail-box is-open"><h2>${_NAIL_MARK}${title}</h2><p id="nail-how">${text}</p>
-    <form class="nail-form" id="nail-form" novalidate><label class="nail-field"><input type="number" step="0.1" id="hc-drop" aria-label="Von der Oberkante bis zum Aufhänger" aria-describedby="nail-how" placeholder="z. B. 8" value="${value}"><span>${WandUnits.unitLabel()}</span></label>
+    <form class="nail-form" id="nail-form" novalidate><label class="nail-field"><input type="number" step="0.1" id="hc-drop" aria-label="Von der Oberkante bis zum Aufhänger" aria-describedby="nail-how" placeholder="z. B. 8" value="${value}"><span>${WandUnits.fieldUnit()}</span></label>
       <button type="submit" class="btn btn-primary">Fertig</button></form>
     <button type="button" class="home-link nail-more-link" data-nail="exact">Zwei Aufhänger oder keiner?</button></div>`;
 }
@@ -40,9 +40,9 @@ if (kind === 'outside') return _nlAsk('Miss den Aufhänger neu', `Er liegt nach 
 if (kind === 'wire') return _nlAsk('Wo kommt der Nagel hin?', 'Das Bild hängt an einem Draht. Zieh ihn nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht.', '');
 if (kind === 'ask') return _nlAsk('Wo kommt der Nagel hin?', how, '');
 const all = WandNail.points(f);
-if (WandNail._edit === f.id && all.length === 1) return _nlAsk('Aufhänger ändern', how, WandUnits.formatValue(all[0].drop, 1));
+if (WandNail._edit === f.id && all.length === 1) return _nlAsk('Aufhänger ändern', how, WandUnits.formatInputValue(all[0].drop));      // as every field: 8, 8.5
 if (all.length > 1) return `<div class="nail-box"><h2>${_NAIL_MARK}${all.length} Nägel</h2>${all.map((p, i) => `<p class="nail-no">Nagel ${i + 1}</p>${WandNail.figures(p)}`).join('')}<button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger ändern</button></div>`;
-return `<div class="nail-box"><h2>${_NAIL_MARK}Nagel</h2>${WandNail.figures(all[0])}<button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.formatValue(all[0].drop, 1).replace(/\.0$/, '')} ${WandUnits.unitLabel()} unter der Oberkante</button></div>`;
+return `<div class="nail-box"><h2>${_NAIL_MARK}Nagel</h2>${WandNail.figures(all[0])}<button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.screenLength(all[0].drop)} unter der Oberkante</button></div>`;
 };
 WandNail.unknown = function (f) {
 if (WandNail.later(f)) return 'Zuerst die Grösse bestätigen.';

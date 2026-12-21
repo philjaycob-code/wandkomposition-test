@@ -836,7 +836,11 @@ const fits = t => _nameCtx.measureText(t).width <= width - 6;
 if (fits(name)) return name;
 let n = name.length;
 while (n > 1 && !fits(name.slice(0, n).trimEnd() + '…')) n--;
-return name.slice(0, n).trimEnd() + '…';
+return n >= 4 ? name.slice(0, n).trimEnd() + '…' : '';
+}
+function _fitsText(text, width, size, weight = 400) {
+_nameCtx.font = `${weight} ${size}px Onest, system-ui, sans-serif`;
+return _nameCtx.measureText(text).width <= width - 6;
 }
 function _onPictureKey(e) {
 const g = e.target.closest && e.target.closest('.frame-key');
@@ -848,7 +852,20 @@ svg.addEventListener('keydown', _onPictureKey);
 function render() {
 const had = svg.contains(document.activeElement) ? document.activeElement.dataset.keyFor : null;
 _renderWall();
+_declutterLabels();
 if (had) svg.querySelector(`.frame-key[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+}
+function _declutterLabels() {
+const box = el => el.getBoundingClientRect(), hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+const gaps = [...svg.querySelectorAll('.gap-label-click')].map(box), dims = [...svg.querySelectorAll('.dim-label')];
+if (!gaps.length && !dims.length) return;
+const frames = [...svg.querySelectorAll('[data-frame-id]')].map(g => ({ id: g.dataset.frameId, r: (g.querySelector('rect, ellipse') || g).getBoundingClientRect() }));
+for (const d of dims) {
+const r = box(d), own = d.closest('[data-frame-id]')?.dataset.frameId;
+if (gaps.some(g => hits(r, g)) || frames.some(f => f.id !== own && hits(r, f.r))) d.setAttribute('visibility', 'hidden');
+}
+const shown = [...gaps, ...dims.filter(d => d.getAttribute('visibility') !== 'hidden').map(box)];
+for (const t of svg.querySelectorAll('.frame-name, .frame-size')) if (shown.some(m => hits(box(t), m))) t.setAttribute('visibility', 'hidden');
 }
 function _renderWall() {
 const w = state.wall;
@@ -966,12 +983,13 @@ const subFg = hasVisibleImage ? 'white' : '#495057';
 if (hasVisibleImage) {
 html += `<rect x="${x}" y="${y + h/2 - fontSize - 3}" width="${w}" height="${fontSize * 2 + 6}" fill="${labelBg}"/>`;
 }
-html += `<text x="${x+w/2}" y="${y+h/2 - 1}" text-anchor="middle" dominant-baseline="middle"
-      font-size="${fontSize}" font-weight="700" fill="${labelFg}" pointer-events="none" style="user-select:none">${escHtml(window.WandHome && WandHome.on() ? _fitName(f.name, w, fontSize) : f.name)}</text>`;
-if (h > 25) {
-const subSize = Math.max(7, fontSize - 3);
-html += `<text x="${x+w/2}" y="${y+h/2 + fontSize + 1}" text-anchor="middle"
-        font-size="${subSize}" fill="${subFg}"${hasVisibleImage ? ' opacity="0.85"' : ''} pointer-events="none" style="user-select:none">${WandUnits.formatDimensions(f.width, f.height)}</text>`;
+const home = !!(window.WandHome && WandHome.on()), subSize = Math.max(7, fontSize - 3), dims = WandUnits.formatDimensions(f.width, f.height);
+const name = home ? _fitName(f.name, w, fontSize) : f.name, size = !home || (h > fontSize * 2 + 8 && _fitsText(dims, w, subSize)) ? dims : '';
+if (name) html += `<text class="frame-name" x="${x+w/2}" y="${y+h/2 - (size ? 1 : -fontSize * 0.1)}" text-anchor="middle" dominant-baseline="middle"
+      font-size="${fontSize}" font-weight="700" fill="${labelFg}" pointer-events="none" style="user-select:none">${escHtml(name)}</text>`;
+if (h > 25 && size) {
+html += `<text class="frame-size" x="${x+w/2}" y="${y+h/2 + (name ? fontSize + 1 : subSize * 0.35)}" text-anchor="middle"
+        font-size="${subSize}" fill="${subFg}"${hasVisibleImage ? ' opacity="0.85"' : ''} pointer-events="none" style="user-select:none">${dims}</text>`;
 }
 }
 if (state.showDrillPoints && !calm) {
@@ -988,11 +1006,12 @@ html += `<line x1="${drill.x}" y1="${drill.y-r*1.5}" x2="${drill.x}" y2="${drill
 }
 }
 if (state.showDimensions && !calm && w > 40) {
-const ls = Math.max(7, scale(2.2));
-html += `<text x="${x+w/2}" y="${y-3}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.formatLength(f.width)}</text>`;
+const ls = Math.max(7, scale(2.2)), gap = 8;                        // clear of the border and of the selection ring (4 px)
+html += `<text class="dim-label" x="${x+w/2}" y="${y-gap}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.screenLength(f.width)}</text>`;
 if (h > 25) {
-html += `<text x="${x+w+4}" y="${y+h/2}" text-anchor="start" dominant-baseline="middle"
-        font-size="${ls}" fill="#555" pointer-events="none" transform="rotate(90,${x+w+4},${y+h/2})">${WandUnits.formatLength(f.height)}</text>`;
+const hx = x + w + gap + ls * 0.75;                                    // turned: the letters stand left of the line, outside the frame
+html += `<text class="dim-label" x="${hx}" y="${y+h/2}" text-anchor="middle" dominant-baseline="middle"
+        font-size="${ls}" fill="#555" pointer-events="none" transform="rotate(90,${hx},${y+h/2})">${WandUnits.screenLength(f.height)}</text>`;
 }
 }
 if (f.locked) html += WandIcons.at('lock', x + w - 15, y + 3, 12, '#5d606b');
@@ -1169,7 +1188,7 @@ const fs = Math.max(8, scale(2.0));
 for (const g of bestH.values()) {
 const p1 = toSvg(g.left.right, g.midY), p2 = toSvg(g.right.left, g.midY);
 const my = (p1.y + p2.y) / 2;
-const label = g.gap < 0.05 ? '0' : WandUnits.formatValue(g.gap);
+const label = g.gap < 0.05 ? '0' : WandUnits.screen(g.gap);
 lines += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="1" stroke-dasharray="3,2"/>`;
 lines += `<line x1="${p1.x}" y1="${p1.y - tickLen}" x2="${p1.x}" y2="${p1.y + tickLen}" stroke="${color}" stroke-width="1"/>`;
 lines += `<line x1="${p2.x}" y1="${p2.y - tickLen}" x2="${p2.x}" y2="${p2.y + tickLen}" stroke="${color}" stroke-width="1"/>`;
@@ -1177,13 +1196,13 @@ const mx = (p1.x + p2.x) / 2;
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
 labels += `<g class="gap-label-click" data-gap-dir="h" data-gap-a="${g.leftId}" data-gap-b="${g.rightId}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
 labels += `<rect x="${mx - rw/2}" y="${my - fs - 3}" width="${rw}" height="${rh}" fill="rgba(255,255,255,0.85)" rx="3" stroke="transparent" stroke-width="1"/>`;
-labels += `<text x="${mx}" y="${my - 2}" text-anchor="middle" dominant-baseline="auto" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${label} ${WandUnits.unitLabel()}</text>`;
+labels += `<text x="${mx}" y="${my - 2}" text-anchor="middle" dominant-baseline="auto" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${g.gap < 0.05 ? '0' : WandUnits.screenLength(g.gap)}</text>`;
 labels += `</g>`;
 }
 for (const g of bestV.values()) {
 const p1 = toSvg(g.midX, g.top.bottom), p2 = toSvg(g.midX, g.bot.top);
 const mx = (p1.x + p2.x) / 2;
-const label = g.gap < 0.05 ? '0' : WandUnits.formatValue(g.gap);
+const label = g.gap < 0.05 ? '0' : WandUnits.screen(g.gap);
 lines += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="1" stroke-dasharray="3,2"/>`;
 lines += `<line x1="${p1.x - tickLen}" y1="${p1.y}" x2="${p1.x + tickLen}" y2="${p1.y}" stroke="${color}" stroke-width="1"/>`;
 lines += `<line x1="${p2.x - tickLen}" y1="${p2.y}" x2="${p2.x + tickLen}" y2="${p2.y}" stroke="${color}" stroke-width="1"/>`;
@@ -1191,7 +1210,7 @@ const my = (p1.y + p2.y) / 2;
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
 labels += `<g class="gap-label-click" data-gap-dir="v" data-gap-a="${g.topId}" data-gap-b="${g.botId}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
 labels += `<rect x="${mx + 3}" y="${my - rh/2}" width="${rw}" height="${rh}" fill="rgba(255,255,255,0.85)" rx="3" stroke="transparent" stroke-width="1"/>`;
-labels += `<text x="${mx + 3 + rw/2}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${label} ${WandUnits.unitLabel()}</text>`;
+labels += `<text x="${mx + 3 + rw/2}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${g.gap < 0.05 ? '0' : WandUnits.screenLength(g.gap)}</text>`;
 labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;

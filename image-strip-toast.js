@@ -23,9 +23,12 @@ clearTimeout(WandImagePool._toastTimer);
 const el = WandImagePool._toastEnsureNode();
 const wall = document.documentElement.dataset.app === 'home' && document.querySelector('.canvas-area');
 if (wall) {
-const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
-el.style.setProperty('--toast-x', `${r.left + r.width / 2}px`);
-el.style.setProperty('--toast-y', `${Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0) + 8}px`);
+const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar'), h = el.offsetHeight || 56, w = Math.min(el.offsetWidth || 340, r.width);
+const top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = r.bottom - 8 - h, x = r.left + r.width / 2;
+const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect());
+const free = y => !frames.some(f => f.left < x + w / 2 && x - w / 2 < f.right && f.top < y + h && y < f.bottom);
+el.style.setProperty('--toast-x', `${x}px`);
+el.style.setProperty('--toast-y', `${free(top) || !free(bottom) ? top : bottom}px`);
 }
 WandImagePool._toastDuration = durationMs;
 WandImagePool._toastDeadline = Date.now() + durationMs;
