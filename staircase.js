@@ -146,6 +146,7 @@ refreshUI();
 function getStaircaseSettings() {
 const sc = state.wall.staircase;
 if (!sc) return createDefaultStaircaseConfig(state.wall.width, state.wall.height);
+if (window.WandStairs && window.WandHome && WandHome.on()) return { ...sc, safetyDistanceCm: WandStairs.clearance(sc) };
 return sc;
 }
 function getYOnStaircaseSafetyLine(xCm) {
@@ -372,7 +373,8 @@ html += `<line x1="${sp1.x}" y1="${sp1.y}" x2="${sp2.x}" y2="${sp2.y}" stroke="#
 const smx = (sp1.x + sp2.x) / 2;
 const smy = (sp1.y + sp2.y) / 2;
 const sAngle = Math.atan2(sp2.y - sp1.y, sp2.x - sp1.x) * (180 / Math.PI);
-html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">Sicherheitslinie · ${safetyDist} cm</text>`;
+const home = window.WandHome && WandHome.on();
+html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">${home ? `Unterkanten ab hier · Faustregel` : `Sicherheitslinie · ${safetyDist} cm`}</text>`;
 }
 const dir = sc.direction || 'ascending';
 const arrowSize = 8;
@@ -392,7 +394,7 @@ const slopePct = sc.risePercent || sc.slopePercent || 30;
 const midX = (p1.x + p2.x) / 2;
 const midY = (p1.y + p2.y) / 2;
 const labelAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
-html += `<text x="${midX}" y="${midY + 12}" text-anchor="middle" font-size="9" fill="#6366f1" opacity="0.5" transform="rotate(${labelAngle}, ${midX}, ${midY + 12})" class="staircase-label">${typeof slopePct === 'number' ? slopePct.toFixed(1) : slopePct}% Steigung</text>`;
+if (!(window.WandHome && WandHome.on())) html += `<text x="${midX}" y="${midY + 12}" text-anchor="middle" font-size="9" fill="#6366f1" opacity="0.5" transform="rotate(${labelAngle}, ${midX}, ${midY + 12})" class="staircase-label">${typeof slopePct === 'number' ? slopePct.toFixed(1) : slopePct}% Steigung</text>`;
 html += '</g>';
 return html;
 }

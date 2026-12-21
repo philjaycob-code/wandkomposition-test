@@ -2657,7 +2657,7 @@ text: 'Rahmen liegt teilweise ausserhalb der Wand.',
 });
 }
 if (typeof isStaircaseWall === 'function' && isStaircaseWall() &&
-typeof getFrameStaircaseViolation === 'function') {
+typeof getFrameStaircaseViolation === 'function' && !(window.WandHome && WandHome.on())) {      // Zuhause: the card says it with its reason (home-card.js)
 const v = getFrameStaircaseViolation(f);
 if (v) warnings.push({
 severity: v.severity === 'error' ? 'error' : 'warning',

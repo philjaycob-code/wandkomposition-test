@@ -107,6 +107,12 @@ const ask = !open ? '' : `<div class="nail-box is-open"><h2>Grösse angenommen: 
     <p>Miss das Bild mit Rahmen. Stimmt es nicht, ändere oben Breite oder Höhe.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-size="one">Ja, stimmt</button>${open > 1 ? `<button type="button" class="btn btn-secondary" data-size="all">Stimmt für alle ${open}</button>` : ''}</div></div>`;
 if (size._html !== ask) size.innerHTML = size._html = ask;
+const low = window.WandStairs && WandStairs.on() && typeof getFrameStaircaseViolation === 'function' ? getFrameStaircaseViolation(f) : null, up = low ? Math.max(1, Math.ceil(-getDeltaToMoveFrameToStaircaseSafetyLine(f))) : 0;
+const stairs = !low ? '' : `<div class="nail-box is-open hc-stairs-low" role="status"><h2>Zu tief über der Treppe</h2>
+    <p>Unterkante ${WandUnits.screenLength(Math.max(0, Math.round(low.minBottomCornerDistanceCm)))} über ${state.wall.staircase.handrail ? 'den Stufen, der Handlauf liegt dazwischen' : 'den Stufen'}. Frei bleiben sollen ${WandUnits.screenLength(low.requiredSafetyDistanceCm)} (Faustregel, keine Norm).</p>
+    <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-stairs-up>${WandUnits.screenLength(up)} hochschieben</button></div></div>`;
+const st = document.getElementById('hc-stairs');
+if (st && st._html !== stairs) st.innerHTML = st._html = stairs;
 if (window.WandNail && WandNail.update) WandNail.update(f);
 WandCard.figures();
 };
@@ -121,6 +127,7 @@ card.innerHTML = `<input type="text" id="hc-name" aria-label="Name des Bildes" m
     <div id="hc-sub"></div>
     <div class="hc-stage"><img id="hc-img" alt=""></div>
     <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">${WandIcons.svg('photo', 17)} Eigenes Foto</button></div>
+    <div id="hc-stairs"></div>
     <div id="hc-notes"></div>
     <div class="hc-ledge" id="hc-ledge" hidden><span></span><button type="button" class="btn btn-secondary" id="hc-stand">Auf die Leiste stellen</button></div>
     <div class="hc-figures">${Object.entries(WandCard.FIELDS).map(([id, d]) =>
@@ -149,6 +156,12 @@ const f = WandCard.frame(), v = e.target.value.trim();
 if (!f) return;
 if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
+});
+on('hc-stairs', 'click', e => {
+if (!e.target.closest('[data-stairs-up]')) return;
+const f = WandCard.frame(); if (!f) return;
+moveFrameToStaircaseSafetyLine(f); f.y = Math.floor(f.y);                     // whole cm, a little higher rather than lower
+applyAndCommit([f.id]); saveToHistory(); refreshUI();
 });
 on('hc-size', 'click', e => { const b = e.target.closest('[data-size]'); if (b) WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]); });
 on('hc-swap', 'click', () => WandMotifs.open());

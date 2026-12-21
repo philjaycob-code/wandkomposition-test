@@ -2,6 +2,10 @@ window.WandStairs = window.WandStairs || {};
 WandStairs.RISER = [14, 21];        // cm: outside, the sheet says "ungewöhnlich" (BFU 17–19, DIN 14–20)
 WandStairs.GOING = [22, 37];        // cm: the same for the depth of a step
 WandStairs.HANDRAIL_CM = 90;        // above the step edges (CH and DE 90, US 34–38 in)
+WandStairs.CENTRE_CM = 145;         // the middle of a picture above the line of the step edges, 145–155
+WandStairs.ABOVE_RAIL_CM = 15;      // with a handrail on this wall: the lower edge at least this far above it
+WandStairs.NO_RAIL_BOTTOM_CM = 95;  // without one: the lower edge at least this far above the steps. No source; our own value.
+WandStairs.clearance = sc => (sc && sc.handrail ? (sc.handrailCm || WandStairs.HANDRAIL_CM) + WandStairs.ABOVE_RAIL_CM : WandStairs.NO_RAIL_BOTTOM_CM);
 WandStairs.on = () => !!(window.state && state.wall && state.wall.type === 'staircase');
 WandStairs.figures = function () {
 const sc = state.wall.staircase || {}, x1 = Math.min(sc.startXcm, sc.endXcm), x2 = Math.max(sc.startXcm, sc.endXcm);
@@ -53,6 +57,10 @@ document.getElementById('stairs-body').innerHTML = `
       <label class="stairs-toggle"><input type="checkbox" id="stairs-handrail"${f.handrail ? ' checked' : ''}> Handlauf an dieser Wand</label>
     </div>
     ${f.handrail ? `<div class="stairs-grid">${field('stairs-handrail-cm', 'Handlauf über den Stufen', f.handrailCm)}</div>` : ''}
+    <div class="stairs-rules"><p><b>Bilder darüber</b> <span>Faustregel, keine Norm</span></p>
+      <p>${f.handrail ? `Unterkante mindestens ${WandUnits.screenLength(WandStairs.ABOVE_RAIL_CM)} über dem Handlauf.` : `Unterkante mindestens ${WandUnits.screenLength(WandStairs.NO_RAIL_BOTTOM_CM)} über den Stufen, damit niemand mit Kopf oder Schulter streift.`}
+        Die Bildmitte etwa ${WandUnits.screenLength(WandStairs.CENTRE_CM)} über der Stufe darunter.</p>
+      <p class="stairs-tips">Tipp: Rahmen nicht tiefer als 10 cm, an zwei Punkten befestigen, Acrylglas statt Glas.</p></div>
     <button type="button" class="home-link stairs-remove" id="btn-stairs-remove">Treppe entfernen</button>`;
 };
 WandStairs._read = function (changed) {

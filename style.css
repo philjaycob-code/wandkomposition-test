@@ -4460,3 +4460,8 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .furniture-stairs span { color: var(--text-muted, #5f6270); font-size: 14px; }
 .stairs-field { min-width: 0; }
 .stairs-value input { width: 100%; }
+.stairs-rules { margin-top: 12px; padding: 10px 12px; border-radius: 13px; background: var(--quiet, #f1f2f5); font-size: 14px; }
+.stairs-rules p { margin: 0 0 6px; }
+.stairs-rules p span { color: var(--text-muted, #5f6270); font-size: 12px; margin-left: 6px; }
+.stairs-tips { color: var(--text-muted, #5f6270); margin: 0 !important; }
+.hc-stairs-low { background: #fdeceb; }
