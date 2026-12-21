@@ -114,6 +114,7 @@ if (color) color.value = Wand3D.wallColor();
 };
 Wand3D.setViewMode = async function (mode) {
 if (mode !== '3d') {
+Wand3D.lookStop();
 Wand3D.active = false;
 if (Wand3D.view) Wand3D.view.stop();
 Wand3D._syncUI();
@@ -182,6 +183,76 @@ if (typeof saveToHistory === 'function') saveToHistory();
 if (window.WandProjects) WandProjects.markProjectDirty();
 Wand3D.syncNow();
 return true;
+};
+Wand3D.look = { on: false, last: 0, drag: null };
+function _w3Say(text, ms) {
+const t = document.getElementById('look-tip');
+if (!t) return;
+clearTimeout(_w3Say.timer);
+t.textContent = text; t.hidden = !text;
+if (ms) _w3Say.timer = setTimeout(() => { t.hidden = true; }, ms);
+}
+function _w3Turn(e) {
+if (!Wand3D.look.on || !Wand3D.view || (e.alpha == null && e.beta == null)) return;
+Wand3D.look.last = Date.now();
+Wand3D.view.lookTurn(e.alpha, e.beta, e.gamma, screen.orientation ? screen.orientation.angle : (window.orientation || 0));
+}
+Wand3D.lookStart = function (granted = true) {
+const v = Wand3D.view;
+if (!Wand3D.active || !v || Wand3D.look.on) return false;
+Wand3D.look.on = true; Wand3D.look.last = 0;
+v.lookAround(true);
+document.body.dataset.look = 'on';
+const b = document.getElementById('btn-look');
+if (b) { b.lastChild.textContent = 'Fertig'; b.setAttribute('aria-pressed', 'true'); }
+if (granted) {
+addEventListener('deviceorientation', _w3Turn);
+_w3Say('Dreh und neig das Handy. Antippen: wieder geradeaus.', 4000);
+setTimeout(() => { if (Wand3D.look.on && !Wand3D.look.last) _w3Say('Kein Bewegungssensor: mit dem Finger ziehen.', 5000); }, 1200);
+} else _w3Say('Ohne Bewegungssensor: mit dem Finger ziehen.', 5000);
+return true;
+};
+Wand3D.lookStop = function () {
+if (!Wand3D.look.on) return;
+Wand3D.look.on = false; Wand3D.look.drag = null;
+removeEventListener('deviceorientation', _w3Turn);
+if (Wand3D.view) Wand3D.view.lookAround(false);
+delete document.body.dataset.look;
+const b = document.getElementById('btn-look');
+if (b) { b.lastChild.textContent = 'Umschauen'; b.setAttribute('aria-pressed', 'false'); }
+_w3Say('');
+};
+Wand3D.lookToggle = function () {
+if (Wand3D.look.on) { Wand3D.lookStop(); return; }
+const D = window.DeviceOrientationEvent;
+let asked;
+try { asked = D && typeof D.requestPermission === 'function' ? D.requestPermission() : Promise.resolve(D ? 'granted' : 'denied'); }
+catch (err) { asked = Promise.resolve('denied'); }
+Promise.resolve(asked).then(a => Wand3D.lookStart(a === 'granted'), () => Wand3D.lookStart(false));
+};
+Wand3D.initLook = function () {
+if (!window.WandHome || !WandHome.on() || document.getElementById('btn-look')) return;
+const small = document.querySelector('#full-ui .full-small');
+if (!small) return;
+const b = document.createElement('button');
+b.type = 'button'; b.id = 'btn-look'; b.hidden = true; b.setAttribute('aria-pressed', 'false');
+b.innerHTML = WandIcons.svg('room', 18) + '<span>Umschauen</span>';
+b.addEventListener('click', Wand3D.lookToggle);
+small.prepend(b);
+const tip = document.createElement('p');
+tip.id = 'look-tip'; tip.className = 'look-tip'; tip.hidden = true; tip.setAttribute('role', 'status');
+small.parentElement.append(tip);                                          // over the view, like the buttons
+const stage = document.getElementById('wall3d-stage');
+stage?.addEventListener('pointerdown', e => { if (Wand3D.look.on) Wand3D.look.drag = { x: e.clientX, y: e.clientY, base: Wand3D.view.camera.quaternion.clone(), moved: false }; });
+stage?.addEventListener('pointermove', e => {
+const d = Wand3D.look.drag;
+if (!Wand3D.look.on || !d) return;
+const dx = e.clientX - d.x, dy = e.clientY - d.y;
+if (Math.hypot(dx, dy) > 6) d.moved = true;
+if (d.moved) Wand3D.view.lookDrag(dx, dy, d.base);
+});
+stage?.addEventListener('pointerup', () => { const d = Wand3D.look.drag; Wand3D.look.drag = null; if (Wand3D.look.on && d && !d.moved) Wand3D.view.lookAhead(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && Wand3D.look.on) { e.stopPropagation(); Wand3D.lookStop(); b.focus(); } }, true);
 };
 (function initView3DUI() {
 document.getElementById('btn-view-2d')?.addEventListener('click', () => Wand3D.setViewMode('2d'));

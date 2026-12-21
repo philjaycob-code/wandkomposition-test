@@ -3,6 +3,12 @@ import { OrbitControls } from './vendor/three/controls/OrbitControls.js';
 export const THREE_REVISION = THREE.REVISION;
 const FRAME_Z_GAP = 0.15;          // frames stand a hair off the wall (bumpers)
 export const START_AZIMUTH = 0.21;  // ≈ 12° to the right of straight-on
+const _LOOK_Z = new THREE.Vector3(0, 0, 1), _LOOK_X = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+export function deviceQuaternion(alpha, beta, gamma, screenAngle = 0) {
+const r = THREE.MathUtils.degToRad;
+const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(r(beta || 0), r(alpha || 0), -r(gamma || 0), 'YXZ'));
+return q.multiply(_LOOK_X).multiply(new THREE.Quaternion().setFromAxisAngle(_LOOK_Z, -r(screenAngle || 0)));
+}
 function mat(color, opts = {}) {
 return new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...opts });
 }
@@ -215,7 +221,7 @@ if (this._onUser) this.controls.removeEventListener('start', this._onUser);
 }
 _frame() {
 if (!this._running) return;
-const moved = this._glide ? this._glideStep() : this.controls.update();
+const moved = this._look ? false : this._glide ? this._glideStep() : this.controls.update();
 if (moved && !this._glide) this._keepInRoom();
 if (moved || this._dirty) this.renderOnce();
 requestAnimationFrame(this._frame);
@@ -287,6 +293,52 @@ const x = Math.min(m.wall.width, Math.max(0, t.x)) - t.x, y = Math.min(m.wall.he
 if (!x && !y && !z) return;
 t.set(t.x + x, t.y + y, t.z + z);
 this.camera.position.set(this.camera.position.x + x, this.camera.position.y + y, this.camera.position.z + z);
+}
+lookAround(on) {
+if (!on === !this._look) return;
+if (on) {
+if (this._glide) this._glide = null;
+this._look = { enabled: this.controls.enabled, fov: this.camera.fov, base: null, ahead: null, from: null };
+this.controls.enabled = false;
+this.lookAhead();
+} else {
+const l = this._look;
+this._look = null;
+this.controls.enabled = l.enabled;
+this.camera.fov = l.fov; this.camera.updateProjectionMatrix();
+this.resetView();
+}
+this.invalidate();
+}
+get looking() { return !!this._look; }
+lookAhead() {
+const l = this._look, m = this._model;
+if (!l || !m) return;
+const W = m.wall.width, H = m.wall.height, depth = (m.room && m.room.depth) || 400;
+const eye = Math.min(165, H * 0.7), away = Math.min(depth * 0.8, Math.max(220, W * 0.55));
+this.camera.position.set(W / 2, eye, away);
+this.camera.fov = 62; this.camera.updateProjectionMatrix();
+this.camera.lookAt(W / 2, eye - 10, 0);
+l.ahead = this.camera.quaternion.clone();
+l.from = null;
+this.invalidate();
+}
+lookTurn(alpha, beta, gamma, screenAngle) {
+const l = this._look;
+if (!l || alpha == null && beta == null) return;
+const q = deviceQuaternion(alpha, beta, gamma, screenAngle);
+if (!l.from) l.from = q.clone().invert();
+this.camera.quaternion.copy(l.ahead).multiply(l.from.clone().multiply(q));
+this.invalidate();
+}
+lookDrag(dx, dy, base) {
+const l = this._look;
+if (!l) return;
+const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * 0.005);
+const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * 0.005);
+this.camera.quaternion.copy(yaw).multiply(base).multiply(pitch);
+l.ahead = this.camera.quaternion.clone(); l.from = null;          // the phone goes on from here
+this.invalidate();
 }
 turn(azimuth) {
 const t = this.controls.target, p = this.camera.position, flat = Math.hypot(p.x - t.x, p.z - t.z);

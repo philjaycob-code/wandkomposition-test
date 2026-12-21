@@ -100,6 +100,8 @@ const text = where !== 'whole' ? (in3d && where === 'free' ? 'Von vorn' : 'Ganze
 if (back.dataset.text !== text) { back.dataset.text = text; back.innerHTML = `${WandIcons.svg(text === 'Näher ran' ? 'zoom-in' : 'fit', 20)}<span>${text}</span>`; }
 set(back, 'disabled', where === 'whole' && !state.frames.length);
 set(small, 'hidden', where !== 'free');
+const look = document.getElementById('btn-look');
+if (look) set(look, 'hidden', !in3d);
 const st = in3d ? 'Von vorn' : 'Ganze Wand';
 if (small.lastChild.textContent !== st) small.lastChild.textContent = st;
 if (!WandFull.active) return;
@@ -144,6 +146,7 @@ ui.innerHTML = `
       <div class="full-steps">${stepper('hc-centre', 'Mitte ab Boden')}${stepper('hc-left', 'Kante ab links')}</div>
       <div class="full-acts"><button type="button" id="full-swap">${ic('motif')}<span>Motiv</span></button><button type="button" id="full-copy">${ic('copy')}<span>Duplizieren</span></button><button type="button" id="full-delete">${ic('trash')}<span>Löschen</span></button></div></div>`;
 area.append(ui);
+if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons
 const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
 on('btn-full', () => WandFull.open());
 on('btn-view-back', () => WandFull.go('whole'));
