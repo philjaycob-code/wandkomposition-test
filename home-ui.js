@@ -147,6 +147,7 @@ if (kind === 'pictures') { document.getElementById('hs-pool').append(pool); if (
 if (kind === 'menu') { document.getElementById('hs-menu').append(start); start.setAttribute('role', 'region'); }      // a complementary landmark may not stand inside the sheet
 }
 WandHome.update();
+if (kind && kind !== was && window.WandFeel) WandFeel.rise(sheet);
 if (kind) sheet.querySelector('.home-sheet-done').focus({ preventScroll: true });
 else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[data-home="tool:${was}"]`)?.focus({ preventScroll: true });
 };
@@ -370,6 +371,31 @@ for (const [i, v] of [[wI, w], [hI, h]]) if (!(v >= 5 && v <= 300)) { WandHome.f
 if (WandHome.addFrame(w, h)) { WandHome._ownSize = false; WandHome.update(); }
 });
 sheet.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._sheet) { e.stopPropagation(); WandHome.tool(null); } });
+let pull = null;
+sheet.addEventListener('pointerdown', e => {
+if (!e.target.closest('.home-sheet-grab, .home-sheet-head') || e.target.closest('.home-sheet-done')) return;
+pull = { y: e.clientY, t: performance.now(), dy: 0, moved: false, id: e.pointerId };
+});
+addEventListener('pointermove', e => {
+if (!pull || e.pointerId !== pull.id) return;
+const raw = e.clientY - pull.y;
+if (Math.abs(raw) > 6) pull.moved = true;
+if (!pull.moved) return;
+pull.dy = raw > 0 ? raw : Math.max(-14, raw * 0.2);             // up: a rubber band, at most 14 px
+pull.v = raw / Math.max(1, performance.now() - pull.t);
+sheet.style.transform = `translateY(${pull.dy}px)`;
+});
+const letGo = e => {
+if (!pull || (e && e.pointerId !== pull.id)) return;
+const p = pull; pull = null;
+sheet.style.transform = '';
+if (!p.moved) return;
+sheet._swiped = true; setTimeout(() => { sheet._swiped = false; }, 0);    // the click after it is not a tap on the grabber
+if (p.dy > 80 || (p.dy > 24 && p.v > 0.5)) { if (window.WandFeel) WandFeel.sink(sheet, p.dy, () => WandHome.tool(null)); else WandHome.tool(null); }
+else if (window.WandFeel) WandFeel.settle(sheet, p.dy);
+};
+addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+sheet.addEventListener('click', e => { if (sheet._swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('btn-header-more')?.addEventListener('click', e => {
 if (!WandHome.small()) return;
 e.preventDefault(); e.stopImmediatePropagation();

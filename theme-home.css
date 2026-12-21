@@ -844,3 +844,5 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] body:not([data-full]) #room-map { display: none; }
 }
+/* A sheet is pulled by its grabber and its title (home-ui.js): the browser does not scroll there. */
+html[data-app="home"] :is(.home-sheet-grab, .home-sheet-head) { touch-action: none; }
