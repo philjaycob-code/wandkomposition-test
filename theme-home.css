@@ -840,3 +840,7 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
   html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
 }
 @media (max-width: 340px) { html[data-app="home"] .home-wall-color input { width: 34px; } }      /* the smallest phones: the toolbar fits, the field keeps its 44 px height */
+/* Phone: the size under the wall opens "Dein Raum" with the room from above, so the small floor plan gives way to it. */
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] body:not([data-full]) #room-map { display: none; }
+}

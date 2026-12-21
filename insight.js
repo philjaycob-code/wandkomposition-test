@@ -15,7 +15,7 @@ const _IN_CONTROL = 'button, a[href], input, select, textarea, summary, label, [
 const _IN_REPEAT = /^(btn-undo|btn-redo|full-undo|full-redo|full-picture|full-view)$/;        // pressing these quickly is how they are meant
 WandInsight.place = function (el) {
 const P = window.WandInsightPlaces || {}, ok = n => n && Object.prototype.hasOwnProperty.call(P, n);
-if (el.closest && el.closest('#wall-svg')) return el.closest('[data-frame-id]') ? 'plan.picture' : el.closest('[data-zone-id], [data-zone-handle]') ? 'plan.zone' : el.closest('[data-room-wall], [data-room-add], [data-room-seam]') ? 'plan.neighbour'
+if (el.closest && el.closest('#wall-svg')) return el.closest('[data-frame-id]') ? 'plan.picture' : el.closest('[data-zone-id], [data-zone-handle]') ? 'plan.zone' : el.closest('[data-room-wall], [data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]') ? 'plan.neighbour'
 : el.closest('.gap-label-click') ? 'plan.label' : 'plan.wall';
 if (el.closest && el.closest('.wall3d-canvas')) return '3d';
 for (let e = el; e && e.nodeType === 1; e = e.parentElement) {

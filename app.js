@@ -905,7 +905,9 @@ html += renderGroupOverlays();
 if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
-html += `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
+html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
+? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, wallTypeLabel, WandHome.small() ? origin.x : null)
+: `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
 svg.innerHTML = html;
@@ -1274,7 +1276,7 @@ const wrapper = document.getElementById('svg-wrapper');
 if (wrapper) wrapper.classList.add('is-panning');
 }
 function onSvgMouseDown(e) {
-if (e.target.closest('[data-room-add], [data-room-seam]')) return;      // room-ui.js: a tap, never a drag
+if (e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]')) return;      // room-ui.js: a tap, never a drag
 if (e.target.closest('.gap-label-click')) {
 if (e.button === 0 && !isEffectivePanMode() && !(window.getEditMode && getEditMode() === 'zones')) {
 const under = document.elementsFromPoint(e.clientX, e.clientY)

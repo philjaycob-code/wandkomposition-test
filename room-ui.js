@@ -73,18 +73,71 @@ const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y 
 out += `<g class="room-drop" pointer-events="none"><rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(f.width * k)}" height="${_ruNum(f.height * k)}"/>
       <rect class="room-drop-chip" x="${_ruNum(p.x + f.width * k / 2 - text.length * 3.7 - 10)}" y="${_ruNum(p.y - 34)}" width="${_ruNum(text.length * 7.4 + 20)}" height="26" rx="13"/><text x="${_ruNum(p.x + f.width * k / 2)}" y="${_ruNum(p.y - 16.5)}" text-anchor="middle">${text}</text></g>`;
 }
-if (flat && flat[0].wallId !== state.activeWallId && flat[flat.length - 1].wallId !== state.activeWallId) return out;
-if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return out;
-const row = WandRoom.row(state, state.activeWallId);
-if (row && (row.closed || row.wallIds.length >= WandRoom.MAX_WALLS) && !WandRoomUI.canClose()) return out;
+return out + (window.WandHome && WandHome.on() ? WandRoomUI.strips() : _ruPlus(flat, k, W, H));
+};
+function _ruPlus(flat, k, W, H) {
+if (flat && flat[0].wallId !== state.activeWallId && flat[flat.length - 1].wallId !== state.activeWallId) return '';
+if (!WandRoomUI.canAdd() && !WandRoomUI.canClose()) return '';
+if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return '';
 const near = WandRoom.neighbours(state, state.activeWallId), o = toSvg(0, 0), y = o.y + H * k / 2;
-const wide = document.getElementById('svg-wrapper').clientWidth, d = 30;
-const place = x => Math.min(wide - 24, Math.max(24, x));
+const wide = document.getElementById('svg-wrapper').clientWidth, d = 30, place = x => Math.min(wide - 24, Math.max(24, x));
+let out = '';
 for (const [side, x, label] of [['left', place(o.x - d), 'Wand links anfügen'], ['right', place(o.x + W * k + d), 'Wand rechts anfügen']]) {
 if (near[side]) continue;
 out += `<g class="room-add" data-room-add="${side}" role="button" tabindex="0" aria-label="${label}"><title>${label}</title><circle cx="${_ruNum(x)}" cy="${_ruNum(y)}" r="17"/><path d="M${_ruNum(x - 7)} ${_ruNum(y)}h14M${_ruNum(x)} ${_ruNum(y - 7)}v14"/></g>`;
 }
 return out;
+}
+WandRoomUI.canAdd = function () {
+if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return false;
+const row = WandRoom.row(state, state.activeWallId);
+return !(row && (row.closed || row.wallIds.length >= WandRoom.MAX_WALLS));
+};
+WandRoomUI.strips = function () {
+if (!window.WandRoom || (window.Wand3D && Wand3D.active) || state.drag) return '';
+const flat = WandRoomUI.flat(), k = state.view.pxPerCm * state.view.zoom, W = state.wall.width, H = state.wall.height;
+const near = WandRoom.neighbours(state, state.activeWallId), add = WandRoomUI.canAdd(), o = toSvg(0, 0), wide = document.getElementById('svg-wrapper').clientWidth;
+const atEnd = side => !flat || (side === 'left' ? flat[0].wallId === state.activeWallId : flat[flat.length - 1].wallId === state.activeWallId);
+let out = '';
+for (const [side, edge] of [['left', o.x - 8], ['right', o.x + W * k + 8]]) {
+const n = near[side], x = Math.min(wide - 6, Math.max(6, edge));
+if (n ? WandRoomUI.whole() : !(add && atEnd(side))) continue;
+if (edge < -4 || edge > wide + 4) continue;                                // zoomed in, that edge of the wall is off screen           // "Ganzer Raum" shows the neighbours themselves
+const label = n ? `Wand ${WandRoom.letter(state, n.wallId)} öffnen` : `Nebenwand ${side === 'left' ? 'links' : 'rechts'} anfügen`;
+out += `<g class="room-strip${n ? ' is-there' : ''}" data-room-strip="${side}"${n ? ` data-room-goto="${escHtml(n.wallId)}"` : ''} role="button" tabindex="0" aria-label="${label}"><title>${label}</title>
+      <rect class="room-strip-hit" x="${_ruNum(x - 22)}" y="${_ruNum(o.y)}" width="44" height="${_ruNum(H * k)}"/>
+      <rect class="room-strip-bar" x="${_ruNum(x - 4.5)}" y="${_ruNum(o.y)}" width="9" height="${_ruNum(H * k)}" rx="2"/></g>`;
+}
+return out;
+};
+WandRoomUI.pillSvg = function (cx, top, extra, left) {
+const w = state.wall, letter = WandRoom.letter(state, state.activeWallId) || 'A';
+const text = `Wand ${letter} · ${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}${extra || ''}`, width = Math.round(text.length * 7.8 + 46);
+if (left != null) cx = left + width / 2;                                    // phone: from the wall's left edge, clear of "Gross"
+return `<g class="room-pill" data-room-pill="1" role="button" tabindex="0" aria-label="${escHtml(`Dein Raum: ${text}`)}"><title>Dein Raum</title>
+    <rect x="${_ruNum(cx - width / 2)}" y="${_ruNum(top)}" width="${width}" height="32" rx="16"/>
+    <text x="${_ruNum(cx - 8)}" y="${_ruNum(top + 20.5)}" text-anchor="middle">${escHtml(text)}</text>
+    <path d="M${_ruNum(cx + width / 2 - 24)} ${_ruNum(top + 13)}l4.5 4.5 4.5-4.5"/></g>`;
+};
+WandRoomUI.measures = function () {
+if (window.WandHome && WandHome.on()) {
+if (WandHome.small()) WandHome.tool('menu'); else if (WandHome.view() !== 'start') WandHome.act('start');
+WandHome.act('wall');
+} else document.getElementById('wall-width')?.focus();
+};
+WandRoomUI.addSide = function (side) {
+if (!WandRoomUI.canAdd() || !WandPlan.allow('walls')) return null;
+WandWalls.ensure(state);
+const from = state.activeWallId, w = state.wall.width, h = state.wall.height, wall = WandWalls.create(state, {});
+if (!wall) { showRuleToast(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`); return null; }
+state.wall.width = w; state.wall.height = h;
+WandWalls.switchTo(state, from);
+if (!WandRoom.join(state, from, side, wall.id, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return null; }
+WandRoomUI._done();
+WandRoomUI.open(wall.id);
+const letter = WandRoom.letter(state, wall.id);
+if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(`Wand ${letter} angefügt, ${WandUnits.formatLength(w, 0)} breit. Masse änderst du unter „Wand ${letter}“.`, () => undo(), 8000);
+return wall.id;
 };
 WandRoomUI.canClose = function () { const r = WandRoom.row(state, state.activeWallId); return !!r && !r.closed && r.wallIds.length >= 3; };
 WandRoomUI.open = function (id) {
@@ -293,7 +346,7 @@ refreshUI();
 showRuleToast(`${n} Bilder über ${r.walls.length} Wände gehängt. Rückgängig nimmt alle zusammen zurück.`);
 return true;
 }
-WandRoomUI.mapSvg = function (size = 104) {
+WandRoomUI.mapSvg = function (size = 104, letterPx = 11) {
 const plan = WandRoom.plan(state, state.activeWallId), pts = plan.flatMap(w => [w.at, w.end]);
 const items = plan.map(w => WandRoom.items(state, w.wallId).map(i => ({ kind: i.kind, poly: WandRoom.footprint(w, i.kind === 'picture' ? { ...i, depth: Math.max(i.depth, 5) } : i).poly })));
 for (const list of items) for (const i of list) if (i.kind === 'furniture') pts.push(...i.poly);
@@ -306,7 +359,7 @@ const open = wl.wallId === state.activeWallId, m = [(wl.at[0] + wl.end[0]) / 2 -
 out += `<g data-room-wall="${escHtml(wl.wallId)}" class="room-map-wall${open ? ' is-open' : ''}" role="button" tabindex="0" aria-label="${escHtml(`Wand ${wl.letter}${open ? ', geöffnet' : ' öffnen'}`)}"${open ? ' aria-current="true"' : ''}>
       <line x1="${_ruNum(wl.at[0])}" y1="${_ruNum(-wl.at[1])}" x2="${_ruNum(wl.end[0])}" y2="${_ruNum(-wl.end[1])}" stroke-width="${_ruNum(16 * t)}" class="room-map-hit"/>
       <line x1="${_ruNum(wl.at[0])}" y1="${_ruNum(-wl.at[1])}" x2="${_ruNum(wl.end[0])}" y2="${_ruNum(-wl.end[1])}" stroke-width="${_ruNum((open ? 4 : 2.5) * t)}"/>
-      <text x="${_ruNum(m[0])}" y="${_ruNum(-m[1] + 4 * t)}" text-anchor="middle" font-size="${_ruNum(11 * t)}">${wl.letter}</text></g>`;
+      <text x="${_ruNum(m[0])}" y="${_ruNum(-m[1] + 4 * t)}" text-anchor="middle" font-size="${_ruNum(letterPx * t)}">${wl.letter}</text></g>`;
 });
 return out + '</svg>';
 };
@@ -346,6 +399,7 @@ WandRoomUI.openSheet = function (what) {
 const box = document.getElementById('room-body'), title = document.getElementById('room-title'), letter = id => WandRoom.letter(state, id);
 WandRoomUI._sheet = what;
 if (what.mode === 'band') return WandRoomUI._openBand(box, title);
+if (what.mode === 'room') return WandRoomUI._openRoom(box, title, what.side);
 if (what.mode === 'join') {
 const me = WandWalls.active(state), row = me && WandRoom.row(state, me.id);      // no rooms yet: they begin when the wall is joined
 const free = !me ? [] : WandWalls.wallsOf(state, me.roomId).filter(w => w.id !== me.id && !WandRoom.row(state, w.id) && WandRoom.joinable(state, w.id));
@@ -372,6 +426,21 @@ box.innerHTML = `${_ruCornerFields(row.corners[i])}<p class="room-bad" id="room-
 document.getElementById('room-overlay').style.display = 'flex';
 WandRoomUI._sheetChanged();
 (document.getElementById('room-width') || document.querySelector('input[name="room-corner"]:checked')).focus();
+};
+WandRoomUI._openRoom = function (box, title, mark) {
+title.textContent = 'Dein Raum';
+const near = WandRoom.neighbours(state, state.activeWallId), row = WandRoom.row(state, state.activeWallId), add = WandRoomUI.canAdd();
+const ends = row ? { left: row.wallIds[0], right: row.wallIds[row.wallIds.length - 1] } : { left: state.activeWallId, right: state.activeWallId };
+const side = s => (add && !(row && row.closed) ? `<button type="button" class="btn ${mark === s ? 'btn-primary is-marked' : 'btn-secondary'} room-add-side" data-room-add-side="${s}" aria-label="${escHtml(`Wand ${s === 'left' ? 'links' : 'rechts'} von Wand ${WandRoom.letter(state, ends[s]) || 'A'} anfügen`)}">anfügen</button>` : '<span></span>');
+const kind = window.WandStuds && state.wall.studs ? { solid: 'Beton, Ziegel', drywall: 'Gipskarton' }[state.wall.studs.material] : null;
+box.innerHTML = `<p class="room-hint room-from-above">von oben gesehen</p>
+    <div class="room-top">${side('left')}<div class="room-top-map">${WandRoomUI.mapSvg(220, 18)}</div>${side('right')}</div>
+    ${add || WandRoomUI.canClose() ? `<button type="button" class="home-link room-join-detail" id="room-join-detail" data-side="${mark || 'right'}">Mit eigener Breite und Ecke anfügen</button>` : ''}
+    <p class="room-hint">${row ? 'Wand antippen: dorthin wechseln.' : 'Mit einer Nebenwand siehst du Bilder über die Ecke.'}${add ? '' : row && row.closed ? ' Der Raum ist geschlossen.' : row ? ` Höchstens ${WandRoom.MAX_WALLS} Wände.` : ''}</p>
+    <div class="room-size-row"><span>${escHtml(`${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>`;
+document.getElementById('room-overlay').style.display = 'flex';
+(document.querySelector('.room-add-side.is-marked') || document.getElementById('btn-room-measures')).focus();
+void near;
 };
 WandRoomUI.closeSheet = function () { document.getElementById('room-overlay').style.display = 'none'; WandRoomUI._sheet = null; };
 WandRoomUI._sheetChanged = function (from) {
@@ -442,9 +511,19 @@ document.body.append(ov);
 document.getElementById('btn-room-close').addEventListener('click', WandRoomUI.closeSheet);
 ov.addEventListener('input', e => WandRoomUI._sheetChanged(e.target.id));
 ov.addEventListener('change', e => WandRoomUI._sheetChanged(e.target.id));
-ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); WandRoomUI.apply(); } });
+ov.addEventListener('keydown', e => {
+if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); WandRoomUI.apply(); }
+if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.room-top-map [data-room-wall]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+});
 ov.addEventListener('click', e => {
 if (e.target.closest('#btn-room-apply')) return WandRoomUI.apply();
+const addSide = e.target.closest('[data-room-add-side]');
+if (addSide) { WandRoomUI.closeSheet(); return WandRoomUI.addSide(addSide.dataset.roomAddSide); }
+if (e.target.closest('#btn-room-measures')) { WandRoomUI.closeSheet(); return WandRoomUI.measures(); }
+const detail = e.target.closest('#room-join-detail');
+if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: detail.dataset.side }); return; }
+const wall = e.target.closest('.room-top-map [data-room-wall]');
+if (wall) { WandRoomUI.closeSheet(); if (wall.dataset.roomWall !== state.activeWallId) WandRoomUI.open(wall.dataset.roomWall); return; }
 const wide = e.target.closest('#room-band-wider');
 if (wide) { document.getElementById('band-gap').value = _ruNum(WandUnits.cmToDisplay(+wide.dataset.gap)); return WandRoomUI._bandChanged(); }
 if (e.target.closest('#btn-room-band')) return WandRoomUI.openSheet({ mode: 'band' });
@@ -457,17 +536,20 @@ let down = null;
 area.addEventListener('mousedown', e => { down = [e.clientX, e.clientY]; }, true);
 const act = e => {
 if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-const sel = e.type === 'mouseup' ? '[data-room-wall]' : '[data-room-add], [data-room-seam], .room-map [data-room-wall]';
+const sel = e.type === 'mouseup' ? '[data-room-wall]' : '[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill], .room-map [data-room-wall]';
 let el = e.type === 'mouseup' ? (e.button === 0 && down ? [...document.elementsFromPoint(e.clientX, e.clientY)].map(x => x.closest('#wall-svg [data-room-wall]')).find(Boolean) : null)
-: e.type === 'keydown' ? e.target.closest('[data-room-add], [data-room-seam], [data-room-wall]') : e.target.closest(sel);
+: e.type === 'keydown' ? e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill], [data-room-wall]') : e.target.closest(sel);
 if (!el || state.drag) return;
-if (el.dataset.roomAdd) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: el.dataset.roomAdd }); }
+if (el.dataset.roomPill) WandRoomUI.openSheet({ mode: 'room' });
+else if (el.dataset.roomGoto) WandRoomUI.open(el.dataset.roomGoto);
+else if (el.dataset.roomStrip) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'room', side: el.dataset.roomStrip }); }
+else if (el.dataset.roomAdd) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: el.dataset.roomAdd }); }
 else if (el.dataset.roomSeam) WandRoomUI.openSheet({ mode: 'corner', wallId: el.dataset.roomSeam });
 else WandRoomUI.open(el.dataset.roomWall);
 };
 area.addEventListener('click', act);
 area.addEventListener('mouseup', e => { act(e); down = null; });
-area.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-room-add], [data-room-seam], [data-room-wall]')) { e.preventDefault(); down = null; act(e); } });
+area.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill], [data-room-wall]')) { e.preventDefault(); down = null; act(e); } });
 for (const t of ['mousedown', 'dblclick']) map.addEventListener(t, e => e.stopPropagation());
 document.addEventListener('keydown', e => {
 if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('.print-overlay[style*="flex"]')) return;
