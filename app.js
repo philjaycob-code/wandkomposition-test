@@ -1056,6 +1056,7 @@ if (window.WandHome && WandHome.on() && getEditMode() !== 'zones') {
 html += `<rect class="frame-key" data-key-for="${f.id}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
       aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }
+if (window.WandSelect) html += WandSelect.badge(f.id, x + w, y);          // choosing several on a phone (home-select.js)
 html += `</g>`;
 return html;
 }

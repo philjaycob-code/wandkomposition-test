@@ -1,0 +1,117 @@
+window.WandSelect = window.WandSelect || {};
+WandSelect.on = false;
+WandSelect._order = [];                  // in the order they were ticked: "Gleich gross" takes the first one's size
+WandSelect.ids = () => [...(state.selectedFrameIds || [])].filter(id => getFrame(id));
+function _wsSet(ids) {
+state.selectedFrameIds = new Set(ids);
+WandSelect._order = WandSelect._order.filter(id => ids.includes(id)).concat(ids.filter(id => !WandSelect._order.includes(id)));
+state.selectedGroupId = null;
+refreshUI();
+WandSelect._bar();
+}
+WandSelect.start = function () {
+WandSelect.on = true; WandSelect._order = [];
+document.body.dataset.homeSelect = 'on';
+_wsSet([]);
+};
+WandSelect.stop = function () {
+WandSelect.on = false;
+delete document.body.dataset.homeSelect;
+WandSelect._closeAlign();
+_wsSet([]);
+};
+WandSelect.tap = function (target) {
+const g = target && target.closest && target.closest('[data-frame-id]');
+if (!g) return;
+const id = g.dataset.frameId, now = WandSelect.ids();
+_wsSet(now.includes(id) ? now.filter(x => x !== id) : [...now, id]);
+};
+WandSelect.rect = function (a, b) {
+const r = { left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) };
+const hit = [...document.querySelectorAll('#wall-svg [data-frame-id]')].filter(g => {
+const q = (g.querySelector('rect, ellipse') || g).getBoundingClientRect();
+return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom;
+}).map(g => g.dataset.frameId);
+_wsSet([...new Set([...WandSelect.ids(), ...hit])]);
+};
+WandSelect.draw = function (a, b) {
+let el = document.getElementById('home-select-rect');
+if (!b) { if (el) el.remove(); return; }
+if (!el) { el = document.createElement('div'); el.id = 'home-select-rect'; document.body.append(el); }
+Object.assign(el.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(a.x - b.x)}px`, height: `${Math.abs(a.y - b.y)}px` });
+};
+WandSelect.badge = function (id, x, y) {
+if (!WandSelect.on) return '';
+const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = 10;
+return `<g class="select-tick" pointer-events="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--blue, #2b3bff)' : '#fff'}" stroke="${on ? '#fff' : '#5d606b'}" stroke-width="1.5"/>` +
+(on ? `<path d="M${x - 4.5} ${y}l3 3l6 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</g>';
+};
+WandSelect.sameSize = function () {
+const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.includes(id)) || ids[0]);
+if (!first || ids.length < 2) return;
+for (const id of ids) {
+const f = getFrame(id); if (f === first || f.locked) continue;
+const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
+f.width = first.width; f.height = first.height; f.orientation = first.orientation;
+f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
+}
+applyAndCommit(ids); saveToHistory(); refreshUI();
+showRuleToast(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.`);
+};
+WandSelect.ALIGN = [['ALIGN_TOP', 'Oben bündig', 'align-top'], ['ALIGN_CENTER_V', 'Mittig in einer Reihe', 'align-middle'], ['ALIGN_BOTTOM', 'Unten bündig', 'align-bottom'],
+['ALIGN_LEFT', 'Links bündig', 'align-left'], ['ALIGN_CENTER_H', 'Mittig untereinander', 'align-center'], ['ALIGN_RIGHT', 'Rechts bündig', 'align-right']];
+WandSelect._closeAlign = function () { const m = document.getElementById('home-select-align'); if (m) m.hidden = true; document.querySelector('[data-select="align"]')?.setAttribute('aria-expanded', 'false'); };
+WandSelect.act = function (what) {
+const n = WandSelect.ids().length;
+if (what === 'all') return _wsSet(state.frames.map(f => f.id));
+if (what === 'done') return WandSelect.stop();
+if (n < 2 && what !== 'delete') return showRuleToast('Dafür braucht es mindestens zwei Bilder.');
+if (what === 'align') {
+const m = document.getElementById('home-select-align'); m.hidden = !m.hidden;
+document.querySelector('[data-select="align"]').setAttribute('aria-expanded', String(!m.hidden));
+if (!m.hidden) m.querySelector('button').focus();
+return;
+}
+if (what === 'spread') {
+if (n < 3) return showRuleToast('Zum Verteilen braucht es mindestens drei Bilder.');
+const f = getSelectedFrames(), wide = Math.max(...f.map(q => q.x + q.width)) - Math.min(...f.map(q => q.x)) >= Math.max(...f.map(q => q.y + q.height)) - Math.min(...f.map(q => q.y));
+return distributeSelectedFramesOnce(wide ? 'h' : 'v');
+}
+if (what === 'size') return WandSelect.sameSize();
+if (what === 'group') { createGroupFromSelection(); return WandSelect._bar(); }
+if (what === 'delete') { if (!n) return; deleteSelectedFrames(); return _wsSet([]); }
+};
+WandSelect._bar = function () {
+const bar = document.getElementById('home-select-bar');
+if (!bar) return;
+const n = WandSelect.ids().length;
+bar.querySelector('.hs-count').textContent = n ? `${n} ausgewählt` : 'Bilder antippen';
+for (const b of bar.querySelectorAll('[data-select]')) if (!['all', 'done'].includes(b.dataset.select)) b.disabled = !n;
+};
+(function initSelect() {
+if (!window.WandHome || !WandHome.on()) return;
+const ic = (n, s = 20) => WandIcons.svg(n, s);
+const go = document.createElement('button');
+go.type = 'button'; go.id = 'btn-home-select'; go.className = 'home-select-go'; go.textContent = 'Auswählen';
+go.addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
+(document.getElementById('svg-wrapper') || document.querySelector('.canvas-area')).append(go);      // the wall's top right corner (wireframe 2)
+const bar = document.createElement('div');
+bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
+bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>
+    <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich gross', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
+.map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
+    <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i]) => `<button type="button" data-sel-align="${k}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;
+document.body.append(bar);
+bar.addEventListener('click', e => {
+const a = e.target.closest('[data-sel-align]');
+if (a) { alignSelectedFramesOnce(a.dataset.selAlign); WandSelect._closeAlign(); return; }
+const b = e.target.closest('[data-select]');
+if (b) WandSelect.act(b.dataset.select);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && WandSelect.on) WandSelect.stop(); });
+document.getElementById('wall-svg')?.addEventListener('mousedown', e => {
+if (!WandSelect.on) return;
+e.preventDefault(); e.stopImmediatePropagation(); WandSelect.tap(e.target);
+}, true);
+WandSelect._bar();
+})();

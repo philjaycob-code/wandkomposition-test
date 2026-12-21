@@ -38,6 +38,7 @@ return;
 const t = e.touches[0];
 start = { clientX: t.clientX, clientY: t.clientY, target: e.target };
 last = local(t); moved = false;
+if (window.WandSelect && WandSelect.on) { mode = 'select'; return; }          // home-select.js: a tap ticks, a drawn finger makes a rectangle
 mode = e.target.closest && e.target.closest(OBJECT) ? 'mouse' : 'wait';
 if (mode === 'mouse') fire('mousedown', e.target, t);
 }, { passive: false });
@@ -57,6 +58,7 @@ return;
 if (!start) return;
 if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > WandTouch.TAP_PX) moved = true;
 if (mode === 'mouse') { if (moved) fire('mousemove', plan, t); return; }
+if (mode === 'select') { if (moved) WandSelect.draw({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); return; }
 if (mode === 'wait' && moved) mode = 'pan';
 if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; render(); }
 });
@@ -64,7 +66,10 @@ const end = once(e => {
 e.preventDefault();
 if (e.touches.length) { if (mode === 'pinch') { mode = 'done'; } return; }     // a finger left over from a pinch does nothing
 const t = e.changedTouches[0];
-if (mode === 'mouse') {
+if (mode === 'select') {
+WandSelect.draw(null);
+if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); else WandSelect.tap(start.target); }
+} else if (mode === 'mouse') {
 if (e.type === 'touchcancel' && state.drag) cancelFrameDrag();
 fire('mouseup', plan, t);
 if (!moved && e.type !== 'touchcancel') fire('click', start.target, t);
