@@ -1,5 +1,5 @@
 window.WandTemplatesUI = window.WandTemplatesUI || {};
-WandTemplatesUI._state = { count: 5, gap: null, where: null, replace: false };      // where: null = not chosen yet
+WandTemplatesUI._state = { count: 5, gap: null, where: null, replace: false, level: false };      // where: null = not chosen yet; level: up a stair in one row
 WandTemplatesUI.centres = () => WandZones.list(state).filter(z => z.kind === 'window' || (z.kind === 'furniture' && z.furniture && z.furniture.model === 'tv'));
 function _wtAround(id, zone, gapCm) {
 const t = WandTemplates.find(id), hung = WandTemplates.around(id, zone, { gapCm: gapCm > 0 ? gapCm : t.gapCm, distCm: zone.clearanceCm });
@@ -12,8 +12,39 @@ const hit = WandZones.findIssues({ zones: others, frames: f.map((q, i) => ({ id:
 if (hit) notes.push(`„${others.find(z => z.id === hit.zoneId).label}“ ist im Weg.`);
 return { template: t, gap: hung.gap, around: zone, placed: { x, y, w, h, fits: !notes.length, notes, frames: f } };
 }
+WandTemplatesUI.STAIRS = [3, 4, 5, 6, 7];
+function _wtStairs(n, gapCm, level) {
+const sc = state.wall.staircase, W = state.wall.width, m = WandTemplates.RULES.wallMarginCm;
+if (!(window.WandStairs && WandStairs.on()) || !WandTemplatesUI.STAIRS.includes(n)) return null;
+const x1 = Math.max(m, Math.min(sc.startXcm, sc.endXcm)), x2 = Math.min(W - m, Math.max(sc.startXcm, sc.endXcm)), gap = gapCm > 0 ? gapCm : 15;
+const lowLeft = getStaircaseYAtX(x1) >= getStaircaseYAtX(x2);              // where the stair begins
+const lay = (w, run) => {
+const h = Math.round(w * 1.25), from = lowLeft ? x1 : x2 - run, start = from + (run - (n * w + (n - 1) * gap)) / 2;
+let f = Array.from({ length: n }, (_, i) => { const x = Math.round(start + i * (w + gap)); return { x, y: Math.round(getStaircaseYAtX(x + w / 2) - WandStairs.CENTRE_CM - h / 2), width: w, height: h }; });
+f = f.map(q => ({ ...q, y: q.y + Math.min(0, Math.floor(getDeltaToMoveFrameToStaircaseSafetyLine(q))) }));      // only ever up
+if (level) { const top = Math.min(...f.map(q => q.y)); f = f.map(q => ({ ...q, y: top })); }
+return f;
+};
+let frames = null;
+for (let w = 50; w >= 20 && !frames; w -= 5)                                // the largest size that fits; the stair from its foot
+for (let run = x2 - x1; run >= n * w + (n - 1) * gap; run -= 5) { const f = lay(Math.min(w, Math.floor((run - (n - 1) * gap) / n)), run); if (f.every(q => q.y >= m)) { frames = f; break; } }
+if (!frames) return null;
+const x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y)), notes = [];
+const zones = WandZones.list(state), hit = WandZones.findIssues({ zones, frames: frames.map((q, i) => ({ id: String(i), name: '', ...q, drillPoints: [] })), wall: state.wall }, 0.05).frameHits[0];
+if (hit) notes.push(`„${zones.find(z => z.id === hit.zoneId).label}“ ist im Weg.`);
+return { template: { id: `stairs-${n}`, name: 'Die Treppe hinauf', short: 'Treppe', count: n }, gap, stairs: true, level: !!level,
+placed: { x, y, w: Math.max(...frames.map(f => f.x + f.width)) - x, h: Math.max(...frames.map(f => f.y + f.height)) - y, fits: !notes.length, notes, frames } };
+}
+function _wtStairsThumb(p) {
+const ep = getStaircaseLineEndpoints(), fr = p.placed.frames, W = 168, H = 104, pad = 6;
+const x0 = Math.min(ep.x1, ep.x2, p.placed.x), x1 = Math.max(ep.x1, ep.x2, p.placed.x + p.placed.w), y0 = Math.min(p.placed.y, ep.y1, ep.y2), y1 = Math.max(ep.y1, ep.y2);
+const s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), X = v => (W - (x1 - x0) * s) / 2 + (v - x0) * s, Y = v => (H - (y1 - y0) * s) / 2 + (v - y0) * s;
+return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="tpl-stair" d="M${X(ep.x1).toFixed(1)} ${Y(ep.y1).toFixed(1)}L${X(ep.x2).toFixed(1)} ${Y(ep.y2).toFixed(1)}"/>` +
+fr.map(f => `<rect x="${X(f.x).toFixed(1)}" y="${Y(f.y).toFixed(1)}" width="${(f.width * s).toFixed(1)}" height="${(f.height * s).toFixed(1)}"/>`).join('') + '</svg>';
+}
 function _wtFmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
 WandTemplatesUI.preview = function (id, opts = {}) {
+if (opts.stairs) return _wtStairs(Number(String(id).replace('stairs-', '')), opts.gapCm, opts.level);
 const t = WandTemplates.find(id);
 if (!t) return null;
 if (opts.aroundZoneId) {
@@ -75,6 +106,7 @@ for (const f of frames) { const k = `${_wtFmt(f.width)}×${_wtFmt(f.height)}`; n
 return [...n].map(([k, c]) => `${c}× ${k}`).join(', ');
 }
 function _wtPlace(where) {
+if (where === 'stairs') return { stairs: true, level: WandTemplatesUI._state.level };
 return where && where.startsWith('around:') ? { aroundZoneId: where.slice(7) } : { aboveZoneId: !where || where === 'wall' ? null : where };
 }
 WandTemplatesUI._render = function () {
@@ -83,25 +115,46 @@ const counts = document.getElementById('tpl-counts'), list = document.getElement
 if (!counts || !list) return;
 const centres = WandTemplatesUI.centres(), zones = WandZones.list(state).filter(z => z.kind === 'furniture' && !(window.WandLedge && WandLedge.is(z)));      // on a ledge pictures stand
 const tv = centres.find(z => z.kind === 'furniture');
-if (st.where && st.where !== 'wall' && !zones.some(z => z.id === st.where) && !centres.some(z => `around:${z.id}` === st.where)) st.where = null;
+const stair = !!(window.WandStairs && WandStairs.on());
+if (st.where === 'stairs' && !stair) st.where = null;
+if (st.where && st.where !== 'wall' && st.where !== 'stairs' && !zones.some(z => z.id === st.where) && !centres.some(z => `around:${z.id}` === st.where)) st.where = null;
 const over = !tv && window.WandHang && WandHang.on() ? zones.find(z => z === WandHang.over()) : null;
-const place = st.where || (tv ? `around:${tv.id}` : over ? over.id : 'wall'), around = place.startsWith('around:');       // a TV is the obvious centre
-const usable = around ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, { gapCm: st.gap, ..._wtPlace(place) })) : WandTemplates.LIST;
+const place = st.where || (stair ? 'stairs' : tv ? `around:${tv.id}` : over ? over.id : 'wall'), around = place.startsWith('around:'), up = place === 'stairs';       // a stair or a TV is the obvious centre
+const usable = up ? WandTemplatesUI.STAIRS.map(n => WandTemplatesUI.preview(`stairs-${n}`, { gapCm: st.gap, ..._wtPlace(place) })).filter(Boolean).map(p => p.template) : around ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, { gapCm: st.gap, ..._wtPlace(place) })) : WandTemplates.LIST;
 WandTemplatesUI._place = place;
 const available = [...new Set(usable.map(t => t.count))].sort((a, b) => a - b);
 if (available.length && !available.includes(st.count)) st.count = available[0];
 counts.innerHTML = available.map(n => `<option value="${n}">${n} Bilder</option>`).join('');
 counts.value = String(st.count);
 const where = document.getElementById('tpl-where');
-where.innerHTML = centres.map(z => `<option value="around:${escHtml(z.id)}">Rund um „${escHtml(z.label)}“ · mindestens ${_wtFmt(z.clearanceCm)} cm Abstand</option>`).join('') +
+where.innerHTML = (stair ? `<option value="stairs">Die Treppe hinauf · Mitte ${WandStairs.CENTRE_CM} cm über den Stufen</option>` : '') + centres.map(z => `<option value="around:${escHtml(z.id)}">Rund um „${escHtml(z.label)}“ · mindestens ${_wtFmt(z.clearanceCm)} cm Abstand</option>`).join('') +
 `<option value="wall">Freie Wand · Mitte der Gruppe auf ${WandUnits.formatLength(WandCentreLine.get(state), 0)}</option>` +
 zones.map(z => `<option value="${escHtml(z.id)}">Über „${escHtml(z.label)}“ · ${WandTemplates.RULES.aboveFurnitureCm} cm darüber</option>`).join('');
 where.value = place;
 const rep = document.getElementById('tpl-replace');
 rep.checked = st.replace;
 rep.closest('label').style.display = state.frames.length ? '' : 'none';
+const lvl = document.getElementById('tpl-level');
+if (lvl) { lvl.checked = st.level; lvl.closest('label').hidden = !up; }
 const gapIn = document.getElementById('tpl-gap');
 gapIn.value = st.gap ? _wtFmt(st.gap) : '';
+if (up) {                                                                   // up a stair: one drawing for the chosen number
+const p = usable.length ? WandTemplatesUI.preview(`stairs-${st.count}`, { gapCm: st.gap, ..._wtPlace(place) }) : null, pl = p && p.placed;
+list.innerHTML = !p ? '<li class="zone-empty">Die Treppe ist zu kurz für drei Bilder. Wähle „Freie Wand“.</li>' : `<li class="tpl-item" data-template-id="${p.template.id}">
+      ${_wtStairsThumb(p)}
+      <div class="tpl-body">
+        <div class="ikea-name">Die Treppe hinauf</div>
+        <div class="ikea-meta">${st.count}× ${_wtFmt(pl.frames[0].width)} × ${_wtFmt(pl.frames[0].height)} cm · ${p.level ? 'in einer Reihe' : 'stufenweise mit der Treppe'}</div>
+        ${pl.notes.length ? `<div class="tpl-note${pl.fits ? '' : ' is-bad'}">${escHtml(pl.notes.join(' '))}</div>` : ''}
+        <details class="tpl-more"><summary>Mehr dazu</summary>
+          <p>Jede Bildmitte etwa ${WandStairs.CENTRE_CM} cm über der Stufe darunter; wo eine Unterkante zu nah käme, hängt das Bild höher. Faustregel, keine Norm.</p>
+          <p>Abstand ${_wtFmt(p.gap)} cm. Waagrecht in einer Reihe wirkt ruhiger, braucht aber mehr Höhe.</p>
+        </details>
+      </div>
+      <button type="button" class="btn btn-small btn-secondary" data-action="apply"${pl.fits ? '' : ' disabled'}>Anwenden</button>
+    </li>`;
+return;
+}
 list.innerHTML = !usable.length ? '<li class="zone-empty">Dafür reicht keine Vorlage. Wähle „Freie Wand“.</li>' : usable.filter(t => t.count === st.count).map(t => {
 const has = WandPlan.hasTemplate(t.id);
 const p = WandTemplatesUI.preview(t.id, { gapCm: st.gap, ..._wtPlace(place) });
@@ -143,6 +196,7 @@ document.getElementById('btn-tpl-band').addEventListener('click', () => { WandTe
 document.getElementById('tpl-counts').addEventListener('change', e => { st.count = Number(e.target.value); WandTemplatesUI._render(); });
 document.getElementById('tpl-where').addEventListener('change', e => { st.where = e.target.value; WandTemplatesUI._render(); });
 document.getElementById('tpl-replace').addEventListener('change', e => { st.replace = e.target.checked; });
+document.getElementById('tpl-level')?.addEventListener('change', e => { st.level = e.target.checked; WandTemplatesUI._render(); });
 document.getElementById('tpl-gap').addEventListener('change', e => {
 const v = WandUnits.parseNumberInput(e.target.value);
 const gap = (Number.isFinite(v) && v >= 1 && v <= 30) ? v : null;   // empty / invalid = each template's own gap

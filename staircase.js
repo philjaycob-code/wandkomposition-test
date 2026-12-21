@@ -345,18 +345,12 @@ const p1 = toSvg(ep.x1, ep.y1);
 const p2 = toSvg(ep.x2, ep.y2);
 const safetyDist = sc.safetyDistanceCm || 20;
 let html = '<g pointer-events="none" class="staircase-line-group">';
-if (window.WandHome && WandHome.on()) {
-const low = ep.y1 >= ep.y2 ? { x: ep.x1, y: ep.y1 } : { x: ep.x2, y: ep.y2 }, high = low.x === ep.x1 ? { x: ep.x2, y: ep.y2 } : { x: ep.x1, y: ep.y1 };
-const n = Math.max(2, sc.steps || Math.round((low.y - high.y) / 17.5)), sx = Math.sign(high.x - low.x) || 1, g = Math.abs(high.x - low.x) / n, r = (low.y - high.y) / n, H = state.wall.height;
-const pts = [[low.x, H], [low.x, low.y - r]];
-for (let i = 1; i < n; i++) pts.push([low.x + sx * i * g, low.y - i * r], [low.x + sx * i * g, low.y - (i + 1) * r]);
-pts.push([high.x, high.y], [high.x, H]);
-html += `<polygon class="staircase-steps" points="${pts.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`; }).join(' ')}" fill="#b4a185" stroke="#8f7c62" stroke-width="0.8"/>`;
-if (sc.handrail) {                                                        // the handrail, along the step edges
-const hr = sc.handrailCm || 90, y1 = ep.y1 - hr, y2 = ep.y2 - hr, cut = (xa, ya, xb, yb) => ya >= 0 ? [xa, ya] : [xa + (xb - xa) * (0 - ya) / (yb - ya), 0];
-const [ax, ay] = cut(ep.x1, y1, ep.x2, y2), [bx, by] = cut(ep.x2, y2, ep.x1, y1), a = toSvg(ax, ay), b = toSvg(bx, by);
-html += `<line class="staircase-handrail" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#5f5446" stroke-width="2.4" stroke-linecap="round"/>`;
-}
+const home = !!(window.WandHome && WandHome.on()), shape = home && window.WandStairs ? WandStairs.shape(state.wall) : null;
+if (shape) {
+const a0 = toSvg(0, 0), a1 = toSvg(state.wall.width, state.wall.height);
+html = `<g pointer-events="none" class="staircase-line-group"><clipPath id="stairs-clip"><rect x="${a0.x}" y="${a0.y}" width="${a1.x - a0.x}" height="${a1.y - a0.y}"/></clipPath><g clip-path="url(#stairs-clip)">`;
+html += `<polygon class="staircase-steps" points="${shape.steps.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`; }).join(' ')}" fill="#b4a185" stroke="#8f7c62" stroke-width="0.8"/>`;
+if (shape.rail) { const a = toSvg(shape.rail[0], shape.rail[1]), b = toSvg(shape.rail[2], shape.rail[3]); html += `<line class="staircase-handrail" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#5f5446" stroke-width="2.4" stroke-linecap="round"/>`; }
 }
 if (sc.showSafetyBand) {
 const sb1Top = toSvg(ep.x1, ep.y1 - safetyDist);
@@ -370,10 +364,10 @@ if (sc.showSafetyLine) {
 const sp1 = toSvg(ep.x1, ep.y1 - safetyDist);
 const sp2 = toSvg(ep.x2, ep.y2 - safetyDist);
 html += `<line x1="${sp1.x}" y1="${sp1.y}" x2="${sp2.x}" y2="${sp2.y}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.6" class="staircase-safety-line"/>`;
-const smx = (sp1.x + sp2.x) / 2;
-const smy = (sp1.y + sp2.y) / 2;
+const lowFirst = sp1.y >= sp2.y, q = shape ? 0.25 : 0.5;
+const smx = lowFirst ? sp1.x + (sp2.x - sp1.x) * q : sp2.x + (sp1.x - sp2.x) * q;
+const smy = lowFirst ? sp1.y + (sp2.y - sp1.y) * q : sp2.y + (sp1.y - sp2.y) * q;
 const sAngle = Math.atan2(sp2.y - sp1.y, sp2.x - sp1.x) * (180 / Math.PI);
-const home = window.WandHome && WandHome.on();
 html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">${home ? `Unterkanten ab hier · Faustregel` : `Sicherheitslinie · ${safetyDist} cm`}</text>`;
 }
 const dir = sc.direction || 'ascending';
@@ -395,7 +389,7 @@ const midX = (p1.x + p2.x) / 2;
 const midY = (p1.y + p2.y) / 2;
 const labelAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
 if (!(window.WandHome && WandHome.on())) html += `<text x="${midX}" y="${midY + 12}" text-anchor="middle" font-size="9" fill="#6366f1" opacity="0.5" transform="rotate(${labelAngle}, ${midX}, ${midY + 12})" class="staircase-label">${typeof slopePct === 'number' ? slopePct.toFixed(1) : slopePct}% Steigung</text>`;
-html += '</g>';
+html += shape ? '</g></g>' : '</g>';
 return html;
 }
 window.isStaircaseWall                    = isStaircaseWall;

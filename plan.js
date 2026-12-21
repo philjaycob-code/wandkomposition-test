@@ -35,7 +35,7 @@ const f = WandPlan.FREE, w = state.wall;
 const ok = width <= Math.max(f.wallWidthCm, w.width) && height <= Math.max(f.wallHeightCm, w.height);
 return !WandPlan.isFree() || ok || WandPlan.refuse('wall');
 };
-WandPlan.hasTemplate = id => !WandPlan.isFree() || WandPlan.FREE.templates.includes(id);
+WandPlan.hasTemplate = id => !WandPlan.isFree() || WandPlan.FREE.templates.includes(id) || /^stairs-\d$/.test(id);      // up a stair: part of the stair, free like it
 WandPlan.allowTemplate = id => WandPlan.hasTemplate(id) || WandPlan.refuse('templates');
 WandPlan.allowNewProject = function () {
 return !WandPlan.isFree() || WandProjects.getProjectIndex().length < WandPlan.FREE.projects || WandPlan.refuse('projects');

@@ -6,6 +6,19 @@ WandStairs.CENTRE_CM = 145;         // the middle of a picture above the line of
 WandStairs.ABOVE_RAIL_CM = 15;      // with a handrail on this wall: the lower edge at least this far above it
 WandStairs.NO_RAIL_BOTTOM_CM = 95;  // without one: the lower edge at least this far above the steps. No source; our own value.
 WandStairs.clearance = sc => (sc && sc.handrail ? (sc.handrailCm || WandStairs.HANDRAIL_CM) + WandStairs.ABOVE_RAIL_CM : WandStairs.NO_RAIL_BOTTOM_CM);
+WandStairs.shape = function (wall) {
+const sc = wall && wall.staircase;
+if (!wall || wall.type !== 'staircase' || !sc || !Number.isFinite(sc.startXcm)) return null;
+const ep = { x1: sc.startXcm, y1: sc.startYcm, x2: sc.endXcm, y2: sc.endYcm }, H = wall.height;
+const low = ep.y1 >= ep.y2 ? { x: ep.x1, y: ep.y1 } : { x: ep.x2, y: ep.y2 }, high = low.x === ep.x1 ? { x: ep.x2, y: ep.y2 } : { x: ep.x1, y: ep.y1 };
+const n = Math.max(2, sc.steps || Math.round((low.y - high.y) / 17.5)), sx = Math.sign(high.x - low.x) || 1, g = Math.abs(high.x - low.x) / n, r = (low.y - high.y) / n;
+const steps = [[low.x, H], [low.x, low.y - r]];
+for (let i = 1; i < n; i++) steps.push([low.x + sx * i * g, low.y - i * r], [low.x + sx * i * g, low.y - (i + 1) * r]);
+steps.push([high.x, high.y], [high.x, H]);
+const cut = (xa, ya, xb, yb) => ya >= 0 ? [xa, ya] : [xa + (xb - xa) * (0 - ya) / (yb - ya), 0];      // where a line leaves the wall at the top
+const along = d => { const y1 = ep.y1 - d, y2 = ep.y2 - d; if (y1 < 0 && y2 < 0) return null; return [...cut(ep.x1, y1, ep.x2, y2), ...cut(ep.x2, y2, ep.x1, y1)]; };
+return { steps, line: [ep.x1, ep.y1, ep.x2, ep.y2], rail: sc.handrail ? along(sc.handrailCm || WandStairs.HANDRAIL_CM) : null, clear: along(WandStairs.clearance(sc)) };
+};
 WandStairs.on = () => !!(window.state && state.wall && state.wall.type === 'staircase');
 WandStairs.figures = function () {
 const sc = state.wall.staircase || {}, x1 = Math.min(sc.startXcm, sc.endXcm), x2 = Math.max(sc.startXcm, sc.endXcm);

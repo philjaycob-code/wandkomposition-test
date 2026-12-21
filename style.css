@@ -4465,3 +4465,5 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .stairs-rules p span { color: var(--text-muted, #5f6270); font-size: 12px; margin-left: 6px; }
 .stairs-tips { color: var(--text-muted, #5f6270); margin: 0 !important; }
 .hc-stairs-low { background: #fdeceb; }
+.tpl-thumb > .tpl-stair { fill: none; stroke: #8f7c62; stroke-width: 2; stroke-dasharray: 5 3; }
+.tpl-check[hidden] { display: none; }
