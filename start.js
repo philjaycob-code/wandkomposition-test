@@ -45,11 +45,12 @@ const tape = (x, turn) => `<rect x="${x - 18}" y="${Y(23) - 8}" width="36" heigh
 const holes = SALON.slice(4).map(([, x, y, w, h]) => `<rect x="${X(x)}" y="${Y(y)}" width="${w * k}" height="${h * k}" fill="none" stroke="#0c0c0f" stroke-width="1.1" stroke-dasharray="4 3"/><g fill="none" stroke="#ff5a36" stroke-width="1.6"><circle cx="${X(x + w / 2)}" cy="${Y(y + 11)}" r="5.6"/><path d="M${X(x + w / 2) - 9} ${Y(y + 11)}h18M${X(x + w / 2)} ${Y(y + 11) - 9}v18"/></g>`).join('');
 offer('wall-pass', 680, 300, [GREEN, IRIS, ...SALON.slice(0, 4)], k, x0, y0, '',
 `<rect x="${X(223) + 3}" y="${Y(23) + 5}" width="${116 * k}" height="${130 * k}" fill="#dfbcb7"/><rect x="${X(223)}" y="${Y(23)}" width="${116 * k}" height="${130 * k}" fill="#fff"/>${tape(X(244), -4)}${tape(X(318), 5)}${holes}
-       <path d="M${X(252)} ${Y(58)}H${X(309)}m0 -4v8M${X(252)} ${Y(58) - 4}v8" fill="none" stroke="#2b2bff" stroke-width="1.2"/><rect x="${X(280.5) - 20}" y="${Y(58) - 9}" width="40" height="18" fill="#fff"/><text x="${X(280.5)}" y="${Y(58) + 4}" text-anchor="middle" fill="#2b2bff">57 cm</text>`);
+       <path d="M${X(252)} ${Y(58)}H${X(309)}m0 -4v8M${X(252)} ${Y(58) - 4}v8" fill="none" stroke="#2b2bff" stroke-width="1.2"/><rect x="${X(280.5) - 29}" y="${Y(58) - 12}" width="58" height="24" fill="#fff"/><text x="${X(280.5)}" y="${Y(58) + 6}" text-anchor="middle" fill="#2b2bff">57 cm</text>`);
 }
 const wall = document.getElementById('hero-wall'), pics = build('hero-wall', SALON, true);
 const tag = document.createElement('div');
-tag.className = 'tag'; tag.textContent = 'Zieh mich';
+const touch = matchMedia('(hover: none)').matches, live = document.getElementById('hero-live');
+tag.className = 'tag'; tag.textContent = touch ? 'Halten, dann ziehen' : 'Zieh mich';
 wall.append(tag);
 const tagAt = p => {
 const below = p.y / W * wall.clientWidth < 54;
@@ -75,26 +76,33 @@ place(p); tagAt(p);
 tag.classList.add('is-live');
 tag.textContent = `Mitte ${Math.round(FLOOR - p.y - p.h / 2)} cm ab Boden`;
 }
+const HOLD = 280;
 for (const p of pics) {
-let from = null;
+let from = null, timer = 0, down = null;
+const pick = e => { from = { px: e.clientX, py: e.clientY, x: p.x, y: p.y }; p.el.classList.add('held'); };
+const drop = () => { clearTimeout(timer); from = down = null; p.el.classList.remove('held'); };
 p.el.addEventListener('pointerdown', e => {
 if (e.button) return;
-from = { px: e.clientX, py: e.clientY, x: p.x, y: p.y };
 p.el.setPointerCapture(e.pointerId);
-p.el.classList.add('held');
+if (e.pointerType !== 'touch') return pick(e);
+down = e; timer = setTimeout(() => { pick(down); navigator.vibrate?.(10); }, HOLD);
 });
+p.el.addEventListener('touchmove', e => { if (from) e.preventDefault(); }, { passive: false });
+p.el.addEventListener('contextmenu', e => { if (from || down) e.preventDefault(); });
 p.el.addEventListener('pointermove', e => {
+if (down && !from && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 8) return drop();
 if (!from) return;
 const r = wall.getBoundingClientRect(), k = W / r.width;
 move(p, from.x + (e.clientX - from.px) * k, from.y + (e.clientY - from.py) * k, true);
 });
-for (const type of ['pointerup', 'pointercancel']) p.el.addEventListener(type, () => { from = null; p.el.classList.remove('held'); });
+for (const type of ['pointerup', 'pointercancel']) p.el.addEventListener(type, drop);
 p.el.addEventListener('keydown', e => {
 const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
 if (!d) return;
 e.preventDefault();
 const n = e.shiftKey ? 10 : 1;
 move(p, p.x + d[0] * n, p.y + d[1] * n, false);
+live.textContent = tag.textContent;
 });
 }
 })();

@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Wandkomposition – Bilderwand planen, bevor du bohrst</title>
-  <meta name="description" content="Stell deine Bilder in echten Massen über dein Sofa, vergleiche Ideen und nimm den Bohrplan mit an die Wand. Gratis, ohne Konto, direkt im Browser.">
+  <meta name="description" content="Stell deine Bilder in echten Massen über dein Sofa, vergleiche Ideen und sieh, wo jedes Loch hinkommt. Gratis, ohne Konto, direkt im Browser.">
   <meta name="theme-color" content="#e7e9ee">
   <link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
   <link rel="apple-touch-icon" href="brand/app-icon-180.png">
@@ -23,15 +23,16 @@
   <section class="hero">
     <div class="hero-text">
       <h1>Erst hier. <i>Dann</i> an die Wand.</h1>
-      <p>Stell deine Bilder über dein Sofa, in echten Massen. Wenn es gut aussieht, nimmst du den Bohrplan mit.</p>
+      <p>Stell deine Bilder über dein Sofa, in echten Massen. Wenn es gut aussieht, zeigt dir die App, wo jedes Loch hinkommt.</p>
       <a class="btn btn-big" href="gratis.html">Gratis loslegen</a>
       <small>Ohne Konto, direkt im Browser.</small>
     </div>
     <div class="wall" id="hero-wall" role="group" aria-label="Wand zum Ausprobieren: Bilder ziehen oder mit den Pfeiltasten verschieben"></div>
+    <p class="sr-only" id="hero-live" aria-live="polite"></p>
   </section>
 
   <section id="so-geht-es">
-    <h2>Vom leeren Zimmer zum <i>fertigen</i> Plan</h2>
+    <h2>Vom leeren Zimmer zum fertigen Plan</h2>
     <div class="steps">
       <article class="card yellow">
         <h3>Deine Wand, dein Sofa</h3>
@@ -40,27 +41,40 @@
       </article>
       <article class="card red">
         <h3>Bilder hängen</h3>
-        <p>Deine eigenen Fotos oder berühmte Werke aus grossen Museen.</p>
+        <p>Berühmte Werke aus grossen Museen. Mit dem Pass auch deine eigenen Fotos.</p>
         <div class="art-photos" aria-hidden="true"><img src="motifs/thumb/redon-strauss.jpg" alt="" loading="lazy"><img src="motifs/thumb/hokusai-welle.jpg" alt="" loading="lazy"><img src="motifs/thumb/vangogh-iris.jpg" alt="" loading="lazy"><img src="motifs/thumb/hiroshige-regen.jpg" alt="" loading="lazy"></div>
       </article>
       <article class="card blue">
         <h3>An die Wand bringen <span class="pass-tag">Mit Pass</span></h3>
-        <p>Plan mit allen Massen und Bohrstreifen in Originalgrösse. Ankleben, durch das Kreuz bohren. Ohne Drucker: die Masse am Bildschirm, Loch für Loch.</p>
+        <p>Plan mit allen Massen und Bohrstreifen in Originalgrösse. Ankleben, durch das Kreuz bohren.</p>
         <svg class="art-sheet" id="sheet" viewBox="85 12 260 150" aria-hidden="true"></svg>
       </article>
     </div>
+  </section>
+
+  <section class="real" aria-labelledby="real-title">
+    <div class="real-text">
+      <h2 id="real-title">So sieht die App aus</h2>
+      <p>Tipp ein Bild an, und du siehst, wo der Nagel hinkommt: von der linken Wand und vom Boden gemessen. Die Abstände zu den Nachbarn stehen gleich daneben.</p>
+    </div>
+    <figure class="shot">
+      <picture>
+        <source media="(max-width: 560px)" srcset="landing/app-phone.jpg" width="780" height="1388">
+        <img src="landing/app-desktop.jpg" width="2816" height="1356" alt="Die App mit sieben Bildern über einem Sofa. Ein Bild ist gewählt: Nagel 252.0 cm von der linken Wand und 184.0 cm ab Boden, 6.0 cm Abstand zu den Nachbarn." loading="lazy" decoding="async">
+      </picture>
+    </figure>
   </section>
 
   <section class="trust" aria-labelledby="trust-title">
     <h2 id="trust-title">Damit das Loch <i>stimmt</i></h2>
     <div class="trust-grid">
       <article class="tcard">
-        <svg class="art-strip" viewBox="0 0 300 170" aria-hidden="true"><rect x="0" y="0" width="300" height="150" rx="6" class="paper"/><path class="ref" d="M12 70H288"/><text x="16" y="62">Diese Linie: 152.0 cm</text><g class="cross"><circle cx="240" cy="66" r="8"/><path d="M224 66h32M240 50v32"/></g><circle cx="218" cy="44" r="8" class="badge"/><text x="218" y="47.5" class="badge-t" text-anchor="middle">2</text><text x="240" y="98" class="red" text-anchor="middle">226.2 cm von links</text><g class="bar"><rect x="16" y="122" width="100" height="8"/><rect class="k" x="16" y="122" width="20" height="8"/><rect class="k" x="56" y="122" width="20" height="8"/><rect class="k" x="96" y="122" width="20" height="8"/></g><text x="124" y="130">genau 10 cm</text></svg>
-        <h3>10 cm zum Nachmessen</h3>
+        <svg class="art-strip" viewBox="0 0 300 170" aria-hidden="true"><rect x="0" y="0" width="300" height="150" rx="6" class="paper"/><path class="ref" d="M12 70H288"/><text x="16" y="62">Diese Linie: 152.0 cm</text><g class="cross"><circle cx="240" cy="66" r="8"/><path d="M224 66h32M240 50v32"/></g><circle cx="216" cy="42" r="10" class="badge"/><text x="216" y="46.5" class="badge-t" text-anchor="middle">2</text><text x="286" y="104" class="red" text-anchor="end">226.2 cm von links</text><g class="bar"><rect x="16" y="122" width="100" height="8"/><rect class="k" x="16" y="122" width="20" height="8"/><rect class="k" x="56" y="122" width="20" height="8"/><rect class="k" x="96" y="122" width="20" height="8"/></g><text x="126" y="131">genau 10 cm</text></svg>
+        <h3>10 cm zum Nachmessen <span class="pass-tag is-light">Mit Pass</span></h3>
         <p>Auf jedem Blatt ein Balken. Misst er 10 cm, stimmt auch das Kreuz. Neben jedem Kreuz stehen die Masse zur Kontrolle.</p>
       </article>
       <article class="tcard">
-        <svg class="art-screen" viewBox="0 0 300 170" aria-hidden="true"><rect x="96" y="6" width="108" height="158" rx="16" class="phone"/><text x="150" y="40" text-anchor="middle" class="big">Loch 2</text><text x="150" y="74" text-anchor="middle" class="num">226.2</text><text x="150" y="90" text-anchor="middle" class="lab">cm von links</text><text x="150" y="122" text-anchor="middle" class="num">152.3</text><text x="150" y="138" text-anchor="middle" class="lab">cm über dem Boden</text></svg>
+        <svg class="art-screen" viewBox="0 0 300 170" aria-hidden="true"><rect x="82" y="6" width="136" height="158" rx="16" class="phone"/><text x="150" y="40" text-anchor="middle" class="big">Loch 2</text><text x="150" y="74" text-anchor="middle" class="num">226.2</text><text x="150" y="90" text-anchor="middle" class="lab">cm von links</text><text x="150" y="122" text-anchor="middle" class="num">152.3</text><text x="150" y="138" text-anchor="middle" class="lab">cm über dem Boden</text></svg>
         <h3>Auch ohne Drucker</h3>
         <p>Die App zeigt jedes Loch am Bildschirm, mit dem Mass von links und vom Boden. Massband und Bleistift reichen.</p>
       </article>
@@ -73,7 +87,7 @@
   </section>
 
   <section class="compare">
-    <div><h2>A&nbsp;oder&nbsp;B? <i>Beide</i> anschauen.</h2><p>Probier mehrere Ideen für dieselbe Wand und leg sie nebeneinander.</p></div>
+    <div><span class="pass-tag is-light">Mit Pass</span><h2>A&nbsp;oder&nbsp;B? <i>Beide</i> anschauen.</h2><p>Probier mehrere Ideen für dieselbe Wand und leg sie nebeneinander.</p></div>
     <div class="photos"><figure><div class="wall" id="idea-a" aria-hidden="true"></div><figcaption><b>A</b> Dicht gehängt</figcaption></figure><figure><div class="wall" id="idea-b" aria-hidden="true"></div><figcaption><b>B</b> Drei in einer Reihe</figcaption></figure></div>
   </section>
 
@@ -85,7 +99,7 @@
         <div class="offer-wall" id="wall-free" aria-hidden="true"></div>
         <div><h3>Gratis</h3><p>Ohne Konto, so lange du willst</p></div>
         <ul class="has"><li>Eine Wand mit bis zu 9 Bildern</li><li>Berühmte Werke aus Museen</li><li>Vorlagen, Möbel und 3D-Ansicht</li><li>Alle Masse am Bildschirm</li></ul>
-        <a class="btn offer-go" href="gratis.html">Gratis loslegen</a>
+        <a class="btn offer-go" href="gratis.html">Gratis loslegen<span aria-hidden="true">&ensp;→</span></a>
       </article>
       <article class="offer is-pass">
         <div class="offer-wall is-wide" id="wall-pass" aria-hidden="true"></div>
@@ -105,9 +119,9 @@
     </div>
   </section>
   <section class="faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">Gut zu <i>wissen</i></h2>
+    <h2 id="faq-title">Gut zu wissen</h2>
     <div class="faq-list">
-      <details><summary>Brauche ich einen Drucker?</summary><p>Nein. Ohne Drucker zeigt dir die App jedes Loch am Bildschirm, mit dem Mass von links und vom Boden. Mit Drucker bekommst du den Plan und die Bohrstreifen in Originalgrösse.</p></details>
+      <details><summary>Brauche ich einen Drucker?</summary><p>Nein. Ohne Drucker zeigt dir die App jedes Loch am Bildschirm, mit dem Mass von links und vom Boden. Mit dem Pass und einem Drucker bekommst du den Plan und die Bohrstreifen in Originalgrösse.</p></details>
       <details><summary>Wie genau ist das?</summary><p>Die Masse rechnet die App auf den Millimeter. Wie genau es an der Wand wird, hängt am Ausdruck und am Aufkleben: Darum der 10-cm-Balken auf jedem Blatt und zwei Masse neben jedem Kreuz. Miss vor dem Bohren nach.</p></details>
       <details><summary>Welche Wände gehen?</summary><p>Jede Wand, die du ausmessen kannst. Prüf vor jedem Loch mit einem Ortungsgerät auf Leitungen, und nimm Dübel, die zur Wand und zum Gewicht passen.</p></details>
       <details><summary>Wo bleiben meine Daten?</summary><p>In der Gratis-Version bleibt alles in deinem Browser auf deinem Gerät. Nichts wird hochgeladen.</p></details>
