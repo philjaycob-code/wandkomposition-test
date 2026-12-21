@@ -186,7 +186,17 @@ return `<button id="image-strip-upload-btn" class="home-idea is-new" type="butto
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
     <select id="home-pool-filter" aria-label="Bilder filtern">${opt('0', 'Alle Sterne')}${[5, 4, 3, 2, 1].map(v => opt(String(v), v === 5 ? '5 Sterne' : `Ab ${v} ${v === 1 ? 'Stern' : 'Sternen'}`)).join('')}${opt('unused', 'Hängt noch nicht')}</select>`;
 };
+WandHome.fitArea = function () {
+const root = document.documentElement, area = document.querySelector('.canvas-area'), wrap = document.getElementById('svg-wrapper');
+if (document.body.dataset.full) return;                      // on the whole screen the area is the screen: keep the value for after
+if (!WandHome.phone() || !area || !wrap || !wrap.clientWidth) { root.style.removeProperty('--home-wall-area'); return; }
+const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { width: state.wall.width, height: state.wall.height };
+const chrome = area.getBoundingClientRect().height - wrap.clientHeight;          // toolbar, rulers
+const px = `${Math.ceil(chrome + 32 + (wrap.clientWidth - 28) * box.height / box.width + 64)}px`;     // computeFitView's edges; below: the size and "Gross"
+if (root.style.getPropertyValue('--home-wall-area') !== px) root.style.setProperty('--home-wall-area', px);
+};
 WandHome.update = function () {
+WandHome.fitArea();
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 document.body.dataset.homeView = WandHome.view();
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
@@ -320,8 +330,10 @@ if (idea && idea.dataset.variantId && idea.dataset.variantId !== state.activeVar
 });
 const dock = document.createElement('nav');
 dock.id = 'home-dock'; dock.className = 'home-dock'; dock.setAttribute('aria-label', 'Hinzufügen');
-dock.innerHTML = [['frames', 'is-ink', 'frame-add', 'Rahmen'], ['pictures', 'is-red', 'pictures', 'Bilder'], ['templates', 'is-blue', 'template', 'Vorlagen'], ['furniture', 'is-yellow', 'furniture', 'Möbel']]
-.map(([k, c, i, t]) => `<button type="button" class="home-tool ${c}" data-home="tool:${k}">${WandIcons.svg(i, 26)}<span>${t}</span></button>`).join('')
+const free = window.WandPlan && WandPlan.isFree();
+dock.innerHTML = '<div class="home-tools">' + [['frames', 'is-ink', 'frame-add', 'Rahmen', 'Leere Rahmen, später füllen'], ['pictures', 'is-red', 'pictures', 'Bilder', free ? 'Werke aus Museen' : 'Deine Fotos und Werke aus Museen'],
+['templates', 'is-blue', 'template', 'Vorlagen', `3 bis ${free ? 9 : 15} Bilder`], ['furniture', 'is-yellow', 'furniture', 'Möbel', 'Echte Masse']]
+.map(([k, c, i, t, sub]) => `<button type="button" class="home-tool ${c}" data-home="tool:${k}">${WandIcons.svg(i, 26)}<span>${t}</span><small>${sub}</small></button>`).join('') + '</div>'
 + '<p class="home-dock-hint">Fang an mit dem, was du schon hast.</p>';
 const sheet = document.createElement('section');
 sheet.id = 'home-sheet'; sheet.className = 'home-sheet'; sheet.setAttribute('aria-labelledby', 'home-sheet-title');
@@ -357,6 +369,7 @@ e.preventDefault(); e.stopImmediatePropagation();
 WandHome.tool(WandHome._sheet === 'menu' ? null : 'menu');
 }, true);
 matchMedia('(max-width: 760px)').addEventListener('change', e => { if (!e.matches && WandHome._sheet) WandHome.tool(null); WandHome.update(); });
+addEventListener('resize', () => requestAnimationFrame(() => WandHome.fitArea()));
 WandImagePool.renderStrip();                           // drawn before this file was there: now with its own header
 WandHome.update();
 })();

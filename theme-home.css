@@ -721,26 +721,36 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
   html[data-app="home"] .app-header h1 { flex: none; }
   html[data-app="home"] .app-header .header-actions { flex: none; }
 
-  /* The wall takes what is left; next to a card or the settings it keeps its old height. */
-  html[data-app="home"] body[data-home-view="start"] .canvas-area { flex: 1 1 auto; height: auto; min-height: 180px; }
+  /* The wall's area is as tall as the wall needs (home-ui.js fitArea), in every view: no white room
+     below the wall, and nothing that opens below it moves it. The tools take the rest. */
+  html[data-app="home"] .app-body > .canvas-area { flex: 0 1 auto; height: var(--home-wall-area, 44dvh); min-height: 200px; }
   html[data-app="home"] .home-ideas, html[data-app="home"] .app-body > .home-start { display: none !important; }
 
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-dock { display: grid; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-dock { display: flex; }
   html[data-app="home"] .home-ask #insight-ask { position: static; width: auto; box-shadow: none; padding: 14px 16px 16px; border-radius: 16px; font-size: 13px; }
   html[data-app="home"] .home-ask #insight-ask h2 { font-size: 16px; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { display: grid; gap: 8px; flex: none; max-height: 34dvh; overflow-y: auto; }
-  html[data-app="home"] .home-dock { flex: none; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #fff; border-radius: 22px; padding: 10px 10px 6px; }
+  html[data-app="home"] .home-dock { flex: 1 1 auto; min-height: 118px; max-height: 460px; box-sizing: border-box; flex-direction: column; gap: 6px; background: #fff; border-radius: 22px; padding: 10px 10px 6px; container: dock / size; }
+  html[data-app="home"] .home-tools { flex: 1; min-height: 76px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   html[data-app="home"] .home-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; border: 0; border-radius: 16px; font: 600 14px/1 'Onest', sans-serif; letter-spacing: -0.02em; cursor: pointer; touch-action: manipulation; }
+  html[data-app="home"] .home-tool small { display: none; font: 500 13px/1.25 'Onest', sans-serif; letter-spacing: -0.01em; opacity: 0.82; }
+  /* With room: four big tiles, two by two, each says what it is for (wireframe 2). */
+  @container dock (min-height: 250px) {
+    html[data-app="home"] .home-tools { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+    html[data-app="home"] .home-tool { align-items: flex-start; justify-content: flex-end; padding: 14px 16px; text-align: left; font-size: 20px; letter-spacing: -0.03em; }
+    html[data-app="home"] .home-tool svg { margin-bottom: auto; width: 30px; height: 30px; }
+    html[data-app="home"] .home-tool small { display: block; }
+  }
   html[data-app="home"] .home-tool.is-ink { background: var(--ink); color: #fff; }
   html[data-app="home"] .home-tool.is-red { background: var(--red); color: var(--ink); }
   html[data-app="home"] .home-tool.is-blue { background: var(--blue); color: #fff; }
   html[data-app="home"] .home-tool.is-yellow { background: var(--yellow); color: var(--ink); }
   html[data-app="home"] .home-tool:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   html[data-app="home"] .home-tool.is-blue:focus-visible { outline-color: var(--ink); }
-  html[data-app="home"] .home-dock-hint { grid-column: 1 / -1; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+  html[data-app="home"] .home-dock-hint { flex: none; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
 
   html[data-app="home"] body[data-home-view="start"]:not([data-home-sheet="none"]) #home-sheet { display: flex; }
-  html[data-app="home"] .home-sheet { flex: none; flex-direction: column; max-height: 52dvh; min-height: 0; background: #fff; border-radius: 22px; padding: 0 14px; box-sizing: border-box; }
+  html[data-app="home"] .home-sheet { flex: 1 1 auto; flex-direction: column; min-height: 200px; background: #fff; border-radius: 22px; padding: 0 14px; box-sizing: border-box; }
   html[data-app="home"] body[data-home-sheet-size="large"] .home-sheet { height: 74dvh; max-height: none; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet-size="large"] .full-small { display: none; }      /* the wall is small then: no button over it */
   html[data-app="home"] .home-sheet-grab { flex: none; align-self: center; width: 80px; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }

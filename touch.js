@@ -6,7 +6,7 @@ const plan = document.getElementById('wall-svg');
 if (!plan) return;
 const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
-let start = null, last = null, moved = false, lastTap = 0;
+let start = null, last = null, moved = false, lastTap = 0, pinchFrom = null;
 const local = t => { const r = plan.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
 const fire = (type, target, t) => (target.isConnected ? target : plan).dispatchEvent(new MouseEvent(type, {
 bubbles: true, cancelable: true, view: window, button: 0, buttons: type === 'mouseup' ? 0 : 1, detail: 1, clientX: t.clientX, clientY: t.clientY,
@@ -32,6 +32,7 @@ if (document.activeElement && document.activeElement !== document.body) document
 if (e.touches.length > 1) {
 if (mode === 'mouse') { if (state.drag) cancelFrameDrag(); fire('mouseup', plan, e.touches[0]); }
 mode = 'pinch'; last = pair(e);
+pinchFrom = { view: { ...state.view }, at: last };          // each step from here: a hold in between does not add up
 return;
 }
 const t = e.touches[0];
@@ -44,10 +45,11 @@ const move = once(e => {
 e.preventDefault();
 const t = e.touches[0];
 if (mode === 'pinch' && e.touches.length > 1) {
-const p = pair(e);
-zoomAtPoint(p.x, p.y, p.d / last.d);
-pan(p.x - last.x, p.y - last.y);
-if (window.WandFull) WandFull.keepWall();
+const p = pair(e), a = pinchFrom.at;
+Object.assign(state.view, pinchFrom.view);
+zoomAtPoint(a.x, a.y, p.d / a.d);
+pan(p.x - a.x, p.y - a.y);
+if (window.WandFull) WandFull.afterFinger();
 last = p;
 render();
 return;
@@ -56,7 +58,7 @@ if (!start) return;
 if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > WandTouch.TAP_PX) moved = true;
 if (mode === 'mouse') { if (moved) fire('mousemove', plan, t); return; }
 if (mode === 'wait' && moved) mode = 'pan';
-if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.keepWall(); last = p; render(); }
+if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; render(); }
 });
 const end = once(e => {
 e.preventDefault();

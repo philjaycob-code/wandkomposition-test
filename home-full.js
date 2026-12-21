@@ -47,8 +47,22 @@ const fit = computeFitView().pxPerCm, s = v.pxPerCm * v.zoom;
 if (s < fit * 0.7) zoomAtPoint(W, H, fit * 0.7 / s);
 const k = v.pxPerCm * v.zoom;
 v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
-const top = !WandFull.active && window.WandHome && WandHome.on() && WandHome.phone(), m = 60;
-v.panY = top ? Math.min(2 * H - m, Math.max(m - state.wall.height * k, v.panY)) : Math.min(H, Math.max(H - state.wall.height * k, v.panY));
+v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
+};
+WandFull.holdWall = function () {
+const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
+if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); return; }
+const k = v.pxPerCm * v.zoom, m = 12, box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+const keep = (pan, at, size, room) => {                      // the edge of the wall in px → allowed range
+const lo = room - m - size, hi = m, edge = pan + at;
+return (size + 2 * m <= room ? Math.min(room - m - size, Math.max(m, edge)) : Math.min(hi, Math.max(lo, edge))) - at;
+};
+v.panX = keep(v.panX, box.x * k, box.width * k, w.clientWidth);
+v.panY = keep(v.panY, box.y * k, box.height * k, w.clientHeight);
+v.userAdjusted = true;
+};
+WandFull.afterFinger = function () {
+if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.phone()) WandFull.holdWall(); else WandFull.keepWall();
 };
 WandFull.open = function (auto) {
 if (!window.WandHome || !WandHome.on() || WandFull.active) return;
@@ -71,11 +85,22 @@ const c = toWall(i.left + (w.clientWidth - i.left - i.right) / 2, i.top + (w.cli
 const f = createFrame({});
 f.x = Math.round(Math.max(0, Math.min(wall.width - f.width, c.x - f.width / 2)));
 f.y = Math.round(Math.max(0, Math.min(wall.height - f.height, c.y - f.height / 2)));
+const g = 6, free = (x, y) => x >= 0 && x + f.width <= wall.width && !state.frames.some(o => x < o.x + o.width + g && o.x < x + f.width + g && y < o.y + o.height + g && o.y < y + f.height + g);
+if (!free(f.x, f.y)) {
+const step = f.width + g, at = [];
+for (let i = 1; i <= 12; i++) at.push(f.x + i * step, f.x - i * step);
+const x = at.find(x => free(x, f.y)), spot = x == null && WandHang.spot(f.width, f.height);
+if (x != null) f.x = Math.round(x);
+else if (spot) { f.x = Math.round(spot.x); f.y = Math.round(spot.y); }
+else { const l = state.frames[state.frames.length - 1]; f.x = Math.min(wall.width - f.width, l.x + 8); f.y = Math.min(wall.height - f.height, l.y + 8); }
+}
 state.frames.push(f);
 applyAndCommit([f.id]);
 selectFrame(f.id);
 saveToHistory();
 refreshUI();
+const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height);   // beside the last may be off the screen: show it
+if (a.x < 0 || a.y < 0 || b.x > w.clientWidth || b.y > w.clientHeight) WandFull.go('whole');
 };
 WandFull.step = function (id, dir) {
 const f = WandCard.frame();
