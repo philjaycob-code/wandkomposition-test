@@ -71,7 +71,7 @@ if (getFrameMounts(f).every((m, k) => T[`${k}.y`] != null && (n === 1 || T[`${k}
 if (!window.WandHome || !WandHome.on() || !document.getElementById('home-card')) return;
 const box = document.createElement('div');
 box.id = 'hc-nail';
-document.getElementById('hc-size').after(box);
+(document.getElementById('hc-hang') || document.getElementById('hc-size')).append(box);      // the tab Aufhängen (home-card.js)
 WandNail.update = function (f) {
 if (WandNail._edit && WandNail._edit !== f.id) WandNail._edit = null;
 const html = WandNail.html(f), key = f.id + html;

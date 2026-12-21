@@ -873,3 +873,18 @@ html[data-app="home"] .inspector-chip { border: 0; background: none; padding: 0;
 html[data-app="home"] .pool-chip { display: inline-flex; align-items: center; gap: 2px; }
 html[data-app="home"] .pool-stars { display: inline-flex; gap: 1px; }
 html[data-app="home"] .pool-stars svg { fill: currentColor; }
+
+/* F1: the picture card's head stays while the card scrolls; four tabs (wireframes 5, 6, 9) */
+html[data-app="home"] .hc-head { position: sticky; top: 0; z-index: 3; background: var(--surface, #fff); margin: 0 -2px; padding: 2px 2px 10px; }
+html[data-app="home"] .hc-title { display: flex; align-items: center; gap: 10px; }
+html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { flex: 1 1 auto; width: auto !important; min-width: 0; margin: 0 0 0 -10px; }      /* over the phone's calc(100% - 70px) */
+html[data-app="home"] .hc-done { flex: none; min-height: 44px; padding: 0 4px; }
+html[data-app="home"] .panel-right:has(#home-card:not([hidden])) > .home-back { display: none; }
+html[data-app="home"] .hc-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 10px; padding: 3px; border-radius: 13px; background: var(--quiet); }
+html[data-app="home"] .hc-tabs [role="tab"] { min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; padding: 0 4px; }
+html[data-app="home"] .hc-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .hc-tabs [role="tab"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+html[data-app="home"] .hc-pane[hidden] { display: none; }
+html[data-app="home"] .hc-pane { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+html[data-app="home"] .hc-pane > :empty { display: none; }
+html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--orange, #ff5a36); vertical-align: 2px; }

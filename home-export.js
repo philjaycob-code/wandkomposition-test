@@ -76,7 +76,7 @@ if (!open) return;
 if (getEditMode() === 'zones') setEditMode('frames');
 selectFrame(open.id);
 const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : document.getElementById('hc-drop') || document.querySelector('#hc-nail [data-nail]');
-if (at) { at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }
+if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 };
 box.addEventListener('click', e => {
 const b = e.target.closest('button');

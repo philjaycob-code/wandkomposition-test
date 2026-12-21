@@ -36,7 +36,7 @@ const b = e.target.closest('[data-list-frame]');
 if (!b) return;
 selectFrame(b.dataset.listFrame);
 const at = document.querySelector('#hc-size [data-size="one"]') || document.getElementById('hc-drop') || document.querySelector('#hc-nail .nail-box.is-open [data-nail]');
-if (at) { at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }
+if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 });
 _wlPhone.addEventListener('change', () => { WandHome.update(); render(); });      // turned or resized: list or figures
 WandHome.update();
