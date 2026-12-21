@@ -111,8 +111,12 @@ const low = window.WandStairs && WandStairs.on() && typeof getFrameStaircaseViol
 const stairs = !low ? '' : `<div class="nail-box is-open hc-stairs-low" role="status"><h2>Zu tief über der Treppe</h2>
     <p>Unterkante ${WandUnits.screenLength(Math.max(0, Math.round(low.minBottomCornerDistanceCm)))} über ${state.wall.staircase.handrail ? 'den Stufen, der Handlauf liegt dazwischen' : 'den Stufen'}. Frei bleiben sollen ${WandUnits.screenLength(low.requiredSafetyDistanceCm)} (Faustregel, keine Norm).</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-stairs-up>${WandUnits.screenLength(up)} hochschieben</button></div></div>`;
+const out = window.WandShape ? WandShape.over(f) : { cm: 0 };
+const slope = !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out" role="alert"><h2>Ragt über die Schräge</h2>
+    <p>Die Ecke ${out.corner} ragt ${WandUnits.screenLength(Math.ceil(out.cm))} hinaus. So kann das Bild nicht hängen.</p>
+    <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div></div>`;
 const st = document.getElementById('hc-stairs');
-if (st && st._html !== stairs) st.innerHTML = st._html = stairs;
+if (st && st._html !== slope + stairs) st.innerHTML = st._html = slope + stairs;
 if (window.WandNail && WandNail.update) WandNail.update(f);
 WandCard.figures();
 };
@@ -158,6 +162,7 @@ if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
 });
 on('hc-stairs', 'click', e => {
+if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) { WandShape.under(f); applyAndCommit([f.id]); saveToHistory(); refreshUI(); } return; }
 if (!e.target.closest('[data-stairs-up]')) return;
 const f = WandCard.frame(); if (!f) return;
 moveFrameToStaircaseSafetyLine(f); f.y = Math.floor(f.y);                     // whole cm, a little higher rather than lower

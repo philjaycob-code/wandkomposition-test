@@ -443,6 +443,7 @@ box.innerHTML = `<div class="room-units" role="group" aria-label="Masse in"><spa
     <div class="room-top">${side('left')}<div class="room-top-map">${WandRoomUI.mapSvg(220, 18)}</div>${side('right')}</div>
     ${add || WandRoomUI.canClose() ? `<button type="button" class="home-link room-join-detail" id="room-join-detail" data-side="${mark || 'right'}">Mit eigener Breite und Ecke anfügen</button>` : ''}
     <p class="room-hint">${row ? 'Wand antippen: dorthin wechseln.' : 'Mit einer Nebenwand siehst du Bilder über die Ecke.'}${add ? '' : row && row.closed ? ' Der Raum ist geschlossen.' : row ? ` Höchstens ${WandRoom.MAX_WALLS} Wände.` : ''}</p>
+    ${window.WandShape ? `<div class="room-shape" role="group" aria-label="Form der Wand"><span>Form</span>${[['flat', 'Gerade', !state.wall.slope], ['slope', 'Dachschräge', !!state.wall.slope]].map(([v, t, on]) => `<button type="button" class="room-shape-kind" data-room-shape="${v}" aria-pressed="${on}">${WandShape.icon(v)}<span>${t}</span></button>`).join('')}</div>` : ''}
     <div class="room-size-row"><span>${escHtml(`${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(state.wall.width, state.wall.height) : `${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}`}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>
     ${window.WandWalls && WandWalls.list(state).length > 1 ? `<div class="room-size-row"><span class="room-colour-now"><i style="background:${escHtml(Wand3D.wallColor())}"></i>Farbe von Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}</span><button type="button" class="home-link" id="btn-room-colour-all">Für alle Wände übernehmen</button></div>` : ''}`;
 document.getElementById('room-overlay').style.display = 'flex';
@@ -533,6 +534,8 @@ if (unit.dataset.roomUnit !== WandUnits.getSystem()) { handleUnitSystemChange(un
 WandRoomUI._openRoom(document.getElementById('room-body'), document.getElementById('room-title'), WandRoomUI._sheet && WandRoomUI._sheet.side);
 return document.querySelector(`[data-room-unit="${unit.dataset.roomUnit}"]`)?.focus();
 }
+const shape = e.target.closest('[data-room-shape]');
+if (shape) { WandRoomUI.closeSheet(); if (shape.dataset.roomShape === 'slope') return WandShape.open(); WandShape.set(null); return; }
 if (e.target.closest('#btn-room-colour-all')) { Wand3D.setWallColor(Wand3D.wallColor(), true); WandRoomUI.closeSheet(); refreshUI(); return showRuleToast('Alle Wände haben jetzt diese Farbe. Rückgängig nimmt es zurück.'); }
 const detail = e.target.closest('#room-join-detail');
 if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: detail.dataset.side }); return; }

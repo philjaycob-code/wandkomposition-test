@@ -54,6 +54,7 @@ const at = to(w.at), end = to(w.end), open = w === a;
 return { wallId: w.wallId, letter: w.letter, open, x: r(at[0]), z: r(at[1]), dx: r((end[0] - at[0]) / w.width), dz: r((end[1] - at[1]) / w.width), width: w.width, height: w.height,
 color: open ? Wand3D.wallColor() : Wand3D.wallColor(WandRoom.stateOf(state, w.wallId)),
 staircase: open ? null : Wand3D._stairOf(WandRoom.stateOf(state, w.wallId).wall),
+outline: open ? null : Wand3D._outlineOf(WandRoom.stateOf(state, w.wallId).wall),
 ...(open ? {} : Wand3D._wallContent(WandRoom.stateOf(state, w.wallId))) };
 }) };
 };
@@ -67,11 +68,12 @@ y2: clampY(s.startXcm <= s.endXcm ? s.endYcm : s.startYcm),
 steps: s.steps || Math.max(2, Math.round(Math.abs(s.endYcm - s.startYcm) / 17.5)),          // stairs-ui.js
 handrail: s.handrail ? (s.handrailCm || 90) : null };
 };
+Wand3D._outlineOf = wall => (window.WandShape && wall && WandShape.slope(wall) ? WandShape.outline(wall).map(([x, y]) => [x, wall.height - y]) : null);
 Wand3D.buildSceneModel = function () {
 const D = Wand3D.DEFAULTS;
 const W = state.wall.width, H = state.wall.height;
 const model = {
-wall: { width: W, height: H, color: Wand3D.wallColor() },
+wall: { width: W, height: H, color: Wand3D.wallColor(), outline: Wand3D._outlineOf(state.wall) },
 room: { depth: D.roomDepthCm, floorColor: D.floorColor },
 staircase: null,
 frames: [], zones: [], datums: [],

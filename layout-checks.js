@@ -160,6 +160,11 @@ message: `${q(x.mine.name)} hängt hinter ${q(x.theirs.name)} von Wand ${x.lette
 out.push({ kind: 'implicit', check: 'corner-furniture', label: 'Über Eck: Möbel und Bilder kommen sich nicht in den Weg',
 pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
 }
+if (window.WandShape && WandShape.slope(s.wall)) {
+const out2 = [];
+for (const f of frames) { const o = WandShape.over(f, s.wall); if (o.cm) out2.push({ frameIds: [f.id], severity: 'error', message: `„${f.name}“ ragt über die Schräge: die Ecke ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
+out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: out2.length === 0, status: out2.length ? 'fail' : 'pass', failures: out2 });
+}
 if (s === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
 typeof getFrameStaircaseViolation === 'function') {
 const stair = [];

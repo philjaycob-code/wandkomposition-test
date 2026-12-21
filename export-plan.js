@@ -108,6 +108,12 @@ const size = `${_ioLen(z.width * 10, opts.units)} × ${_ioLen(z.height * 10, opt
 if (a[2] > 46 && a[3] > 20 && !opts.focus) { kit.text(page, kit.fit(z.label, a[2] - 6, { size: 7.5, font: 'bold' }), a[0] + a[2] / 2, a[1] + a[3] / 2 - 1, { ...o, size: 7.5, font: 'bold' }); kit.text(page, size, a[0] + a[2] / 2, a[1] + a[3] / 2 + 8, o); }
 }
 }
+const src = (WandExport.sourceOf(model) || {}).wall;
+if (window.WandShape && src && WandShape.slope(src)) {
+const top = WandShape.outline(src).filter(([, sy]) => sy < src.height), pts = [[0, 0], ...top, [src.width, 0]];
+kit.svg(page, `<polygon data-shape="cut" points="${pts.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="#e8eaf0" stroke="none"/>`);
+kit.svg(page, `<polyline data-shape="edge" points="${top.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>`);
+}
 const stair = window.WandStairs && WandStairs.shape((WandExport.sourceOf(model) || {}).wall);
 if (stair) {
 kit.svg(page, `<polygon data-stair="steps" points="${stair.steps.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="#e6ddd0" stroke="#8f7c62" stroke-width="0.6"/>`);

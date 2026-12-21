@@ -900,6 +900,7 @@ if (window.WandRoomUI) html += WandRoomUI.behind();
 html += `<rect x="${origin.x+4}" y="${origin.y+4}" width="${wPx}" height="${hPx}" fill="rgba(0,0,0,0.12)" rx="2"/>`;
 html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}" stroke="#444" stroke-width="2" rx="2"/>`;
 html += renderCanvasGrid();
+if (window.WandShape) html += WandShape.svg();
 html += renderStaircaseLine();
 if (window.renderZonesSvg) html += renderZonesSvg();
 if (window.WandStuds) html += WandStuds.svg();
@@ -1586,6 +1587,7 @@ f.y = Math.max(0, Math.min(state.wall.height - f.height, smartSnapY));
 if (f.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(f);
 }
+if (window.WandShape) WandShape.snap(f);
 const dx = f.x - state.drag.startFrameX, dy = f.y - state.drag.startFrameY;
 const primaryDragIds = [state.drag.frameId, ...state.drag.others.filter(o => !o.distanceCoMove).map(o => o.id)];
 const coMoveMap = computeDistanceClusterCoMovement(primaryDragIds, dx, dy);
@@ -1603,6 +1605,7 @@ of2.y = Math.max(0, Math.min(state.wall.height - of2.height, other.startY + dy))
 if (of2.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(of2);
 }
+if (window.WandShape) WandShape.snap(of2);
 }
 const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
 state.drag.requestedX = f.x; state.drag.requestedY = f.y;   // before the solver may pull it back
@@ -2666,6 +2669,7 @@ text: v.severity === 'error'
 : 'Rahmen liegt zu nah an der Treppenlinie.',
 });
 }
+if (window.WandShape && !(window.WandHome && WandHome.on()) && WandShape.over(f).cm) warnings.push({ severity: 'error', text: 'Rahmen ragt über die Schräge.' });
 if (window.WandZones && WandZones.list(state).length) {
 const rail = window.WandRail && WandRail.isRail(state);
 const [own] = WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]);

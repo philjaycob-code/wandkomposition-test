@@ -404,18 +404,32 @@ o.position.set(x, y, z); o.name = name; o.receiveShadow = true;
 this.room.add(o);
 return o;
 };
-add(new THREE.BoxGeometry(W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
+const outline = m.wall.outline, hAt = x => (outline ? Wall3D._topAt(outline, x) : H);           // a sloped ceiling (wall-shape.js)
+if (outline) add(Wall3D._shapeGeo(outline, W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
+aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', 0, 0, -10);
+else add(new THREE.BoxGeometry(W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
 aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', W / 2, H / 2, -5);
 const row = m.row ? m.row.walls : null, me = row ? row.findIndex(w => w.open) : -1;
 const joined = sx => !!row && (m.row.closed || (sx < 0 ? me > 0 : me < row.length - 1));
 for (const sx of [-1, 1]) {
 if (joined(sx)) continue;
 const ao = cornerTexture(D, H, sx < 0 ? [0, 0.42, 0.34, 0.3] : [0.42, 0, 0.34, 0.3]);
-add(new THREE.PlaneGeometry(D, H), mat(m.wall.color, { roughness: 0.95, aoMap: ao }), 'side-wall', sx < 0 ? 0 : W, H / 2, D / 2)
+const h = hAt(sx < 0 ? 0 : W);                                          // under a slope the side wall is as high as its end
+add(new THREE.PlaneGeometry(D, h), mat(m.wall.color, { roughness: 0.95, aoMap: ao }), 'side-wall', sx < 0 ? 0 : W, h / 2, D / 2)
 .rotation.y = -sx * Math.PI / 2;
 }
-add(new THREE.PlaneGeometry(W, D), mat('#ffffff', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.22,
-aoMap: cornerTexture(W, D, [0.4, 0.4, 0, 0.4]) }), 'ceiling', W / 2, H, D / 2).rotation.x = Math.PI / 2;
+const flat = outline ? outline.filter(([, y]) => y >= H - 0.01).map(([x]) => x) : [0, W], fx0 = Math.min(...flat), fx1 = Math.max(...flat);
+add(new THREE.PlaneGeometry(Math.max(0.1, fx1 - fx0), D), mat('#ffffff', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.22,
+aoMap: cornerTexture(W, D, [0.4, 0.4, 0, 0.4]) }), 'ceiling', (fx0 + fx1) / 2, H, D / 2).rotation.x = Math.PI / 2;
+if (outline) for (let i = 0; i + 1 < outline.length; i++) {
+const [xa, ya] = outline[i], [xb, yb] = outline[i + 1];
+if (Math.abs(ya - yb) < 0.01 || ya < 0.5 || yb < 0.5 || xa === xb) continue;          // only the sloped edges along the top
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.Float32BufferAttribute([xa, ya, 0, xb, yb, 0, xb, yb, D, xa, ya, 0, xb, yb, D, xa, ya, D], 3));
+geo.computeVertexNormals();
+const roof = add(geo, mat('#ffffff', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.18, side: THREE.DoubleSide }), 'roof', 0, 0, 0);
+roof.receiveShadow = true;
+}
 const floorGeo = new THREE.PlaneGeometry(W, D), uv = floorGeo.attributes.uv, at = floorGeo.attributes.position;
 for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getY(i) + D / 2) / 160, (at.getX(i) + W / 2) / 320);
 add(floorGeo, mat(m.room.floorColor, { roughness: 0.55, envMapIntensity: 0.8 }), 'floor', W / 2, 0, D / 2).rotation.x = -Math.PI / 2;
@@ -444,6 +458,22 @@ this.sun.shadow.camera.near = far * 0.4;
 this.sun.shadow.camera.far = far * 1.8;
 this.sun.shadow.needsUpdate = true;
 }
+static _shapeGeo(outline, W, H, depth = 0) {
+const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+const geo = depth ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }) : new THREE.ShapeGeometry(shape);
+const at = geo.attributes.position, uv = geo.attributes.uv;
+for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / W, at.getY(i) / H);
+return geo;
+}
+static _topAt(outline, x) {
+let best = 0;
+for (let i = 0; i + 1 < outline.length; i++) {
+const [xa, ya] = outline[i], [xb, yb] = outline[i + 1];
+if (ya < 0.5 && yb < 0.5) continue;                                     // the floor edge
+if (x >= Math.min(xa, xb) - 0.01 && x <= Math.max(xa, xb) + 0.01) best = Math.max(best, xa === xb ? Math.max(ya, yb) : ya + (yb - ya) * (x - xa) / (xb - xa));
+}
+return best;
+}
 _wallGroup(w) {
 const g = new THREE.Group();
 g.position.set(w.x, 0, w.z);
@@ -456,8 +486,9 @@ for (const w of row) {
 if (w.open) continue;
 const g = this._wallGroup(w);
 g.name = 'neighbour'; g.userData.wallId = w.wallId;
-const wall = new THREE.Mesh(new THREE.PlaneGeometry(w.width, w.height), mat(w.color || m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
-wall.position.set(w.width / 2, w.height / 2, 0); wall.receiveShadow = true; wall.name = 'neighbour-wall';
+const wall = new THREE.Mesh(w.outline ? Wall3D._shapeGeo(w.outline, w.width, w.height) : new THREE.PlaneGeometry(w.width, w.height), mat(w.color || m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
+if (w.outline) wall.position.set(0, 0, 0); else wall.position.set(w.width / 2, w.height / 2, 0);
+wall.receiveShadow = true; wall.name = 'neighbour-wall';
 const base = new THREE.Mesh(new THREE.BoxGeometry(w.width, 7, 1.4), skirt);
 base.position.set(w.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
 g.add(wall, base);
@@ -466,8 +497,9 @@ this.room.add(g);
 }
 if (!m.row.closed) for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
 if (w.open) continue;
-const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, w.height), mat(w.color || m.wall.color, { roughness: 0.95 }));
-side.position.set(sx < 0 ? 0 : w.width, w.height / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
+const h = w.outline ? Wall3D._topAt(w.outline, sx < 0 ? 0 : w.width) : w.height;
+const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, h), mat(w.color || m.wall.color, { roughness: 0.95 }));
+side.position.set(sx < 0 ? 0 : w.width, h / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
 g.add(side);
 this.room.add(g);
 }
@@ -865,7 +897,7 @@ return g;
 sync(model) {
 this._model = model;
 const H = model.wall.height;
-const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase])]);
+const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);
