@@ -109,7 +109,7 @@ const blocked = WandExport.stripBlocked(model);
 if (blocked) throw new Error(`Noch kein Bohrstreifen möglich: ${blocked}.`);
 await WandExport.ensurePdfLib();
 const { mmToPt } = WandExport, T = WandExport.STRIP, S = WandExport.SHEET, { corrX = 1, corrY = 1 } = options;
-const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`, words = WandExport.sides(model);
+const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`, words = WandExport.sides(model);
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), cw = S.w - 2 * S.m;
 doc.setTitle('Bohrstreifen'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 const bands = WandExport.stripLayout(model, WandExport.buildDrillRows(model, { country: options.country, ledges: true })), many = bands.length > 1, total = bands.reduce((n, b) => n + b.sheets.length, 0);

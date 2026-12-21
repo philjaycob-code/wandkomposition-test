@@ -12,7 +12,7 @@ return WandExport.safeBlueprintText ? WandExport.safeBlueprintText(t, maxLength)
 function _crLen(mm, units, signed) {
 if (mm == null || !Number.isFinite(mm)) return '–';
 const v = units === 'imperial' ? mm / 25.4 : mm / 10;
-const s = units === 'imperial' ? `${v.toFixed(2)} in` : `${v.toFixed(1)} cm`;
+const s = units === 'imperial' ? _ioWith(mm, units) : `${v.toFixed(1)} cm`;          // feet and inches (export-install.js)
 return signed && v > 0 ? '+' + s : s;
 }
 const _CR_STATUS = { pass: ['erfüllt', '#1f7a70'], fail: ['Fehler', '#c22a12'], invalid: ['ungültig', '#8a5a00'], soft: ['weich', '#8a5a00'], warn: ['Hinweis', '#8a5a00'] };

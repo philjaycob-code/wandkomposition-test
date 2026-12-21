@@ -2,7 +2,7 @@ window.WandExport = window.WandExport || {};
 WandExport.renderSmartDrillCardsPdf = async function (model, options = {}) {
 await WandExport.ensurePdfLib();
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
-const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
@@ -11,7 +11,7 @@ for (const [n, r] of rows.entries()) {
 const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = r.gap ? null : points[seen[f.id] = (seen[f.id] ?? -1) + 1];
 const page = await WandExport.sheetPage(doc, kit, null);
 WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 && !r.gap ? ` *${r.point}*` : ''), 96, 30);
-kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', WandExport.fillIn() ? (r.ledge ? 'Leiste' : `Nummer ${r.step}`) : `Bohrloch ${n + 1} von ${rows.length}`, r.gap === 'size' ? '' : `${_ioLen(f.widthMm, units)} × ${_ioLen(f.heightMm, units)} ${u}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
+kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', WandExport.fillIn() ? (r.ledge ? 'Leiste' : `Nummer ${r.step}`) : `Bohrloch ${n + 1} von ${rows.length}`, r.gap === 'size' ? '' : `${_ioLen(f.widthMm, units)} × ${_ioWith(f.heightMm, units)}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
 const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
 kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
 const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = d ? x + d.xMm * k : 0, dy = d ? y + d.yMm * k : 0;

@@ -155,7 +155,7 @@ kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="1.6" fill="none" stroke="${S.ala
 return h;
 };
 WandExport.appendLookPage = async function (doc, kit, model, opts) {
-const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, null), u = opts.units === 'imperial' ? 'in' : 'cm';
+const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, null), u = opts.units === 'imperial' ? '' : 'cm';
 WandExport.sheetTitle(kit, page, 'So kommt deine Idee', 104, 40);
 WandExport.sheetTitle(kit, page, '*an die* Wand', 145, 40);
 const ratio = model.wall.heightMm / model.wall.widthMm, top = 168, free = S.h - 92 - 14 - top, floor = 9, gap = 14;
@@ -164,9 +164,9 @@ const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? 
 const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
 if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
 const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length;
-const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioLen(model.wall.heightMm, opts.units)} ${u}`, 'deine Wand'],
+const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, 'deine Wand'],
 [S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown ? ', dazu die Leiste' : ''}`],
-[S.blue, '#ffffff', `${_ioLen(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)} ${u}`, 'Mitte über dem Boden']];
+[S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)}`, 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3, fy = S.h - 92;
 facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: 15, track: -0.04, color: fg }); kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
 return page;

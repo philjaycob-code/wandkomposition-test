@@ -65,7 +65,7 @@ if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(r.edgeTopMm)} + ${line} = ${line}` : len(r.fromTopMm)}</td>`;
 }
 function _npSteps(model, units) {
-const u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
@@ -77,7 +77,7 @@ WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder st
 'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
 }
 WandExport.renderNoPrintGuideHtml = function (model, options = {}) {
-const units = window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm', len = mm => _ioLen(mm, units);
+const units = window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => _ioLen(mm, units);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps } = _npSteps(model, units), controls = WandExport.generateControlMeasurements(_npKnown(model));
 const open = !WandExport.fillIn() && model.plan && model.plan.kind !== 'drill', risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
 return `<style>
@@ -103,12 +103,12 @@ ${model.frames.some(f => f.sizeAssumed) ? `<div class="note"><b>Grösse nur ange
 ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_esc(model.plan.summary)}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.</div>` : ''}
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
-<table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links (${u})</th><th>Ab Boden (${u})</th><th>Ab rechts (${u})</th><th>Ab Decke (${u})</th></tr></thead><tbody>
+<table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${u ? ` (${u})` : ''}</th></tr></thead><tbody>
 ${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable ? ' <span class="alarm">!</span>' : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
 </tbody></table>
 ${risky.length ? `<p class="alarm">! = Hier könnte eine Leitung liegen (${_esc(risky.join(', '))}): vor dem Bohren mit dem Ortungsgerät prüfen.</p>` : ''}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
-<table><thead><tr><th>Von</th><th>Nach</th><th>Waagrecht (${u})</th><th>Senkrecht (${u})</th><th>Direkt (${u})</th></tr></thead><tbody>
+<table><thead><tr><th>Von</th><th>Nach</th><th>Waagrecht${u ? ` (${u})` : ''}</th><th>Senkrecht${u ? ` (${u})` : ''}</th><th>Direkt${u ? ` (${u})` : ''}</th></tr></thead><tbody>
 ${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td><td>${len(c.horzMm)}</td><td>${len(c.vertMm)}</td><td>${len(c.distanceMm)}</td></tr>`).join('\n')}
 </tbody></table>` : ''}
 <h3>Vor dem Bohren</h3>
@@ -117,7 +117,7 @@ ${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td
 };
 WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {
 await WandExport.ensurePdfLib();
-const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? 'in' : 'cm';
+const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? '' : 'cm';
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m, at = { page: null, y: 0 };
 doc.setTitle('Messanleitung'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
@@ -139,7 +139,7 @@ await more();
 if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
 { x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable ? ' !' : ''), color: r.cable ? S.alarm : S.ink, font: r.cable ? 'bold' : 'text' }) },
-{ x: 310, label: `${WandExport.sides(model).left} (${u})`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden (${u})`, right: true, bold: true, get: len('fromFloorMm') },
+{ x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
 { x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
 ], rows, { size: 10, rowH: 19, over: (r, p, y) => {                    // gaps instead of figures nobody measured
 if (!r.gap) return;
@@ -154,7 +154,7 @@ if (at.y + 110 > S.h - 44) await more(); else at.y += 36;
 kit.text(at.page, 'Kontrollmasse zwischen den Löchern', S.m, at.y, { size: 15, track: -0.035 }); at.y += 22;
 await WandExport.sheetTable(kit, at, more, [
 { x: 0, label: 'Von', w: 130, bold: true, get: c => c.fromFrame }, { x: 140, label: 'Nach', w: 130, bold: true, get: c => c.toFrame },
-{ x: 350, label: `waagrecht (${u})`, right: true, get: c => _ioLen(c.horzMm, units) }, { x: 430, label: `senkrecht (${u})`, right: true, get: c => _ioLen(c.vertMm, units) }, { x: cw, label: `direkt (${u})`, right: true, get: c => _ioLen(c.distanceMm, units) },
+{ x: 350, label: `waagrecht${u ? ` (${u})` : ''}`, right: true, get: c => _ioLen(c.horzMm, units) }, { x: 430, label: `senkrecht${u ? ` (${u})` : ''}`, right: true, get: c => _ioLen(c.vertMm, units) }, { x: cw, label: `direkt${u ? ` (${u})` : ''}`, right: true, get: c => _ioLen(c.distanceMm, units) },
 ], controls);
 }
 if (options.includeCheckReport) await WandExport.appendCheckReportPages(doc, model, { units, selectedOnly: options.selectedOnly, kit });

@@ -147,7 +147,7 @@ sheet.classList.toggle('is-left', toSvg(f.x + f.width / 2, 0).x > document.getEl
 }
 set(document.getElementById('full-name'), 'textContent', f.name);
 for (const b of sheet.querySelectorAll('[data-figure]')) {
-const v = WandUnits.formatLength(WandCard.FIELDS[b.dataset.figure].get(f), 1);
+const v = WandUnits.screenLength(WandCard.FIELDS[b.dataset.figure].get(f));           // whole cm, or feet and inches (units.js)
 set(b, 'textContent', v);
 }
 for (const b of sheet.querySelectorAll('[data-step]')) set(b, 'disabled', !!f.locked);

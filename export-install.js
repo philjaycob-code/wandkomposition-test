@@ -103,18 +103,20 @@ return at + line - x;
 };
 function _ioLen(mm, units) {
 if (mm == null) return '';                                           // unknown is never 0.0
-return units === 'imperial' ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1);
+return units === 'imperial' ? WandUnits.feetInches(mm / 10).replace(/′/g, "'").replace(/″/g, '"').replace(/−/g, '-') : (mm / 10).toFixed(1);
 }
+function _ioWith(mm, units) { return mm == null ? '' : units === 'imperial' ? _ioLen(mm, units) : `${_ioLen(mm, units)} cm`; }
+function _ioNum(mm, units) { return mm == null ? '' : units === 'imperial' ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1); }
 function _ioCsvCell(v) {
 const s = String(v == null ? '' : v);
 return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 WandExport.drillTableCsv = function (model, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
-const u = units === 'imperial' ? 'in' : 'cm';
-const num = mm => _ioLen(mm, units).replace('.', ',');
-const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead} (${u})`, `${WandExport.sides(model).rightHead} (${u})`, `ab Decke (${u})`,
-`ab Boden (${u})`, 'Aufhängung', 'Status'];
+const u = units === 'imperial' ? 'in' : 'cm';                         // a table file: plain numbers, the unit in the head
+const num = mm => _ioNum(mm, units).replace('.', ',');
+const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead}${u ? ` (${u})` : ''}`, `${WandExport.sides(model).rightHead}${u ? ` (${u})` : ''}`, `ab Decke${u ? ` (${u})` : ''}`,
+`ab Boden${u ? ` (${u})` : ''}`, 'Aufhängung', 'Status'];
 const datums = Array.isArray(model.datums) ? model.datums : [];
 for (const d of datums) head.push(WandDatums.columnLabel(d, u));
 const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => r.cable);
@@ -138,7 +140,7 @@ WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
 const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true });
 if (!rows.length) return 0;
 const kit = opts.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44, home = WandExport.fillIn(), title = home ? 'Masse und *Nägel*' : 'Masse und *Bohrpunkte*';
-const units = opts.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
+const units = opts.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm';
 const { mmToPt } = WandExport, plan = model.plan || { kind: 'drill', title: 'Bohrplan' };
 let pages = 0, page, y;
 const newPage = async first => {
@@ -153,13 +155,13 @@ kit.box(page, S.m, y, cw, 250, S.pale, 16);
 const studs = home && WandExport.studsOf(model).length > 0;
 const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, studs, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
 ? WandExport.safetyLanes(model, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
-kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioLen(model.wall.heightMm, units)} ${u}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
+kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioWith(model.wall.heightMm, units)}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
 y += Math.max(250, ph) + 20;
 const rowH = 17;                                                       // also of the table of datum lines below
 if (home) {
 const at = { name: 26, left: 136, floor: 206, note: 322 };
 const head = () => {
-for (const [x, t] of [[0, 'Nr.'], [at.name, 'Bild'], [at.left, `${WandExport.sides(model).left} (${u})`], [at.floor, `ab Boden (${u})`], ...(studs ? [[at.note, 'Befestigung']] : [])]) kit.text(page, t, S.m + x, y, { size: 8.5, color: S.quiet });
+for (const [x, t] of [[0, 'Nr.'], [at.name, 'Bild'], [at.left, `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`], [at.floor, `ab Boden${u ? ` (${u})` : ''}`], ...(studs ? [[at.note, 'Befestigung']] : [])]) kit.text(page, t, S.m + x, y, { size: 8.5, color: S.quiet });
 y += 6; kit.box(page, S.m, y, cw, 1.1, S.ink);
 };
 head();
@@ -210,7 +212,7 @@ kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 4
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 }
-const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioLen(mm, units)} ${u}`).map(t => [t, S.ink, 'bold']) : [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
 if (studs) notes.push(['Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 if (cables.length) notes.push([`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, S.alarm, 'bold']);
 const sums = rows.filter(r => r.gap && r.edgeFloorMm != null), wires = sums.filter(r => /^Draht/.test(r.gapText)), plain = sums.filter(r => !wires.includes(r)), list = q => q.map(r => r.frameName).join(', ');
@@ -236,7 +238,7 @@ y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
 dHeader();
 for (const r of rows) {
 if (y + rowH > end) { await newPage(false); y += 6; dHeader(); }
-const b = y + 11.8, signed = mm => { const t = _ioLen(mm, units); return Number(t) > 0 ? '+' + t : t; };
+const b = y + 11.8, signed = mm => { const t = _ioLen(mm, units); return mm > 0.05 ? '+' + t : t; };
 kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { size: 9.5, font: 'bold' }); kit.text(page, r.point, S.m + 150, b, { size: 9.5 });
 (r.datumsMm || []).forEach((v, i) => kit.text(page, signed(v), right(i), b, { size: 9.5, align: 'right' }));
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);

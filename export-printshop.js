@@ -205,7 +205,7 @@ y = WandExport.sheetSteps(kit, page, y + 106, [
 ...(strips ? [[`Die Schablone hat ${strips.stripCount} Bahnen für eine Rolle von ${Math.round(strips.rollWidthMm)} mm. Jede Bahn ist eine Seite.`, `${strips.stripCount} strips for a roll of ${Math.round(strips.rollWidthMm)} mm, one page each.`]] : []),
 ]) + 8;
 if (options.placement) {
-const p = options.placement, inch = options.units === 'imperial', num = cm => (inch ? `${(cm / 2.54).toFixed(2)} in` : `${cm.toFixed(1)} cm`);
+const p = options.placement, inch = options.units === 'imperial', num = cm => (inch ? _ioWith(cm * 10, 'imperial') : `${cm.toFixed(1)} cm`);
 kit.text(page, 'So kommt sie an die Wand', S.m, y, { size: 15, track: -0.035 }); y += 12;
 let tx = S.m, h = 0;
 if (options.model) {
@@ -229,7 +229,7 @@ lines.forEach((l, i) => { if (l) kit.text(page, l, S.m + 16, y + 27 + i * lead, 
 if (!options.kit) kit.finish();
 };
 WandExport.drawTemplateSheet = function (kit, page, model, rows, minX, minY, units) {
-const { mmToPt } = WandExport, S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), u = units === 'imperial' ? 'in' : 'cm', len = mm => `${_ioLen(mm, units)} ${u}`;
+const { mmToPt } = WandExport, S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 const X = mm => mmToPt(mm - minX), Y = mm => mmToPt(mm - minY), wall = model.wall, live = WandZones.list(WandExport.sourceOf(model));
 const line = (x1, y1, x2, y2, color, width, dash = '') => kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`);
 const x0 = Math.max(0, X(0)), x1 = Math.min(W, X(wall.widthMm)), y0 = Math.max(0, Y(0)), y1 = Math.min(H, Y(wall.heightMm));
@@ -385,7 +385,7 @@ const page = pdfDoc.addPage([mmToPt(strip.widthMm), mmToPt(strip.heightMm)]), W 
 const area = WandExport.drawTemplateSheet(kit, page, model, rows, strip.minX, strip.minY, units);
 for (const x of [strip.overlapLeftMm ? strip.overlapLeftMm : 0, strip.overlapRightMm ? strip.widthMm - strip.overlapRightMm : 0].filter(Boolean)) kit.svg(page, `<path d="M${mmToPt(x)} 0L${mmToPt(x)} ${H}" fill="none" stroke="${S.blue}" stroke-width="0.7" stroke-dasharray="6 4"/>`);
 for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) kit.svg(page, `<circle cx="${mmToPt(x - strip.minX)}" cy="${H * t}" r="${mmToPt(1.2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${mmToPt(x - strip.minX - 2.3)} ${H * t}L${mmToPt(x - strip.minX + 2.3)} ${H * t}M${mmToPt(x - strip.minX)} ${H * t - mmToPt(6)}L${mmToPt(x - strip.minX)} ${H * t + mmToPt(6)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
-await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioLen(strip.minX, units)} ${units === 'imperial' ? 'in' : 'cm'} ${WandExport.sides(model).left}  ·  ${info}`, units);
+await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioWith(strip.minX, units)} ${WandExport.sides(model).left}  ·  ${info}`, units);
 }
 foot(); kit.finish();
 return await pdfDoc.save();

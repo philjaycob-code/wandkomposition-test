@@ -857,9 +857,23 @@ if (had) svg.querySelector(`.frame-key[data-key-for="${CSS.escape(had)}"]`)?.foc
 }
 function _declutterLabels() {
 const box = el => el.getBoundingClientRect(), hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-const gaps = [...svg.querySelectorAll('.gap-label-click')].map(box), dims = [...svg.querySelectorAll('.dim-label')];
-if (!gaps.length && !dims.length) return;
+const gapEls = [...svg.querySelectorAll('.gap-label-click')], dims = [...svg.querySelectorAll('.dim-label')];
+if (!gapEls.length && !dims.length) return;
 const frames = [...svg.querySelectorAll('[data-frame-id]')].map(g => ({ id: g.dataset.frameId, r: (g.querySelector('rect, ellipse') || g).getBoundingClientRect() }));
+const k = (svg.getScreenCTM && svg.getScreenCTM()) ? svg.getScreenCTM().a || 1 : 1, placed = [];
+for (const g of gapEls) {
+let r = box(g);
+if (frames.some(f => hits(r, f.r))) {
+const pair = [g.dataset.gapA, g.dataset.gapB].map(id => svg.querySelector(`[data-frame-id="${id}"]`)).filter(Boolean).map(box);      // with the selection ring
+const dx = g.dataset.gapDir === 'v' ? Math.max(...pair.map(q => q.right)) + 6 - r.left : 0, dy = g.dataset.gapDir === 'v' ? 0 : Math.max(...pair.map(q => q.bottom)) + 6 - r.top;
+g.setAttribute('transform', `translate(${dx / k} ${dy / k})`);
+g.classList.add('gap-label-moved');
+r = box(g);
+}
+if (frames.some(f => hits(r, f.r)) || placed.some(q => hits(r, q))) { g.setAttribute('visibility', 'hidden'); continue; }
+placed.push(r);
+}
+const gaps = placed;
 for (const d of dims) {
 const r = box(d), own = d.closest('[data-frame-id]')?.dataset.frameId;
 if (gaps.some(g => hits(r, g)) || frames.some(f => f.id !== own && hits(r, f.r))) d.setAttribute('visibility', 'hidden');

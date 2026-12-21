@@ -108,7 +108,7 @@ WandExport.renderA4TiledWallTemplatePdf = async function (exportModel, options =
 await WandExport.ensurePdfLib();
 const { mmToPt } = WandExport;
 const { paddingMm = 40, orientation = 'auto', marginMm = SAFE_MAR_MM, overlapMm = OVERLAP_MM, corrX = 1, corrY = 1, includeCalibration = true } = options;
-const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
+const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm';
 const model = (corrX !== 1 || corrY !== 1) ? WandExport.applyPrintCalibrationToGeometry(exportModel, corrX, corrY) : exportModel;
 const pb = WandExport.calculatePrintBounds(WandExport.printItems(model), { paddingMm, wallMm: model.wall || null });
 if (!pb) throw new Error('Keine Bilder zu exportieren.');
@@ -122,7 +122,7 @@ for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); i
 const own = new Map(WandExport.printItems(exportModel).map(f => [f.id, f])), boards = (model.ledges || []).filter(l => l.drillPoints.length);
 {
 const page = await WandExport.sheetPage(doc, kit, 'Deine *Schablone*');
-kit.text(page, `${grid.totalPages} ${grid.totalPages === 1 ? 'Blatt' : 'Blätter'} A4 ${grid.orientation === 'portrait' ? 'hoch' : 'quer'}  ·  ${grid.cols} nebeneinander, ${grid.rows} übereinander  ·  zusammen ${_ioLen(bounds.widthMm / corrX, units)} × ${_ioLen(bounds.heightMm / corrY, units)} ${u}`, S.m, 116, { size: 10, color: S.quiet });
+kit.text(page, `${grid.totalPages} ${grid.totalPages === 1 ? 'Blatt' : 'Blätter'} A4 ${grid.orientation === 'portrait' ? 'hoch' : 'quer'}  ·  ${grid.cols} nebeneinander, ${grid.rows} übereinander  ·  zusammen ${_ioLen(bounds.widthMm / corrX, units)} × ${_ioWith(bounds.heightMm / corrY, units)}`, S.m, 116, { size: 10, color: S.quiet });
 const boxY = 132, boxH = 292, k = Math.min((cw - 40) / bounds.widthMm, (boxH - 40) / bounds.heightMm), ox = S.m + (cw - bounds.widthMm * k) / 2, oy = boxY + (boxH - bounds.heightMm * k) / 2;
 const px = mm => ox + (mm - bounds.minX) * k, py = mm => oy + (mm - bounds.minY) * k, sx = grid.safe.wMm - overlapMm, sy = grid.safe.hMm - overlapMm;
 kit.box(page, S.m, boxY, cw, boxH, S.pale, 16);
@@ -187,7 +187,7 @@ for (const f of WandExport.printItems(model)) WandExport.knownHoles(f).forEach((
 if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
 const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
 WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
-const label = `${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}, ${_ioLen(real.fromFloorMm, units)} ${u} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
+const label = `${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}, ${_ioWith(real.fromFloorMm, units)} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
 kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
 if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
 });
