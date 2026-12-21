@@ -10,7 +10,8 @@ if (st === 'edge-only') return 'none';
 if (getFrameDrillMounts(f).length > 1) return 'two';
 return st === 'invalid' ? 'outside' : st === 'estimated' ? 'wire' : 'ask';
 };
-WandNail.points = f => (WandNail.kind(f) !== 'measured' ? [] : getFrameDrillMounts(f).map(m => ({ left: f.x + m.x, floor: state.wall.height - f.y - m.y, drop: m.y })));
+WandNail.later = f => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f));
+WandNail.points = f => (WandNail.kind(f) !== 'measured' || WandNail.later(f) ? [] : getFrameDrillMounts(f).map(m => ({ left: f.x + m.x, floor: state.wall.height - f.y - m.y, drop: m.y })));
 WandNail.measure = function (f, cm) {
 if (!f || !(cm > 0 && cm < f.height)) return false;
 const m = getFrameDrillMounts(f)[0], middle = !m || Math.abs(m.x - f.width / 2) < 0.05, wire = !!f.hardware && f.hardware.type === 'wire';
@@ -31,7 +32,7 @@ return `<div class="nail-box is-open"><h2>${_NAIL_MARK}${title}</h2><p id="nail-
 }
 WandNail.html = function (f) {
 const kind = WandNail.kind(f), how = 'Miss am Rahmen von der Oberkante bis zum Aufhänger.';
-if (kind === 'standing') return '';                                        // the ledge line above says it
+if (kind === 'standing' || WandNail.later(f)) return '';                   // the size question above comes first                                        // the ledge line above says it
 if (kind === 'rail') return '<div class="nail-box"><p>Das Bild hängt an der Galerieschiene und braucht keinen eigenen Nagel.</p></div>';
 if (kind === 'none') return '<div class="nail-box"><p>Ohne Aufhänger geplant: Es zählt nur die Bildkante.</p><button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger angeben</button></div>';
 if (kind === 'two') return `<div class="nail-box is-open"><h2>${_NAIL_MARK}Wo kommen die Nägel hin?</h2><p>Dieses Bild hat mehrere Aufhänger. Miss jeden einzeln am Rahmen.</p><button type="button" class="btn btn-primary" data-nail="exact">Aufhänger messen</button></div>`;
@@ -44,6 +45,7 @@ if (all.length > 1) return `<div class="nail-box"><h2>${_NAIL_MARK}${all.length}
 return `<div class="nail-box"><h2>${_NAIL_MARK}Nagel</h2>${WandNail.figures(all[0])}<button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.formatValue(all[0].drop, 1).replace(/\.0$/, '')} ${WandUnits.unitLabel()} unter der Oberkante</button></div>`;
 };
 WandNail.unknown = function (f) {
+if (WandNail.later(f)) return 'Zuerst die Grösse bestätigen.';
 return { measured: null, rail: 'Galerieschiene, kein eigener Nagel.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, kein Nagel.' }[WandNail.kind(f)] ?? (WandNail.kind(f) === 'measured' ? null : 'Noch nicht gemessen.');
 };
 WandNail.knows = function (f, i, field) {

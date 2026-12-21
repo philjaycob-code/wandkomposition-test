@@ -236,7 +236,7 @@ if (box.hidden) return;
 const letters = room.walls.map(w => w.letter), me = WandRoom.letter(state, state.activeWallId);
 document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
 document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
-const files = ['tiled', 'printshop'].includes(workflow);
+const files = ['tiled', 'printshop'].includes(workflow);            // the drill strip says it itself (home-export.js)
 document.getElementById('export-scope-note').textContent = !all ? '' : [files ? `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf. Vorschau und Seitenzahl unten gelten für Wand ${me}.`
 : ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', WandExport.skippedText(room.skipped)].filter(Boolean).join(' ');
 };
@@ -305,7 +305,7 @@ if (typeof onComplete === 'function') onComplete(WandExport._calibration);
 };
 };
 WandExport.openExportModal = function() {
-WandExport._showSaved([]);
+WandExport._showSaved([]); document.getElementById('export-warning').classList.remove('is-error');
 if (!WandPlan.allow('export')) return;
 document.getElementById('export-modal-overlay').style.display = 'flex';
 if (typeof WandExport._restoreExportOptionsToDom === 'function') {
@@ -440,21 +440,22 @@ body.innerHTML = rendered.svg;
 cap.innerHTML  = rendered.caption;
 section.style.display = 'block';
 };
-const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'bohrtabelle'].map(w => [w, w]));
+const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'bohrtabelle'].map(w => [w, w]));
 function _trackEvent(name, payload) {
 if (window.WandEvents && typeof WandEvents.track === 'function') {
 try { WandEvents.track(name, payload); } catch (e) { /* analytics is local-only and best-effort */ }
 }
 }
-WandExport._doExport = async function() {
-const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
+WandExport._doExport = async function(want, button) {
+const workflow    = typeof want === 'string' ? want : document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
 const all = WandExport._allWalls();
 const selectedOnly = !all && (document.getElementById('export-sel-only')?.checked || false);
 const inclCalib   = document.getElementById('export-incl-calib')?.checked !== false;
 const units       = window.WandUnits ? WandUnits.getSystem() : 'metric';
 const installOrder = document.getElementById('export-install-order')?.value || 'center-out';
 const warnEl      = document.getElementById('export-warning');
-const btnExport   = document.getElementById('btn-export-go');
+const btnExport   = typeof want === 'string' && button ? button : document.getElementById('btn-export-go'), said = btnExport.textContent;
+let failed = '';
 if (typeof WandExport._saveExportOptions === 'function') {
 WandExport._saveExportOptions();
 }
@@ -535,11 +536,14 @@ if (!model) return;
 const { corrX, corrY } = WandExport._calibration;
 const baseOpts = { includeCalibration: inclCalib, units, corrX, corrY, installOrder, country: WandSafety.country(state) };
 let bytes, filename;
-if (workflow === 'plan') {
+if (workflow === 'strip') {
+bytes    = await WandExport.renderDrillStripPdf(model, baseOpts);
+filename = 'bohrstreifen.pdf';
+} else if (workflow === 'plan') {
 bytes    = await WandExport.renderMountingPlanPdf(model, baseOpts);
 filename = 'montageplan.pdf';
 } else if (workflow === 'cards') {
-bytes    = await WandExport.renderSmartDrillCardsPdf(model, baseOpts);
+bytes    = await WandExport.renderSmartDrillCardsPdf(model, { ...baseOpts, includeCalibration: inclCalib && !WandExport.fillIn() });      // nothing on a card is 1:1
 filename = 'bohrkarten.pdf';
 } else if (workflow === 'tiled') {
 const orient = document.getElementById('export-orientation')?.value || 'auto';
@@ -554,13 +558,13 @@ bytes    = await WandExport.renderPrintShopPdf(model, {
 formatId: fmtSel,
 customRollWidthMm,
 includeInstructionPage: true,
-includeCheckReport: true,
+includeCheckReport: !WandExport.fillIn(),
 includeInstallSheet: true,
 selectedOnly,
 });
 filename = 'druckerei-schablone.pdf';
 } else if (workflow === 'noprintpdf') {
-bytes    = await WandExport.renderNoPrintGuidePdf(model, { ...baseOpts, includeCheckReport: true, includeInstallSheet: true, selectedOnly });
+bytes    = await WandExport.renderNoPrintGuidePdf(model, { ...baseOpts, includeCheckReport: !WandExport.fillIn(), includeInstallSheet: true, selectedOnly });
 filename = 'messanleitung.pdf';
 }
 if (bytes) {
@@ -568,20 +572,23 @@ WandExport._downloadPdf(bytes, filename);
 if (format) _trackEvent('export.completed', { format });
 }
 } catch (err) {
-WandExport._warn(warnEl, `Fehler: ${err.message}`);
+failed = `Fehler: ${err.message}`;
 console.error(err);
 if (trackedStart && format) _trackEvent('export.failed', { format, result: 'error' });
 } finally {
-btnExport.disabled = false;
+btnExport.disabled = false; btnExport.textContent = said;
 WandExport._showSaved(WandExport._saved);
 if (typeof WandExport._runPreflightForModal === 'function' &&
 typeof WandExport._renderPreflight === 'function') {
 WandExport._renderPreflight(WandExport._runPreflightForModal());
 }
+if (failed) WandExport._warn(warnEl, failed);                          // last: the pre-check writes to the same place
+warnEl.classList.toggle('is-error', !!failed);
 }
 };
 WandExport.initExportModal = function() {
-document.getElementById('btn-export-open').addEventListener('click', WandExport.openExportModal);
+if (WandExport.fillIn()) document.querySelector('input[name="export-workflow"][value="bohrtabelle"]')?.closest('.export-workflow-card').remove();
+document.getElementById('btn-export-open').addEventListener('click', () => WandExport.openExportModal());
 document.getElementById('btn-export-close').addEventListener('click', WandExport.closeExportModal);
 document.getElementById('btn-export-go').addEventListener('click', WandExport._doExport);
 document.getElementById('btn-export-done').addEventListener('click', WandExport.closeExportModal);

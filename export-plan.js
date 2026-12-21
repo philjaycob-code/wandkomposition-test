@@ -17,15 +17,15 @@ const it = part[0] === '*', o = { size: it ? size * 1.06 : size, font: it ? 'ser
 x += kit.text(page, it ? part.slice(1, -1) : part, x, y, o);
 }
 };
-WandExport.sheetFooters = function (kit, pages, model) {
+WandExport.sheetFooters = function (kit, pages, model, total = pages.length) {
 const S = WandExport.SHEET, wall = WandExport.sides(model).foot;          // which wall of a room this sheet is for
 pages.forEach((p, i) => {
 if (wall) kit.text(p, kit.fit(wall, 250, { size: 7.5, font: 'bold' }), S.w / 2 + 40, S.h - 24, { size: 7.5, font: 'bold', align: 'center' });
 kit.text(p, 'Alle Angaben ohne Gewähr. Vor dem Bohren nachmessen.', S.m, S.h - 24, { size: 7.5, color: S.quiet });
-kit.text(p, `${i + 1} / ${pages.length}`, S.w - S.m, S.h - 24, { size: 7.5, color: S.quiet, align: 'right' });
+kit.text(p, `${i + 1} / ${total}`, S.w - S.m, S.h - 24, { size: 7.5, color: S.quiet, align: 'right' });
 });
 };
-WandExport.sheetTable = async function (kit, at, more, cols, rows, { size = 9.5, rowH = 17 } = {}) {
+WandExport.sheetTable = async function (kit, at, more, cols, rows, { size = 9.5, rowH = 17, over = null } = {}) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
 const head = () => {
 for (const c of cols) kit.text(at.page, c.label, S.m + c.x, at.y, { size: 8, color: S.quiet, align: c.right ? 'right' : 'left' });
@@ -38,6 +38,7 @@ for (const c of cols) {
 const v = c.get(r), t = v && typeof v === 'object' ? v : { text: v }, o = { size: t.size || size, font: t.font || (c.bold ? 'bold' : 'text') };
 kit.text(at.page, kit.fit(t.text, c.w || 400, o), S.m + c.x, at.y + 11.8, { ...o, color: t.color, align: c.right ? 'right' : 'left' });
 }
+if (over) over(r, at.page, at.y);                                    // something else than text in this row
 at.y += rowH; kit.box(at.page, S.m, at.y, cw, 0.5, S.line);
 }
 };
@@ -84,6 +85,12 @@ kit.svg(page, WandFurniture.frontSvg(z, x + z.x * 10 * k, y + z.y * 10 * k, z.wi
 for (const f of model.frames) await WandExport.drawFramed(kit, page, f, x + f.xMm * k, y + f.yMm * k, k, s);
 return h + floor;
 };
+WandExport.studsOf = model => (WandExport.fillIn() && window.WandStuds ? WandStuds.list(WandExport.sourceOf(model)) : []);
+WandExport.rowFixing = function (r, model) {
+const studs = WandExport.studsOf(model);
+if (!studs.length || r.gap || r.ledge || r.edgeOnly || r.fromLeftMm == null) return null;
+return WandStuds.fixing(WandStuds.at(r.fromLeftMm / 10, studs), WandStuds.of(WandExport.sourceOf(model)));
+};
 WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) {
 const S = WandExport.SHEET, W = model.wall.widthMm, H = model.wall.heightMm, k = Math.min(w / W, maxH / H), pw = W * k, h = H * k;
 x += (w - pw) / 2;
@@ -101,20 +108,27 @@ const size = `${_ioLen(z.width * 10, opts.units)} × ${_ioLen(z.height * 10, opt
 if (a[2] > 46 && a[3] > 20 && !opts.focus) { kit.text(page, kit.fit(z.label, a[2] - 6, { size: 7.5, font: 'bold' }), a[0] + a[2] / 2, a[1] + a[3] / 2 - 1, { ...o, size: 7.5, font: 'bold' }); kit.text(page, size, a[0] + a[2] / 2, a[1] + a[3] / 2 + 8, o); }
 }
 }
+for (const t of opts.studs ? WandExport.studsOf(model) : []) {
+const a = [px((t.c - t.w / 2) * 10), y, Math.max(1, t.w * 10 * k), h];
+if (t.found) kit.box(page, ...a, S.blue, 0, 'opacity="0.3"');
+else { kit.box(page, ...a, S.blue, 0, 'opacity="0.07"'); kit.box(page, ...a, 'none', 0, `stroke="${S.blue}" stroke-width="0.6" stroke-dasharray="2.5 2" opacity="0.6"`); }
+if (t.found) kit.text(page, _ioLen(t.c * 10, opts.units), a[0] + a[2] / 2 + 2, y + 8, { size: 6.5, color: S.blue });
+}
 kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
 for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 3"/>`);
 const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
 for (const f of model.frames) {
 const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
 const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : '#ffffff', edge = off ? '#b4b6c0' : S.ink;
-kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="${paper}" stroke="${edge}" stroke-width="0.9"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="${paper}" stroke="${edge}" stroke-width="0.9"/>`);
+const line = `fill="${paper}" stroke="${edge}" stroke-width="0.9"${WandExport.fillIn() && f.sizeAssumed ? ' stroke-dasharray="3 2"' : ''}`;
+kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${line}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${line}/>`);
 if (step.has(f.id) && !opts.focus) {
-const ys = (f.drillPoints || []).map(d => py(d.absYMm)), low = ys.length ? Math.max(...ys) + 4.5 : a[1], high = ys.length ? Math.min(...ys) - 4.5 : a[1] + a[3];
+const ys = WandExport.shownHoles(f).map(d => py(d.absYMm)), low = ys.length ? Math.max(...ys) + 4.5 : a[1], high = ys.length ? Math.min(...ys) - 4.5 : a[1] + a[3];
 const [from, to] = a[1] + a[3] - low >= high - a[1] ? [low, a[1] + a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, a[2] * 0.6));
 kit.text(page, step.get(f.id), a[0] + a[2] / 2, (from + to) / 2 + size * 0.35, { size, font: 'bold', align: 'center' });
 }
 if (off) continue;
-for (const d of f.drillPoints || []) {
+for (const d of WandExport.shownHoles(f)) {
 const cx = px(d.absXMm), cy = py(d.absYMm);
 kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);
 }
@@ -135,9 +149,9 @@ const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExp
 const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? await Wand3D.snapshot(1600, Math.round(1600 * room / cw)) : null;
 const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
 if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
-const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + (f.drillPoints || []).length, 0);
+const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length;
 const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioLen(model.wall.heightMm, opts.units)} ${u}`, 'deine Wand'],
-[S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown ? ', dazu die Leiste' : ''}`],
+[S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown ? ', dazu die Leiste' : ''}`],
 [S.blue, '#ffffff', `${_ioLen(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)} ${u}`, 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3, fy = S.h - 92;
 facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: 15, track: -0.04, color: fg }); kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
@@ -145,17 +159,28 @@ return page;
 };
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
-const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, src.frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
+const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, src.frames.filter(f => ids.has(f.id) && WandExport.holeKnown(f, src)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
 let y = 116;
 const danger = r.findings.some(f => f.level === 'danger'), shown = r.findings.slice(0, 9), more = r.findings.length - shown.length;
 const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
-const head = !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : `${r.findings.length} von ${r.holes} ${r.findings.length === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
-const boxH = 48 + (shown.length ? shown.length * 14 + (more ? 14 : 0) : 12);
-kit.box(page, S.m, y, cw, boxH, danger ? S.red : r.findings.length ? S.yellow : S.pale, 14);
+const open = WandExport.openFrames(model), nothing = open.length > 0 && !r.holes;
+const first = open.length > 0 && !nothing, many = `${r.findings.length} von ${r.holes} ${r.findings.length === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
+const head = nothing ? 'Noch steht kein Nagel fest.' : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : many;
+const missing = kit.wrap(WandExport.unknownText(open.map(f => f.name)), cw - 32, { size: 9.5 }).filter(Boolean).slice(0, 3);
+const calm = 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
+const rest = !first ? [] : kit.wrap(r.findings.length ? `Bei den übrigen: ${many}` : `Bei den übrigen liegt kein Bohrloch in einer üblichen Leitungszone. ${calm}`, cw - 32, { size: 9.5 });
+const lines = first ? [...missing.map(t => [t, 'text']), ...rest.map(t => [t, r.findings.length ? 'bold' : 'text'])] : !shown.length && !nothing ? [[calm, 'text']] : [];
+const tail = first ? [] : missing, listH = (shown.length ? shown.length * 14 + (more ? 14 : 0) : 0) + lines.length * 13 + (nothing ? -4 : 0);
+const boxH = 48 + listH + tail.length * 13;
+kit.box(page, S.m, y, cw, boxH, danger ? S.red : r.findings.length || first ? S.yellow : S.pale, 14);
 kit.text(page, head, S.m + 16, y + 25, { size: 15, track: -0.035 });
-if (!shown.length) kit.text(page, 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.', S.m + 16, y + 43, { size: 9.5 });
-shown.forEach((f, i) => { const w = kit.text(page, kit.fit(f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, y + 44 + i * 14, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, y + 44 + i * 14, { size: 9.5 }); });
-if (more) kit.text(page, `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, y + 44 + shown.length * 14, { size: 9.5 });
+let ly = y + 43;
+for (const [t, font] of lines) { kit.text(page, t, S.m + 16, ly, { size: 9.5, font }); ly += 13; }
+if (lines.length && shown.length) ly += 1;
+const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Nummer 7" for "Bild 13"), not the one in the app
+shown.forEach(f => { const w = kit.text(page, kit.fit(called.get(f.frameId) ?? f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, ly, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, ly, { size: 9.5 }); ly += 14; });
+if (more) { kit.text(page, `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
+tail.forEach((l, i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5 }));
 y += boxH + 14;
 const lanes = WandExport.safetyLanes(model, r.country);
 const mapH = WandExport.drawWallPlan(kit, page, model, S.m, y, cw * 0.56, 190, { lanes, rows: opts.rows, units: opts.units });

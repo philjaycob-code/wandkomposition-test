@@ -42,9 +42,9 @@ input.addEventListener('input', () => WandHome.fieldError(input, null, box), { o
 };
 function _whWall() {
 const v = cm => String(Number(WandUnits.formatValue(cm, WandUnits.isImperial() ? 2 : 1))), unit = WandUnits.unitLabel(), w = state.wall;
-if (!WandHome._wall) return `<div class="home-wall"><span>Deine Wand <span>${v(w.width)} × ${v(w.height)} ${unit}</span></span><button type="button" class="home-link" data-home="wall" aria-label="Grösse deiner Wand ändern">Ändern</button></div>`;
+if (!WandHome._wall) return `<div class="home-wall"><span>Deine Wand <span>${v(w.width)} × ${v(w.height)} ${unit}</span>${window.WandStuds ? WandStuds.wallWord() : ''}</span><button type="button" class="home-link" data-home="wall" aria-label="Grösse deiner Wand ändern">Ändern</button></div>`;
 const field = (id, label, cm) => `<label>${label} (${unit})<input type="number" step="0.1" id="${id}" value="${v(cm)}"></label>`;
-return `<form class="home-wall is-open" id="home-wall-form" novalidate>${field('home-wall-width', 'Breite', w.width)}${field('home-wall-height', 'Höhe', w.height)}<button type="submit" class="btn btn-primary">Übernehmen</button></form>`;
+return `<form class="home-wall is-open" id="home-wall-form" novalidate>${field('home-wall-width', 'Breite', w.width)}${field('home-wall-height', 'Höhe', w.height)}${window.WandStuds ? WandStuds.formHtml() : ''}<button type="submit" class="btn btn-primary">Übernehmen</button></form>`;
 }
 function _whSizes() {
 const n = WandHang.open().length;
@@ -60,6 +60,7 @@ const free = window.WandPlan && WandPlan.isFree();
 return `<h2 class="home-question">Was kommt <i>${word}</i> ${what}?</h2>
     ${_whWall()}
     ${_whSizes()}
+    ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${free ? `<button type="button" class="home-card is-red" data-home="motifs"><b>Motive</b><span>${WandMotifs.list().length} Werke <br>aus Museen</span>`
 : '<button type="button" class="home-card is-red" id="btn-home-upload" data-home="upload"><b>Deine Fotos</b><span>Auswählen, <br>hängt sofort</span>'}
       <span class="home-pics" aria-hidden="true">${['redon-strauss', 'hokusai-welle', 'vangogh-iris'].map(id => `<img src="motifs/thumb/${id}.jpg" alt="">`).join('')}</span></button>

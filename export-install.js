@@ -8,7 +8,7 @@ const _IO_TIE_MM = 50;
 WandExport.installOrder = function (frames, mode = 'center-out') {
 const list = [...(frames || [])];
 if (!list.length) return list;
-if (mode === 'left-to-right') {
+if (mode === 'left-to-right' || WandExport.fillIn()) {
 return list.sort((a, b) => (a.xMm - b.xMm) || (a.yMm - b.yMm));
 }
 const minX = Math.min(...list.map(f => f.xMm)), maxX = Math.max(...list.map(f => f.xMm + f.widthMm));
@@ -58,11 +58,13 @@ if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, 
 step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) }));
+const all = WandExport.fillIn() ? WandExport.sourceOf(model).frames : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
-const base = { step: i + 1, frameId: f.id, frameName: f.name,
+const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured' };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
+if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (!dps.length && f.standsOn) {
 const y = f.yMm + f.heightMm;
 rows.push({ ...base, point: 'Ecke unten links', edgeOnly: true,
@@ -79,12 +81,28 @@ dps.forEach((dp, k) => {
 rows.push({ ...base, point: _ioPointLabel(dp, f, dps.length, k), edgeOnly: false,
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm,
 fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) });
+...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm), ...(WandExport.fillIn() ? { dropMm: dp.fromFrameTopMm } : {}) });
 });
 });
 return rows;
 };
+function _ioGap(f, dps, wallW, wallH, cable) {
+const gap = WandExport.nailGap(f), sum = gap === 'hanger' && dps.length === 1 && Math.abs(dps[0].xMm - f.widthMm / 2) < 0.5, x = f.xMm + f.widthMm / 2, wire = f.hardware && f.hardware.type === 'wire';
+return { gap, point: sum ? 'Mitte' : '', edgeOnly: false, fromLeftMm: sum ? x : null, fromRightMm: sum ? wallW - x : null, fromTopMm: null, fromFloorMm: null,
+edgeFloorMm: sum ? wallH - f.yMm : null, edgeTopMm: sum ? f.yMm : null, ...(sum ? cable(x, dps[0].absYMm) : {}),
+gapText: gap === 'size' ? 'Grösse ist nur angenommen. Zuerst in der App bestätigen, dann neu drucken.'
+: !sum ? 'Die Aufhänger zuerst in der App messen, dann neu drucken.' : wire ? 'Draht messen und hier abziehen' : 'Aufhänger messen und hier abziehen' };
+}
+WandExport.drawSum = function (kit, page, x, y, mm, units, { size = 12, color = WandExport.SHEET.ink, sign = '−', line = size * 2.9 } = {}) {
+const o = { size, color, font: 'bold' }, rule = at => kit.box(page, at, y + 2.5, line, Math.max(0.7, size / 18), color);
+let at = x + kit.text(page, `${_ioLen(mm, units)} ${sign}`, x, y, o) + size * 0.35;
+rule(at); at += line + size * 0.35;
+at += kit.text(page, '=', at, y, o) + size * 0.35;
+rule(at);
+return at + line - x;
+};
 function _ioLen(mm, units) {
+if (mm == null) return '';                                           // unknown is never 0.0
 return units === 'imperial' ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1);
 }
 function _ioCsvCell(v) {
@@ -104,7 +122,7 @@ if (warn) head.push('Hinweis');
 const lines = [head.map(_ioCsvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(r.fromTopMm),
-num(r.fromFloorMm), r.hardware, r.status, ...(r.datumsMm || []).map(num),
+num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
 ...(warn ? [r.cable ? `Leitung möglich (${r.cable})` : ''] : [])].map(_ioCsvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
@@ -119,24 +137,62 @@ WandExport.DRILL_DISCLAIMER = [
 WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
 const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true });
 if (!rows.length) return 0;
-const kit = opts.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
+const kit = opts.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44, home = WandExport.fillIn(), title = home ? 'Masse und *Nägel*' : 'Masse und *Bohrpunkte*';
 const units = opts.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? 'in' : 'cm';
 const { mmToPt } = WandExport, plan = model.plan || { kind: 'drill', title: 'Bohrplan' };
 let pages = 0, page, y;
 const newPage = async first => {
-page = await WandExport.sheetPage(pdfDoc, kit, first ? 'Masse und *Bohrpunkte*' : 'Masse und *Bohrpunkte*, weiter'); pages++;
+page = await WandExport.sheetPage(pdfDoc, kit, first ? title : `${title}, weiter`); pages++;
 y = 116;
 };
 await newPage(true);
-const sub = [model.variant ? model.variant.name : '', plan.title, 'Reihenfolge ' + (WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out']), `Masse in ${u} ab Wandkante, Decke und Boden`].filter(Boolean).join('  ·  ');
-kit.text(page, kit.fit(sub, cw, { size: 9 }), S.m, y, { size: 9, color: plan.kind === 'drill' ? S.quiet : S.alarm });
+const sub = [model.variant ? model.variant.name : '', home ? '' : plan.title, home ? 'Nummern wie in der App' : 'Reihenfolge ' + (WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out']), `Masse in ${u} ab Wandkante, Decke und Boden`].filter(Boolean).join('  ·  ');
+kit.text(page, kit.fit(sub, cw, { size: 9 }), S.m, y, { size: 9, color: home || plan.kind === 'drill' ? S.quiet : S.alarm });
 y += 14;
 kit.box(page, S.m, y, cw, 250, S.pale, 16);
-const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
+const studs = home && WandExport.studsOf(model).length > 0;
+const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, studs, lanes: rows.some(r => r.cable) && window.WandSafety && opts.country
 ? WandExport.safetyLanes(model, opts.country).filter(l => rows.some(r => r.cable === l.why || l.why.includes(` bei „${r.cable}“`))) : [] });
 kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioLen(model.wall.heightMm, units)} ${u}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
 y += Math.max(250, ph) + 20;
-const cols = [[0, 'Nr'], [24, 'Bild'], [150, 'Punkt'], [252, 'links', 1], [302, 'rechts', 1], [352, 'Decke', 1], [402, 'Boden', 1], [416, 'Aufhängung']], rowH = 17;
+const rowH = 17;                                                       // also of the table of datum lines below
+if (home) {
+const at = { name: 26, left: 136, floor: 206, note: 322 };
+const head = () => {
+for (const [x, t] of [[0, 'Nr.'], [at.name, 'Bild'], [at.left, `${WandExport.sides(model).left} (${u})`], [at.floor, `ab Boden (${u})`], ...(studs ? [[at.note, 'Befestigung']] : [])]) kit.text(page, t, S.m + x, y, { size: 8.5, color: S.quiet });
+y += 6; kit.box(page, S.m, y, cw, 1.1, S.ink);
+};
+head();
+for (const r of rows) {
+const fix = WandExport.rowFixing(r, model), fixLines = fix ? kit.wrap(fix.text, S.w - 2 * S.m - at.note - 12, { size: 8 }).slice(0, 2) : [], H = fix ? 46 + fixLines.length * 10 : 34;
+if (y + H > end) { await newPage(false); y += 6; head(); }
+const b = y + 21, more = rows.filter(q => q.frameId === r.frameId).length > 1, big = { size: 17, track: -0.03, font: 'bold' };
+kit.box(page, S.m, y + 8.5, 17, 17, S.ink, 8.5); kit.text(page, r.step, S.m + 8.5, y + 20.6, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
+const yellow = r.gap === 'size' || (r.gap && r.edgeFloorMm == null) ? at.left - 6 : r.gap ? at.note : null;
+if (yellow != null) kit.box(page, S.m + yellow, y + 1, cw - yellow, H - 1, S.yellow, 0, 'opacity="0.34"');
+const nameW = at.left - at.name - (r.cable ? 24 : 10), w = kit.text(page, kit.fit(r.frameName, nameW, { size: 9.5 }), S.m + at.name, more ? b - 5 : b, { size: 9.5 });
+if (more) kit.text(page, kit.fit(r.point, nameW, { size: 8 }), S.m + at.name, b + 7, { size: 8, color: S.quiet });
+if (r.cable) { kit.box(page, S.m + at.name + w + 5, y + 11, 11, 11, S.alarm, 5.5); kit.text(page, '!', S.m + at.name + w + 10.5, y + 19.7, { size: 8.5, font: 'bold', color: '#ffffff', align: 'center' }); }
+if (r.fromLeftMm != null) kit.text(page, _ioLen(r.fromLeftMm, units), S.m + at.left, b + 2, big);
+if (r.fromFloorMm != null) kit.text(page, _ioLen(r.fromFloorMm, units), S.m + at.floor, b + 2, big);
+else if (r.edgeFloorMm != null) WandExport.drawSum(kit, page, S.m + at.floor, b, r.edgeFloorMm, units, { size: 10.5 });
+const nx = S.m + (yellow ?? at.note) + 8, nw = S.w - S.m - nx - 4;
+const note = r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : 'Ohne Aufhänger: Ecke oben links') : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
+const whole = (t, ty, size, color) => kit.text(page, t, nx, ty, { size: Math.min(size, size * nw / kit.width(t, { size })), color });
+if (fix) {
+let fy = y + 13;
+kit.text(page, kit.fit(fix.title, nw, { size: 9, font: 'bold' }), nx, fy, { size: 9, font: 'bold', color: fix.title === 'Nur Gipskarton' || /nur berechnet|Knapp/.test(fix.title) ? '#8a5a00' : S.ink });
+for (const l of fixLines) { fy += 10; kit.text(page, l, nx, fy, { size: 8, color: S.quiet }); }
+whole(note, fy + 12, 8, S.quiet);
+whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, fy + 22, 8, S.quiet);
+} else {
+whole(note, r.gap ? b : b - 5, 9, S.ink);
+if (!r.gap) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, b + 7, 8, S.quiet);
+}
+y += H; kit.box(page, S.m, y, cw, 0.5, S.line);
+}
+} else {
+const cols = [[0, 'Nr'], [24, 'Bild'], [150, 'Punkt'], [252, 'links', 1], [302, 'rechts', 1], [352, 'Decke', 1], [402, 'Boden', 1], [416, 'Aufhängung']];
 const tableHeader = () => {
 for (const [x, h, right] of cols) kit.text(page, h, S.m + x, y, { size: 8, color: S.quiet, align: right ? 'right' : 'left' });
 y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
@@ -153,11 +209,16 @@ if (r.cable) { kit.box(page, S.m + 155 + w, y + 3, 11, 11, S.alarm, 5.5); kit.te
 kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' || r.statusId === 'standing' ? S.quiet : '#8a5a00' });
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
+}
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioLen(mm, units)} ${u}`).map(t => [t, S.ink, 'bold']) : [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+if (studs) notes.push(['Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 if (cables.length) notes.push([`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, S.alarm, 'bold']);
-if (rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
+const sums = rows.filter(r => r.gap && r.edgeFloorMm != null), wires = sums.filter(r => /^Draht/.test(r.gapText)), plain = sums.filter(r => !wires.includes(r)), list = q => q.map(r => r.frameName).join(', ');
+if (plain.length) notes.push([`${list(plain)}: Miss am Rahmen von der Oberkante bis zum Aufhänger. Schreib die Zahl hin und zieh sie ab, das Ergebnis ist die Höhe des Nagels.`, S.ink, 'text']);
+if (wires.length) notes.push([`${list(wires)}: Zieh den Draht nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht. Schreib die Zahl hin und zieh sie ab.`, S.ink, 'text']);
+if (!home && rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
 const assumed = model.frames.filter(f => f.sizeAssumed);
-if (assumed.length) notes.push([`Grösse nur angenommen, nicht bestätigt: ${assumed.map(f => f.name).join(', ')}. Vor dem Bohren mit Rahmen nachmessen.`, '#8a5a00', 'bold']);
+if (!home && assumed.length) notes.push([`Grösse nur angenommen, nicht bestätigt: ${assumed.map(f => f.name).join(', ')}. Vor dem Bohren mit Rahmen nachmessen.`, '#8a5a00', 'bold']);
 y += 4;
 for (const [t, color, font] of notes) for (const line of kit.wrap(t, cw, { size: 8.5, font })) { if (y + 12 > end) await newPage(false); y += 12; kit.text(page, line, S.m, y, { size: 8.5, color, font }); }
 const datums = Array.isArray(model.datums) ? model.datums : [];
@@ -180,6 +241,14 @@ kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.
 (r.datumsMm || []).forEach((v, i) => kit.text(page, signed(v), right(i), b, { size: 9.5, align: 'right' }));
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
+}
+if (home) {                                                            // nothing on these pages is 1:1, so no bars to check
+const text = kit.wrap([...(studs ? ['Leitungen laufen oft neben den Ständern.'] : []), ...WandExport.DRILL_DISCLAIMER.slice(0, -1)].join(' '), cw - 32, { size: 9 }), h = text.length * 12 + 20;
+if (y + 18 + h > end) await newPage(false); else y += 18;
+kit.box(page, S.m, y, cw, h, S.ink, 12);
+text.forEach((l, i) => kit.text(page, l, S.m + 16, y + 18 + i * 12, { size: 9, color: '#ffffff' }));
+if (!opts.kit) kit.finish();
+return pages;
 }
 const lines = WandExport.DRILL_DISCLAIMER, blockH = 74 + 24 + lines.length * 11.5;
 if (y + 18 + blockH > end) await newPage(false); else y += 22;

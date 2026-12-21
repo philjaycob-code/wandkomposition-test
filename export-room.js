@@ -102,23 +102,25 @@ return page;
 const _ER_PDF = {
 plan: (m, o) => WandExport.renderMountingPlanPdf(m, { ...o, room: false }),
 cards: (m, o, i) => WandExport.renderSmartDrillCardsPdf(m, { ...o, includeCalibration: !i && o.includeCalibration }),
-noprintpdf: (m, o) => WandExport.renderNoPrintGuidePdf(m, { ...o, includeCheckReport: true, includeInstallSheet: true }),
+noprintpdf: (m, o) => WandExport.renderNoPrintGuidePdf(m, { ...o, includeCheckReport: !WandExport.fillIn(), includeInstallSheet: true }),
 tiled: (m, o, i) => WandExport.renderA4TiledWallTemplatePdf(m, { ...o, includeCalibration: !i && o.includeCalibration }),
-printshop: (m, o) => WandExport.renderPrintShopPdf(m, { ...o, includeInstructionPage: true, includeCheckReport: true, includeInstallSheet: true }),
+strip: (m, o) => WandExport.renderDrillStripPdf(m, o),
+printshop: (m, o) => WandExport.renderPrintShopPdf(m, { ...o, includeInstructionPage: true, includeCheckReport: !WandExport.fillIn(), includeInstallSheet: true }),
 };
 WandExport.exportRoom = async function (workflow, opts = {}) {
-const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', tiled: 'a4-schablone', printshop: 'druckerei-schablone' }[workflow];
+const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', tiled: 'a4-schablone', strip: 'bohrstreifen', printshop: 'druckerei-schablone' }[workflow];
 const room = WandExport.roomWalls(window.state);
 if (!room || !room.walls.length) throw new Error('An keiner Wand hängt ein Bild.');
 await WandExport.ensurePdfLib();
 const done = [], skipped = room.skipped.slice();
 for (const w of room.walls) {
 const holes = [...w.model.frames, ...(w.model.ledges || [])].some(f => (f.drillPoints || []).length);
+if (workflow === 'strip' && WandExport.stripBlocked(w.model)) { skipped.push({ ...w, why: WandExport.openFrames(w.model).length ? 'noch nicht gemessen' : 'ohne Bohrloch' }); continue; }
 if (!holes && workflow === 'cards') { skipped.push({ ...w, why: 'ohne Bohrloch' }); continue; }
 done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
 }
 if (!done.length) throw new Error('An keiner Wand wird ein Loch gebohrt.');
-if (workflow === 'tiled' || workflow === 'printshop') return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
+if (['tiled', 'strip', 'printshop'].includes(workflow)) return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
 const L = window.PDFLib, parts = [];
 let next = 2;                                                  // page 1 is the overview
 for (const w of done) { const d = await L.PDFDocument.load(w.bytes), n = d.getPageCount(); parts.push({ w, d, from: next, to: next + n - 1 }); next += n; }

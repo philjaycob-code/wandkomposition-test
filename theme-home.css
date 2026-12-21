@@ -224,8 +224,35 @@ html[data-app="home"] .safety-more summary { color: var(--text-muted); }
 html[data-app="home"] .vc-bar { margin-bottom: var(--s5); }
 html[data-app="home"] .vc-card .btn { margin-top: var(--s2); }
 
+/* "Plan zum Aufhängen" (home-export.js): three ways first, all formats one tap away in the same window. */
+html[data-app="home"] .export-modal .print-header { flex-wrap: wrap; }
+html[data-app="home"] .export-modal .print-header h1 i { font-family: 'Bodoni Moda', serif; font-weight: 500; letter-spacing: -0.02em; }
+html[data-app="home"] #ways-back { flex: 1 0 100%; width: fit-content; padding-top: 0; }
+html[data-app="home"] #ways-back[hidden], html[data-app="home"] .export-modal[data-view="more"] #export-ways { display: none; }
+html[data-app="home"] .export-modal[data-view="ways"] > :is(.export-section, .export-warning):not(#export-scope, .is-error),
+html[data-app="home"] .export-modal[data-view="ways"] :is(#btn-export-go, #btn-export-close2),
+html[data-app="home"] .export-modal[data-view="more"] .export-rest summary,
+html[data-app="home"] .export-modal[data-view="more"] .export-workflow-card:has([value="plan"], [value="noprint"], [value="rail"]) { display: none !important; }
+html[data-app="home"] .export-modal[data-view="ways"] .export-actions { margin-top: 0; padding-top: var(--s3); }
+html[data-app="home"] .ways-state { border-radius: 14px; padding: var(--s4); background: var(--quiet); font-size: 14px; line-height: 1.45; }
+html[data-app="home"] .ways-state.is-open { background: #fff0c9; }
+html[data-app="home"] .ways-state p { margin: 0; }
+html[data-app="home"] .ways-title { font-weight: 500; font-size: 15px; }
+html[data-app="home"] .ways-state .btn { margin-top: var(--s3); }
+html[data-app="home"] .ways-notes { margin-top: var(--s3); font-size: 13px; line-height: 1.5; }
+html[data-app="home"] .ways-notes summary { width: fit-content; padding: 6px 0; cursor: pointer; font-weight: 500; }
+html[data-app="home"] .ways-notes ul { margin: 0; padding-left: 18px; }
+html[data-app="home"] .ways-list { list-style: none; margin: var(--s4) 0 var(--s3); padding: 0; border-top: 1px solid #e3e5ea; }
+html[data-app="home"] .way { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 11px 0; border-bottom: 1px solid #e3e5ea; }
+html[data-app="home"] .way-icon { width: 64px; height: 48px; padding: 5px 8px; box-sizing: border-box; border-radius: 10px; background: var(--quiet); }
+html[data-app="home"] .way-icon .hole { stroke: #c22a12; }
+html[data-app="home"] .way-text h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+html[data-app="home"] .way-text p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: #5b5d68; }
+html[data-app="home"] .way .btn { min-height: 40px; padding-inline: 14px; }
+/* The numbers are always those of the list in the app: from the left (export-install.js). */
+html[data-app="home"] :is(#export-install-order, label[for="export-install-order"]) { display: none; }
 /* Only what the chosen format uses (export-modal.js reads the same fields; a hidden one keeps its value). */
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="cards"], [value="tiled"]):checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
 
@@ -301,6 +328,8 @@ html[data-app="home"] .home-pics img:nth-child(2) { right: 58px; bottom: 10px; h
 html[data-app="home"] .home-pics img:nth-child(3) { right: 118px; bottom: 26px; height: 62px; transform: rotate(4deg); }
 html[data-app="home"] .home-wall { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); background: #fff; border-radius: 14px; padding: 2px 10px 2px 16px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; margin-bottom: 2px; }
 html[data-app="home"] .home-wall > span > span { font-weight: 400; color: var(--text-muted); margin-left: 3px; white-space: nowrap; }
+html[data-app="home"] .home-wall > span { min-width: 0; } html[data-app="home"] .home-wall > .home-link { flex-shrink: 0; }
+html[data-app="home"] .home-wall > span > .home-wall-kind { display: block; margin-left: 0; white-space: normal; font-size: 13px; }       /* the wall's material: its own line, the button stays on screen */
 html[data-app="home"] .home-sizes { background: #fff0cc; border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-sizes h3 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; } html[data-app="home"] .home-sizes p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .home-sizes-row { display: flex; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .home-sizes .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 42px; font-size: 16px; -moz-appearance: textfield; }
@@ -313,6 +342,38 @@ html[data-app="home"] .field-error { margin: var(--s2) 0 0; font-size: 13px; lin
 html[data-app="home"] :is(.home-wall, .hc-figures) input[aria-invalid="true"] { border-color: #b3261e; }
 html[data-app="home"] .hc-figures label:has([aria-invalid="true"]) { border-color: #b3261e; }
 html[data-app="home"] .home-wall .btn { grid-column: 1 / -1; }
+/* Studs behind a drywall (studs.js): questions in the open wall box, cards below it */
+html[data-app="home"] .studs { grid-column: 1 / -1; display: grid; gap: var(--s2); }
+html[data-app="home"] .studs-q { margin: var(--s2) 0 0; font-size: 13px; font-weight: 500; color: var(--ink); }
+html[data-app="home"] .studs-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-app="home"] .studs-opt { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--quiet); color: var(--ink); font: 500 13px/1.2 'Onest', sans-serif; cursor: pointer; display: grid; place-content: center; text-align: center; }
+html[data-app="home"] .studs-opt small { font-weight: 400; font-size: 12px; color: var(--text-muted); }
+html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--ink); color: #fff; } html[data-app="home"] .studs-opt[aria-pressed="true"] small { color: #d6d8df; }
+html[data-app="home"] .studs-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+html[data-app="home"] .studs .studs-field, html[data-app="home"] .studs-card .studs-field { display: flex; align-items: center; gap: 8px; background: var(--quiet); border-radius: 10px; padding: 0 12px 0 0; color: var(--text-muted); font-size: 13px; }
+html[data-app="home"] .studs .studs-field input, html[data-app="home"] .studs-card .studs-field input { flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 9px 12px; font: 400 16px 'Onest', sans-serif; color: var(--ink); }
+html[data-app="home"] .studs-field input:focus { outline: none; border-color: var(--blue); background: #fff; }
+html[data-app="home"] .studs-edges, html[data-app="home"] .studs-edges-head { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+html[data-app="home"] .studs-edges-head { font-size: 12px; color: var(--text-muted); }
+html[data-app="home"] .studs-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+html[data-app="home"] .studs-steps { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: var(--s2); }
+html[data-app="home"] .studs-steps li { counter-increment: st; display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; font-size: 13px; }
+html[data-app="home"] .studs-steps li::before { content: counter(st); grid-row: span 2; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-content: center; }
+html[data-app="home"] .studs-steps b { font-weight: 500; } html[data-app="home"] .studs-steps span { color: var(--text-muted); line-height: 1.4; }
+html[data-app="home"] .studs .home-link, html[data-app="home"] .studs .studs-wide { justify-self: start; grid-column: auto; }
+html[data-app="home"] .studs-card { background: #fff; border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); }
+html[data-app="home"] .studs-card.is-warn { background: #fff0cc; }
+html[data-app="home"] .studs-card h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+html[data-app="home"] .studs-card p { margin: 0; font-size: 13px; line-height: 1.4; }
+html[data-app="home"] .studs-card.is-warn .studs-field { background: #fff; }
+html[data-app="home"] .studs-row { display: flex; gap: var(--s2); } html[data-app="home"] .studs-row .btn { flex: 1; }
+html[data-app="home"] .studs-card .btn { min-height: 44px; }
+html[data-app="home"] .studs-check { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; font-size: 14px; }
+html[data-app="home"] .studs-check .btn { min-height: 44px; background: #fff; }
+html[data-app="home"] .studs-hold { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
+html[data-app="home"] .studs-hold li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: 13px; }
+html[data-app="home"] .studs-hold b { display: block; font-weight: 500; } html[data-app="home"] .studs-hold small { display: block; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+html[data-app="home"] .studs-no { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-content: center; }
 html[data-app="home"] .nail-line b { font-weight: 500; }
 html[data-app="home"] .home-own { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; background: #fff; border-radius: 14px; padding: 10px 10px 10px 16px; }
 html[data-app="home"] .home-own b { font-size: 15px; font-weight: 500; letter-spacing: -0.03em; }
@@ -496,7 +557,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .home-card.is-yellow svg { width: 72px; right: -16px; bottom: 8px; }
   html[data-app="home"] .home-link { min-height: 44px; }
 
-  html[data-app="home"] .home-ideas { position: relative; display: grid; align-content: start; height: 158px; padding: 0 12px 10px; gap: 2px; }
+  html[data-app="home"] .home-ideas { position: relative; display: grid; align-content: start; height: 124px; padding: 0 12px 6px; gap: 2px; }
   html[data-app="home"] .home-tabs { width: auto; gap: 16px; }
   html[data-app="home"] .home-tabs button { font-size: 17px; min-height: 44px; padding: 8px 0 4px; }
   html[data-app="home"] .bottom-image-strip { position: static; align-items: flex-start; gap: 8px; }
@@ -506,9 +567,9 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] #image-strip-delete-btn { position: absolute; top: 2px; right: 10px; min-height: 40px; }      /* in the line of the tabs, instead of the filter; a second tap on the picture lets go */
   html[data-app="home"] .image-strip-header:has(#image-strip-delete-btn) #home-pool-filter { display: none; }
   html[data-app="home"] .home-photos { gap: 10px; padding: 8px 4px; }
-  html[data-app="home"] .home-idea { width: 108px; padding: 5px 5px 6px; }
-  html[data-app="home"] .home-idea .vc-look { height: 60px; }
-  html[data-app="home"] .home-idea.is-new { min-height: 88px; width: 88px; }
+  html[data-app="home"] .home-idea { width: 96px; padding: 4px 4px 5px; }
+  html[data-app="home"] .home-idea .vc-look { height: 34px; }
+  html[data-app="home"] .home-idea.is-new { min-height: 66px; width: 76px; }
   html[data-app="home"] body:not([data-home-view="start"]) .home-ideas { display: none; }
 
 
@@ -526,6 +587,8 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .tpl-dialog .dialog-filters label:not(.is-short) { order: 1; }
   html[data-app="home"] #frame-editor.has-card { padding-top: var(--s4); }
   html[data-app="home"] .export-actions { bottom: -24px; margin-bottom: -24px; }
+  html[data-app="home"] .way { grid-template-columns: 64px minmax(0, 1fr); }
+  html[data-app="home"] .way .btn { grid-column: 1 / -1; min-height: 46px; }
   html[data-app="home"] .export-actions .btn { flex: 1; min-height: 48px; }
   html[data-app="home"] .print-header h1 { font-size: 24px; }
   html[data-app="home"] .motif-grid { grid-template-columns: 1fr 1fr; max-height: none; overflow: visible; }
@@ -553,7 +616,18 @@ html[data-app="home"] .home-back:focus-visible { outline-offset: -4px; outline-w
 html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6px; }
 @media (max-width: 760px) {
   html[data-app="home"] .home-wall-color .icon { display: none; }
-  html[data-app="home"] .home-figures { font-size: 0; padding: 10px 12px; }
+  html[data-app="home"] .home-figures { font-size: 14px; padding: 10px 12px; gap: 6px; }      /* the word stays: an icon alone was not understood */
+}
+@media (max-width: 340px) {                                            /* the smallest phones: tighter, the word stays */
+  html[data-app="home"] .canvas-toolbar { gap: 3px; padding: 0 5px; }
+  html[data-app="home"] .canvas-toolbar .edit-mode-toggle .edit-mode-btn { padding: 9px 6px; }
+  html[data-app="home"] .canvas-toolbar .home-figures { padding: 10px 8px; }
+  html[data-app="home"] .home-figures .icon { display: none; }
+}
+@media (max-width: 360px) {                                            /* six header buttons and the sign: 44 high, a little narrower, all on screen */
+  html[data-app="home"] .app-header { padding: 0 8px; gap: 4px; }
+  html[data-app="home"] .header-actions { gap: 2px; }
+  html[data-app="home"] .header-actions > .btn { min-width: 40px; padding: 0 6px; }
 }
 
 /* ============================================================

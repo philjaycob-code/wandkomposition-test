@@ -885,6 +885,7 @@ html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fi
 html += renderCanvasGrid();
 html += renderStaircaseLine();
 if (window.renderZonesSvg) html += renderZonesSvg();
+if (window.WandStuds) html += WandStuds.svg();
 if (window.renderDatumsSvg) html += renderDatumsSvg();
 if (window.renderRailSvg) html += renderRailSvg();
 if (window.renderGuideSvg) html += renderGuideSvg();
@@ -894,6 +895,7 @@ const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
 for (const f of state.frames) if (!dragIds || !dragIds.has(f.id)) html += renderFrame(f);
 if (dragIds) for (const f of state.frames) if (dragIds.has(f.id)) html += renderFrame(f);
+if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
 html += renderGaps(calm ? state.selectedFrameIds : null);
 html += renderSnapGuides();
@@ -920,7 +922,7 @@ const { x, y } = toSvg(f.x, f.y);
 const w = scale(f.width), h = scale(f.height);
 const isSel = state.selectedFrameIds.has(f.id);
 const asSeen = !!window.WandHome && WandHome.calm() && frameHasImage(f);
-const stroke = asSeen ? (WandCard.moulding(f) || '#26262a') : isSel ? '#4361ee' : f.color;
+const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : isSel ? '#4361ee' : f.color;
 const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 let html = `<g data-frame-id="${f.id}" style="cursor:${f.locked ? 'default' : 'grab'}">`;

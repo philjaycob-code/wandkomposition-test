@@ -57,7 +57,7 @@ frameName: f.name,
 actionLabel: 'Rahmen anpassen',
 });
 }
-for (const dp of (f.drillPoints || [])) {
+for (const dp of WandExport.shownHoles(f)) {                        // Zuhause: an assumed hole is no finding
 const x = dp.absXMm;
 const y = dp.absYMm;
 const outside = x < 0 || x > wallW || y < 0 || y > wallH;
@@ -112,7 +112,7 @@ const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,
 x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables }));
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
-drillPoints: (f.drillPoints || []).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
+drillPoints: WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
 const byId = new Map(model.frames.map(f => [f.id, f]));
 for (const l of model.ledges || []) if (l.drillPoints.length) {
 frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
@@ -144,7 +144,7 @@ message: `Grösse nur angenommen bei ${assumed.map(f => `"${f.name}" (${WandUnit
 const byStatus = st => model.frames.filter(f => f.hardware && f.hardware.status === st);
 const names = list => list.map(f => `"${f.name}"`).join(', ');
 for (const f of byStatus('invalid')) {
-issues.push({ severity: 'critical', type: 'hardware-invalid', frameId: f.id, frameName: f.name,
+issues.push({ severity: WandExport.fillIn() ? 'warning' : 'critical', type: 'hardware-invalid', frameId: f.id, frameName: f.name,
 message: `"${f.name}": Aufhängung ungültig — Bohrpunkt liegt nicht innerhalb des Rahmens.`,
 actionLabel: 'Rahmentyp prüfen' });
 }
@@ -306,7 +306,7 @@ wallMm: null,
 });
 if (!pb) return;
 bounds = pb.print;
-const allDrillPoints = WandExport.printItems(model).flatMap(f => (f.drillPoints || []).map(dp => ({
+const allDrillPoints = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map(dp => ({
 dp, frame: f,
 })));
 if (allDrillPoints.length === 0) return;
@@ -321,7 +321,7 @@ return;   // never let preflight throw on a helper failure
 if (!grid || !grid.tiles || grid.tiles.length === 0) return;
 const seenKeys = new Set();
 for (const f of WandExport.printItems(model)) {
-const drillPoints = f.drillPoints || [];
+const drillPoints = WandExport.knownHoles(f);
 for (let i = 0; i < drillPoints.length; i++) {
 const dp = drillPoints[i];
 let bestDist = Infinity;

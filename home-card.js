@@ -167,4 +167,5 @@ WandCard.update();
 if (WandCard._exact) document.getElementById('hc-exact').scrollIntoView({ block: 'start' });
 });
 WandCard.update();
+if (state.frames.length) render();                       // a saved project was drawn before this file was there, without its frame colours
 })();

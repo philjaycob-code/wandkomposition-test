@@ -92,13 +92,15 @@ const box = document.getElementById('export-safety');
 if (!box) return;
 box.hidden = !!(window.WandRail && WandRail.isRail(state));
 const all = window.WandExport && WandExport._allWalls && WandExport._allWalls() ? WandExport.roomWalls(state).walls : null;
-const r = !all ? WandSafety.check(state) : all.map(w => ({ w, r: WandSafety.check(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
+const known = s => s.frames.filter(f => WandExport.holeKnown(f, s)), unknown = (all ? all.map(w => w.src) : [state]).flatMap(s => s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name));
+const r = !all ? WandSafety.check(state, known(state)) : all.map(w => ({ w, r: WandSafety.check(w.src, known(w.src)) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
 findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
 const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
 box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
     <label class="safety-country">Land <select id="safety-country" class="export-select">${Object.entries(WandSafety.COUNTRIES).map(([id, x]) =>
 `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
-    ${r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
+    ${unknown.length ? `<p class="safety-none">${escHtml(WandExport.unknownText(unknown))}</p>` : ''}
+    ${!r.holes && unknown.length ? '' : r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
 : `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : 'Noch keine Bohrlöcher.'}</p>`}
     ${window.WandLedge && (all ? all.map(w => w.src) : [state]).flatMap(s => WandLedge.list(s)).some(z => !WandLedge.screws(z).length) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>

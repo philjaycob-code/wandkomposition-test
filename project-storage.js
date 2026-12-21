@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 17;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -442,6 +442,14 @@ up(project) {
 for (const r of (Array.isArray(project.state.rooms) ? project.state.rooms : [])) if (r && r.row === undefined) r.row = null;
 },
 });
+SCHEMA_MIGRATIONS.push({
+to: 17,
+name: 'wall-studs',
+up(project) {
+const d = project.state, walls = [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(w => w && w.data && w.data.wall)];
+for (const w of walls) if (w && typeof w === 'object' && w.studs === undefined) w.studs = null;
+},
+});
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;
 const d = project.state;
@@ -533,6 +541,7 @@ if (d.wall.zones.length < before) warnings.push(`${before - d.wall.zones.length}
 d.wall.zones = [];
 }
 if (window.WandRail) d.wall.hanging = WandRail.sanitize(d.wall.hanging, d.wall);
+d.wall.studs = window.WandStuds ? WandStuds.sanitize(d.wall.studs) : (d.wall.studs && typeof d.wall.studs === 'object' ? d.wall.studs : null);
 if (window.WandDatums) {
 const before = Array.isArray(d.wall.datums) ? d.wall.datums.length : 0;
 d.wall.datums = WandDatums.sanitize(d.wall.datums, d.wall);

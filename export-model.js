@@ -63,6 +63,20 @@ const top = Math.min(l.yMm, ...l.drillPoints.map(d => d.absYMm)), low = Math.max
 return { ...l, name: l.label, yMm: top, heightMm: low - top };
 })];
 };
+WandExport.nailGap = f => (f.sizeAssumed ? 'size' : (f.drillPoints || []).some(d => d.hardwareStatus && d.hardwareStatus !== 'measured') ? 'hanger' : null);
+WandExport.noCrossText = function (f) {
+const gap = WandExport.nailGap(f);
+if (!gap) return '';
+if (gap === 'size') return 'Grösse nur angenommen, darum kein Bohrkreuz.';
+return f.hardware && f.hardware.status === 'estimated' ? 'Draht nicht unter Last gemessen, darum kein Bohrkreuz.' : 'Aufhänger nicht gemessen, darum kein Bohrkreuz.';
+};
+WandExport.knownHoles = f => (WandExport.nailGap(f) ? [] : f.drillPoints || []);
+WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
+WandExport.autoName = name => /^Bild \d+$/.test(String(name || '').trim());
+WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
+WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
+WandExport.holeKnown = (f, s) => !WandExport.fillIn() || (!(window.WandHang && WandHang.assumed(f)) && !['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
+WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, wo der Nagel hinkommt.`);
 WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
 const { cmToMm } = WandExport;
 if (window.WandHardware && !WandHardware.hasDrillPoints(frame, s)) return [];
@@ -115,6 +129,8 @@ if (!id || !WandRoom.row(root, id)) return null;
 const n = WandRoom.neighbours(root, id), w = WandWalls.list(root).find(q => q.id === id), side = q => q ? { letter: WandRoom.letter(root, q.wallId), angle: q.angle } : null;
 return { letter: WandRoom.letter(root, id), name: w.name, left: side(n.left), right: side(n.right) };
 })();
+const no = WandExport.fillIn() ? new Map([...appState.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
+const label = f => (no && WandExport.autoName(f.name) ? `Nummer ${no.get(f.id)}` : f.name);
 const frames = framesToExport.map(f => {
 const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
 if (f.x < 0 || f.y < 0 || f.x + f.width > wallW || f.y + f.height > wallH) {
@@ -132,7 +148,7 @@ const drillPoints = WandExport.getFrameDrillPointsMm(f, wallW, wallH, appState);
 const shape = f.shape || (ft && ft.shape) || 'rectangle';
 return {
 id:            f.id,
-name:          f.name,
+name:          label(f),
 widthMm:       cmToMm(f.width),
 heightMm:      cmToMm(f.height),
 xMm:           cmToMm(f.x),

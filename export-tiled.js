@@ -113,7 +113,7 @@ const model = (corrX !== 1 || corrY !== 1) ? WandExport.applyPrintCalibrationToG
 const pb = WandExport.calculatePrintBounds(WandExport.printItems(model), { paddingMm, wallMm: model.wall || null });
 if (!pb) throw new Error('Keine Bilder zu exportieren.');
 const bounds = { minX: pb.print.minX, minY: pb.print.minY, maxX: pb.print.maxX, maxY: pb.print.maxY, widthMm: pb.print.widthMm, heightMm: pb.print.heightMm };
-const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(f => f.drillPoints), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
+const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(WandExport.knownHoles), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
 doc.setTitle('Schablone'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
@@ -138,18 +138,19 @@ kit.box(page, x, y, w, h, 'none', 0, `stroke="${S.blue}" stroke-width="0.8" stro
 const tag = Math.min(15, w * 0.6, h * 0.6);
 kit.box(page, x + 3, y + 3, tag * 1.5, tag, S.blue, tag / 3); kit.text(page, t.label, x + 3 + tag * 0.75, y + 3 + tag * 0.74, { size: tag * 0.66, font: 'bold', color: '#ffffff', align: 'center' });
 }
-for (const f of WandExport.printItems(model)) for (const d of f.drillPoints) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
+for (const f of WandExport.printItems(model)) for (const d of WandExport.knownHoles(f)) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
+const open = model.frames.filter(WandExport.nailGap), crosses = WandExport.printItems(model).some(f => WandExport.knownHoles(f).length);
 let y = boxY + boxH + 32;
 ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Den Balken unten nachmessen.',
 'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
 'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
 'Schablone mit der Wasserwaage ausrichten und an die Wand kleben. Zwei Masse nachprüfen.',
-'Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren.'].forEach((t, i) => {
+crosses ? 'Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.'].forEach((t, i) => {
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set([...risky].map(([id, why]) => `${own.get(id.replace(/:\d+$/, '')).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : []))].slice(0, 6);
+const notes = [...new Set((open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : []).concat([...risky].map(([id, why]) => `${own.get(id.replace(/:\d+$/, '')).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -163,12 +164,14 @@ const X = mm => M + mmToPt(mm - t.worldMinX), Y = mm => M + mmToPt(mm - t.worldM
 const meets = (x, y, w, h) => x < t.safePrintMaxX && x + w > t.worldMinX && y < t.safePrintMaxY && y + h > t.worldMinY;
 for (const f of model.frames) {
 if (!meets(f.xMm, f.yMm, f.widthMm, f.heightMm)) continue;
-const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)];
-kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>`);
+const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], edge = `fill="none" stroke="${S.ink}" stroke-width="1.2"${f.sizeAssumed ? ' stroke-dasharray="9 5"' : ''}`;
+kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${edge}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${edge}/>`);
 const nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 22, room = Math.min(a[0] + a[2], W - M) - nx - 30;
 if (room > 30 && ny < Math.min(a[1] + a[3], H - M)) {
 kit.box(page, nx, ny - 13, 18, 18, S.ink, 9); kit.text(page, step.get(f.id) || '', nx + 9, ny, { size: 10, font: 'bold', color: '#ffffff', align: 'center' });
 kit.text(page, kit.fit(f.name, room, { size: 12, font: 'bold' }), nx + 24, ny, { size: 12, font: 'bold', track: -0.02 });
+const why = WandExport.noCrossText(f);
+if (why) kit.wrap(why, room + 22, { size: 9.5, font: 'bold' }).forEach((l, i) => kit.text(page, l, nx, ny + 19 + i * 12, { size: 9.5, font: 'bold', color: S.alarm }));
 }
 }
 for (const l of boards) if (meets(l.xMm, l.yMm, l.widthMm, l.heightMm)) {
@@ -180,7 +183,7 @@ for (const m of marks) if (meets(m.x - 4, m.y - 4, 8, 8)) kit.svg(page, `<circle
 const dash = `fill="none" stroke="${S.blue}" stroke-width="0.6" stroke-dasharray="4 3"`, nextX = X(t.overlapMinX), nextY = Y(t.overlapMinY);
 if (t.col < grid.cols - 1) kit.svg(page, `<path d="M${nextX} ${M}L${nextX} ${H - M}" ${dash}/>`);
 if (t.row < grid.rows - 1) kit.svg(page, `<path d="M${M} ${nextY}L${W - M} ${nextY}" ${dash}/>`);
-for (const f of WandExport.printItems(model)) f.drillPoints.forEach((d, i) => {
+for (const f of WandExport.printItems(model)) WandExport.knownHoles(f).forEach((d, i) => {
 if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
 const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
 WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
