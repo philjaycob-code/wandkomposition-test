@@ -62,7 +62,7 @@ v.panY = keep(v.panY, box.y * k, box.height * k, w.clientHeight);
 v.userAdjusted = true;
 };
 WandFull.afterFinger = function () {
-if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.phone()) WandFull.holdWall(); else WandFull.keepWall();
+if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.small()) WandFull.holdWall(); else WandFull.keepWall();
 };
 WandFull.open = function (auto) {
 if (!window.WandHome || !WandHome.on() || WandFull.active) return;

@@ -180,7 +180,7 @@ return `<div class="studs-edges"><label class="studs-field"><input type="number"
 }
 const m = WandStuds.measured(st), std = WandStuds.standard(m), measuredW = st.found.find(q => q.w);
 if (st.by === 'edges' && measuredW) html += `<p class="studs-note">${_snV(measuredW.w)} cm breit, gemessen.${m != null ? ` Abstand von Mitte zu Mitte ${_snV(WandStuds.spacing(st))} cm.` : ''}</p>`;
-if (st.found.length === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, `${_snV(q.cm)} cm`, q.note]), [0, 'Weiss nicht']], 'Abstand der Ständer')}${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
+if (new Set(WandStuds.anchors(st).map(q => q.c)).size === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, `${_snV(q.cm)} cm`, q.note]), [0, 'Weiss nicht']], 'Abstand der Ständer')}${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
 else if (m != null && !(st.by === 'edges' && measuredW)) {
 html += `<p class="studs-note">Abstand ${_snV(WandStuds.spacing(st))} cm${std && (st.snap || Math.abs(std.cm - m) < 0.05) ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen sind berechnet.</p>`;
 if (std && Math.abs(std.cm - m) >= 0.05) html += st.snap ? `<button type="button" class="home-link" data-studs="snap:0">Gemessene ${_snV(m)} cm nehmen</button>` : `<button type="button" class="home-link" data-studs="snap:1">Üblich sind ${_snV(std.cm)} cm (${std.note}). Nehmen?</button>`;

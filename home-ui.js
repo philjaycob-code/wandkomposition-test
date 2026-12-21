@@ -55,7 +55,7 @@ return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie
       <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.unitLabel()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
 function _whStart() {
-if (WandHome.phone()) return `${_whWall()}
+if (WandHome.small()) return `${_whWall()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour">Kurz ausprobieren<span>${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}</span></button>`}
     ${_whMenuRows()}
@@ -84,12 +84,13 @@ return `<h2 class="home-question">Was kommt <i>${word}</i> ${what}?</h2>
     <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>`;
 }
 function _whAsk() {
-const open = WandHome.phone() ? `${_whSizes()}${window.WandInsight ? WandInsight.card() : ''}` : '';
+const open = WandHome.small() ? `${_whSizes()}${window.WandInsight ? WandInsight.card() : ''}` : '';
 return open && `<h2 class="visually-hidden">Offene Fragen</h2>${open}`;
 }
 WandHome._sheet = null;       // 'frames' | 'pictures' | 'menu' while a sheet is open
 WandHome._big = false;        // the sheet pulled up
-WandHome.phone = () => matchMedia('(max-width: 760px)').matches;
+WandHome.phone = () => matchMedia('(max-width: 760px)').matches;          // upright
+WandHome.small = () => matchMedia('(max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').matches;
 WandHome.SIZES = [[13, 18], [21, 30], [30, 40], [40, 50], [50, 70], [70, 100], [21, 29.7, 'A4']];
 WandHome.addFrame = function (w, h) {
 if (!WandPlan.allowFrames(1)) return null;
@@ -251,7 +252,7 @@ WandHome._figures = !WandHome._figures;
 if (window.WandList && WandList.on() && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);      // the list first, then a picture
 WandHome.update(); render();
 }
-else if (what === 'pool' && WandHome.phone()) WandHome.tool('pictures');           // the pool is the "Bilder" sheet
+else if (what === 'pool' && WandHome.small()) WandHome.tool('pictures');           // the pool is the "Bilder" sheet
 else if (what === 'pool' || what === 'ideas') { WandImagePool.toggleStrip(what === 'pool'); WandHome.update(); }
 else if (what === 'settings' || what === 'start') {
 if (WandHome._sheet) WandHome.tool(null);
@@ -364,11 +365,11 @@ if (WandHome.addFrame(w, h)) { WandHome._ownSize = false; WandHome.update(); }
 });
 sheet.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._sheet) { e.stopPropagation(); WandHome.tool(null); } });
 document.getElementById('btn-header-more')?.addEventListener('click', e => {
-if (!WandHome.phone()) return;
+if (!WandHome.small()) return;
 e.preventDefault(); e.stopImmediatePropagation();
 WandHome.tool(WandHome._sheet === 'menu' ? null : 'menu');
 }, true);
-matchMedia('(max-width: 760px)').addEventListener('change', e => { if (!e.matches && WandHome._sheet) WandHome.tool(null); WandHome.update(); });
+matchMedia('(max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').addEventListener('change', e => { if (!e.matches && WandHome._sheet) WandHome.tool(null); WandHome.update(); });
 addEventListener('resize', () => requestAnimationFrame(() => WandHome.fitArea()));
 WandImagePool.renderStrip();                           // drawn before this file was there: now with its own header
 WandHome.update();

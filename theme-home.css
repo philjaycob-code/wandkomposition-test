@@ -514,7 +514,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
    by a quarter: the wall stays at the top and never moves; below it the
    cards, the picture card or the settings take turns.
    ============================================================ */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] { --header-h: 60px; --panel-width: 100%; }
   html[data-app="home"] .app { height: 100dvh; }
   html[data-app="home"] .not-phone, html[data-app="home"] #hc-hint { display: none; }
@@ -611,10 +611,10 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .home-ideas { display: none; }
 }
 html[data-app="home"] .home-back:focus-visible { outline-offset: -4px; outline-width: 2px; border-radius: 14px; }
-@media (max-width: 760px) { html[data-app="home"] #hc-sub { padding-right: 70px; } }
-@media (max-width: 760px) { html[data-app="home"] #zone-kind-select, html[data-app="home"] #datum-kind-select { font-size: 16px; } }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #hc-sub { padding-right: 70px; } }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #zone-kind-select, html[data-app="home"] #datum-kind-select { font-size: 16px; } }
 html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6px; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .home-wall-color .icon { display: none; }
   html[data-app="home"] .home-figures { font-size: 14px; padding: 10px 12px; gap: 6px; }      /* the word stays: an icon alone was not understood */
 }
@@ -715,7 +715,7 @@ html[data-app="home"] #full-ui { display: none; }
    sheet with the wall, open questions and settings. Desktop: none of this.
    ============================================================ */
 html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-app="home"] #home-ask, html[data-app="home"] #home-idea-pick, html[data-app="home"] .home-rows { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-redo) { display: none !important; }
   html[data-app="home"] #home-idea-pick { display: block; flex: 1 1 auto; min-width: 0; max-width: 200px; height: 44px; margin-right: auto; padding: 0 10px; border: 0; border-radius: 13px; background: #fff; font: 500 16px/1 'Onest', sans-serif; color: var(--ink); text-overflow: ellipsis; }
   html[data-app="home"] .app-header h1 { flex: none; }
@@ -791,4 +791,25 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
   html[data-app="home"] .home-row[data-danger] b { color: #b3261e; }
   html[data-app="home"] .hs-menu .home-start > :is(.home-wall, .home-try) { background: var(--quiet); border-radius: 16px; padding: 12px 14px; min-height: 52px; box-sizing: border-box; }
   html[data-app="home"] .home-row span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
+}
+
+
+/* ============================================================
+   A phone on its side (no whole screen open): the same tools, the wall on
+   the left at full height, tools, sheets and cards in a column on the
+   right. Until the landscape step of the wireframes (12, 13).
+   ============================================================ */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .app-body { display: grid; grid-template-columns: minmax(0, 1fr) min(330px, 44vw); grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 0 8px 8px; }
+  html[data-app="home"] .app-body > .canvas-area { grid-column: 1; grid-row: 1 / -1; height: auto; min-height: 0; }
+  html[data-app="home"] .app-body > :not(.canvas-area) { grid-column: 2; }
+  html[data-app="home"] .app-body > #home-ask { grid-row: 1; }
+  html[data-app="home"] .app-body > :is(#home-dock, #home-sheet, .panel) { grid-row: 2; min-height: 0; max-height: none; height: auto; }
+  html[data-app="home"] body:not([data-home-view="start"]) .app-body > .panel { grid-row: 1 / -1; }
+  html[data-app="home"] .home-tool { min-height: 0; }
+  html[data-app="home"] .home-sheet { height: auto; }
+  html[data-app="home"] body[data-home-sheet-size="large"] .home-sheet { height: auto; }
+  html[data-app="home"] .home-sheet-grab { display: none; }
+  html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
 }
