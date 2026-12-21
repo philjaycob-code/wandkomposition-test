@@ -4245,7 +4245,7 @@ closeTypeEditor(); render(); updateFrameList(); updateFrameEditor(); updateConst
 if (window.renderGuidesPanel) renderGuidesPanel();
 if (window.renderGuideLocksPanel) renderGuideLocksPanel();
 }
-document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle(`${WandBrand.title} – Bohrpositionen`); document.getElementById('print-overlay').style.display = 'flex'; };
+document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle(`${WandBrand.title} – Bohrpositionen`); document.getElementById('btn-print-go').hidden = false; document.getElementById('print-overlay').style.display = 'flex'; };
 function _setPrintTitle(t) { const el = document.getElementById('print-title'); if (el) el.textContent = t; }
 document.getElementById('btn-print-close').onclick = () => { document.getElementById('print-overlay').style.display = 'none'; };
 function buildPrintBody() {

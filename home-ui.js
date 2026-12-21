@@ -153,7 +153,8 @@ else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[dat
 function _whIdeaPick() {
 const list = WandVariants.list(state), now = state.activeVariantId;
 const items = list.length ? list : [{ id: '', name: 'Deine Wand' }];
-return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === now ? ' selected' : ''}>Idee ${String.fromCharCode(65 + i)} · ${escHtml(v.name)}</option>`).join('')
+const plain = n => !n || /^(Deine Wand|Variante \d+|Idee \d+|Aktuelles Layout)$/.test(n);
+return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === now ? ' selected' : ''}>Idee ${String.fromCharCode(65 + i)}${plain(v.name) ? '' : ` · ${escHtml(v.name)}`}</option>`).join('')
 + '<option value="+new">Neue Idee</option>' + (list.length > 1 ? '<option value="+compare">Ideen vergleichen</option>' : '');
 }
 function _whMenuRows() {
@@ -205,7 +206,12 @@ document.body.dataset.homePool = state.ui && state.ui.imageStripExpanded ? 'open
 document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
 const pick = document.getElementById('home-idea-pick');
-if (pick) { const opts = _whIdeaPick(); if (pick._html !== opts) pick.innerHTML = pick._html = opts; }
+if (pick) {
+const opts = _whIdeaPick();
+if (pick._html !== opts) pick.innerHTML = pick._html = opts;
+const v = WandVariants.list(state).find(x => x.id === state.activeVariantId);
+pick.title = v ? v.name : 'Deine Wand';
+}
 const grab = document.querySelector('.home-sheet-grab');
 if (grab) grab.setAttribute('aria-label', WandHome._big ? 'Blatt kleiner' : 'Blatt grösser');
 if (WandHome._sheet === 'frames') {

@@ -813,3 +813,30 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
   html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
 }
+/* Computer, narrower than 1440 px: Speichern, Projekte, Rückgängig and Wiederholen as icons (their names stay as label
+   and tooltip), so every button of the header fits and none lies under "Export / Drucken". */
+@media (min-width: 761px) and (max-width: 1439px) {
+  html[data-app="home"] .header-actions > :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo) .btn-label { display: none; }
+  html[data-app="home"] .header-actions > :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo) { min-width: 44px; justify-content: center; }
+}
+@media (min-width: 761px) and (max-width: 1179px) {
+  html[data-app="home"] #btn-header-more { font-size: 0; min-width: 44px; justify-content: center; }
+  html[data-app="home"] #btn-header-more::before { content: "\2022\2022\2022"; font-size: 14px; letter-spacing: 1px; }
+  html[data-app="home"] #btn-header-more .icon { display: none; }
+  html[data-app="home"] #project-name-display { max-width: 120px; }
+}
+@media (min-width: 761px) and (max-width: 959px) {
+  html[data-app="home"] .app-header h1 { font-size: 0; }
+  html[data-app="home"] .app-header h1::before { margin: 0; vertical-align: middle; }
+}
+
+/* Phone, either way up: every button of the toolbar and the grabber of a sheet can be hit with a finger (44 px),
+   the look stays as it was (G3). */
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .canvas-toolbar { height: auto; min-height: 52px; }
+  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones, #btn-home-figures) { min-height: 44px; }
+  html[data-app="home"] .home-wall-color input { height: 44px; width: 44px; }
+  html[data-app="home"] .home-sheet-grab { height: 44px; width: 120px; margin-bottom: -14px; }
+  html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
+}
+@media (max-width: 340px) { html[data-app="home"] .home-wall-color input { width: 34px; } }      /* the smallest phones: the toolbar fits, the field keeps its 44 px height */
