@@ -53,8 +53,19 @@ return { closed: WandRoom.row(state, state.activeWallId).closed, walls: plan.map
 const at = to(w.at), end = to(w.end), open = w === a;
 return { wallId: w.wallId, letter: w.letter, open, x: r(at[0]), z: r(at[1]), dx: r((end[0] - at[0]) / w.width), dz: r((end[1] - at[1]) / w.width), width: w.width, height: w.height,
 color: open ? Wand3D.wallColor() : Wand3D.wallColor(WandRoom.stateOf(state, w.wallId)),
+staircase: open ? null : Wand3D._stairOf(WandRoom.stateOf(state, w.wallId).wall),
 ...(open ? {} : Wand3D._wallContent(WandRoom.stateOf(state, w.wallId))) };
 }) };
+};
+Wand3D._stairOf = function (wall) {
+const s = wall && wall.staircase, H = wall && wall.height;
+if (!wall || wall.type !== 'staircase' || !s || !Number.isFinite(s.startXcm)) return null;
+const clampY = y => Math.max(0, Math.min(H, H - y));
+return { x1: Math.min(s.startXcm, s.endXcm), x2: Math.max(s.startXcm, s.endXcm),
+y1: clampY(s.startXcm <= s.endXcm ? s.startYcm : s.endYcm),
+y2: clampY(s.startXcm <= s.endXcm ? s.endYcm : s.startYcm),
+steps: s.steps || Math.max(2, Math.round(Math.abs(s.endYcm - s.startYcm) / 17.5)),          // stairs-ui.js
+handrail: s.handrail ? (s.handrailCm || 90) : null };
 };
 Wand3D.buildSceneModel = function () {
 const D = Wand3D.DEFAULTS;
@@ -66,14 +77,7 @@ staircase: null,
 frames: [], zones: [], datums: [],
 rail: null,             // gallery rail (rail.js): { y, cords: [{ x, length }] }
 };
-if (typeof isStaircaseWall === 'function' && isStaircaseWall() && state.wall.staircase
-&& Number.isFinite(state.wall.staircase.startXcm)) {
-const s = state.wall.staircase;
-const clampY = y => Math.max(0, Math.min(H, H - y));
-model.staircase = { x1: Math.min(s.startXcm, s.endXcm), x2: Math.max(s.startXcm, s.endXcm),
-y1: clampY(s.startXcm <= s.endXcm ? s.startYcm : s.endYcm),
-y2: clampY(s.startXcm <= s.endXcm ? s.endYcm : s.startYcm) };
-}
+model.staircase = Wand3D._stairOf(state.wall);
 Object.assign(model, Wand3D._wallContent(state));
 model.row = Wand3D._row();
 for (const d of (window.WandDatums ? WandDatums.list(state) : [])) {

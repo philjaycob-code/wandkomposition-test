@@ -264,6 +264,32 @@ this.controls.update();
 this._userMoved = false;
 this._home = { position: this.camera.position.clone(), target: this.controls.target.clone() };
 }
+_buildStairs(s, wallH = Infinity) {
+const g = new THREE.Group(); g.name = 'staircase';
+const low = s.y1 <= s.y2 ? { x: s.x1, y: s.y1 } : { x: s.x2, y: s.y2 }, high = low.x === s.x1 ? { x: s.x2, y: s.y2 } : { x: s.x1, y: s.y1 };
+const n = Math.max(2, s.steps || 10), sx = Math.sign(high.x - low.x) || 1, run = Math.abs(high.x - low.x) / n, rise = (high.y - low.y) / n, depth = 95;
+const wood = mat('#b9a58c', { roughness: 0.7 }), edge = mat('#a3906f', { roughness: 0.65 });
+for (let i = 0; i < n; i++) {
+const top = low.y + (i + 1) * rise, x = low.x + sx * (i + 0.5) * run;
+const step = new THREE.Mesh(new THREE.BoxGeometry(run, top, depth), wood);
+step.position.set(x, top / 2, depth / 2); step.castShadow = true; step.receiveShadow = true; step.name = 'step'; g.add(step);
+const nose = new THREE.Mesh(new THREE.BoxGeometry(run, 1.2, depth), edge);          // the tread's edge reads as a step
+nose.position.set(x, top - 0.6, depth / 2 + 0.2); nose.name = 'tread'; g.add(nose);
+}
+if (s.handrail) {
+const ya = low.y + s.handrail, yb0 = high.y + s.handrail, t = yb0 > wallH - 2 ? (wallH - 2 - ya) / (yb0 - ya) : 1;
+const a = new THREE.Vector3(low.x, ya, 5), b = new THREE.Vector3(low.x + (high.x - low.x) * t, ya + (yb0 - ya) * t, 5), len = a.distanceTo(b);
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, len, 16), mat('#5f5446', { roughness: 0.4 }));
+rail.position.copy(a).add(b).multiplyScalar(0.5);
+rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+rail.castShadow = true; rail.name = 'handrail'; g.add(rail);
+for (const t of [0.1, 0.5, 0.9]) {                                                   // brackets to the wall
+const p = a.clone().lerp(b, t), br = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 5), mat('#8d9096', { roughness: 0.35, metalness: 0.7 }));
+br.position.set(p.x, p.y - 2, 2.5); br.name = 'bracket'; g.add(br);
+}
+}
+return g;
+}
 isHome() {
 const h = this._home;
 return !h || (h.position.distanceTo(this.camera.position) < 3 && h.target.distanceTo(this.controls.target) < 3);
@@ -408,16 +434,7 @@ const strip = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeom
 for (const dz of [-1, 0, 1]) strip(5, pane.h + 7, dz ? 7 : 5, 2, pane.y, pane.z + dz * pane.w / 2);
 for (const dy of [-1, 0.12, 1]) strip(5, Math.abs(dy) === 1 ? 7 : 4, pane.w, 2, pane.y + dy * pane.h / 2, pane.z);
 strip(14, 3, pane.w + 16, 7, pane.y - pane.h / 2 - 5, pane.z);
-if (m.staircase) {
-const s = m.staircase;
-const shape = new THREE.Shape();
-shape.moveTo(s.x1, 0); shape.lineTo(s.x1, s.y1); shape.lineTo(s.x2, s.y2); shape.lineTo(s.x2, 0); shape.closePath();
-const stairs = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 95, bevelEnabled: false }),
-mat('#b9a58c', { roughness: 0.7 }));
-stairs.castShadow = true; stairs.receiveShadow = true;
-stairs.name = 'staircase';
-this.room.add(stairs);
-}
+if (m.staircase) { const st = this._buildStairs(m.staircase, m.wall.height); this.room.add(st); }
 if (row) this._buildRow(m, add, base.material);
 const size = Math.hypot(W, H), far = size * 2.4;
 this.sun.target.position.set(W / 2, H * 0.45, 0);
@@ -444,6 +461,7 @@ wall.position.set(w.width / 2, w.height / 2, 0); wall.receiveShadow = true; wall
 const base = new THREE.Mesh(new THREE.BoxGeometry(w.width, 7, 1.4), skirt);
 base.position.set(w.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
 g.add(wall, base);
+if (w.staircase) g.add(this._buildStairs(w.staircase, w.height));                    // a stair at a neighbour wall (stairs-ui.js)
 this.room.add(g);
 }
 if (!m.row.closed) for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
@@ -847,7 +865,7 @@ return g;
 sync(model) {
 this._model = model;
 const H = model.wall.height;
-const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color])]);
+const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);
