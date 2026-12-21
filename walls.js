@@ -273,7 +273,7 @@ if (!walls.length) d.activeWallId = null;
 d.walls = walls;
 d.rooms = walls.length ? rooms.filter(r => walls.some(w => w.roomId === r.id)) : [];
 for (const r of d.rooms) {
-const ok = walls.filter(w => w.roomId === r.id && ((w.data ? w.data.wall : d.wall) || {}).type !== 'staircase').map(w => w.id);
+const ok = walls.filter(w => w.roomId === r.id).map(w => w.id);
 r.row = window.WandRoom ? WandRoom.sanitizeRow(r.row, ok) : null;
 }
 };

@@ -344,6 +344,19 @@ const p1 = toSvg(ep.x1, ep.y1);
 const p2 = toSvg(ep.x2, ep.y2);
 const safetyDist = sc.safetyDistanceCm || 20;
 let html = '<g pointer-events="none" class="staircase-line-group">';
+if (window.WandHome && WandHome.on()) {
+const low = ep.y1 >= ep.y2 ? { x: ep.x1, y: ep.y1 } : { x: ep.x2, y: ep.y2 }, high = low.x === ep.x1 ? { x: ep.x2, y: ep.y2 } : { x: ep.x1, y: ep.y1 };
+const n = Math.max(2, sc.steps || Math.round((low.y - high.y) / 17.5)), sx = Math.sign(high.x - low.x) || 1, g = Math.abs(high.x - low.x) / n, r = (low.y - high.y) / n, H = state.wall.height;
+const pts = [[low.x, H], [low.x, low.y - r]];
+for (let i = 1; i < n; i++) pts.push([low.x + sx * i * g, low.y - i * r], [low.x + sx * i * g, low.y - (i + 1) * r]);
+pts.push([high.x, high.y], [high.x, H]);
+html += `<polygon class="staircase-steps" points="${pts.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`; }).join(' ')}" fill="#b4a185" stroke="#8f7c62" stroke-width="0.8"/>`;
+if (sc.handrail) {                                                        // the handrail, along the step edges
+const hr = sc.handrailCm || 90, y1 = ep.y1 - hr, y2 = ep.y2 - hr, cut = (xa, ya, xb, yb) => ya >= 0 ? [xa, ya] : [xa + (xb - xa) * (0 - ya) / (yb - ya), 0];
+const [ax, ay] = cut(ep.x1, y1, ep.x2, y2), [bx, by] = cut(ep.x2, y2, ep.x1, y1), a = toSvg(ax, ay), b = toSvg(bx, by);
+html += `<line class="staircase-handrail" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#5f5446" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+}
 if (sc.showSafetyBand) {
 const sb1Top = toSvg(ep.x1, ep.y1 - safetyDist);
 const sb1Bot = toSvg(ep.x1, ep.y1);

@@ -10,6 +10,7 @@ WandDialogs.REGISTRY = {
 'motifs-overlay':          { close: 'btn-motifs-close' },
 'pass-overlay':            { close: 'btn-pass-close' },
 'room-overlay':            { close: 'btn-room-close' },
+'stairs-overlay':          { close: 'btn-stairs-close' },
 'conflict-overlay':        { close: 'btn-conflict-later', ownEscape: true },
 'variant-compare-overlay': { close: 'btn-variant-compare-close', ownEscape: true },
 };

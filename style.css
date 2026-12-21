@@ -4437,3 +4437,26 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .room-units > span { margin-right: 4px; color: var(--text-muted, #5f6270); font-size: 14px; }
 .room-unit { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--quiet, #f1f2f5); color: var(--ink, #0c0c0f); font: 500 14px 'Onest', sans-serif; cursor: pointer; }
 .room-unit[aria-pressed="true"] { background: var(--ink, #0c0c0f); color: #fff; }
+
+/* ---- Stair sheet (stairs-ui.js) ---- */
+.stairs-dialog { max-width: 460px; }
+.stairs-q { margin: 4px 0 8px; font-weight: 600; }
+.stairs-seg { display: flex; gap: 6px; background: var(--quiet, #f1f2f5); border-radius: 13px; padding: 4px; }
+.stairs-seg button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: none; font: 500 15px 'Onest', sans-serif; cursor: pointer; color: var(--ink, #0c0c0f); }
+.stairs-seg button[aria-pressed="true"] { background: var(--ink, #0c0c0f); color: #fff; }
+.stairs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.stairs-field { display: grid; gap: 4px; background: var(--quiet, #f1f2f5); border-radius: 13px; padding: 8px 12px; font-size: 13px; color: var(--text-muted, #5f6270); }
+.stairs-value { display: flex; align-items: baseline; gap: 6px; }
+.stairs-value input { flex: 1; min-width: 0; border: 0; background: none; font: 500 18px 'Onest', sans-serif; color: var(--ink, #0c0c0f); min-height: 32px; padding: 0; }
+.stairs-calc { margin: 10px 0 0; padding: 10px 12px; border-radius: 13px; background: #eef0ff; font-weight: 500; display: grid; gap: 2px; }
+.stairs-calc small { font-weight: 400; color: var(--text-muted, #5f6270); }
+.stairs-odd { margin: 8px 0 0; padding: 10px 12px; border-radius: 13px; background: #fff3d6; font-size: 14px; }
+.stairs-toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; }
+.stairs-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; }
+.stairs-toggle input { width: 22px; height: 22px; }
+.stairs-remove { margin-top: 12px; color: #b3261e; min-height: 44px; }
+.furniture-stairs { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; }
+.furniture-stairs div { display: grid; gap: 4px; }
+.furniture-stairs span { color: var(--text-muted, #5f6270); font-size: 14px; }
+.stairs-field { min-width: 0; }
+.stairs-value input { width: 100%; }

@@ -78,7 +78,7 @@ return out + (window.WandHome && WandHome.on() ? WandRoomUI.strips() : _ruPlus(f
 function _ruPlus(flat, k, W, H) {
 if (flat && flat[0].wallId !== state.activeWallId && flat[flat.length - 1].wallId !== state.activeWallId) return '';
 if (!WandRoomUI.canAdd() && !WandRoomUI.canClose()) return '';
-if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return '';
+if (state.drag || (window.getEditMode && getEditMode() === 'zones')) return '';
 const near = WandRoom.neighbours(state, state.activeWallId), o = toSvg(0, 0), y = o.y + H * k / 2;
 const wide = document.getElementById('svg-wrapper').clientWidth, d = 30, place = x => Math.min(wide - 24, Math.max(24, x));
 let out = '';
@@ -89,7 +89,7 @@ out += `<g class="room-add" data-room-add="${side}" role="button" tabindex="0" a
 return out;
 }
 WandRoomUI.canAdd = function () {
-if (state.drag || (window.getEditMode && getEditMode() === 'zones') || state.wall.type === 'staircase') return false;
+if (state.drag || (window.getEditMode && getEditMode() === 'zones')) return false;
 const row = WandRoom.row(state, state.activeWallId);
 return !(row && (row.closed || row.wallIds.length >= WandRoom.MAX_WALLS));
 };

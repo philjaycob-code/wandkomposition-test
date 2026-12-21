@@ -923,7 +923,7 @@ if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
 html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
-? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, wallTypeLabel, WandHome.small() ? origin.x : null)
+? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, '', WandHome.small() ? origin.x : null)      // the stair shows itself
 : `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();

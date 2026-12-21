@@ -502,6 +502,10 @@ const sc = d.wall.staircase;
 if (sc.safetyDistanceCm === undefined) sc.safetyDistanceCm = 20;
 if (sc.showSafetyLine === undefined) sc.showSafetyLine = true;
 if (sc.showSafetyBand === undefined) sc.showSafetyBand = true;
+sc.steps = Number.isInteger(sc.steps) && sc.steps >= 2 && sc.steps <= 40 ? sc.steps : null;
+sc.handrail = sc.handrail === true;
+sc.handrailCm = Number.isFinite(sc.handrailCm) ? Math.max(60, Math.min(120, sc.handrailCm)) : 90;
+sc.landing = sc.landing === true;
 if (sc.snapToSafetyLine === undefined) {
 sc.snapToSafetyLine = sc.snapBottomCenterToSafetyLine !== undefined ? sc.snapBottomCenterToSafetyLine : true;
 }

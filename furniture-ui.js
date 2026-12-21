@@ -42,8 +42,15 @@ WandFurnitureUI._render = function () {
 const kind = document.getElementById('furniture-kind'), list = document.getElementById('furniture-list');
 if (!kind || !list) return;
 const cat = _fuCategory();
-kind.innerHTML = WandFurniture.MODEL_IDS.map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('');
+kind.innerHTML = WandFurniture.MODEL_IDS.map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')
++ (window.WandStairs ? '<option value="treppe">Treppe</option>' : '');
 kind.value = cat;
+if (cat === 'treppe') {                                                  // stairs-ui.js: four figures and the handrail
+_fuNote('treppe');
+list.innerHTML = `<li class="ikea-item furniture-item furniture-stairs"><div><b>Treppe</b><span>${WandStairs.on() ? 'An dieser Wand steht eine Treppe.' : 'Steht vor der Wand, wie ein Möbel. Geht an jeder Wand.'}</span></div>
+      <button type="button" class="btn btn-primary" id="btn-stairs-add">${WandStairs.on() ? 'Treppe bearbeiten' : 'Treppe hinzufügen'}</button></li>`;
+return;
+}
 const def = WandFurniture.MODELS[cat];
 _fuNote(cat);
 const items = WandFurnitureUI.items().filter(x => x.model === cat).slice(0, 4);
@@ -92,6 +99,7 @@ wandlampe: 'Zu einer Wandlampe führt ein Kabel. Die App markiert den Streifen w
 spiegel: 'Ein Spiegel hält Bilder fern wie ein Möbel. Seine eigenen Bohrlöcher plant die App nicht. ',
 garderobe: 'Eine Garderobe hält Bilder fern wie ein Möbel. Ihre eigenen Bohrlöcher plant die App nicht. ',
 pflanze: 'Eine Pflanze steht vor der Wand und hält keine Bilder fern. ',
+treppe: 'Vier Angaben reichen: Richtung, Beginn, Länge und Höhe. Stufenhöhe und -tiefe rechnet die App. ',
 stehlampe: 'Eine Stehlampe steht vor der Wand und hält keine Bilder fern. ',
 };
 function _fuNote(cat) {
@@ -108,6 +116,7 @@ if (!btn) return;
 btn.addEventListener('click', WandFurnitureUI.open);
 document.getElementById('btn-furniture-close').addEventListener('click', WandFurnitureUI.close);
 document.getElementById('furniture-kind').addEventListener('change', e => { WandFurnitureUI._category = e.target.value; WandFurnitureUI._render(); });
+document.getElementById('furniture-list').addEventListener('click', e => { if (e.target.closest('#btn-stairs-add')) { WandFurnitureUI.close(); WandStairs.add(); } });
 document.getElementById('furniture-list').addEventListener('toggle', e => { WandFurnitureUI._ikea = e.target.open; }, true);
 document.getElementById('furniture-palette').addEventListener('click', e => {
 const c = e.target.closest('[data-colour]');

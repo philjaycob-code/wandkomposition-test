@@ -29,8 +29,7 @@ return view;
 };
 WandRoom.idOf = s => (s && (Object.prototype.hasOwnProperty.call(s, 'wallId') ? s.wallId : s.activeWallId)) || null;
 WandRoom.joinable = function (s, wallId) {
-const w = WandWalls.list(s).find(q => q.id === wallId);
-return !!w && WandWalls.dataOf(s, w).wall.type !== 'staircase';
+return !!WandWalls.list(s).find(q => q.id === wallId);
 };
 WandRoom.sanitizeRow = function (raw, ids) {
 if (!raw || typeof raw !== 'object' || !Array.isArray(raw.wallIds)) return null;

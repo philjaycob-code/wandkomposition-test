@@ -1,0 +1,87 @@
+window.WandStairs = window.WandStairs || {};
+WandStairs.RISER = [14, 21];        // cm: outside, the sheet says "ungewöhnlich" (BFU 17–19, DIN 14–20)
+WandStairs.GOING = [22, 37];        // cm: the same for the depth of a step
+WandStairs.HANDRAIL_CM = 90;        // above the step edges (CH and DE 90, US 34–38 in)
+WandStairs.on = () => !!(window.state && state.wall && state.wall.type === 'staircase');
+WandStairs.figures = function () {
+const sc = state.wall.staircase || {}, x1 = Math.min(sc.startXcm, sc.endXcm), x2 = Math.max(sc.startXcm, sc.endXcm);
+const rise = Math.abs((sc.endYcm || 0) - (sc.startYcm || 0)), length = Math.max(1, x2 - x1);
+const steps = sc.steps || Math.max(2, Math.round(rise / 17.5));
+return { right: (sc.direction || 'ascending') === 'ascending', left: x1, length, rise, steps, riser: rise / steps, going: length / steps,
+handrail: !!sc.handrail, handrailCm: sc.handrailCm || WandStairs.HANDRAIL_CM, landing: !!sc.landing };
+};
+WandStairs.set = function (p) {
+const W = state.wall.width, H = state.wall.height, sc = state.wall.staircase || (state.wall.staircase = {});
+const left = Math.max(0, Math.min(W - 20, p.left)), length = Math.max(20, Math.min(W - left, p.length)), rise = Math.max(20, Math.min(H - 20, p.rise));
+sc.inputMode = 'points';
+sc.startXcm = left; sc.endXcm = left + length;
+if (p.right) { sc.startYcm = H; sc.endYcm = H - rise; } else { sc.startYcm = H - rise; sc.endYcm = H; }
+sc.steps = Math.max(2, Math.min(40, Math.round(p.steps || rise / 17.5)));
+sc.handrail = !!p.handrail; sc.handrailCm = Math.max(60, Math.min(120, p.handrailCm || WandStairs.HANDRAIL_CM)); sc.landing = !!p.landing;
+computeFullStaircaseState(sc);
+state.wall.type = 'staircase';
+saveToHistory();
+refreshUI();
+};
+WandStairs.add = function () {
+if (!WandStairs.on()) {
+const W = state.wall.width, H = state.wall.height, length = Math.min(265, W * 0.6), rise = Math.min(175, H - 40);
+WandStairs.set({ right: true, left: Math.max(0, W - length - 20), length, rise, steps: Math.round(rise / 17.5), handrail: false, landing: false });
+}
+WandStairs.open();
+};
+WandStairs.remove = function () {
+setWallType('flat');
+WandStairs.close();
+refreshUI();
+};
+function _stVal(cm) { return WandUnits.formatInputValue(cm); }
+WandStairs._render = function () {
+const f = WandStairs.figures(), u = WandUnits.fieldUnit(), odd = [];
+if (f.riser < WandStairs.RISER[0] || f.riser > WandStairs.RISER[1]) odd.push(`Stufenhöhe ${WandUnits.screenLength(f.riser)}`);
+if (f.going < WandStairs.GOING[0] || f.going > WandStairs.GOING[1]) odd.push(`Stufentiefe ${WandUnits.screenLength(f.going)}`);
+const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input type="number" step="0.1" inputmode="decimal" id="${id}" value="${_stVal(cm)}"><span>${u}</span></span></label>`;
+document.getElementById('stairs-body').innerHTML = `
+    <p class="stairs-q" id="stairs-dir-label">Wohin steigt sie?</p>
+    <div class="stairs-seg" role="group" aria-labelledby="stairs-dir-label">${[['right', 'Nach rechts'], ['left', 'Nach links']].map(([v, t]) => `<button type="button" data-stairs-dir="${v}" aria-pressed="${(v === 'right') === f.right}">${t}</button>`).join('')}</div>
+    <div class="stairs-grid">${field('stairs-left', 'Beginnt ab links', f.left)}${field('stairs-length', 'Länge am Boden', f.length)}
+      ${field('stairs-rise', 'Höhe', f.rise)}<label class="stairs-field"><span>oder Stufen zählen</span><span class="stairs-value"><input type="number" step="1" inputmode="numeric" id="stairs-steps" value="${f.steps}"><span>Stufen</span></span></label></div>
+    <p class="stairs-calc" id="stairs-calc">Stufe: ${WandUnits.screenLength(f.riser)} hoch, ${WandUnits.screenLength(f.going)} tief<small>gerechnet aus deinen Angaben</small></p>
+    ${odd.length ? `<p class="stairs-odd" role="status">Ungewöhnlich: ${odd.join(', ')}. Üblich sind ${WandStairs.RISER[0]} bis ${WandStairs.RISER[1]} cm hoch und ${WandStairs.GOING[0]} bis ${WandStairs.GOING[1]} cm tief. Stimmen die Masse?</p>` : ''}
+    <div class="stairs-toggles">
+      <label class="stairs-toggle"><input type="checkbox" id="stairs-landing"${f.landing ? ' checked' : ''}> Podest</label>
+      <label class="stairs-toggle"><input type="checkbox" id="stairs-handrail"${f.handrail ? ' checked' : ''}> Handlauf an dieser Wand</label>
+    </div>
+    ${f.handrail ? `<div class="stairs-grid">${field('stairs-handrail-cm', 'Handlauf über den Stufen', f.handrailCm)}</div>` : ''}
+    <button type="button" class="home-link stairs-remove" id="btn-stairs-remove">Treppe entfernen</button>`;
+};
+WandStairs._read = function (changed) {
+const f = WandStairs.figures(), v = (id, now) => WandUnits.getInputValueOr(document.getElementById(id), now);
+const rise = v('stairs-rise', f.rise), steps = changed === 'stairs-rise' ? Math.round(rise / 17.5) : Math.round(Number(document.getElementById('stairs-steps').value) || f.steps);
+const rail = document.getElementById('stairs-handrail-cm');
+WandStairs.set({ right: f.right, left: v('stairs-left', f.left), length: v('stairs-length', f.length), rise, steps,
+landing: document.getElementById('stairs-landing').checked, handrail: document.getElementById('stairs-handrail').checked,
+handrailCm: rail ? WandUnits.getInputValueOr(rail, f.handrailCm) : f.handrailCm });
+WandStairs._render();
+document.getElementById(changed)?.focus();
+};
+WandStairs.open = function () {
+WandStairs._render();
+document.getElementById('stairs-overlay').style.display = 'flex';
+document.querySelector('#stairs-body [aria-pressed="true"]')?.focus();
+};
+WandStairs.close = function () { const ov = document.getElementById('stairs-overlay'); if (ov) ov.style.display = 'none'; };
+(function initStairs() {
+const ov = document.createElement('div');
+ov.id = 'stairs-overlay'; ov.className = 'print-overlay'; ov.style.display = 'none';
+ov.innerHTML = `<div class="print-content stairs-dialog" role="dialog" aria-labelledby="stairs-title"><div class="print-header"><h1 id="stairs-title">Treppe</h1><button type="button" id="btn-stairs-close" class="btn btn-secondary btn-close" aria-label="Fertig" title="Fertig">${WandIcons.svg('close', 18)}</button></div><div id="stairs-body"></div></div>`;
+document.body.append(ov);
+document.getElementById('btn-stairs-close').addEventListener('click', WandStairs.close);
+ov.addEventListener('click', e => {
+if (e.target === ov) return WandStairs.close();
+const dir = e.target.closest('[data-stairs-dir]');
+if (dir) { const f = WandStairs.figures(); WandStairs.set({ ...f, right: dir.dataset.stairsDir === 'right' }); WandStairs._render(); return document.querySelector(`[data-stairs-dir="${dir.dataset.stairsDir}"]`).focus(); }
+if (e.target.closest('#btn-stairs-remove')) WandStairs.remove();
+});
+ov.addEventListener('change', e => { if (e.target.id && e.target.id.startsWith('stairs-')) WandStairs._read(e.target.id); });
+})();
