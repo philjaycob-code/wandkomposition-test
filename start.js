@@ -106,3 +106,9 @@ live.textContent = tag.textContent;
 });
 }
 })();
+(function prices() {
+const region = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])
+.map(l => (String(l).split('-')[1] || '').toUpperCase()).find(Boolean);
+if (!region || region === 'CH' || region === 'LI') return;
+for (const el of document.querySelectorAll('[data-price]')) el.textContent = `${el.dataset.price} €`;
+})();

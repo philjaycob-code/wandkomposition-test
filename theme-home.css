@@ -57,6 +57,8 @@ html[data-app="home"] .project-name:hover { background: #fff; color: var(--ink);
 html[data-app="home"] .project-dirty-dot { color: var(--red); }
 html[data-app="home"] .project-last-saved, html[data-app="home"] .local-badge { color: var(--text-muted); }
 html[data-app="home"] .local-badge { background: none; }
+/* "Lokal" is a promise of Gratis only: with the pass there will be an account (owner, 21.12.2026). */
+html[data-app="home"]:not([data-plan="free"]) .local-badge { display: none; }
 html[data-app="home"] .header-sep { background: none; }
 html[data-app="home"] .header-secondary { border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 12px 32px rgba(20, 20, 60, 0.18); }
 

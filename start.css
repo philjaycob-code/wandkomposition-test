@@ -147,3 +147,4 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
   .offer .terms { gap: 8px; } .term { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 76px; padding: 10px 12px; } .term b { font-size: 15px; } .term strong { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } figure { transition: none; } }
+.terms-after { font-size: 16px; color: var(--quiet); margin: 12px 0 0; }
