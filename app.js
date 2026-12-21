@@ -868,7 +868,7 @@ let clipShape;
 if (shape === 'circle' || shape === 'oval') {
 clipShape = `<ellipse cx="${fx.x + fw/2}" cy="${fx.y + fh/2}" rx="${fw/2}" ry="${fh/2}"/>`;
 } else {
-clipShape = `<rect x="${fx.x}" y="${fx.y}" width="${fw}" height="${fh}" rx="2"/>`;
+clipShape = `<rect x="${fx.x}" y="${fx.y}" width="${fw}" height="${fh}"/>`;
 }
 return `<clipPath id="clip-${f.id}">${clipShape}</clipPath>`;
 }).join('')}
@@ -934,14 +934,14 @@ const filter = opts.filter || '';
 if (isCirc) {
 return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 }
-return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" rx="2" ${filter}/>`;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 };
 const selRing = () => {
 if (!isSel) return '';
 const o = 4;
 return isCirc
 ? `<ellipse class="sel-ring" cx="${cx}" cy="${cy}" rx="${rx + o}" ry="${ry + o}" fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`
-: `<rect class="sel-ring" x="${x - o}" y="${y - o}" width="${w + 2 * o}" height="${h + 2 * o}" rx="4" fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
+: `<rect class="sel-ring" x="${x - o}" y="${y - o}" width="${w + 2 * o}" height="${h + 2 * o}" fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
 };
 const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {

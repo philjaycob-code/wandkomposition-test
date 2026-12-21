@@ -60,14 +60,14 @@ const lay = WandTemplates.layoutOf(t, gap);
 const W = 168, H = 104, pad = 6, s = Math.min((W - 2 * pad) / lay.w, (H - 2 * pad) / lay.h);
 const ox = (W - lay.w * s) / 2, oy = (H - lay.h * s) / 2;
 return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">` +
-lay.frames.map(f => `<rect x="${(ox + f.x * s).toFixed(1)}" y="${(oy + f.y * s).toFixed(1)}" width="${(f.w * s).toFixed(1)}" height="${(f.h * s).toFixed(1)}" rx="1"/>`).join('') +
+lay.frames.map(f => `<rect x="${(ox + f.x * s).toFixed(1)}" y="${(oy + f.y * s).toFixed(1)}" width="${(f.w * s).toFixed(1)}" height="${(f.h * s).toFixed(1)}"/>`).join('') +
 `</svg>`;
 }
 function _wtAroundThumb(p) {
 const { x, y, w, h, frames } = p.placed, z = p.around, W = 168, H = 104, pad = 6, s = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h);
 const X = v => (W - w * s) / 2 + (v - x) * s, Y = v => (H - h * s) / 2 + (v - y) * s;
 return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><g class="tpl-object">${WandFurniture.frontSvg(z, X(z.x), Y(z.y), z.width * s, z.height * s)}</g>` +
-frames.map(f => `<rect x="${X(f.x).toFixed(1)}" y="${Y(f.y).toFixed(1)}" width="${(f.width * s).toFixed(1)}" height="${(f.height * s).toFixed(1)}" rx="1"/>`).join('') + '</svg>';
+frames.map(f => `<rect x="${X(f.x).toFixed(1)}" y="${Y(f.y).toFixed(1)}" width="${(f.width * s).toFixed(1)}" height="${(f.height * s).toFixed(1)}"/>`).join('') + '</svg>';
 }
 function _wtSizes(frames) {
 const n = new Map();
