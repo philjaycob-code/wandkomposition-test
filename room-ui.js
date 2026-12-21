@@ -17,7 +17,7 @@ function _ruWall(id) { return WandWalls.list(state).find(w => w.id === id); }
 const _ruNum = v => String(+(+v).toFixed(2));
 function _ruLook(u) {
 const d = WandRoom.stateOf(state, u.wallId), home = window.WandHome && WandHome.on();
-let out = `<rect width="${u.width}" height="${u.height}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}"/>`;
+let out = `<rect width="${u.width}" height="${u.height}" fill="${window.WandHome && WandHome.on() ? WandHome.wallFill(d) : '#fdfbf5'}"/>`;      // each wall in its own colour
 const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
 for (const z of WandZones.list(d).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
 out += home ? WandFurniture.frontSvg(z, z.x, z.y, z.width, z.height)
@@ -128,9 +128,9 @@ WandHome.act('wall');
 WandRoomUI.addSide = function (side) {
 if (!WandRoomUI.canAdd() || !WandPlan.allow('walls')) return null;
 WandWalls.ensure(state);
-const from = state.activeWallId, w = state.wall.width, h = state.wall.height, wall = WandWalls.create(state, {});
+const from = state.activeWallId, w = state.wall.width, h = state.wall.height, color = state.wall.color || null, wall = WandWalls.create(state, {});
 if (!wall) { showRuleToast(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`); return null; }
-state.wall.width = w; state.wall.height = h;
+state.wall.width = w; state.wall.height = h; state.wall.color = color;           // the new wall in the colour of the open one
 WandWalls.switchTo(state, from);
 if (!WandRoom.join(state, from, side, wall.id, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return null; }
 WandRoomUI._done();
@@ -359,7 +359,8 @@ const open = wl.wallId === state.activeWallId, m = [(wl.at[0] + wl.end[0]) / 2 -
 out += `<g data-room-wall="${escHtml(wl.wallId)}" class="room-map-wall${open ? ' is-open' : ''}" role="button" tabindex="0" aria-label="${escHtml(`Wand ${wl.letter}${open ? ', geöffnet' : ' öffnen'}`)}"${open ? ' aria-current="true"' : ''}>
       <line x1="${_ruNum(wl.at[0])}" y1="${_ruNum(-wl.at[1])}" x2="${_ruNum(wl.end[0])}" y2="${_ruNum(-wl.end[1])}" stroke-width="${_ruNum(16 * t)}" class="room-map-hit"/>
       <line x1="${_ruNum(wl.at[0])}" y1="${_ruNum(-wl.at[1])}" x2="${_ruNum(wl.end[0])}" y2="${_ruNum(-wl.end[1])}" stroke-width="${_ruNum((open ? 4 : 2.5) * t)}"/>
-      <text x="${_ruNum(m[0])}" y="${_ruNum(-m[1] + 4 * t)}" text-anchor="middle" font-size="${_ruNum(letterPx * t)}">${wl.letter}</text></g>`;
+      <text x="${_ruNum(m[0])}" y="${_ruNum(-m[1] + 4 * t)}" text-anchor="middle" font-size="${_ruNum(letterPx * t)}">${wl.letter}</text>
+      ${letterPx > 11 ? (c => `<rect class="room-map-colour" x="${_ruNum(m[0] + wl.along[0] * 14 * t - 5 * t)}" y="${_ruNum(-(m[1] + wl.along[1] * 14 * t) - 1 * t)}" width="${_ruNum(10 * t)}" height="${_ruNum(10 * t)}" rx="${_ruNum(2 * t)}" fill="${c}"/>`)(window.Wand3D ? Wand3D.wallColor(open ? state : WandRoom.stateOf(state, wl.wallId)) : '#f5f3ee') : ''}</g>`;
 });
 return out + '</svg>';
 };
@@ -437,7 +438,8 @@ box.innerHTML = `<p class="room-hint room-from-above">von oben gesehen</p>
     <div class="room-top">${side('left')}<div class="room-top-map">${WandRoomUI.mapSvg(220, 18)}</div>${side('right')}</div>
     ${add || WandRoomUI.canClose() ? `<button type="button" class="home-link room-join-detail" id="room-join-detail" data-side="${mark || 'right'}">Mit eigener Breite und Ecke anfügen</button>` : ''}
     <p class="room-hint">${row ? 'Wand antippen: dorthin wechseln.' : 'Mit einer Nebenwand siehst du Bilder über die Ecke.'}${add ? '' : row && row.closed ? ' Der Raum ist geschlossen.' : row ? ` Höchstens ${WandRoom.MAX_WALLS} Wände.` : ''}</p>
-    <div class="room-size-row"><span>${escHtml(`${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>`;
+    <div class="room-size-row"><span>${escHtml(`${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>
+    ${window.WandWalls && WandWalls.list(state).length > 1 ? `<div class="room-size-row"><span class="room-colour-now"><i style="background:${escHtml(Wand3D.wallColor())}"></i>Farbe von Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}</span><button type="button" class="home-link" id="btn-room-colour-all">Für alle Wände übernehmen</button></div>` : ''}`;
 document.getElementById('room-overlay').style.display = 'flex';
 (document.querySelector('.room-add-side.is-marked') || document.getElementById('btn-room-measures')).focus();
 void near;
@@ -472,9 +474,9 @@ const w = WandUnits.parseNumberInput(document.getElementById('room-width').value
 if (!(w >= 20 && w <= 2000)) { document.getElementById('room-width').focus(); return _ruBad('Die Breite fehlt. Möglich sind 20 cm bis 20 m.'); }
 if (!(h >= 50 && h <= 1000)) { document.getElementById('room-height').focus(); return _ruBad('Die Höhe fehlt. Möglich sind 50 cm bis 10 m.'); }
 WandWalls.ensure(state); from = state.activeWallId;
-const wall = WandWalls.create(state, {});
+const color = state.wall.color || null, wall = WandWalls.create(state, {});
 if (!wall) return _ruBad(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`);
-state.wall.width = w; state.wall.height = h;
+state.wall.width = w; state.wall.height = h; state.wall.color = color;
 WandWalls.switchTo(state, from);
 other = wall.id;
 }
@@ -520,6 +522,7 @@ if (e.target.closest('#btn-room-apply')) return WandRoomUI.apply();
 const addSide = e.target.closest('[data-room-add-side]');
 if (addSide) { WandRoomUI.closeSheet(); return WandRoomUI.addSide(addSide.dataset.roomAddSide); }
 if (e.target.closest('#btn-room-measures')) { WandRoomUI.closeSheet(); return WandRoomUI.measures(); }
+if (e.target.closest('#btn-room-colour-all')) { Wand3D.setWallColor(Wand3D.wallColor(), true); WandRoomUI.closeSheet(); refreshUI(); return showRuleToast('Alle Wände haben jetzt diese Farbe. Rückgängig nimmt es zurück.'); }
 const detail = e.target.closest('#room-join-detail');
 if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', side: detail.dataset.side }); return; }
 const wall = e.target.closest('.room-top-map [data-room-wall]');

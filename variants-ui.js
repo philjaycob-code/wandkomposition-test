@@ -181,7 +181,7 @@ function variantLookSvg(layout, prefix) {
 const W = state.wall.width, H = state.wall.height;
 const line = Math.max(W, H) / 400;
 let out = `<svg class="vc-look" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wand mit ${(layout.frames || []).length} Bildern">`;
-out += `<rect width="${W}" height="${H}" fill="${(window.Wand3D && state.projectSettings && state.projectSettings.wallColor) ? Wand3D.wallColor() : '#f7f5f0'}"/>`;
+out += `<rect width="${W}" height="${H}" fill="${(window.Wand3D && state.wall.color) ? Wand3D.wallColor() : '#f7f5f0'}"/>`;
 if (window.WandHome && WandHome.on()) out += WandHome.roomSvg(z => [z.x, z.y, z.width, z.height]);
 else for (const z of (window.WandZones ? WandZones.list(state) : [])) {
 out += `<rect x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" fill="#e4ddd1" stroke="#cfc5b5" stroke-width="${line}"/>`;

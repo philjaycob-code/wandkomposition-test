@@ -7,8 +7,8 @@ const zone = window.getEditMode && getEditMode() === 'zones';
 if (zone || (state.selectedFrameIds && state.selectedFrameIds.size) || state.selectedFrameId) return 'picture';
 return WandHome._settings ? 'settings' : 'start';
 };
-WandHome.wallFill = function () {
-const c = WandHome.on() && state.projectSettings && state.projectSettings.wallColor;
+WandHome.wallFill = function (d) {
+const c = WandHome.on() && (d || state).wall && (d || state).wall.color;
 return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#fdfbf5';
 };
 WandHome._figures = false;
@@ -304,7 +304,7 @@ left.prepend(toCards);
 right.prepend(back('Fertig'));
 const color = document.createElement('label');
 color.className = 'home-wall-color';
-color.innerHTML = WandIcons.svg('roller', 17) + ' Wandfarbe <input type="color" id="home-wall-color">';
+color.innerHTML = WandIcons.svg('roller', 17) + ' Wandfarbe <input type="color" id="home-wall-color" aria-label="Farbe dieser Wand">';
 const fig = document.createElement('button');
 fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'edit-mode-btn home-figures'; fig.dataset.home = 'figures';
 fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.setAttribute('aria-label', 'Masse'); fig.innerHTML = WandIcons.svg('ruler', 17) + ' Masse';

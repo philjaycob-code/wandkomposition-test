@@ -7,7 +7,7 @@ done: (now, before) => now !== before && !state.drag },
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture').length,
 done: (now, before) => now > before },
 { text: 'Gib der Wand eine Farbe.', target: () => document.getElementById('home-wall-color'), home: true,
-mark: () => (state.projectSettings && state.projectSettings.wallColor) || '',
+mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];
 WandTour.at = -1;            // step shown, -1 = not running

@@ -439,7 +439,7 @@ for (const w of row) {
 if (w.open) continue;
 const g = this._wallGroup(w);
 g.name = 'neighbour'; g.userData.wallId = w.wallId;
-const wall = new THREE.Mesh(new THREE.PlaneGeometry(w.width, w.height), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(w.width, w.height), mat(w.color || m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
 wall.position.set(w.width / 2, w.height / 2, 0); wall.receiveShadow = true; wall.name = 'neighbour-wall';
 const base = new THREE.Mesh(new THREE.BoxGeometry(w.width, 7, 1.4), skirt);
 base.position.set(w.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
@@ -448,7 +448,7 @@ this.room.add(g);
 }
 if (!m.row.closed) for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
 if (w.open) continue;
-const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, w.height), mat(m.wall.color, { roughness: 0.95 }));
+const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, w.height), mat(w.color || m.wall.color, { roughness: 0.95 }));
 side.position.set(sx < 0 ? 0 : w.width, w.height / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
 g.add(side);
 this.room.add(g);
@@ -801,7 +801,7 @@ return g;
 sync(model) {
 this._model = model;
 const H = model.wall.height;
-const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open])]);
+const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);

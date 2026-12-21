@@ -76,7 +76,7 @@ kit.text(page, inch ? 'genau 4 Zoll' : 'genau 10 cm', x + len + 10, y + 6.5, { s
 };
 WandExport.drawWallLook = async function (kit, page, model, x, y, w) {
 const s = WandExport.sourceOf(model), k = w / model.wall.widthMm, h = model.wall.heightMm * k, floor = 9;
-kit.box(page, x, y, w, h, window.Wand3D ? Wand3D.wallColor() : '#f5f3ee');
+kit.box(page, x, y, w, h, window.Wand3D ? Wand3D.wallColor(s && s.wall ? s : null) : '#f5f3ee');      // the colour of this wall
 kit.box(page, x, y + h, w, floor, '#cdb392');
 const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
 for (const z of WandZones.list(s).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {

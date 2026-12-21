@@ -13,8 +13,8 @@ Wand3D.view = null;          // Wall3D instance once loaded
 Wand3D._module = null;
 Wand3D._loading = null;
 Wand3D._syncQueued = false;
-Wand3D.wallColor = function () {
-const c = state.projectSettings && state.projectSettings.wallColor;
+Wand3D.wallColor = function (d) {
+const w = (d || state).wall, c = w && w.color;
 return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : Wand3D.DEFAULTS.wallColor;
 };
 Wand3D._wallContent = function (d) {
@@ -52,6 +52,7 @@ const r = v => Math.round(v * 1000) / 1000 + 0;          // + 0: never −0
 return { closed: WandRoom.row(state, state.activeWallId).closed, walls: plan.map(w => {
 const at = to(w.at), end = to(w.end), open = w === a;
 return { wallId: w.wallId, letter: w.letter, open, x: r(at[0]), z: r(at[1]), dx: r((end[0] - at[0]) / w.width), dz: r((end[1] - at[1]) / w.width), width: w.width, height: w.height,
+color: open ? Wand3D.wallColor() : Wand3D.wallColor(WandRoom.stateOf(state, w.wallId)),
 ...(open ? {} : Wand3D._wallContent(WandRoom.stateOf(state, w.wallId))) };
 }) };
 };
@@ -175,10 +176,11 @@ if (view) view.dispose();
 if (box) box.remove();
 }
 };
-Wand3D.setWallColor = function (hex) {
+Wand3D.setWallColor = function (hex, all) {
 if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return false;
-WandUnits.ensureProjectSettings();
-state.projectSettings.wallColor = hex.toLowerCase();
+const c = hex.toLowerCase();
+state.wall.color = c;
+if (all && window.WandWalls) for (const w of WandWalls.list(state)) { const d = WandWalls.dataOf(state, w); if (d !== state && d.wall) d.wall.color = c; }
 if (typeof saveToHistory === 'function') saveToHistory();
 if (window.WandProjects) WandProjects.markProjectDirty();
 Wand3D.syncNow();
