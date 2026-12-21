@@ -14,6 +14,14 @@ tv:            { label: 'Fernseher',     w: 123.5, d: 8, h: 71, color: '#1b1b1e'
 wandregal:     { label: 'Wandregal',     w: 110, d: 26, h: 5,   color: '#f1efea', params: { boards: 1, boardCm: 5 }, hang: { bottom: 150 } },
 bilderleiste:  { label: 'Bilderleiste',  w: 115, d: 12, h: 5,   color: '#f1efea', params: {}, hang: { bottom: 120 } },
 bett:          { label: 'Bett',          w: 160, d: 210, h: 100, color: '#f1efea', params: { headboardHeightCm: 100 } },
+spiegel:       { label: 'Spiegel',       w: 60,  d: 3,  h: 80,  color: '#c9d2d6', params: { round: false }, hang: { middle: 150 } },
+lavabo:        { label: 'Lavabo',        w: 60,  d: 45, h: 30,  color: '#f4f4f2', params: {}, hang: { bottom: 82 }, lanes: 'pipes' },
+heizkoerper:   { label: 'Heizkörper',    w: 100, d: 10, h: 60,  color: '#f4f4f2', params: {}, hang: { bottom: 12 }, lanes: 'pipes' },
+cheminee:      { label: 'Cheminée',      w: 120, d: 45, h: 110, color: '#d6d0c6', params: {} },
+pflanze:       { label: 'Pflanze',       w: 50,  d: 50, h: 120, color: '#5f7f4e', params: {}, free: true },
+stehlampe:     { label: 'Stehlampe',     w: 40,  d: 40, h: 160, color: '#2b2b2e', params: {}, free: true },
+wandlampe:     { label: 'Wandlampe',     w: 18,  d: 16, h: 24,  color: '#2b2b2e', params: {}, hang: { middle: 175 }, lanes: 'cable' },
+garderobe:     { label: 'Garderobe',     w: 80,  d: 8,  h: 12,  color: '#b08a63', params: {}, hang: { bottom: 170 } },
 };
 WandFurniture.MODEL_IDS = Object.keys(WandFurniture.MODELS);
 const _WF_PARAM_LIMITS = {
@@ -162,6 +170,8 @@ width, height,
 });
 z.furniture = WandFurniture.sanitize({ model: spec.model, depthCm: spec.depthCm, colorHex: spec.colorHex,
 params: spec.params, catalog: spec.catalog });
+if (def.free) z.clearanceCm = 0;
+if (def.lanes) z.cables = 'vertical';
 return z;
 };
 function _wfTone(hex, t) {
@@ -276,6 +286,41 @@ return many(b.n, i => { const s = WandFurniture.boardSpan(P, b.n - 1 - i, W);
 return box(s.x, b.step * i, s.w, b.t, c, 0.3) + box(s.x, b.step * i, s.w, b.t * 0.2, lift, 0.3) + box(s.x, b.step * i + b.t * 0.8, s.w, b.t * 0.2, shade(0.16)); });
 }
 if (model === 'bilderleiste') return box(0, 0, W, H, c, 0.3) + box(0, 0, W, H * 0.26, lift, 0.3) + box(0, H * 0.26, W, 0.4, line) + box(0, H * 0.86, W, H * 0.14, shade(0.16));
+if (model === 'spiegel') {
+const f = Math.min(3, W / 10, H / 10), glass = '#dfe8ec';
+if (P.round) return `<ellipse cx="${n(x + W / 2 * kx)}" cy="${n(y + H / 2 * ky)}" rx="${n(W / 2 * kx)}" ry="${n(H / 2 * ky)}" fill="${c}"/><ellipse cx="${n(x + W / 2 * kx)}" cy="${n(y + H / 2 * ky)}" rx="${n((W / 2 - f) * kx)}" ry="${n((H / 2 - f) * ky)}" fill="${glass}"/>`;
+return box(0, 0, W, H, c, 1) + box(f, f, W - 2 * f, H - 2 * f, glass)
++ `<path d="M${n(x + W * 0.62 * kx)} ${n(y + f * ky)}h${n(W * 0.12 * kx)}L${n(x + W * 0.38 * kx)} ${n(y + (H - f) * ky)}h${n(-W * 0.12 * kx)}z" fill="#fff" opacity="0.5"/>`;
+}
+if (model === 'lavabo') {
+const b = H * 0.6;                                                                                  // the basin below, the tap above it
+return box(W / 2 - 2, 0, 4, H - b + 2, '#b9bcc2', 1) + box(W / 2 - 2, 0, W * 0.12, 3, '#b9bcc2', 1) + box(0, H - b, W, b, c, 4) + box(3, H - b, W - 6, 1.4, shade(0.12)) + box(W * 0.2, H - b * 0.75, W * 0.6, b * 0.45, shade(0.06), 3);
+}
+if (model === 'heizkoerper') {
+const fins = Math.max(4, Math.round(W / 6));
+return box(0, 0, W, H, c, 1.5) + many(fins, i => box(W / fins * (i + 0.5) - 0.5, 3, 1, H - 6, shade(0.12))) + box(W - 5, H - 4, 4, 4, shade(0.3), 1);
+}
+if (model === 'cheminee') {
+const t = Math.min(12, H * 0.12), side = Math.min(18, W * 0.18), open = H - t - 6;
+return box(0, 0, W, t, lift, 1) + box(4, t, W - 8, H - t, c) + box(side, t + 6, W - 2 * side, open, '#2a2522', 2) + box(side + 4, H - 10, W - 2 * side - 8, 5, '#6b4a33', 1);
+}
+if (model === 'pflanze') {
+const pot = Math.min(30, H * 0.3), pw = Math.min(W * 0.6, 34);
+return box(W / 2 - pw / 2, H - pot, pw, pot, '#b5764f', 2) + box(W / 2 - pw / 2 - 1, H - pot, pw + 2, 3, '#a0663f', 1)
++ [[0.5, 0.5, 0.5, 0.5], [0.25, 0.62, 0.25, 0.3], [0.75, 0.62, 0.25, 0.3], [0.38, 0.3, 0.26, 0.3], [0.62, 0.32, 0.26, 0.3]].map(([a, b, rx, ry]) => `<ellipse cx="${n(x + W * a * kx)}" cy="${n(y + (H - pot) * b * ky)}" rx="${n(W * rx * kx)}" ry="${n((H - pot) * ry * ky)}" fill="${c}" opacity="0.92"/>`).join('');
+}
+if (model === 'stehlampe') {
+const shadeH = Math.min(34, H * 0.22);
+return box(W / 2 - 1, shadeH, 2, H - shadeH - 2, c) + box(W * 0.2, H - 2.5, W * 0.6, 2.5, c, 1)
++ `<path d="M${n(x + W * 0.16 * kx)} ${n(y)}h${n(W * 0.68 * kx)}l${n(W * 0.16 * kx)} ${n(shadeH * ky)}h${n(-W * kx)}z" fill="#efe6d6"/>`;      // the shade is the widest part
+}
+if (model === 'wandlampe') {
+return box(W / 2 - 3, H * 0.45, 6, H * 0.55, c, 1) + `<path d="M${n(x + W * 0.15 * kx)} ${n(y)}h${n(W * 0.7 * kx)}l${n(W * 0.15 * kx)} ${n(H * 0.55 * ky)}h${n(-W * kx)}z" fill="#efe6d6"/>`;
+}
+if (model === 'garderobe') {
+const hooks = Math.max(2, Math.round(W / 16));
+return box(0, 0, W, H * 0.6, c, 1) + many(hooks, i => box(W / hooks * (i + 0.5) - 1, H * 0.35, 2, H * 0.65, '#2b2b2e', 1));
+}
 if (model === 'regal') {
 const t = 2, cols = Math.max(1, P.cols || 1), rows = Math.max(1, P.rows || 5), cw = (W - t) / cols, rh = (H - t) / rows;
 return (P.design === 'offen' ? '' : box(0, 0, W, H, shade(0.16)) + many(rows, r => box(t, t + rh * r, W - 2 * t, 2.6, shade(0.26))))      // back, shadow under each board

@@ -792,6 +792,52 @@ for (const sx of [-1, 1]) soft(w * 0.36, 11, 38, 5, linen, sx * w * 0.23, frameH
 legs4(4, 4, 5, gap, 5, d);
 } else if (model === 'sideboard') {
 cabinet({ cols: Math.max(1, P.doors || Math.round(w / 55)), rows: 1, handles: 'knob', leg: 10 });
+} else if (model === 'spiegel') {
+const glass = mat('#d6e2e7', { roughness: 0.12, metalness: 0.25, emissive: '#cfdde3', emissiveIntensity: 0.35 }), f = Math.min(3, w / 10, h / 10);      // a mirror with nothing to reflect: light glass
+if (P.round) {
+const r = Math.min(w, h) / 2, frame = cyl(r, d, body, 0, h / 2, d / 2); frame.rotation.x = Math.PI / 2; frame.scale.set(w / (2 * r), 1, h / (2 * r));
+const pane = cyl(r - f, 0.4, glass, 0, h / 2, d + 0.2); pane.rotation.x = Math.PI / 2; pane.scale.set((w / 2 - f) / (r - f), 1, (h / 2 - f) / (r - f)); pane.name = 'glass';
+} else { box(w, h, d, body, 0, h / 2, d / 2); box(w - 2 * f, h - 2 * f, 0.4, glass, 0, h / 2, d + 0.2).name = 'glass'; }
+box(Math.min(20, w * 0.4), 0.6, 0.6, metal, 0, h * 0.8, 0.3).name = 'hanger';                     // behind it, on the wall
+} else if (model === 'lavabo') {
+const basin = mat('#f6f6f4', { roughness: 0.25 }), b = h * 0.6;                                 // the basin below, the tap above it
+box(w, b, d, basin, 0, b / 2, d / 2);
+box(w - 8, 1, d - 10, mat('#e4e6e8', { roughness: 0.3 }), 0, b - 0.4, d / 2 + 1).name = 'bowl';
+cyl(1.2, h - b - 1.6, metal, 0, b + (h - b - 1.6) / 2, 6);
+box(1.6, 1.6, 9, metal, 0, h - 0.8, 10).name = 'tap';
+} else if (model === 'heizkoerper') {
+const fins = Math.max(4, Math.round(w / 6));
+for (let i = 0; i < fins; i++) box(w / fins - 1, h, d - 3, body, -w / 2 + w / fins * (i + 0.5), h / 2, (d - 3) / 2 + 3).name = 'fin';
+box(w, 3, d - 3, body, 0, h - 1.5, (d - 3) / 2 + 3); box(w, 3, d - 3, body, 0, 1.5, (d - 3) / 2 + 3);
+box(4, 4, 4, metal, w / 2 - 4, 4, d - 2).name = 'valve';
+for (const sx of [-1, 1]) box(4, 4, 3, metal, sx * (w / 2 - 10), h - 8, 1.5).name = 'bracket';          // it hangs on two brackets                                         // inside the zone, like everything
+} else if (model === 'cheminee') {
+const t = Math.min(12, h * 0.12), side = Math.min(18, w * 0.18), dark = mat('#2a2522', { roughness: 0.9 });
+box(w + 2, t, d + 2, accent, 0, h - t / 2, (d + 2) / 2);
+box(side, h - t, d, body, -w / 2 + side / 2, (h - t) / 2, d / 2); box(side, h - t, d, body, w / 2 - side / 2, (h - t) / 2, d / 2);
+box(w - 2 * side, h - t - (h - t) * 0.78, d, body, 0, h - t - ((h - t) * 0.22) / 2, d / 2);
+box(w - 2 * side, (h - t) * 0.78, d - 6, dark, 0, ((h - t) * 0.78) / 2, (d - 6) / 2).name = 'opening';
+} else if (model === 'pflanze') {
+const pot = Math.min(30, h * 0.3), pr = Math.min(w, d) * 0.3, leaves = mat(base, { roughness: 0.8 });
+const p = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr * 0.8, pot, 32), mat('#b5764f', { roughness: 0.7 })); p.position.set(0, pot / 2, d / 2); p.castShadow = true; g.add(p);
+const fh = h - pot, crown = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 18), leaves), light = mat(base.clone().offsetHSL(0, 0, 0.06), { roughness: 0.8 });
+crown.scale.set(w * 0.78, fh * 0.8, d); crown.position.set(0, pot + fh * 0.42, d / 2); crown.castShadow = true; crown.name = 'leaves'; g.add(crown);
+for (const [cx, cy, sx, sy] of [[-(w / 2 - w * 0.2), fh * 0.45, w * 0.4, fh * 0.42], [w / 2 - w * 0.2, fh * 0.5, w * 0.4, fh * 0.42], [0, fh - fh * 0.2, w * 0.46, fh * 0.4]]) {
+const s = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), light);
+s.scale.set(sx, sy, d * 0.7); s.position.set(cx, pot + cy, d / 2); s.castShadow = true; g.add(s);
+}
+} else if (model === 'stehlampe') {
+const shadeH = Math.min(34, h * 0.22), cloth = mat('#efe6d6', { roughness: 0.9, emissive: '#fff1d6', emissiveIntensity: 0.25 });
+cyl(Math.min(w, d) * 0.3, 2.5, body, 0, 1.25, d / 2); cyl(1, h - shadeH, body, 0, (h - shadeH) / 2, d / 2);
+const s = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.34, w * 0.5, shadeH, 32, 1, true), cloth); s.position.set(0, h - shadeH / 2, d / 2); s.scale.z = d / w; s.name = 'shade'; g.add(s);
+} else if (model === 'wandlampe') {
+const cloth = mat('#efe6d6', { roughness: 0.9, emissive: '#fff1d6', emissiveIntensity: 0.25 });
+box(6, h * 0.5, 2, body, 0, h * 0.25, 1); box(2, 2, d - 6, body, 0, h * 0.45, (d - 6) / 2 + 2);
+const s = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.32, w * 0.5, h * 0.55, 28, 1, true), cloth); s.scale.z = (d - 4) / w; s.position.set(0, h - h * 0.275, d - (d - 4) / 2); s.name = 'shade'; g.add(s);      // between the plate and the front
+} else if (model === 'garderobe') {
+const hooks = Math.max(2, Math.round(w / 16));
+box(w, h * 0.6, 2.4, body, 0, h * 0.7, 1.2);
+for (let i = 0; i < hooks; i++) { const x = -w / 2 + w / hooks * (i + 0.5); box(1.6, 1.6, d - 2.4, metal, x, h * 0.5, 2.4 + (d - 2.4) / 2).name = 'hook'; box(1.6, h * 0.5, 1.6, metal, x, h * 0.25, d - 0.8).name = 'hook-tip'; }
 } else {
 const onFloor = z.y + h >= H - 1;
 cabinet({ cols: Math.max(2, Math.round(w / 55)), rows: 1, handles: null, leg: onFloor ? Math.min(12, h * 0.18) : 0 });

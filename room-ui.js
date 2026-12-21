@@ -132,7 +132,8 @@ const from = state.activeWallId, w = state.wall.width, h = state.wall.height, co
 if (!wall) { showRuleToast(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`); return null; }
 state.wall.width = w; state.wall.height = h; state.wall.color = color;           // the new wall in the colour of the open one
 WandWalls.switchTo(state, from);
-if (!WandRoom.join(state, from, side, wall.id, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return null; }
+const row = WandRoom.row(state, from), at = row ? row.wallIds[side === 'left' ? 0 : row.wallIds.length - 1] : from;
+if (!WandRoom.join(state, at, side, wall.id, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return null; }
 WandRoomUI._done();
 WandRoomUI.open(wall.id);
 const letter = WandRoom.letter(state, wall.id);

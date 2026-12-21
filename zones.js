@@ -33,7 +33,10 @@ WandZones.list = function (s) {
 return (s && s.wall && Array.isArray(s.wall.zones)) ? s.wall.zones : [];
 };
 WandZones.kindOf = function (z) {
-return WandZones.KINDS[z && z.kind] || WandZones.KINDS.custom;
+const k = WandZones.KINDS[z && z.kind] || WandZones.KINDS.custom;
+const m = z && z.kind === 'furniture' && z.furniture && window.WandFurniture && WandFurniture.MODELS[z.furniture.model];
+if (!m || !(m.free || m.lanes)) return k;
+return { ...k, ...(m.free ? { blocks: null, clearanceCm: 0 } : {}), ...(m.lanes ? { cables: true, lanes: m.lanes } : {}) };
 };
 WandZones.expanded = function (z) {
 const c = Math.max(0, Number(z.clearanceCm) || 0);
@@ -125,7 +128,7 @@ const frameHits = [], drillHits = [], cableHits = [];
 for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z);
 const r = WandZones.expanded(z);
-for (const f of input.frames || []) {
+for (const f of (kind.blocks ? input.frames || [] : [])) {             // a plant or a floor lamp blocks nothing
 if (kind.blocks === 'frame') {
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
@@ -150,7 +153,9 @@ for (const p of f.drillPoints || []) {
 const c = WandZones.nearCable(input.zones, input.wall, p.x, p.y, tol);
 if (!c || blocked.has(f.id + '|' + c.zone.id)) continue;
 cableHits.push({ frameIds: [f.id], zoneId: c.zone.id, residual: c.depth,
-message: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${c.zone.label}“ liegen (${c.dir}).` });
+message: WandZones.kindOf(c.zone).lanes === 'pipes'                 // basin, radiator: a careful hint, not a measure
+? `Bohrpunkt von ${f.name}: Hier können Leitungen zu „${c.zone.label}“ liegen (${c.dir}).`
+: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${c.zone.label}“ liegen (${c.dir}).` });
 break;
 }
 }

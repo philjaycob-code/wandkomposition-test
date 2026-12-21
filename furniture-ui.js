@@ -85,9 +85,18 @@ if (!ov) return;
 WandFurnitureUI._render();
 ov.style.display = 'flex';
 };
+const _FU_NOTES = {
+lavabo: 'Über und unter einem Lavabo können Wasserleitungen liegen. Die App markiert dort einen Streifen als Hinweis, nicht als gemessenen Wert. ',
+heizkoerper: 'Neben und unter einem Heizkörper können Heizungsleitungen liegen. Die App markiert dort einen Streifen als Hinweis, nicht als gemessenen Wert. ',
+wandlampe: 'Zu einer Wandlampe führt ein Kabel. Die App markiert den Streifen wie bei einer Steckdose. ',
+spiegel: 'Ein Spiegel hält Bilder fern wie ein Möbel. Seine eigenen Bohrlöcher plant die App nicht. ',
+garderobe: 'Eine Garderobe hält Bilder fern wie ein Möbel. Ihre eigenen Bohrlöcher plant die App nicht. ',
+pflanze: 'Eine Pflanze steht vor der Wand und hält keine Bilder fern. ',
+stehlampe: 'Eine Stehlampe steht vor der Wand und hält keine Bilder fern. ',
+};
 function _fuNote(cat) {
 document.getElementById('furniture-note').textContent =
-`${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Breite, Höhe, Tiefe und Farbe stellst du danach frei ein. Gezeigt wird ein Stellvertreter, kein bestimmtes Produkt.`;
+`${_FU_NOTES[cat] || ''}${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Breite, Höhe, Tiefe und Farbe stellst du danach frei ein. Gezeigt wird ein Stellvertreter, kein bestimmtes Produkt.`;
 }
 WandFurnitureUI.close = function () {
 const ov = document.getElementById('furniture-overlay');
