@@ -8,6 +8,54 @@ const ok = c => /^#[0-9a-fA-F]{6}$/.test(c || '');
 const t = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 return ok(f.mouldingHex) ? f.mouldingHex : (t && ok(t.colorHex)) ? t.colorHex : null;
 };
+WandCard.BARS = [1, 2, 3, 5];
+WandCard.MATS = [0, 3, 6, 8];
+WandCard.MIN_PICTURE_CM = 5;
+WandCard.look = function (f) {
+const t = f.frameTypeId && typeof getFrameType === 'function' ? getFrameType(f.frameTypeId) : null, own = f.look || {};
+const bar = Number.isFinite(own.barCm) ? own.barCm : (t && t.profileCm) || (window.Wand3D ? Wand3D.DEFAULTS.frameProfileCm : 2);
+let mat = Number.isFinite(own.matCm) ? own.matCm : 0;
+if (!Number.isFinite(own.matCm) && t && t.imageWidthCm && t.imageHeightCm) {          // the type's opening, turned with the frame
+const iw = f.orientation === 'landscape' ? t.imageHeightCm : t.imageWidthCm;
+mat = Math.max(0, Math.round(((f.width - iw) / 2 - bar) * 10) / 10);
+}
+return { bar, mat, round: !!own.round };
+};
+WandCard.picture = function (f) {
+const l = WandCard.look(f), m = 2 * (l.bar + l.mat);
+return { width: Math.round((f.width - m) * 10) / 10, height: Math.round((f.height - m) * 10) / 10 };
+};
+WandCard.setLook = function (part, value, all) {
+const f = WandCard.frame();
+if (!f) return false;
+if (part === 'bar' && !(value >= 0.5 && value <= 20)) return false;
+if (part === 'mat' && !(value >= 0 && value <= 30)) return false;
+const frames = (all ? state.frames : [f]).filter(x => !x.locked);
+for (const x of frames) {
+const l = WandCard.look(x), p = WandCard.picture(x), next = { ...l, [part]: value };
+if (part !== 'round') {
+if (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM) continue;      // too small to say where the picture is
+const cx = x.x + x.width / 2, cy = x.y + x.height / 2, m = 2 * (next.bar + next.mat);
+x.width = Math.round((p.width + m) * 10) / 10; x.height = Math.round((p.height + m) * 10) / 10;
+x.x = Math.max(0, Math.min(state.wall.width - x.width, cx - x.width / 2)); x.y = Math.max(0, Math.min(state.wall.height - x.height, cy - x.height / 2));
+}
+x.look = { barCm: next.bar, matCm: next.mat, round: !!next.round };
+}
+applyAndCommit(frames.map(x => x.id)); saveToHistory(); refreshUI();
+return true;
+};
+WandCard._lookHtml = function (f) {
+const l = WandCard.look(f), p = WandCard.picture(f), len = cm => WandUnits.screenLength(cm), u = WandUnits.fieldUnit();
+const chips = (part, label, list, now, name) => {
+const own = !list.includes(now);
+return `<div class="hc-look-row" role="group" aria-label="${label}"><span>${label}</span><div class="hc-chips">${list.map(v => `<button type="button" data-look="${part}" data-value="${v}" aria-pressed="${!own && v === now}">${name(v)}</button>`).join('')}` +
+`<label class="hc-look-own${own ? ' is-on' : ''}"><span class="visually-hidden">${label} eigene</span><input type="number" step="0.1" min="0" inputmode="decimal" data-look-own="${part}" value="${own ? WandUnits.formatInputValue(now) : ''}" placeholder="Eigene"><span>${u}</span></label></div></div>`;
+};
+return chips('bar', 'Leiste', WandCard.BARS, l.bar, v => len(v)) +
+chips('mat', 'Passepartout', WandCard.MATS, l.mat, v => (v ? len(v) : 'Ohne')) +
+`<div class="hc-look-row" role="group" aria-label="Ecken"><span>Ecken</span><div class="hc-chips is-two">${[[false, 'Eckig'], [true, 'Rund']].map(([v, t]) => `<button type="button" data-look="round" data-value="${v}" aria-pressed="${l.round === v}">${t}</button>`).join('')}</div></div>` +
+`<p class="hc-look-sum"><b>Bild ${WandUnits.formatDimensions(p.width, p.height)} · aussen ${WandUnits.formatDimensions(f.width, f.height)}</b><span>Der Plan rechnet mit der Aussengrösse.</span></p>`;
+};
 WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhängen'], ['lage', 'Lage']];
 WandCard.tab = 'rahmen';
 WandCard.showTab = function (id) {
@@ -117,6 +165,8 @@ const colors = WandCard.COLORS.slice();
 if (own && !colors.some(c => c[0] === own.toLowerCase())) colors.push([own, 'Aktuelle Farbe']);
 document.getElementById('hc-colors').innerHTML = colors.map(([c, n]) =>
 `<button type="button" class="hc-color" style="background:${c}" data-color="${c}" aria-label="Rahmen ${n}" title="${n}" aria-pressed="${c === (own || '#26262a').toLowerCase()}"></button>`).join('');
+const look = document.getElementById('hc-look'), lookHtml = WandCard._lookHtml(f);
+if (look._html !== lookHtml && !(look.contains(document.activeElement) && document.activeElement.matches('input'))) look.innerHTML = look._html = lookHtml;      // keep a half typed figure
 const on = WandLedge.under(f), ledge = document.getElementById('hc-ledge');
 ledge.hidden = !WandLedge.list(state).length;
 ledge.querySelector('span').textContent = on ? `Steht auf „${on.label}“, kein eigenes Bohrloch.` : '';
@@ -161,6 +211,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     </div>
     <div class="hc-pane" id="hc-pane-rahmen" role="tabpanel" aria-labelledby="hc-tab-rahmen">
       <div class="hc-frame"><span>Farbe</span><div id="hc-colors" role="group" aria-label="Rahmenfarbe"></div></div>
+      <div id="hc-look"></div>
       ${fields(['hc-width', 'hc-height'])}
       <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-turn"></button><button type="button" class="btn btn-secondary" id="hc-all">Für alle übernehmen</button></div>
       <div id="hc-size"></div>
@@ -228,9 +279,24 @@ on('hc-stand', 'click', () => placeFramesOnLedge([WandCard.frame()]));
 on('hc-copy', 'click', () => duplicateSelectedFrames());
 on('hc-delete', 'click', () => deleteSelectedFrames());
 on('hc-colors', 'click', e => { const b = e.target.closest('[data-color]'); if (b) WandCard.setColor(b.dataset.color); });
-on('hc-all', 'click', () => {
+on('hc-all', 'click', () => {                                            // colour, moulding, passepartout and corners for every picture
 const f = WandCard.frame();
-if (f && WandCard.setColor(WandCard.moulding(f) || '#26262a', true)) showRuleToast('Alle Bilder haben jetzt diese Rahmenfarbe.');
+if (!f) return;
+const l = WandCard.look(f), colour = WandCard.moulding(f) || '#26262a';
+for (const x of state.frames) x.mouldingHex = colour.toLowerCase();
+WandCard.setLook('bar', l.bar, true); WandCard.setLook('mat', l.mat, true); WandCard.setLook('round', l.round, true);
+showRuleToast('Alle Bilder haben jetzt diesen Rahmen. Die Bilder behalten ihre Grösse.');
+});
+on('hc-look', 'click', e => {
+const b = e.target.closest('[data-look]'); if (!b) return;
+WandCard.setLook(b.dataset.look, b.dataset.look === 'round' ? b.dataset.value === 'true' : Number(b.dataset.value));
+document.querySelector(`#hc-look [data-look="${b.dataset.look}"][data-value="${b.dataset.value}"]`)?.focus();
+});
+on('hc-look', 'change', e => {
+const i = e.target.closest('[data-look-own]'); if (!i || i.value.trim() === '') return;
+const part = i.dataset.lookOwn, cm = WandUnits.getInputValueOr(i, NaN);
+i.blur();
+if (!WandCard.setLook(part, cm)) { WandCard.update(); showRuleToast(part === 'bar' ? 'Eine Leiste ist 0,5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.'); }
 });
 on('hc-exact', 'click', () => {
 WandCard._exact = !WandCard._exact;

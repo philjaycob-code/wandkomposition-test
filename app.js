@@ -970,12 +970,14 @@ let html = `<g data-frame-id="${f.id}" style="cursor:${f.locked ? 'default' : 'g
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
+const look = f.look && window.WandCard ? WandCard.look(f) : null, corner = look && look.round ? Math.min(w, h) * 0.08 : 0;
+const inset = look ? scale(look.bar + look.mat) : 0;
 const outlineSvg = (fillAttr, opts = {}) => {
 const filter = opts.filter || '';
 if (isCirc) {
 return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 }
-return `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}"${corner ? ` rx="${corner}"` : ''} ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 };
 const selRing = () => {
 if (!isSel) return '';
@@ -986,11 +988,15 @@ return isCirc
 };
 const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {
-html += `<image href="${imageUrl}" x="${x}" y="${y}" width="${w}" height="${h}"
+if (look && !isCirc) {                                                   // the picture inside moulding and passepartout
+html += outlineSvg(`fill="${look.mat ? '#f6f3ec' : '#26262a'}"`);
+html += `<image href="${imageUrl}" x="${x + inset}" y="${y + inset}" width="${Math.max(1, w - 2 * inset)}" height="${Math.max(1, h - 2 * inset)}" preserveAspectRatio="xMidYMid slice"/>`;
+} else html += `<image href="${imageUrl}" x="${x}" y="${y}" width="${w}" height="${h}"
       clip-path="url(#clip-${f.id})" preserveAspectRatio="xMidYMid slice"/>`;
 html += outlineSvg('fill="none"') + selRing();
 } else {
 html += outlineSvg(`fill="${hexToRgba(f.color, 0.15)}"`) + selRing();
+if (look && look.mat && !isCirc && w - 2 * inset > 6) html += `<rect class="frame-opening" x="${x + inset}" y="${y + inset}" width="${w - 2 * inset}" height="${h - 2 * inset}" fill="none" stroke="${stroke}" stroke-width="0.6" stroke-dasharray="3 2" opacity="0.6" pointer-events="none"/>`;
 if (w > 20 && h > 20 && !isCirc) {
 html += `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y+h}" stroke="${stroke}" stroke-width="0.5" opacity="0.35"/>`;
 html += `<line x1="${x+w}" y1="${y}" x2="${x}" y2="${y+h}" stroke="${stroke}" stroke-width="0.5" opacity="0.35"/>`;

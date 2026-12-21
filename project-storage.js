@@ -641,6 +641,8 @@ f.staircaseLineLocked = !!f.staircaseLineLocked;
 f.weightKg    = window.WandRail ? WandRail.kg(f.weightKg) : null;
 f.work        = window.WandWorks ? WandWorks.sanitize(f.work) : null;
 if (/^#[0-9a-fA-F]{6}$/.test(f.mouldingHex || '')) f.mouldingHex = f.mouldingHex.toLowerCase(); else delete f.mouldingHex;
+const lk = f.look;
+if (lk && typeof lk === 'object' && Number(lk.barCm) >= 0.5 && Number(lk.barCm) <= 20 && Number(lk.matCm) >= 0 && Number(lk.matCm) <= 30) f.look = { barCm: Number(lk.barCm), matCm: Number(lk.matCm), round: !!lk.round }; else delete f.look;
 const as = f.assumedSize;
 if (as && as.width > 0 && as.width <= 500 && as.height > 0 && as.height <= 500) f.assumedSize = { width: Number(as.width), height: Number(as.height) }; else delete f.assumedSize;
 if (!f.orientation || !['portrait','landscape'].includes(f.orientation)) {

@@ -887,4 +887,22 @@ html[data-app="home"] .hc-tabs [role="tab"]:focus-visible { outline: 2px solid v
 html[data-app="home"] .hc-pane[hidden] { display: none; }
 html[data-app="home"] .hc-pane { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 html[data-app="home"] .hc-pane > :empty { display: none; }
-html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--orange, #ff5a36); vertical-align: 2px; }
+html[data-app="home"] .hc-tabs [role="tab"] { position: relative; }
+html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange, #ff5a36); }
+
+/* F3: moulding, passepartout and corners on the tab Rahmen (wireframe 9) */
+html[data-app="home"] #hc-look { display: flex; flex-direction: column; gap: 12px; }
+html[data-app="home"] .hc-look-row > span { display: block; margin-bottom: 6px; font-size: 14px; color: var(--text-muted, #5f6270); }
+html[data-app="home"] .hc-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+html[data-app="home"] .hc-chips.is-two { grid-template-columns: 1fr 1fr; }
+html[data-app="home"] .hc-chips button { min-height: 44px; border: 0; border-radius: 11px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
+html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .hc-look-own { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 3px; border-radius: 11px; background: var(--quiet); }
+html[data-app="home"] .hc-look-own.is-on { background: var(--ink); color: #fff; }
+html[data-app="home"] .panel-right #frame-editor .hc-look-own input { all: unset; width: 100%; min-width: 0; font-size: 13px; text-align: center; -moz-appearance: textfield; }
+html[data-app="home"] .hc-look-own input::-webkit-inner-spin-button { display: none; }
+html[data-app="home"] .hc-look-own input::placeholder { color: var(--ink); opacity: 1; }
+html[data-app="home"] .hc-look-own.is-on input::placeholder { color: #fff; }
+html[data-app="home"] .hc-look-sum { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eef0ff; font-size: 14px; }
+html[data-app="home"] .hc-look-sum span { display: block; color: var(--text-muted, #5f6270); font-size: 13px; }
+html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none; }
