@@ -106,9 +106,13 @@ live.textContent = tag.textContent;
 });
 }
 })();
+const USD = { 9: '$9.99', 15: '$14.99', 19: '$19.99' };
 (function prices() {
 const region = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])
 .map(l => (String(l).split('-')[1] || '').toUpperCase()).find(Boolean);
 if (!region || region === 'CH' || region === 'LI') return;
-for (const el of document.querySelectorAll('[data-price]')) el.textContent = `${el.dataset.price} €`;
+const us = region === 'US';
+for (const el of document.querySelectorAll('[data-price]')) el.textContent = us ? USD[el.dataset.price] : `${el.dataset.price} €`;
+const tax = document.getElementById('terms-tax');
+if (tax) tax.hidden = !us;
 })();

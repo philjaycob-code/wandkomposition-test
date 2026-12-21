@@ -148,3 +148,5 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } figure { transition: none; } }
 .terms-after { font-size: 16px; color: var(--quiet); margin: 12px 0 0; }
+.terms-tax { font-size: 14px; color: var(--quiet); margin: 8px 0 0; }
+.terms-tax[hidden] { display: none; }
