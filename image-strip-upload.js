@@ -131,7 +131,10 @@ onWarn:  (m) => WandImagePool._toast(m),
 });
 if (asset) { added++; assets.push(asset); }
 }
-if (hang && added) { WandHang.hang(assets, { unread: errors }); return { added, errors }; }
+if (hang && added) {
+if (window.WandHome && WandHome._sheet === 'pictures') WandHome.tool(null);
+WandHang.hang(assets, { unread: errors }); return { added, errors };
+}
 if (added) {
 WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + WandImagePool.unreadText(errors));
 } else if (errors) {

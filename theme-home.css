@@ -703,3 +703,77 @@ html[data-app="home"] #full-ui { display: none; }
   html[data-app="home"] :is(.full-acts .icon, #full-view .icon) { display: none; }
   html[data-app="home"] .canvas-toolbar { gap: 4px; padding: 0 6px; } html[data-app="home"] .canvas-toolbar .edit-mode-btn { padding: 9px 8px; }
 }
+
+/* ============================================================
+   Phone shell (home-ui.js WandHome.tool): the wall takes the height, four
+   tools of equal weight below it, each opens one sheet; "•••" opens the
+   sheet with the wall, open questions and settings. Desktop: none of this.
+   ============================================================ */
+html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-app="home"] #home-ask, html[data-app="home"] #home-idea-pick, html[data-app="home"] .home-rows { display: none; }
+@media (max-width: 760px) {
+  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-redo) { display: none !important; }
+  html[data-app="home"] #home-idea-pick { display: block; flex: 1 1 auto; min-width: 0; max-width: 200px; height: 44px; margin-right: auto; padding: 0 10px; border: 0; border-radius: 13px; background: #fff; font: 500 16px/1 'Onest', sans-serif; color: var(--ink); text-overflow: ellipsis; }
+  html[data-app="home"] .app-header h1 { flex: none; }
+  html[data-app="home"] .app-header .header-actions { flex: none; }
+
+  /* The wall takes what is left; next to a card or the settings it keeps its old height. */
+  html[data-app="home"] body[data-home-view="start"] .canvas-area { flex: 1 1 auto; height: auto; min-height: 180px; }
+  html[data-app="home"] .home-ideas, html[data-app="home"] .app-body > .home-start { display: none !important; }
+
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-dock { display: grid; }
+  html[data-app="home"] .home-ask #insight-ask { position: static; width: auto; box-shadow: none; padding: 14px 16px 16px; border-radius: 16px; font-size: 13px; }
+  html[data-app="home"] .home-ask #insight-ask h2 { font-size: 16px; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { display: grid; gap: 8px; flex: none; max-height: 34dvh; overflow-y: auto; }
+  html[data-app="home"] .home-dock { flex: none; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #fff; border-radius: 22px; padding: 10px 10px 6px; }
+  html[data-app="home"] .home-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; border: 0; border-radius: 16px; font: 600 14px/1 'Onest', sans-serif; letter-spacing: -0.02em; cursor: pointer; touch-action: manipulation; }
+  html[data-app="home"] .home-tool.is-ink { background: var(--ink); color: #fff; }
+  html[data-app="home"] .home-tool.is-red { background: var(--red); color: var(--ink); }
+  html[data-app="home"] .home-tool.is-blue { background: var(--blue); color: #fff; }
+  html[data-app="home"] .home-tool.is-yellow { background: var(--yellow); color: var(--ink); }
+  html[data-app="home"] .home-tool:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  html[data-app="home"] .home-tool.is-blue:focus-visible { outline-color: var(--ink); }
+  html[data-app="home"] .home-dock-hint { grid-column: 1 / -1; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+  html[data-app="home"] body[data-home-view="start"]:not([data-home-sheet="none"]) #home-sheet { display: flex; }
+  html[data-app="home"] .home-sheet { flex: none; flex-direction: column; max-height: 52dvh; min-height: 0; background: #fff; border-radius: 22px; padding: 0 14px; box-sizing: border-box; }
+  html[data-app="home"] body[data-home-sheet-size="large"] .home-sheet { height: 74dvh; max-height: none; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet-size="large"] .full-small { display: none; }      /* the wall is small then: no button over it */
+  html[data-app="home"] .home-sheet-grab { flex: none; align-self: center; width: 80px; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }
+  html[data-app="home"] .home-sheet-grab::before { content: ""; position: absolute; left: 22px; right: 22px; top: 8px; height: 5px; border-radius: 3px; background: #d5d7de; }
+  html[data-app="home"] .home-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  html[data-app="home"] .home-sheet-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.04em; }
+  html[data-app="home"] .home-sheet-done { min-height: 44px; padding: 0 4px; font-weight: 600; }
+  html[data-app="home"] .home-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 14px; }
+
+  html[data-app="home"] .hs-label, html[data-app="home"] .hs-note { margin: 6px 0 8px; font-size: 14px; color: var(--text-muted); }
+  html[data-app="home"] .hs-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  html[data-app="home"] .hs-size { min-height: 48px; border: 0; border-radius: 13px; background: var(--quiet); font: 500 16px/1 'Onest', sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  html[data-app="home"] .hs-size[aria-expanded="true"] { background: var(--ink); color: #fff; }
+  html[data-app="home"] .hs-own { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  html[data-app="home"] .hs-own label { display: grid; gap: 4px; font-size: 13px; color: var(--text-muted); }
+  html[data-app="home"] .hs-own .btn { grid-column: 1 / -1; min-height: 48px; }
+  html[data-app="home"] .hs-acts { display: flex; gap: 8px; margin-bottom: 8px; }
+  html[data-app="home"] .hs-acts .btn { flex: 1; min-height: 46px; }
+  html[data-app="home"] .hs-pool { position: relative; }
+  html[data-app="home"] .hs-pool .bottom-image-strip { position: static; }
+  html[data-app="home"] .hs-pool .bottom-image-strip { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  html[data-app="home"] .hs-pool .image-strip-header { display: flex; justify-content: flex-end; }
+  html[data-app="home"] .hs-pool .image-strip-scroll { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; overflow: visible; flex: none; }
+  html[data-app="home"] .hs-pool .image-asset-card { width: auto; min-width: 0; }
+  html[data-app="home"] .hs-pool .image-strip-scroll > :not(.image-asset-card) { grid-column: 1 / -1; }
+  html[data-app="home"] .hs-pool .image-strip-header { border: 0; }
+  html[data-app="home"] .hs-pool .image-asset-thumb { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  html[data-app="home"] .hs-pool #image-strip-delete-btn { position: static; }
+  html[data-app="home"] .hs-pool #home-pool-filter { position: static; width: auto; background-color: var(--quiet); padding: 8px 10px; }
+
+  /* "•••": the start column, without the tools (they are in the dock). */
+  html[data-app="home"] .hs-menu .home-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; overflow: visible; }
+  html[data-app="home"] .hs-menu .home-start > :is(.home-question, .home-card, .home-pair, .home-own) { display: none; }
+  html[data-app="home"] .hs-menu .home-rows { display: grid; gap: 0; background: var(--quiet); border-radius: 16px; padding: 0 14px; }
+  html[data-app="home"] .home-row { display: grid; gap: 3px; text-align: left; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid #e2e4ea; background: none; font: 500 16px/1.2 'Onest', sans-serif; color: var(--ink); cursor: pointer; }
+  html[data-app="home"] .home-row:last-child { border-bottom: 0; }
+  html[data-app="home"] .home-row:disabled { color: #8b8e99; cursor: default; }
+  html[data-app="home"] .home-row[data-danger] b { color: #b3261e; }
+  html[data-app="home"] .hs-menu .home-start > :is(.home-wall, .home-try) { background: var(--quiet); border-radius: 16px; padding: 12px 14px; min-height: 52px; box-sizing: border-box; }
+  html[data-app="home"] .home-row span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
+}

@@ -47,7 +47,8 @@ const fit = computeFitView().pxPerCm, s = v.pxPerCm * v.zoom;
 if (s < fit * 0.7) zoomAtPoint(W, H, fit * 0.7 / s);
 const k = v.pxPerCm * v.zoom;
 v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
-v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
+const top = !WandFull.active && window.WandHome && WandHome.on() && WandHome.phone(), m = 60;
+v.panY = top ? Math.min(2 * H - m, Math.max(m - state.wall.height * k, v.panY)) : Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 };
 WandFull.open = function (auto) {
 if (!window.WandHome || !WandHome.on() || WandFull.active) return;

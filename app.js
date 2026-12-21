@@ -1734,7 +1734,8 @@ const roomW = W - edge.left - edge.right, roomH = H - edge.top - edge.bottom;
 const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 let s = Math.min(roomW / box.width, roomH / box.height);
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
-return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - box.width * s) / 2 - box.x * s, panY: edge.top + (roomH - box.height * s) / 2 - box.y * s,
+const top = window.WandHome && WandHome.on() && WandHome.phone && WandHome.phone() && !(window.WandFull && WandFull.insets());
+return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - box.width * s) / 2 - box.x * s, panY: edge.top + (top ? 0 : (roomH - box.height * s) / 2) - box.y * s,
 userAdjusted: false };
 }
 let _wheelKind = null, _wheelAt = 0;
