@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<!-- GENERATED from index.html by tools/build_apps.py — do not edit; run `make apps`. -->
+<html lang="de" data-app="home" data-plan="free">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wandkomposition Gratis</title>
+  <meta name="description" content="Bilderwand gratis planen: bis 9 Bilder, Motive aus Museen, Möbel und 3D-Ansicht – lokal im Browser, ohne Konto.">
+  <meta name="theme-color" content="#e7e9ee">
+  <link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
+  <link rel="apple-touch-icon" href="brand/app-icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Look of the Zuhause app; every rule is scoped to html[data-app="home"]. -->
+  <link rel="stylesheet" href="theme-home.css">
+<link rel="stylesheet" href="entwurf-sheet.css">
+  <!-- pdf-lib (vendored locally for privacy) is lazy-loaded on first PDF export
+       via WandExport.ensurePdfLib() in export-model.js — not loaded here. -->
+  <!-- Three.js (vendored in vendor/three, r170) for the 3D view. Only resolved when
+       view3d-ui.js imports wall3d.js on the first switch to 3D. -->
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+
+<div class="app">
+  <header class="app-header">
+    <div class="header-left">
+      <h1>Wandkomposition <span class="app-tag">Gratis</span></h1>
+      <div class="project-header-info">
+        <span id="project-name-display" class="project-name" title="Doppelklick zum Umbenennen">Unbenanntes Projekt</span>
+        <span id="project-dirty-dot" class="project-dirty-dot" style="display:none" title="Ungespeicherte Änderungen">●</span>
+        <span id="project-last-saved" class="project-last-saved" style="display:none"></span>
+        <span id="local-badge" class="local-badge" title="Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen."><span data-icon="lock" data-size="13"></span> Lokal</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-project-save" class="btn btn-secondary" data-shortcut-title="Speichern (%S)" aria-label="Speichern"><span data-icon="save" class="btn-icon"></span><span class="btn-label"> Speichern</span></button>
+      <button id="btn-project-manager" class="btn btn-secondary" title="Projekte verwalten" aria-label="Projekte"><span data-icon="projects" class="btn-icon"></span><span class="btn-label"> Projekte</span></button>
+      <span class="header-sep"></span>
+      <button id="btn-undo" class="btn btn-secondary" data-shortcut-title="Rückgängig (%Z)" aria-label="Rückgängig" disabled><span data-icon="undo" class="btn-icon"></span><span class="btn-label"> Rückgängig</span></button>
+      <button id="btn-redo" class="btn btn-secondary" data-shortcut-title="Wiederholen (%⇧Z)" aria-label="Wiederholen" disabled><span data-icon="redo" class="btn-icon"></span><span class="btn-label"> Wiederholen</span></button>
+      <!-- Rare and destructive actions live in "Mehr" at every width, so the
+           header has one primary action (ui-panels.js WandPopover). -->
+      <button type="button" id="btn-header-more" class="btn btn-secondary header-more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="header-secondary">Mehr <span data-icon="down" data-size="10"></span></button>
+      <div id="header-secondary" class="header-secondary">
+        <button id="btn-load-example" class="btn btn-secondary">Beispiel laden</button>
+        <button id="btn-clear" class="btn btn-danger">Alles löschen</button>
+      </div>
+      <button id="btn-print" class="btn btn-secondary" style="display:none">Bohrtabelle drucken</button>
+      <button id="btn-export-open" class="btn btn-primary header-primary"><span data-icon="share"></span>Export / Drucken</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel panel-left" data-panel-side="left" aria-label="Wand und Ebenen">
+      <div class="panel-collapse-bar">
+        <button class="panel-toggle-btn" id="btn-toggle-left" title="Linke Leiste einklappen">‹</button>
+      </div>
+      <div class="panel-rail" id="rail-left">
+        <button class="rail-btn" data-left-tab="project" title="Projekt"><span data-icon="settings" data-size="20"></span></button>
+        <button class="rail-btn" data-left-tab="frames" title="Ebenen"><span data-icon="layers" data-size="20"></span></button>
+        <button class="rail-btn" data-left-tab="assets" title="Assets"><span data-icon="pictures" data-size="20"></span></button>
+      </div>
+      <div class="panel-content">
+
+      <!-- Tab switcher -->
+      <div class="lt-tabs" id="lt-tabs">
+        <button class="lt-tab lt-tab-active" data-left-tab="project">Projekt</button>
+        <button class="lt-tab" data-left-tab="frames">Ebenen</button>
+        <button class="lt-tab" data-left-tab="assets">Assets</button>
+      </div>
+
+      <!-- Search (shown in Bilder & Assets tabs) -->
+      <div class="lt-search" id="lt-search-wrap" style="display:none">
+        <input type="text" id="lt-search-input" class="lt-search-input" placeholder="Suchen…">
+      </div>
+
+      <!-- ═══════════ TAB: PROJEKT ═══════════ -->
+      <div class="lt-panel lt-panel-active" id="lt-panel-project">
+
+        <!-- Project info -->
+        <section class="panel-section" id="section-project-info">
+          <h2 class="section-title">Aktuelles Projekt</h2>
+          <div class="lt-project-info">
+            <div class="lt-project-name" id="lt-project-name">Unbenanntes Projekt</div>
+            <div class="lt-project-status" id="lt-project-status"></div>
+          </div>
+        </section>
+
+        <!-- Rooms and walls (walls.js, walls-ui.js) -->
+        <section class="panel-section" id="section-walls">
+          <h2 class="section-title">Räume und Wände</h2>
+          <div class="variant-actions">
+            <button class="btn btn-small btn-secondary" id="btn-wall-new" title="Leere Wand im Raum der geöffneten Wand anlegen">+ Wand</button>
+            <button class="btn btn-small btn-secondary" id="btn-room-new" title="Neuen Raum mit einer leeren Wand anlegen">+ Raum</button>
+          </div>
+          <div id="wall-tree" class="wall-tree"></div>
+        </section>
+
+        <!-- Layout variants (variants.js, variants-ui.js) -->
+        <section class="panel-section" id="section-variants">
+          <h2 class="section-title">Varianten</h2>
+          <div class="variant-actions">
+            <button class="btn btn-small btn-secondary" id="btn-variant-new" title="Kopie des aktuellen Layouts als neue Variante">+ Variante</button>
+            <button class="btn btn-small btn-secondary" id="btn-variant-compare" title="Alle Varianten nebeneinander vergleichen">Vergleichen</button>
+          </div>
+          <ul id="variant-list" class="variant-list" aria-label="Varianten"></ul>
+        </section>
+
+        <!-- Project Settings -->
+        <section class="panel-section" id="section-project-settings">
+          <h2 class="section-title">Einstellungen</h2>
+          <div class="form-grid" id="profile-row">
+            <label for="profile-select" title="Für wen das Projekt ist. Blendet nur Bereiche der Oberfläche aus – Daten, Prüfungen und Exporte bleiben gleich.">Profil</label>
+            <select id="profile-select" onchange="setProfile(this.value)"></select>
+          </div>
+          <div class="profile-hint" id="profile-hint" aria-live="polite"></div>
+          <div class="form-grid">
+            <label for="unit-system-select">Masseinheit</label>
+            <select id="unit-system-select" onchange="handleUnitSystemChange(this.value)">
+              <option value="metric">Metrisch (cm)</option>
+              <option value="imperial">Imperial (Zoll)</option>
+            </select>
+            <label for="centre-line-input" title="Höhe über dem Boden, auf der die Mitte der Bilder hängt. Gilt für die Augenhöhe-Hilfslinie, neue Regeln „Mitte auf Augenhöhe“ und Kompositions-Vorlagen.">Mittellinie <span data-unit-label>(cm)</span></label>
+            <input type="number" id="centre-line-input" step="0.1" onchange="setCentreLine(this.value)">
+          </div>
+          <div class="centre-line-row">
+            <div class="centre-line-presets" id="centre-line-presets" role="group" aria-label="Mittellinie wählen"></div>
+            <button type="button" class="btn btn-tiny btn-secondary" id="btn-centre-line-apply" onclick="placeSelectionOnCentreLine()" title="Jedes gewählte Bild einzeln mit seiner Mitte auf die Mittellinie setzen (ohne Regel)" disabled>Auswahl auf Mittellinie</button>
+          </div>
+          <details class="settings-advanced" id="settings-advanced">
+            <summary>Erweitert</summary>
+            <div class="form-grid">
+              <label for="tolerance-input" title="Ab dieser Abweichung gilt eine Regel im Prüfbericht als nicht erfüllt.">Prüftoleranz (mm)</label>
+              <input type="number" id="tolerance-input" min="0.1" max="50" step="0.1" value="0.5">
+              <label for="solver-select" title="Cassowary: Regeln haben Vorrang, Ziehen ist nur ein Vorschlag; Widersprüche werden erkannt.">Regel-Löser</label>
+              <select id="solver-select">
+                <option value="kiwi">Cassowary</option>
+                <option value="legacy">Klassisch (Fallback)</option>
+              </select>
+            </div>
+          </details>
+        </section>
+
+        <!-- Wall -->
+        <section class="panel-section" id="section-wall">
+          <h2 class="section-title">Wand</h2>
+          <div class="form-grid">
+            <label for="wall-width">Breite <span data-unit-label>(cm)</span></label>
+            <input type="number" id="wall-width" value="430" min="50" max="2000" step="1">
+            <label for="wall-height">Höhe <span data-unit-label>(cm)</span></label>
+            <input type="number" id="wall-height" value="242" min="50" max="1000" step="1">
+          </div>
+          <div class="wall-type-row" style="margin-top:8px">
+            <label class="form-label-small">Wandtyp</label>
+            <div class="segmented-control" id="wall-type-toggle">
+              <button class="seg-btn active" data-value="flat" onclick="setWallType('flat')">Flach</button>
+              <button class="seg-btn" data-value="staircase" onclick="setWallType('staircase')">Treppe</button>
+            </div>
+          </div>
+          <div class="wall-type-row" style="margin-top:8px">
+            <label class="form-label-small">Aufhängung</label>
+            <div class="segmented-control" id="hanging-toggle">
+              <button class="seg-btn active" data-value="drill" onclick="setHangingMethod('drill')" title="Jedes Bild bekommt Bohrlöcher">Bohren</button>
+              <button class="seg-btn" data-value="rail" onclick="setHangingMethod('rail')" title="Galerieschiene unter der Decke, Bilder an Seilen">Schiene</button>
+            </div>
+          </div>
+          <div class="form-grid" id="rail-options" style="display:none;margin-top:6px">
+            <label for="rail-y">Schiene unter Decke <span data-unit-label>(cm)</span></label>
+            <input type="number" id="rail-y" step="0.1" min="0" onchange="setRailY(this.value)" title="Wo die Seile aus der Schiene kommen, gemessen ab der Oberkante der Wand">
+            <label for="rail-cord-max">Tragkraft pro Seil (kg)</label>
+            <input type="text" inputmode="decimal" id="rail-cord-max" placeholder="laut Hersteller" onchange="setRailLimit('cordMaxKg', this.value)" title="Was ein Seil mit Haken tragen darf. Leer = wird nicht geprüft.">
+            <label for="rail-max-per-m">Tragkraft Schiene (kg pro m)</label>
+            <input type="text" inputmode="decimal" id="rail-max-per-m" placeholder="laut Hersteller" onchange="setRailLimit('railMaxKgPerM', this.value)" title="Was die Schiene pro Meter tragen darf. Leer = wird nicht geprüft.">
+          </div>
+          <div class="staircase-options" id="staircase-options" style="display:none;margin-top:6px">
+            <!-- Direction -->
+            <div class="form-grid" style="margin-bottom:6px">
+              <label for="staircase-direction">Richtung</label>
+              <select id="staircase-direction" onchange="setStaircaseDirection(this.value)">
+                <option value="ascending">Aufsteigend</option>
+                <option value="descending">Absteigend</option>
+              </select>
+            </div>
+
+            <!-- Input mode selector -->
+            <div class="form-label-small" style="margin-bottom:4px">Eingabemodus</div>
+            <div class="segmented-control segmented-control-4" id="sc-input-mode" style="margin-bottom:8px">
+              <button class="seg-btn active" data-value="points" onclick="setStaircaseInputMode('points')">Punkte</button>
+              <button class="seg-btn" data-value="runRise" onclick="setStaircaseInputMode('runRise')">L/H</button>
+              <button class="seg-btn" data-value="diagonal" onclick="setStaircaseInputMode('diagonal')">Diag.</button>
+              <button class="seg-btn" data-value="percent" onclick="setStaircaseInputMode('percent')">%</button>
+            </div>
+
+            <!-- Start point (shared across all modes) -->
+            <div class="form-label-small" style="margin-bottom:2px">Startpunkt</div>
+            <div class="sc-start-point-grid">
+              <label for="sc-start-x">X</label>
+              <input type="number" id="sc-start-x" value="0" step="0.1" onchange="handleStaircaseStartPointInput()">
+              <label for="sc-start-y">Y</label>
+              <input type="number" id="sc-start-y" value="0" step="0.1" onchange="handleStaircaseStartPointInput()">
+            </div>
+
+            <!-- Mode: Points -->
+            <div id="sc-mode-points" class="sc-mode-fields">
+              <div class="form-label-small" style="margin-bottom:2px;margin-top:6px">Endpunkt</div>
+              <div class="sc-start-point-grid">
+                <label for="sc-end-x">X</label>
+                <input type="number" id="sc-end-x" value="430" step="0.1" onchange="handleStaircasePointsInput()">
+                <label for="sc-end-y">Y</label>
+                <input type="number" id="sc-end-y" value="0" step="0.1" onchange="handleStaircasePointsInput()">
+              </div>
+            </div>
+
+            <!-- Mode: RunRise -->
+            <div id="sc-mode-runRise" class="sc-mode-fields" style="display:none">
+              <div class="form-grid" style="margin-top:6px">
+                <label for="sc-run">Lauf <span data-unit-label>(cm)</span></label>
+                <input type="number" id="sc-run" value="430" min="0.1" step="0.1" onchange="handleStaircaseRunRiseInput()">
+                <label for="sc-rise">Anstieg <span data-unit-label>(cm)</span></label>
+                <input type="number" id="sc-rise" value="129" min="0" step="0.1" onchange="handleStaircaseRunRiseInput()">
+              </div>
+            </div>
+
+            <!-- Mode: Diagonal -->
+            <div id="sc-mode-diagonal" class="sc-mode-fields" style="display:none">
+              <div class="form-grid" style="margin-top:6px">
+                <label for="sc-diagonal">Diagonale <span data-unit-label>(cm)</span></label>
+                <input type="number" id="sc-diagonal" value="449" min="0.1" step="0.1" onchange="handleStaircaseDiagonalInput()">
+                <label for="sc-diag-rise">Anstieg <span data-unit-label>(cm)</span></label>
+                <input type="number" id="sc-diag-rise" value="129" min="0" step="0.1" onchange="handleStaircaseDiagonalInput()">
+              </div>
+            </div>
+
+            <!-- Mode: Percent -->
+            <div id="sc-mode-percent" class="sc-mode-fields" style="display:none">
+              <div class="form-grid" style="margin-top:6px">
+                <label for="sc-pct-run">Lauf <span data-unit-label>(cm)</span></label>
+                <input type="number" id="sc-pct-run" value="430" min="0.1" step="0.1" onchange="handleStaircasePercentInput()">
+                <label for="sc-pct-slope">Steigung (%)</label>
+                <input type="number" id="sc-pct-slope" value="30" min="0" max="200" step="0.1" onchange="handleStaircasePercentInput()">
+              </div>
+            </div>
+
+            <!-- Computed readouts -->
+            <div class="staircase-info-grid sc-readouts" id="sc-readouts" style="margin-top:8px"></div>
+
+            <!-- Safety section -->
+            <div class="staircase-safety-section" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border,#e5e7eb)">
+              <div class="form-label-small" style="margin-bottom:4px;font-weight:600">Sicherheitsabstand</div>
+              <div class="form-grid">
+                <label for="staircase-safety-dist">Abstand <span data-unit-label>(cm)</span></label>
+                <input type="number" id="staircase-safety-dist" value="20" min="0" max="200" step="1" onchange="setStaircaseSafetyDistance(this.value)">
+              </div>
+              <div class="staircase-toggle-row">
+                <label class="toggle-label"><input type="checkbox" id="staircase-show-safety-line" checked onchange="toggleStaircaseSafetyLine(this.checked)"> Sicherheitslinie anzeigen</label>
+              </div>
+              <div class="staircase-toggle-row">
+                <label class="toggle-label"><input type="checkbox" id="staircase-show-safety-band" checked onchange="toggleStaircaseSafetyBand(this.checked)"> Sicherheitsbereich anzeigen</label>
+              </div>
+              <div class="staircase-toggle-row">
+                <label class="toggle-label"><input type="checkbox" id="staircase-snap-safety" checked onchange="toggleStaircaseSafetySnap(this.checked)"> Beim Verschieben einrasten</label>
+              </div>
+              <div class="staircase-helper-text">Die App prüft die untere Ecke, die der Treppe am nächsten ist. Bei geraden Rahmen an schrägen Treppenlinien kann die Ecke kritischer sein als die Bildmitte.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Keep-clear zones (zones.js, zones-ui.js) -->
+        <section class="panel-section" id="section-templates">
+          <h2 class="section-title">Vorlagen</h2>
+          <button class="btn btn-small btn-secondary" id="btn-templates" style="width:100%" title="Hängungen für 3 bis 15 Bilder: Reihe, Raster, Petersburger Hängung, Block …">Kompositions-Vorlagen</button>
+          <button class="btn btn-small btn-secondary" id="btn-motifs" style="width:100%;margin-top:6px" title="Freie Bilder aus Museen: in den Bildpool legen oder leere Rahmen füllen">Motive aus Museen</button>
+        </section>
+
+        <section class="panel-section" id="section-works">
+          <h2 class="section-title">Werkliste</h2>
+          <div class="works-actions">
+            <label class="btn btn-small btn-secondary" id="btn-works-import" title="Werkliste als CSV einlesen: Spalten Titel, Künstler, Jahr, Technik, Inventar, Sammlung, Breite, Höhe. Gleichnamige Bilder werden ergänzt, die übrigen neu angelegt.">CSV importieren
+              <input type="file" id="works-import-file" accept=".csv,text/csv,text/plain" style="display:none" onchange="onWorkListFile(this)">
+            </label>
+            <button class="btn btn-small btn-secondary" id="btn-works-export" onclick="exportWorkList()" title="Alle Bilder mit Werkdaten, Massen, Mitte und Oberkante ab Boden als CSV">CSV exportieren</button>
+          </div>
+        </section>
+
+        <section class="panel-section" id="section-zones">
+          <h2 class="section-title">Sperrzonen</h2>
+          <div class="zone-add-row">
+            <label for="zone-kind-select" class="visually-hidden">Art der neuen Sperrzone</label>
+            <select id="zone-kind-select"></select>
+            <button class="btn btn-small btn-secondary" id="btn-add-zone">+ Zone</button>
+          </div>
+          <button class="btn btn-small btn-secondary" id="btn-furniture-library" style="width:100%;margin-bottom:8px" title="Sideboard, Kommode, Tisch, Stuhl, Sofa … mit echten Massen aus dem IKEA-Sortiment">Möbel-Bibliothek</button>
+          <ul id="zone-list" class="zone-list" aria-label="Sperrzonen"></ul>
+        </section>
+
+        <!-- Datums (datums.js, datums-ui.js) -->
+        <section class="panel-section" id="section-datums">
+          <h2 class="section-title">Bezugslinien</h2>
+          <div class="zone-add-row">
+            <label for="datum-kind-select" class="visually-hidden">Art der neuen Bezugslinie</label>
+            <select id="datum-kind-select"></select>
+            <button class="btn btn-small btn-secondary" id="btn-add-datum">+ Linie</button>
+          </div>
+          <ul id="datum-list" class="datum-list" aria-label="Bezugslinien"></ul>
+        </section>
+
+        <!-- Randabstand (guide type "safe-zone") -->
+        <section class="panel-section" id="section-safe-zones">
+          <h2 class="section-title">Randabstand</h2>
+          <div class="form-grid">
+            <label for="sz-left">Links <span data-unit-label>(cm)</span></label>
+            <input type="number" id="sz-left" value="10" min="0" max="500" step="1">
+            <label for="sz-right">Rechts <span data-unit-label>(cm)</span></label>
+            <input type="number" id="sz-right" value="10" min="0" max="500" step="1">
+            <label for="sz-top">Oben <span data-unit-label>(cm)</span></label>
+            <input type="number" id="sz-top" value="10" min="0" max="500" step="1">
+            <label for="sz-bottom">Unten <span data-unit-label>(cm)</span></label>
+            <input type="number" id="sz-bottom" value="10" min="0" max="500" step="1">
+          </div>
+          <button class="btn btn-small btn-secondary" id="btn-create-safe-zones" style="margin-top:8px;width:100%">Randabstand-Hilfslinien erstellen</button>
+        </section>
+
+        <!-- Reference guides -->
+        <section class="panel-section" id="section-references">
+          <h2 class="section-title">Referenzen</h2>
+          <div class="lt-ref-grid">
+            <button class="btn btn-small btn-secondary" id="btn-ref-center-v" title="Vertikale Wandmitte">Mitte V</button>
+            <button class="btn btn-small btn-secondary" id="btn-ref-center-h" title="Horizontale Wandmitte">Mitte H</button>
+            <button class="btn btn-small btn-secondary" id="btn-ref-eye-level" data-eye-level-title="true" title="Augenhöhe">Augenhöhe</button>
+          </div>
+        </section>
+
+        <!-- Layout check report (WandChecks, layout-checks.js) -->
+        <section class="panel-section" id="section-layout-checks">
+          <h2 class="section-title">Layout-Prüfung</h2>
+          <div id="layout-check-summary" class="lc-summary" role="status"></div>
+          <div id="layout-check-conflict" class="lc-conflict" style="display:none"></div>
+          <label class="lc-filter"><input type="checkbox" id="layout-check-only-failed"> Nur Abweichungen</label>
+          <ul id="layout-check-list" class="lc-list" aria-label="Prüfergebnisse"></ul>
+          <details id="decision-log" class="lc-decisions" style="display:none">
+            <summary id="decision-log-summary">Entscheidungen</summary>
+            <ol id="decision-log-list"></ol>
+          </details>
+        </section>
+      </div>
+
+      <!-- ═══════════ TAB: BILDER ═══════════ -->
+      <div class="lt-panel" id="lt-panel-frames">
+
+        <!-- Object / frame list (the "Ebenen" surface — placed wall objects) -->
+        <section class="panel-section" id="section-frames">
+          <div class="section-header">
+            <h2 class="section-title">Objekte auf der Wand</h2>
+            <button id="btn-add-frame" class="btn btn-small btn-primary">+ Rahmen</button>
+          </div>
+          <div id="frame-list" class="item-list"></div>
+          <div id="frame-list-empty" class="lt-empty-hint" style="display:none">
+            Noch keine Rahmen auf der Wand. Klicke <strong>+ Rahmen</strong>, um einen Rahmen hinzuzufügen.
+          </div>
+        </section>
+
+        <!-- ═════ Groups (relocated from the right panel) ═════
+             Same IDs, same JS (renderGroupsPanel · createGroupFromSelection).
+             The Ebenen tab is the canonical structure surface — frames first,
+             then groupings of those frames. See docs/PRODUCT_MODEL.md. -->
+        <section class="panel-section" id="section-groups">
+          <div class="section-header">
+            <h2 class="section-title">Gruppen</h2>
+            <button class="btn btn-small btn-secondary" onclick="createGroupFromSelection()" title="Gruppe aus Auswahl erstellen">+ Gruppe</button>
+          </div>
+          <div id="groups-list" class="item-list"></div>
+        </section>
+
+        <!-- ═════ Guides (relocated from the right panel) ═════
+             Same IDs, same JS (guides.js renderGuidesPanel + addGuide etc.).
+             Per the product model, guides are wall-structure aids and live
+             alongside frames and groups in the Ebenen tab. -->
+        <section class="panel-section" id="section-guides">
+          <div class="section-header">
+            <h2 class="section-title">Hilfslinien</h2>
+          </div>
+          <div class="guide-quick-actions">
+            <button class="btn btn-small btn-secondary" id="btn-add-h-guide" title="Horizontale Hilfslinie">+ H</button>
+            <button class="btn btn-small btn-secondary" id="btn-add-v-guide" title="Vertikale Hilfslinie">+ V</button>
+            <span class="sab-sep"></span>
+            <button class="btn btn-small btn-secondary" id="btn-wall-center-v" title="Vertikale Wandmitte">Mitte V</button>
+            <button class="btn btn-small btn-secondary" id="btn-wall-center-h" title="Horizontale Wandmitte">Mitte H</button>
+            <button class="btn btn-small btn-secondary" id="btn-eye-level" data-eye-level-title="true" title="Augenhöhe">Augenhöhe</button>
+          </div>
+          <div id="guides-list" class="item-list" style="margin-top:6px"></div>
+        </section>
+
+        <!-- The frame editor (#frame-editor) and the no-selection hint
+             (#frame-edit-hint) used to live here. They have been moved to
+             the top of the right panel, so the Ebenen tab now stays
+             structure-only (object list).  See ARCHITECTURE / PRODUCT_MODEL
+             docs for the left=structure / right=inspector / bottom=Bildpool
+             layout.  IDs and JS logic are unchanged. -->
+      </div>
+
+      <!-- ═══════════ TAB: ASSETS ═══════════ -->
+      <div class="lt-panel" id="lt-panel-assets">
+
+        <!-- Frame Types Library -->
+        <section class="panel-section" id="section-types">
+          <div class="section-header">
+            <h2 class="section-title">Rahmentypen</h2>
+            <span class="section-header-actions">
+              <button id="btn-ikea-catalog" class="btn btn-small btn-secondary" title="Rahmen aus dem IKEA-Sortiment als Rahmentyp übernehmen">IKEA-Katalog</button>
+              <button id="btn-add-type" class="btn btn-small btn-secondary">+ Typ</button>
+            </span>
+          </div>
+          <div id="frame-type-list" class="item-list"></div>
+
+          <!-- Type editor (inline) -->
+          <div id="frame-type-editor" class="type-editor" style="display:none">
+            <div class="form-grid">
+              <label for="fte-name">Name</label>
+              <input type="text" id="fte-name" placeholder="z.B. Typ A">
+              <label for="fte-shape">Form</label>
+              <select id="fte-shape">
+                <option value="rectangle">Rechteck</option>
+                <option value="square">Quadrat</option>
+                <option value="circle">Kreis</option>
+                <option value="oval">Oval</option>
+              </select>
+              <label for="fte-short">Aussenmass Breite <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-short" min="0.1" max="500" step="0.1" placeholder="Aussenmass Breite (Hochformat)">
+              <label for="fte-long">Aussenmass Höhe <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-long" min="0.1" max="500" step="0.1" placeholder="Aussenmass Höhe (Hochformat)">
+              <label for="fte-img-w">Bildmass Breite <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-img-w" min="0" max="500" step="0.1" placeholder="optional">
+              <label for="fte-img-h">Bildmass Höhe <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-img-h" min="0" max="500" step="0.1" placeholder="optional">
+              <label for="fte-weight">Gewicht (kg)</label>
+              <input type="text" inputmode="decimal" id="fte-weight" placeholder="optional, mit Glas und Bild" title="Für die Tragkraft-Prüfung bei einer Galerieschiene">
+              <label for="fte-notes">Notizen</label>
+              <input type="text" id="fte-notes" placeholder="z.B. Modell, Marke, Hinweise">
+              <label for="fte-source">Speicherort</label>
+              <select id="fte-source">
+                <option value="project">Projekt (nur dieses Projekt)</option>
+                <option value="user">Meine Library (alle Projekte)</option>
+              </select>
+              <label for="fte-hw-type">Aufhängung</label>
+              <select id="fte-hw-type">
+                <option value="sawtooth">Zackenaufhänger</option>
+                <option value="wire">Draht / Schnur</option>
+                <option value="d-ring-pair">D-Ringe (Paar)</option>
+                <option value="edge-only">Ohne Aufhängung (nur Rahmenkante)</option>
+                <option value="custom-points">Freie Bohrpunkte</option>
+              </select>
+              <label for="fte-hw-drop" class="fte-hw-row-drop">Aufhänger ab Oberkante <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-hw-drop" class="fte-hw-row-drop" min="0" max="500" step="0.1" placeholder="am Rahmen messen">
+              <label for="fte-hw-inset" class="fte-hw-row-inset">D-Ring ab Seitenkante <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-hw-inset" class="fte-hw-row-inset" min="0" max="250" step="0.1" placeholder="am Rahmen messen">
+              <label for="fte-hw-ldrop" class="fte-hw-row-ldrop">Querformat: ab Oberkante <span data-unit-label>(cm)</span></label>
+              <input type="number" id="fte-hw-ldrop" class="fte-hw-row-ldrop" min="0" max="500" step="0.1" placeholder="wie Hochformat">
+              <label class="fte-hw-row-custom">Halterungen (im Hochformat gemessen)</label>
+              <div id="fte-mounts" class="fte-mounts-section fte-hw-row-custom"></div>
+              <div class="fte-hw-checks">
+                <label class="toggle-label fte-hw-row-wire"><input type="checkbox" id="fte-hw-load"> Draht gespannt gemessen (unter Last)</label>
+                <label class="toggle-label fte-hw-row-measured"><input type="checkbox" id="fte-hw-measured"> Werte am echten Rahmen gemessen</label>
+                <div id="fte-hw-note" class="fte-hw-note"></div>
+              </div>
+            </div>
+            <div class="lt-helper" style="font-size:11px;color:#666;margin:6px 0 4px">
+              Für Wandplanung und Bohrpunkte wird das Aussenmass verwendet.<br>
+              Bohrpunkte werden ab der äusseren Rahmenkante gemessen.<br>
+              <em>Beispiel: Ein 50 × 70 Rahmen kann aussen z. B. 52 × 72 cm gross sein.</em>
+            </div>
+            <div class="form-actions">
+              <button id="btn-type-save" class="btn btn-primary btn-small">Speichern</button>
+              <button id="btn-type-delete" class="btn btn-danger btn-small" style="display:none">Löschen</button>
+              <button id="btn-type-cancel" class="btn btn-secondary btn-small">Abbrechen</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Placeholder sections -->
+        <section class="panel-section">
+          <h2 class="section-title">Vorlagen</h2>
+          <div class="lt-placeholder">Kommt in einer späteren Version.</div>
+        </section>
+        <section class="panel-section">
+          <h2 class="section-title">Montageprofile</h2>
+          <div class="lt-placeholder">Kommt in einer späteren Version.</div>
+        </section>
+      </div>
+
+      </div><!-- /panel-content -->
+    </aside>
+
+    <!-- CENTER: Canvas -->
+    <main class="canvas-area" id="canvas-area">
+      <div class="canvas-toolbar">
+        <button id="btn-toggle-left-inline" class="btn btn-tiny panel-inline-toggle" title="Linke Leiste"><span data-icon="panel" data-size="17"></span></button>
+        <span style="width:1px;height:18px;background:#dee2e6;flex-shrink:0"></span>
+        <div class="edit-mode-toggle view-mode-toggle" role="group" aria-label="Ansicht der Wand">
+          <button type="button" id="btn-view-2d" class="edit-mode-btn" aria-pressed="true" title="Plan: messen und bearbeiten">2D</button>
+          <button type="button" id="btn-view-3d" class="edit-mode-btn" aria-pressed="false" title="Raum: die Wand in 3D ansehen">3D</button>
+        </div>
+        <div class="edit-mode-toggle" id="edit-mode-toggle" role="group" aria-label="Was bearbeiten">
+          <button type="button" id="btn-mode-frames" class="edit-mode-btn" aria-pressed="true" title="Bilder bearbeiten">Bilder</button>
+          <button type="button" id="btn-mode-zones" class="edit-mode-btn" aria-pressed="false" title="Möbel, Fenster, Türen und Steckdosen bearbeiten"><span class="not-home">Sperrzonen</span><span class="only-home">Möbel</span></button>
+        </div>
+        <!-- View toggles: inline on very wide windows, an "Ansicht" menu
+             otherwise (the row used to be cut off at 1280 px). -->
+        <button type="button" id="btn-view-menu" class="btn btn-tiny toolbar-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="view-menu">Ansicht <span data-icon="down" data-size="10"></span></button>
+        <div id="view-menu" class="toolbar-menu" role="group" aria-label="Ansicht">
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-constraints" checked> Layout-Hilfen
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-drills" checked> Bohrpunkte
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-dims" checked> Maße
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-images" checked> Bilder
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-guides" checked> Hilfslinien
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="toggle-smart-spacing" checked> Smart-Abstände
+          </label>
+        </div>
+        <span style="width:1px;height:18px;background:#dee2e6;flex-shrink:0"></span>
+        <button id="btn-focus-mode" class="btn btn-tiny" data-shortcut-title="Fokusmodus – Panels ein-/ausblenden (%\\)"><span data-icon="focus" data-size="16"></span> Fokus</button>
+        <button id="btn-toggle-right-inline" class="btn btn-tiny panel-inline-toggle" title="Rechte Leiste"><span data-icon="panel" data-size="17" class="is-mirrored"></span></button>
+      </div>
+      <!-- Canvas with rulers -->
+      <div class="canvas-with-rulers">
+        <div class="ruler-corner"></div>
+        <div class="ruler ruler-top" id="ruler-top"><canvas></canvas></div>
+        <div class="ruler ruler-left" id="ruler-left"><canvas></canvas></div>
+        <div class="svg-wrapper" id="svg-wrapper">
+          <svg id="wall-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <!-- 3D view (view3d-ui.js, wall3d.js): covers the 2D canvas while shown -->
+          <div id="wall3d" class="wall3d" hidden>
+            <div id="wall3d-stage" class="wall3d-stage"></div>
+            <div id="wall3d-status" class="wall3d-status" role="status" hidden></div>
+            <div class="wall3d-bar">
+              <span class="wall3d-hint">Ziehen dreht · Scrollen zoomt · Rechtsklick oder zwei Finger schwenkt · bearbeitet wird in 2D</span>
+              <label class="wall3d-color-label">Wandfarbe <input type="color" id="wall3d-color" value="#f5f3ee" aria-label="Wandfarbe"></label>
+              <button type="button" id="btn-wall3d-reset" class="btn btn-tiny btn-secondary">Ansicht zurücksetzen</button>
+            </div>
+          </div>
+          <div id="zone-mode-banner" class="zone-mode-banner" role="status" hidden>
+            <b>Sperrzonen bearbeiten</b> — Bilder sind gesperrt. Ziehen verschiebt, Ecken ändern die Grösse, Pfeiltasten 1 cm (⇧ 10 cm). <b>Esc</b> = zurück zu Bildern
+          </div>
+          <!-- Floating inline editor for dimension labels -->
+          <div id="inline-edit-overlay" class="inline-edit-overlay" style="display:none">
+            <input type="number" id="inline-edit-input" class="inline-edit-input" step="0.1">
+            <span class="inline-edit-unit">cm</span>
+          </div>
+          <!-- Floating Canvas Controls -->
+          <div id="floating-controls" class="floating-controls">
+            <div class="fc-zone fc-tool-zone" id="fc-tool-zone"></div>
+            <div class="fc-divider"></div>
+            <div class="fc-zone fc-helper-zone" id="fc-helper-zone"></div>
+            <div class="fc-divider"></div>
+            <div class="fc-zone fc-view-zone" id="fc-view-zone"></div>
+            <div class="fc-divider fc-sel-divider" id="fc-sel-divider" style="display:none"></div>
+            <div class="fc-zone fc-sel-zone" id="fc-sel-zone" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel panel-right" data-panel-side="right" aria-label="Eigenschaften">
+      <div class="panel-collapse-bar panel-collapse-bar-right">
+        <button class="panel-toggle-btn" id="btn-toggle-right" title="Rechte Leiste einklappen">›</button>
+      </div>
+      <!-- Right rail is empty in the current product model — its anchor
+           sections (groups, guides, layout-rules, warnings, drill-points)
+           have all moved or been hidden. The container is kept but hidden so
+           ui-panels.js querySelector iterations remain safe. -->
+      <div class="panel-rail hidden-global-panel-section" id="rail-right">
+        <!-- "Gruppen" rail entry removed: section moved to Left Ebenen tab. -->
+        <!-- "Hilfslinien" rail entry removed: section moved to Left Ebenen tab. -->
+        <!-- Fixierungen rail button removed (audit: guide locks are not part of the simplified product model) -->
+        <!-- "Layout-Regeln" rail entry removed: section hidden, planned move to Projekt / Pro tools. -->
+        <!-- "Layout-Warnungen" rail entry removed: section hidden, planned move to Projekt as "Layout-Prüfung". -->
+        <!-- "Bohrpunkte" rail entry removed: section hidden, planned move to Export / Montage. -->
+      </div>
+      <div class="panel-content">
+
+      <!-- SELECTION ACTIONS (alignment/distribute) -->
+      <section class="panel-section" id="section-selection-actions" style="display:none">
+      </section>
+
+      <!-- ════════════ INSPECTOR (selected frame editor) ════════════
+           Moved from the left "Ebenen" tab. Same IDs, same JS logic
+           (updateFrameEditor / selectFrame / bindFrameEditorInputs).
+           Left panel = structure (object list) · Right panel = properties. -->
+      <section class="panel-section inspector-shell" id="frame-editor" style="display:none">
+        <!-- Header: title is the selected frame's name (#fe-title is
+             populated by updateFrameEditor); summary subline carries
+             "{size} · {orient} · {type}". -->
+        <div class="inspector-header">
+          <h2 class="section-title inspector-title" id="fe-title">Rahmen</h2>
+          <div id="fe-summary" class="inspector-summary"></div>
+          <!-- Status pills row — populated by updateFrameEditor (single) and
+               renderMultiInspector (multi). Hidden when no pill applies. -->
+          <div id="fe-pills" class="inspector-pills" style="display:none"></div>
+        </div>
+
+        <!-- Legacy multi-select hint kept for back-compat (now hidden by
+             updateFrameEditor; the new #fe-multi-content below replaces it). -->
+        <div id="fe-multi-info" class="multi-select-info" style="display:none"></div>
+
+        <!-- ════════════ MULTI-SELECTION INSPECTOR ════════════
+             Shown by updateFrameEditor when state.selectedFrameIds.size >= 2.
+             All editing actions go through the existing safety layer
+             (canAlignSelection / canDistributeSelection / canMoveSelection /
+             showSelectionBlockedToast) and the existing action helpers
+             (alignSelectedFramesOnce, distributeSelectedFramesOnce,
+             createGroupFromSelection, duplicateSelectedFrames,
+             deleteSelectedFrames, applyTypeToFrame). No new core logic. -->
+        <div id="fe-multi-content" style="display:none">
+
+          <!-- Warnings (locked frames / distance-cluster) -->
+          <div id="fe-m-warnings" class="fe-multi-warnings">
+            <div id="fe-m-warn-locked"  class="fe-multi-warning warn-locked"  style="display:none">
+              Ein Rahmen ist gesperrt. Entsperre ihn, um die Auswahl zu bearbeiten.
+            </div>
+            <div id="fe-m-warn-cluster" class="fe-multi-warning warn-cluster" style="display:none">
+              <div>Diese Auswahl enthält fixierte Abstände. Wähle alle verbundenen Rahmen aus oder löse den Abstand.</div>
+              <button type="button" id="fe-m-warn-cluster-btn" class="btn btn-tiny btn-secondary inspector-tiny-btn" style="margin-top:6px">Alle verbundenen Rahmen auswählen</button>
+            </div>
+          </div>
+
+          <!-- Ausrichten -->
+          <div class="inspector-section" data-section-key="m-ausrichten">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Ausrichten</span></button></h3>
+            <div class="fe-m-align-grid">
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_TOP"      title="Oberkanten ausrichten">Oben</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_CENTER_H" title="Horizontal mittig">Mitte H</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_BOTTOM"   title="Unterkanten ausrichten">Unten</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_LEFT"     title="Linke Kanten ausrichten">Links</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_CENTER_V" title="Vertikal mittig">Mitte V</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-align="ALIGN_RIGHT"    title="Rechte Kanten ausrichten">Rechts</button>
+            </div>
+          </div>
+
+          <!-- Verteilen -->
+          <div class="inspector-section" data-section-key="m-verteilen">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Verteilen</span></button></h3>
+            <div class="fe-m-distribute-row">
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-distribute="h" title="Horizontal verteilen">Horizontal</button>
+              <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" data-distribute="v" title="Vertikal verteilen">Vertikal</button>
+            </div>
+            <div id="fe-m-distribute-hint" class="fe-multi-hint">Benötigt 3 oder mehr Rahmen.</div>
+          </div>
+
+          <!-- Grösse -->
+          <div class="inspector-section" data-section-key="m-groesse">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Grösse</span></button></h3>
+            <div class="fe-grid-2col">
+              <label class="fe-field">
+                <span class="fe-field-label">Breite <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-m-width" min="1" max="500" step="0.1" placeholder="Gemischt">
+              </label>
+              <label class="fe-field">
+                <span class="fe-field-label">Höhe <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-m-height" min="1" max="500" step="0.1" placeholder="Gemischt">
+              </label>
+            </div>
+            <!-- Focus hint: shown only while a "Gemischt" field is focused. -->
+            <div id="fe-m-mixed-hint" class="inspector-section-hint" style="display:none">Eingabe wird auf alle ausgewählten Rahmen angewendet.</div>
+          </div>
+
+          <!-- Position (bounding box of the selection) -->
+          <div class="inspector-section" data-section-key="m-position">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Position</span></button></h3>
+            <div class="inspector-section-hint">Verschiebt die ganze Auswahl. Relative Abstände bleiben.</div>
+            <div class="fe-grid-2col">
+              <label class="fe-field">
+                <span class="fe-field-label">X <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-m-x" step="0.1">
+              </label>
+              <label class="fe-field">
+                <span class="fe-field-label">Y <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-m-y" step="0.1">
+              </label>
+            </div>
+          </div>
+
+          <!-- Rahmentyp -->
+          <div class="inspector-section" data-section-key="m-rahmentyp">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Rahmentyp</span></button></h3>
+            <select id="fe-m-type" class="fe-m-type-select">
+              <option value="">– Kein Typ –</option>
+            </select>
+          </div>
+
+          <!-- Status -->
+          <div class="inspector-section" data-section-key="m-status">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Status</span></button></h3>
+            <div id="fe-m-status" class="fe-multi-status"></div>
+          </div>
+
+          <!-- Group-conflict awareness chip — populated by renderMultiInspector.
+               Hidden when not relevant. Sits between Status and Aktionen. -->
+          <div id="fe-m-group-status" class="inspector-chip inspector-chip-info" style="display:none"></div>
+
+          <!-- ─── Fixierte Abstände (contextual — internal pairs + boundary warnings) ─── -->
+          <div class="inspector-section" id="fe-m-distance-rules-section" data-section-key="m-distances" style="display:none">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Fixierte Abstände</span></button></h3>
+            <div id="fe-m-distance-rules-warning" class="distance-rules-warning" style="display:none"></div>
+            <div id="fe-m-distance-rules-list" class="distance-rules-list"></div>
+            <button type="button" id="fe-m-distance-rules-cluster-btn" class="btn btn-tiny btn-secondary inspector-tiny-btn distance-rules-cluster-btn" style="display:none">Alle verbundenen Rahmen auswählen</button>
+          </div>
+
+          <!-- Aktionen -->
+          <div class="inspector-section inspector-actions-flat" data-section-key="m-aktionen">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Aktionen</span></button></h3>
+            <div class="inspector-actions-row">
+              <button id="fe-m-group"     type="button" class="btn btn-tiny btn-secondary  inspector-tiny-btn" title="Gruppe aus Auswahl erstellen">Gruppe erstellen</button>
+              <button id="fe-m-duplicate" type="button" class="btn btn-tiny btn-secondary  inspector-tiny-btn" title="Rahmen duplizieren">Duplizieren</button>
+              <button id="fe-m-delete"    type="button" class="btn btn-tiny btn-danger-soft inspector-tiny-btn" title="Rahmen löschen">Löschen</button>
+            </div>
+          </div>
+
+        </div><!-- /fe-multi-content -->
+
+        <div id="fe-single-content">
+
+          <!-- Selection-specific warnings (frame outside wall, staircase
+               violation). Hidden when none apply. Populated by
+               _renderSingleWarnings(f). -->
+          <div id="fe-warnings" class="inspector-warnings" style="display:none"></div>
+
+          <!-- Relationship chips (group, distance rule, image asset, locked).
+               Populated by _renderRelationshipChips(f). -->
+          <div id="fe-relationships" class="inspector-chips" style="display:none"></div>
+
+          <!-- ─── Details (was "Rahmen" — renamed to avoid duplicating the header title) ─── -->
+          <div class="inspector-section" data-section-key="s-details">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Details</span></button></h3>
+            <div class="form-grid">
+              <label for="fe-name">Name</label>
+              <input type="text" id="fe-name">
+              <label for="fe-type">Rahmentyp</label>
+              <select id="fe-type">
+                <option value="">– Kein Typ –</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ─── Bild ─── -->
+          <div class="inspector-section" data-section-key="s-bild">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Bild</span></button></h3>
+            <div class="image-upload-area image-upload-area-tiny" id="fe-image-area">
+              <div class="image-preview-wrap" id="fe-image-preview-wrap" style="display:none">
+                <img id="fe-image-preview" class="image-preview image-preview-tiny" alt="Bild im Rahmen">
+                <button id="fe-image-clear" class="image-clear-btn" title="Bild entfernen — bleibt im Bildpool erhalten" aria-label="Bild entfernen">×</button>
+              </div>
+              <div id="fe-image-actions" class="fe-image-actions" style="display:none">
+                <button type="button" id="fe-image-replace" class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Anderes Bild aus dem Bildpool wählen oder neues hochladen">Ersetzen</button>
+                <button type="button" id="fe-image-remove"  class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Bild aus diesem Rahmen entfernen — bleibt im Bildpool erhalten">Entfernen</button>
+              </div>
+              <div id="fe-image-empty-hint" class="fe-image-empty-hint">Bild wählen oder aus Bildpool ziehen</div>
+              <label class="image-upload-label image-upload-label-tiny" id="fe-image-upload-label">
+                <input type="file" id="fe-image-file" accept="image/*" style="display:none">
+                <span class="image-upload-icon"><span data-icon="photo" data-size="20"></span></span>
+                <span>Bild wählen</span>
+              </label>
+              <span class="privacy-badge" title="Lokal gespeichert · dein Foto verlässt nie dieses Gerät."><span data-icon="lock" data-size="12"></span> Lokal</span>
+            </div>
+          </div>
+
+          <!-- ─── Grösse ─── -->
+          <div class="inspector-section" data-section-key="s-groesse">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Grösse</span></button></h3>
+            <div class="orient-toggle orient-toggle-segmented orient-toggle-tiny">
+              <button class="orient-btn" id="fe-orient-portrait" data-orient="portrait" title="Hochformat"><span data-icon="portrait" data-size="15"></span> Hoch</button>
+              <button class="orient-btn" id="fe-orient-landscape" data-orient="landscape" title="Querformat"><span data-icon="landscape" data-size="15"></span> Quer</button>
+            </div>
+            <div class="fe-grid-2col">
+              <label class="fe-field">
+                <span class="fe-field-label">Breite <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-width" min="1" max="500" step="0.1">
+              </label>
+              <label class="fe-field">
+                <span class="fe-field-label">Höhe <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-height" min="1" max="500" step="0.1">
+              </label>
+            </div>
+          </div>
+
+          <!-- ─── Position ─── -->
+          <div class="inspector-section" data-section-key="s-position">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Position</span></button></h3>
+            <div class="fe-grid-2col">
+              <label class="fe-field">
+                <span class="fe-field-label">X <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-x" step="0.1">
+              </label>
+              <label class="fe-field">
+                <span class="fe-field-label">Y <span data-unit-label>(cm)</span></span>
+                <input type="number" id="fe-y" step="0.1">
+              </label>
+            </div>
+            <label class="fe-checkbox-row">
+              <input type="checkbox" id="fe-locked">
+              <span>Gesperrt</span>
+            </label>
+            <div class="form-grid" style="margin-top:6px">
+              <label for="fe-weight">Gewicht (kg)</label>
+              <input type="text" inputmode="decimal" id="fe-weight" onchange="setFrameWeight(this.value)" title="Gewicht dieses Bildes mit Rahmen und Glas, für die Tragkraft-Prüfung bei einer Galerieschiene. Leer = Gewicht des Rahmentyps.">
+            </div>
+          </div>
+
+          <!-- ─── Aufhängung (advanced — per-frame Bohrpunkt override) ─── -->
+          <!-- ─── Werk (work data, works.js) ─── -->
+          <div class="inspector-section" id="fe-work-section" data-section-key="s-werk" data-default-collapsed="true">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="false"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Werk</span></button></h3>
+            <div class="fe-work-caption" id="fe-work-caption"></div>
+            <div class="form-grid" id="fe-work-fields"></div>
+          </div>
+
+          <!-- Default-collapsed via data-default-collapsed; the Phase 3 collapse
+               system honors this on first load (before user has interacted). -->
+          <div class="inspector-section" id="fe-mounts-section" data-section-key="s-aufhaengung" data-default-collapsed="true">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="false"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title" id="fe-mounts-label">Aufhängung</span></button></h3>
+            <div class="mount-editor-source" id="fe-mounts-source" style="display:none"></div>
+            <div id="fe-mounts-list" class="mount-editor-list"></div>
+            <div class="mount-editor-actions">
+              <button type="button" id="fe-mounts-add" class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Neuen Bohrpunkt hinzufügen">+ Bohrpunkt</button>
+              <button type="button" id="fe-mounts-reset" class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Aufhängung aus dem Rahmentyp übernehmen">Aus Rahmentyp zurücksetzen</button>
+            </div>
+          </div>
+
+          <!-- ─── Abstände ─── -->
+          <div class="inspector-section" data-section-key="s-abstaende">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Nagel an der Wand</span></button></h3>
+            <div class="drill-info drill-info-compact" id="fe-drill-info"></div>
+          </div>
+
+          <!-- ─── Fixierte Abstände (contextual — only when this frame is in a distance rule) ─── -->
+          <div class="inspector-section" id="fe-distance-rules-section" data-section-key="s-distances" style="display:none">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Fixierte Abstände</span></button></h3>
+            <div id="fe-distance-rules-list" class="distance-rules-list"></div>
+          </div>
+
+          <!-- ─── Aktionen ─── -->
+          <div class="inspector-section inspector-actions-flat" data-section-key="s-aktionen">
+            <h3 class="inspector-section-heading"><button type="button" class="inspector-section-toggle" aria-expanded="true"><span class="inspector-section-chevron" aria-hidden="true"></span><span class="inspector-section-title">Aktionen</span></button></h3>
+            <div class="inspector-actions-row">
+              <button id="btn-duplicate-frame" type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Rahmen duplizieren">Duplizieren</button>
+              <button id="btn-delete-frame" type="button" class="btn btn-tiny btn-danger-soft inspector-tiny-btn" title="Rahmen löschen — Bilder im Bildpool bleiben erhalten.">Löschen</button>
+            </div>
+          </div>
+
+        </div><!-- /fe-single-content -->
+      </section>
+
+      <!-- Empty inspector hint (shown when no frame is selected) -->
+      <div id="frame-edit-hint" class="inspector-empty-hint">
+        <div class="inspector-empty-icon" aria-hidden="true"><span data-icon="frame-add" data-size="28"></span></div>
+        <div class="inspector-empty-text" id="inspector-empty-text">Wähle einen Rahmen auf der Wand oder in den Ebenen.</div>
+        <div class="inspector-empty-zone" id="inspector-empty-zone" hidden></div>
+        <div class="inspector-empty-actions" id="inspector-empty-actions">
+          <button type="button" id="fe-empty-add-frame"       class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Neuen Rahmen hinzufügen">+ Rahmen</button>
+          <button type="button" id="fe-empty-open-image-pool" class="btn btn-tiny btn-secondary inspector-tiny-btn" title="Bildpool öffnen">Bildpool öffnen</button>
+        </div>
+      </div>
+
+      <!-- GROUPS were here. Moved to the Left "Ebenen" tab so the right
+           panel stays selection-contextual. See docs/PRODUCT_MODEL.md
+           and the inspector audit doc for the full plan. -->
+
+      <!-- GUIDES were here. Moved to the Left "Ebenen" tab so the right
+           panel stays selection-contextual. See docs/PRODUCT_MODEL.md. -->
+
+      <!-- GUIDE LOCKS / FIXIERUNGEN — hidden (audit: guide locks removed from product model) -->
+      <section class="panel-section" id="section-guide-locks" style="display:none !important">
+        <div class="section-header">
+          <h2 class="section-title">Fixierungen</h2>
+        </div>
+        <div id="guide-locks-list" class="item-list"></div>
+      </section>
+
+      <!-- ─────────────────────────────────────────────────────────────
+           Sections below are HIDDEN from the right inspector for now.
+           They remain in the DOM (with their inner containers reachable)
+           so updateConstraintList / updateViolations / updateDrillTable
+           keep writing into them without crashing.
+           Planned future homes:
+             • Layout-Regeln    → Projekt tab as a Pro-collapsed section
+             • Layout-Warnungen → Projekt tab as "Layout-Prüfung"
+             • Bohrpunkte       → Export / Montage / Handoff surface
+           Selected-frame mount info + wall distances stay in the inspector
+           (#fe-mounts-display, #fe-drill-info).
+           ───────────────────────────────────────────────────────────── -->
+      <section class="panel-section hidden-global-panel-section" id="section-layout-rules">
+        <div class="section-header">
+          <h2 class="section-title">Layout-Regeln</h2>
+        </div>
+
+        <!-- Rule list -->
+        <div id="constraint-list" class="item-list"></div>
+        <div id="layout-rule-toast" class="layout-rule-toast" style="display:none"></div>
+      </section>
+
+      <section class="panel-section hidden-global-panel-section" id="section-warnings">
+        <h2 class="section-title">Layout-Warnungen</h2>
+        <div id="violations-list" class="violations-list">
+          <span class="text-muted">Keine Warnungen</span>
+        </div>
+      </section>
+
+      <section class="panel-section hidden-global-panel-section" id="section-drill-points">
+        <h2 class="section-title">Bohrpunkte</h2>
+        <div id="drill-table-container" class="drill-table-container"></div>
+      </section>
+      </div><!-- /panel-content -->
+    </aside>
+  </div><!-- /app-body -->
+
+  <!-- ============================================================
+       BOTTOM IMAGE STRIP / BILDPOOL
+       ============================================================ -->
+  <aside id="image-strip" class="bottom-image-strip collapsed" aria-label="Bildpool">
+    <div class="image-strip-header"></div>
+    <div class="image-strip-scroll" role="listbox" aria-label="Bilder im Bildpool" aria-multiselectable="true"></div>
+    <div class="image-strip-dropzone-overlay">Bilder hier ablegen</div>
+  </aside>
+</div>
+
+<!-- ============================================================
+     EXPORT MODAL
+     ============================================================ -->
+<!-- Rule conflict dialog (conflicts.js + openConflictDialog in app.js) -->
+<div id="conflict-overlay" class="print-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="conflict-title">
+  <div class="print-content conflict-dialog">
+    <div class="print-header">
+      <h1 id="conflict-title">Regeln widersprechen sich</h1>
+      <button id="btn-conflict-later" class="btn btn-secondary">Später entscheiden</button>
+    </div>
+    <p id="conflict-intro" class="conflict-intro"></p>
+    <ul id="conflict-rules" class="conflict-rules"></ul>
+    <p class="conflict-hint">Wähle, welche Regel nachgeben soll. Die Vorschau zeigt den bisherigen Stand grau und das Ergebnis gestrichelt.</p>
+    <div id="conflict-options" class="conflict-options"></div>
+  </div>
+</div>
+
+<!-- Composition templates (layout-templates*.js) -->
+<div id="templates-overlay" class="print-overlay" style="display:none">
+  <div class="print-content ikea-dialog tpl-dialog">
+    <div class="print-header">
+      <h1 id="templates-title">Kompositions-Vorlagen</h1>
+      <button id="btn-templates-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <div class="dialog-filters">
+      <label class="is-short"><span>Anzahl Bilder</span><select id="tpl-counts"></select></label>
+      <label><span>Wo</span><select id="tpl-where"></select></label>
+      <label class="is-short"><span>Abstand (cm)</span><input type="text" inputmode="decimal" id="tpl-gap" placeholder="automatisch" size="8"></label>
+    </div>
+    <label class="tpl-check"><input type="checkbox" id="tpl-replace"> Bestehende Bilder ersetzen</label>
+    <button type="button" id="btn-tpl-band" class="tpl-band" hidden><b>Band über Eck</b><span>Eine Bilderreihe über mehrere Wände, mit gleichem Abstand zu jeder Ecke</span></button>
+    <ul id="tpl-list" class="ikea-list tpl-list" aria-label="Vorlagen"></ul>
+    <details class="dialog-more"><summary>Woher kommen die Masse?</summary><p>Die Vorlagen setzen neue Rahmen in den angegebenen Grössen. Danach sind es gewöhnliche Rahmen: Grösse, Rahmentyp und Position bleiben frei. Höhen und Abstände folgen der Galerie- und Museumspraxis (Mitte der Gruppe auf 150 cm, 20 cm über Möbeln); jede Vorlage nennt, wie gut sie belegt ist.</p></details>
+  </div>
+</div>
+
+<!-- Motif library (motifs-data.js, motifs-ui.js) -->
+<div id="motifs-overlay" class="print-overlay" style="display:none">
+  <div class="print-content ikea-dialog motifs-dialog">
+    <div class="print-header">
+      <h1 id="motifs-title">Motive aus Museen</h1>
+      <button id="btn-motifs-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <div class="furniture-tabs" id="motifs-tabs" role="tablist" aria-label="Kategorie"></div>
+    <div class="motifs-bar">
+      <span id="motifs-target"></span>
+      <button type="button" class="btn btn-small btn-secondary" id="btn-motifs-fill"></button>
+    </div>
+    <ul id="motifs-list" class="motif-grid" aria-label="Motive"></ul>
+    <p class="ikea-note">Gemeinfreie Werke, von den genannten Museen zur freien Nutzung veröffentlicht (CC0). Teils leicht beschnitten. Diese App steht in keiner Verbindung zu den Museen.</p>
+  </div>
+</div>
+
+<!-- Furniture library (ikea-furniture.js, furniture-ui.js) -->
+<div id="furniture-overlay" class="print-overlay" style="display:none">
+  <div class="print-content ikea-dialog furniture-dialog">
+    <div class="print-header">
+      <h1 id="furniture-title">Möbel-Bibliothek</h1>
+      <button id="btn-furniture-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <div class="dialog-filters">
+      <label><span>Möbel</span><select id="furniture-kind"></select></label>
+      <div class="furniture-palette" id="furniture-palette"></div>
+    </div>
+    <ul id="furniture-list" class="ikea-list furniture-list" aria-label="Möbel"></ul>
+    <p class="ikea-note" id="furniture-note"></p>
+  </div>
+</div>
+
+<!-- IKEA frame catalogue (ikea-catalog.js, ikea-catalog-ui.js) -->
+<div id="ikea-catalog-overlay" class="print-overlay" style="display:none">
+  <div class="print-content ikea-dialog">
+    <div class="print-header">
+      <h1 id="ikea-catalog-title">IKEA-Katalog</h1>
+      <button id="btn-ikea-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <div class="ikea-filters">
+      <input type="search" id="ikea-search" placeholder="Suchen: Serie, Farbe, Grösse (z. B. rödalm 50x70)" aria-label="Im IKEA-Katalog suchen">
+      <select id="ikea-series" aria-label="Serie"></select>
+      <label class="toggle-label" title="Bildausschnitt mit dem mitgelieferten Passepartout übernehmen">
+        <input type="checkbox" id="ikea-with-mat" checked> mit Passepartout
+      </label>
+    </div>
+    <div id="ikea-count" class="ikea-count" role="status"></div>
+    <ul id="ikea-list" class="ikea-list" aria-label="Rahmen im IKEA-Katalog"></ul>
+    <p class="ikea-note" id="ikea-note"></p>
+  </div>
+</div>
+
+<div id="variant-compare-overlay" class="print-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="variant-compare-title">
+  <div class="print-content variant-compare-dialog">
+    <div class="print-header">
+      <h1 id="variant-compare-title">Varianten vergleichen</h1>
+      <button id="btn-variant-compare-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <div class="vc-bar">
+      <div class="vc-switch" role="group" aria-label="Ansicht">
+        <button type="button" class="furniture-tab" data-vc-view="grid" aria-pressed="true">Übersicht</button>
+        <button type="button" class="furniture-tab" data-vc-view="side" aria-pressed="false">Nebeneinander</button>
+        <button type="button" class="furniture-tab" data-vc-view="flip" aria-pressed="false">Umschalten</button>
+      </div>
+      <div class="vc-picks" id="vc-picks" hidden>
+        <label>A <select id="vc-pick-a" aria-label="Variante A"></select></label>
+        <label>B <select id="vc-pick-b" aria-label="Variante B"></select></label>
+        <button type="button" class="btn btn-small btn-primary" id="btn-vc-flip">A <span data-icon="swap" data-size="15"></span> B</button>
+      </div>
+    </div>
+    <div id="variant-compare-grid" class="vc-grid"></div>
+    <div id="variant-compare-large" class="vc-large" hidden></div>
+  </div>
+</div>
+
+<div id="export-modal-overlay" class="print-overlay" style="display:none">
+  <div class="export-modal print-content">
+
+    <div class="print-header">
+      <h1>Montage-Export</h1>
+      <button id="btn-export-close" class="btn btn-secondary btn-close no-print" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+
+    <!-- WORKFLOW SELECTOR -->
+    <div class="export-section">
+      <div class="export-section-title">Was brauchst du?</div>
+      <div class="export-workflows">
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="plan" checked>
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="pdf" data-size="20"></span> Montageplan <span class="ewc-badge">Empfohlen</span></div>
+            <div class="ewc-desc">Deine Wand mit Möbeln, von vorn und im Raum. Dazu alle Masse, die Bohrtabelle und der Sicherheits-Check.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="cards">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="drill-card" data-size="20"></span> Bohrkarten</div>
+            <div class="ewc-desc">Eine A4-Seite pro Bild mit Kreuzfahnen, Massliste und Kontrolllinie. Ideal für Heimanwender.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="tiled">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="sheets" data-size="20"></span> A4-Schablone zum Zusammenkleben</div>
+            <div class="ewc-desc">Vollmassstäbliche Wandschablone auf mehreren A4-Seiten – ausdrucken, ausrichten, zusammenkleben, an die Wand kleben.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="printshop">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="print" data-size="20"></span> Druckerei-PDF 1:1</div>
+            <div class="ewc-desc">Grossformat-PDF für Druckerei oder Plotter, Massstab 1:1. Vorne A4-Blätter mit Anweisungen und Massen, dahinter die Schablone.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="noprint">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="tape" data-size="20"></span> Messanleitung ohne Drucker</div>
+            <div class="ewc-desc">Schritt-für-Schritt-Anleitung zum Messen mit Zollstock – kein Drucker nötig.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="rail">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="rail" data-size="20"></span> Montageblatt Galerieschiene</div>
+            <div class="ewc-desc">Pro Seil: Gleiter ab linker Wandkante, Haken ab Schiene, Mindestlänge – zum Ausdrucken.</div>
+          </div>
+        </label>
+
+        <details class="export-rest" id="export-rest"><summary>Weitere Formate</summary>
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="noprintpdf">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="pdf" data-size="20"></span> Messanleitung als PDF</div>
+            <div class="ewc-desc">Messanleitung als herunterladbares PDF.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="csv">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="table" data-size="20"></span> Bohrtabelle als CSV</div>
+            <div class="ewc-desc">Alle Bohrpunkte in Montagereihenfolge, ab links, rechts, Decke und Boden – für Excel oder Numbers.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="railcsv">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="list" data-size="20"></span> Seil-Liste als CSV</div>
+            <div class="ewc-desc">Dieselben Werte für Excel oder Numbers.</div>
+          </div>
+        </label>
+
+        <label class="export-workflow-card">
+          <input type="radio" name="export-workflow" value="bohrtabelle">
+          <div class="ewc-body">
+            <div class="ewc-title"><span data-icon="table" data-size="20"></span> Bohrtabelle (alt)</div>
+            <div class="ewc-desc">Einfache HTML-Bohrtabelle im bestehenden Druckdialog.</div>
+          </div>
+        </label>
+        </details>
+
+      </div>
+    </div>
+
+    <!-- WHICH WALLS (export-room.js): only for a wall joined to others at corners -->
+    <fieldset class="export-section export-scope" id="export-scope" hidden>
+      <legend class="export-section-title">Welche Wände</legend>
+      <div class="export-scope-row">
+        <label><input type="radio" name="export-scope" value="one" checked> <span id="export-scope-one">Diese Wand</span></label>
+        <label><input type="radio" name="export-scope" value="all"> <span id="export-scope-all">Alle Wände im Raum</span></label>
+      </div>
+      <p class="text-muted" id="export-scope-note" role="status"></p>
+    </fieldset>
+
+    <!-- COMMON OPTIONS -->
+    <div class="export-section">
+      <div class="export-section-title">Optionen</div>
+      <label class="export-check"><input type="checkbox" id="export-sel-only"> Nur ausgewählte Bilder</label>
+      <label class="export-check"><input type="checkbox" id="export-incl-calib" checked> Kalibrierungsseite einschliessen</label>
+      <div class="form-grid export-grid">
+        <label for="export-install-order">Montagereihenfolge</label>
+        <select id="export-install-order" class="export-select">
+          <option value="center-out">Von der Mitte nach aussen</option>
+          <option value="left-to-right">Von links nach rechts</option>
+        </select>
+
+        <label for="export-orientation">Papier (A4-Schablone)</label>
+        <select id="export-orientation" class="export-select">
+          <option value="auto">Auto (empfohlen)</option>
+          <option value="portrait">Hochformat</option>
+          <option value="landscape">Querformat</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- SAFETY CHECK (drill-safety.js) -->
+    <div id="export-safety" class="export-section"></div>
+
+    <!-- TILED-SPECIFIC INFO -->
+    <div id="export-opts-tiled" style="display:none" class="export-section">
+      <div class="export-section-title">A4-Schablone – Informationen</div>
+      <div id="export-tiled-pagecount" class="text-muted"></div>
+      <p class="text-muted">
+        Überlappung: 12 mm · Sicherheitsrand: 15 mm · Passermarken gedruckt<br>
+        Seiten anhand der gedruckten Marken ausrichten – nicht anhand der Papierkante.
+      </p>
+    </div>
+
+    <!-- PRINTSHOP-SPECIFIC OPTIONS -->
+    <div id="export-opts-printshop" style="display:none" class="export-section">
+      <div class="export-section-title">Druckerei-PDF – Format</div>
+      <div id="export-ps-format-rec" class="text-muted"></div>
+      <div class="form-grid" style="max-width:320px">
+        <label for="export-ps-format">Format</label>
+        <select id="export-ps-format" class="export-select">
+          <option value="auto">Auto (empfohlen)</option>
+          <option value="A3">A3 (297 × 420 mm)</option>
+          <option value="A2">A2 (420 × 594 mm)</option>
+          <option value="A1">A1 (594 × 841 mm)</option>
+          <option value="A0">A0 (841 × 1189 mm)</option>
+          <option value="ROLL_914">Rollenplot 914 mm (36″)</option>
+          <option value="ROLL_1067">Rollenplot 1067 mm (42″)</option>
+          <option value="ROLL_CUSTOM">Eigene Rollenbreite…</option>
+        </select>
+      </div>
+      <!-- Custom roll width input. Hidden by default; revealed by
+           export-modal.js when ROLL_CUSTOM is the active format. -->
+      <div id="export-ps-custom-roll-row" class="form-grid" style="max-width:320px;display:none;margin-top:6px">
+        <label for="export-ps-custom-roll-width">Rollenbreite (mm)</label>
+        <input type="number" id="export-ps-custom-roll-width" class="export-select"
+               min="300" max="3000" step="1" value="914"
+               data-testid="export-ps-custom-roll-width">
+      </div>
+      <p id="export-ps-custom-roll-hint" class="text-muted" style="display:none">
+        Für Druckereien mit eigener Rollenbreite. Länge wird automatisch aus der Komposition berechnet (1:1).
+      </p>
+      <p class="text-muted">
+        Druckerei-Anweisungsseite (A4) + Schablonenseite (Originalformat) werden im gleichen PDF generiert.
+      </p>
+    </div>
+
+    <!-- CALIBRATION STATUS + BUTTON -->
+    <div class="export-section" id="export-calib-section">
+      <div class="export-section-title">Druckerkalibrierung</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="export-calib-status" class="text-muted">Noch nicht kalibriert</span>
+        <button id="btn-export-calibrate" class="btn btn-secondary btn-small">Kalibrierungsseite drucken & messen</button>
+      </div>
+      <p class="text-muted">
+        Für Bohrkarten und A4-Schablone empfohlen. Druckerabweichungen können erkannt und korrigiert werden.
+      </p>
+    </div>
+
+    <!-- WARNING AREA -->
+    <div id="export-warning" class="export-warning" style="display:none"></div>
+
+    <!-- SCHABLONEN-VORSCHAU
+         Live miniature of the print plan: wall outline, frame outlines,
+         and the chosen page outline around the composition. Owned by
+         export-print-preview.js + export-modal.js. Hidden until the
+         modal first refreshes estimates. -->
+    <div id="export-print-preview" class="export-section export-print-preview" style="display:none">
+      <div class="export-section-title">Schablonen-Vorschau</div>
+      <div id="export-print-preview-body" class="export-print-preview-body"></div>
+      <div id="export-print-preview-caption" class="export-print-preview-caption text-muted"></div>
+    </div>
+
+    <!-- ACTIONS: always in reach -->
+    <div class="export-actions">
+      <p class="export-remind" id="export-remind">Vor jedem Loch mit einem Ortungsgerät prüfen. Masse am Rahmen und an der Wand nachmessen, das nimmt dir die Software nicht ab.</p>
+      <p id="export-saved" class="export-saved" role="status" hidden></p>
+      <button id="btn-export-close2" class="btn btn-secondary" onclick="WandExport.closeExportModal()">Abbrechen</button>
+      <button id="btn-export-go" class="btn btn-primary">Exportieren</button>
+      <button id="btn-export-done" class="btn btn-primary" hidden>Fertig</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================================
+     CALIBRATION OVERLAY
+     ============================================================ -->
+<div id="export-calib-overlay" class="print-overlay" style="display:none">
+  <div class="print-content" style="max-width:500px">
+    <div class="print-header">
+      <h1>Druckerkalibrierung</h1>
+      <button id="btn-calib-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+    <p style="font-size:13px;margin-bottom:12px">
+      Lade die Kalibrierungsseite herunter, drucke sie bei <strong>100 % / Originalgrösse</strong> (nicht "An Seite anpassen"),
+      und miss dann die gedruckten Linien mit einem Lineal.
+    </p>
+    <div style="margin-bottom:12px">
+      <button id="btn-calib-generate" class="btn btn-primary btn-small">Kalibrierungsseite (PDF) herunterladen</button>
+    </div>
+    <div class="form-grid" style="max-width:380px">
+      <label>Gemessene horizontale Linie</label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="number" id="export-calib-measured-h" placeholder="z.B. 99.5" step="0.1" min="0" style="width:90px">
+        <select id="export-calib-unit" style="padding:4px 6px;border:1px solid #dee2e6;border-radius:6px;font-size:12px">
+          <option value="mm">mm</option>
+          <option value="cm">cm</option>
+          <option value="inch">Zoll</option>
+        </select>
+      </div>
+      <label for="export-calib-measured-v">Gemessene vertikale Linie</label>
+      <input type="number" id="export-calib-measured-v" placeholder="z.B. 100.2" step="0.1" min="0" style="width:90px">
+    </div>
+    <div style="margin-top:10px">
+      <button id="btn-calib-calc" class="btn btn-primary btn-small">Kalibrierung berechnen</button>
+    </div>
+    <div id="export-calib-result" style="display:none;margin-top:10px;padding:10px;border-radius:6px;font-size:12px;line-height:1.6"></div>
+    <p style="font-size:11px;color:#5f6670;margin-top:12px">
+      Erwartet wird die Linie bei exakt 100 mm. Abweichungen bis ±1 mm sind akzeptabel.
+      Über ±2 mm: Druckeinstellungen prüfen – "An Seite anpassen" oder Skalierung ist aktiviert.
+    </p>
+  </div>
+</div>
+
+<!-- Print overlay -->
+<div id="print-overlay" class="print-overlay" style="display:none">
+  <div class="print-content">
+    <div class="print-header">
+      <h1 id="print-title">Wandkomposition – Bohrpositionen</h1>
+      <button id="btn-print-close" class="btn btn-secondary btn-close no-print" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+      <button onclick="window.print()" class="btn btn-primary no-print">Drucken</button>
+    </div>
+    <div id="print-body"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PROJECT MANAGER MODAL
+     ============================================================ -->
+<div id="project-manager-overlay" class="print-overlay" style="display:none">
+  <div class="pm-modal">
+    <div class="pm-header">
+      <h2>Projekte</h2>
+      <button id="btn-pm-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
+    </div>
+
+    <div class="pm-actions-bar">
+      <button id="btn-pm-new" class="btn btn-primary btn-small">+ Neues Projekt</button>
+      <button id="btn-pm-save" class="btn btn-secondary btn-small"><span data-icon="save" data-size="16"></span> Speichern</button>
+      <button id="btn-pm-save-as" class="btn btn-secondary btn-small">Als Kopie speichern…</button>
+    </div>
+
+    <div id="project-manager-list" class="pm-list"></div>
+
+    <details class="dialog-more pm-files"><summary>Sichern und übertragen</summary>
+      <div class="pm-file-row"><span>Dieses Projekt als Datei</span><button id="btn-pm-export-file" class="btn btn-secondary btn-small"><span data-icon="download" data-size="16"></span> Sichern</button><button id="btn-pm-import-file" class="btn btn-secondary btn-small"><span data-icon="upload" data-size="16"></span> Öffnen</button></div>
+      <div class="pm-file-row"><span>Alles, mit allen Bildern</span><button id="btn-pm-backup-export" class="btn btn-secondary btn-small" title="Vollständiges Backup mit allen Bildern (lokal gespeichert)"><span data-icon="backup" data-size="16"></span> Sichern</button><button id="btn-pm-backup-import" class="btn btn-secondary btn-small" title="Backup mit Bildern wiederherstellen"><span data-icon="backup" data-size="16"></span> Zurückholen</button></div>
+    </details>
+
+    <div id="pm-storage-info" class="pm-storage-info" style="display:none">
+      <div class="pm-storage-bar-wrap">
+        <div class="pm-storage-label">
+          <span><span data-icon="lock" data-size="16"></span> Lokaler Speicher</span>
+          <span id="pm-storage-text"></span>
+        </div>
+        <div class="pm-storage-bar"><div id="pm-storage-fill" class="pm-storage-fill"></div></div>
+      </div>
+      <button id="btn-pm-cleanup" class="btn btn-secondary btn-small" title="Bilder entfernen, die keinem Rahmen mehr zugeordnet sind">Ungenutzte Bilder bereinigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Viewport-aware floating menu portal -->
+<div id="fm-portal-root"></div>
+
+<!-- Nudge Settings Modal -->
+<div id="nudge-modal-overlay" class="nudge-modal-overlay" style="display:none">
+  <div class="nudge-modal">
+    <div class="nudge-modal-header">
+      <h3>Schrittweite</h3>
+    </div>
+    <div class="nudge-modal-body">
+      <div class="nudge-row">
+        <label for="nudge-small">Pfeiltasten</label>
+        <input type="number" id="nudge-small" value="1" min="0.1" max="100" step="0.1">
+        <span class="nudge-unit">cm</span>
+      </div>
+      <div class="nudge-row">
+        <label for="nudge-large">Shift + Pfeil</label>
+        <input type="number" id="nudge-large" value="10" min="0.1" max="100" step="0.1">
+        <span class="nudge-unit">cm</span>
+      </div>
+      <div class="nudge-row nudge-row-fixed">
+        <span class="nudge-fixed-label">Alt + Pfeil</span>
+        <span class="nudge-fixed-value" id="nudge-fine-value">0,1 mm</span>
+        <span class="nudge-unit">fest</span>
+      </div>
+    </div>
+    <div class="nudge-modal-footer">
+      <button id="btn-nudge-cancel" class="btn btn-secondary btn-small">Abbrechen</button>
+      <button id="btn-nudge-save" class="btn btn-primary btn-small">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Free tier (plan.js): why something is locked. Last overlay, so it lies on top of the others. -->
+<div id="pass-overlay" class="print-overlay" style="display:none">
+  <div class="print-content pass-dialog">
+    <h1 id="pass-title"></h1>
+    <p id="pass-text"></p>
+    <p class="pass-terms">Der Pass gilt 1, 2 oder 3 Monate. Einmal bezahlt, kein Abo, er endet von selbst. Er ist bald erhältlich.</p>
+    <button type="button" id="btn-pass-close" class="btn btn-primary">Weiter gratis planen</button>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="lang/de.js"></script>
+<script src="tenant.js"></script>
+<script src="brand.js"></script>
+<script src="words.js"></script>
+<script src="icons.js"></script>
+<script src="app-constants.js"></script>
+<script src="rules.js"></script>
+<script src="zones.js"></script>
+<script src="datums.js"></script>
+<script src="rail.js"></script>
+<script src="works.js"></script>
+<script src="furniture.js"></script>
+<script src="ledge.js"></script>
+<script src="variants.js"></script>
+<script src="walls.js"></script>
+<script src="room.js"></script>
+<script src="hardware.js"></script>
+<script src="keyboard-helpers.js"></script>
+<script src="user-mode.js"></script>
+<script src="insight-places.js"></script>
+<script src="events.js"></script>
+<script src="units.js"></script>
+<script src="centre-line.js"></script>
+<script src="plan.js"></script>
+<script src="profiles.js"></script>
+<script src="frame-types.js"></script>
+<script src="project-storage.js"></script>
+<script src="local-image-store.js"></script>
+<script src="export-model.js"></script>
+<!-- Shared bounds + strategy + preview helpers. Load BEFORE the renderers
+     so renderPrintShopPdf / instruction page can read them. -->
+<script src="export-bounds.js"></script>
+<script src="export-strategy.js"></script>
+<script src="export-calibration.js"></script>
+<script src="export-smart-cards.js"></script>
+<script src="export-printshop.js"></script>
+<script src="export-check-report.js"></script>
+<script src="drill-safety.js"></script>
+<script src="export-type.js"></script>
+<script src="export-install.js"></script>
+<script src="export-plan.js"></script>
+<script src="export-tiled.js"></script>
+<script src="export-no-print.js"></script>
+<script src="export-print-preview.js"></script>
+<!-- Preflight: read-only, pure. Loads AFTER export-printshop / -tiled /
+     -calibration so it can read their helpers; BEFORE export-modal which
+     dispatches into runPreflight on open and on workflow/format change. -->
+<script src="export-preflight.js"></script>
+<script src="export-room.js"></script>
+<script src="export-strip.js"></script>
+<script src="export-modal.js"></script>
+<script src="guides.js"></script>
+<script src="smart-spacing.js"></script>
+<script src="staircase.js"></script>
+<script src="staircase-ui.js"></script>
+<script src="distance-cluster.js"></script>
+<script src="groups.js"></script>
+<script src="context-menu.js"></script>
+<script src="canvas-tools.js"></script>
+<script src="ui-panels.js"></script>
+<script src="image-strip.js"></script>
+<script src="image-strip-lookup.js"></script>
+<script src="image-strip-view.js"></script>
+<script src="image-strip-toast.js"></script>
+<script src="image-strip-upload.js"></script>
+<script src="image-strip-migration.js"></script>
+<script src="image-strip-filters.js"></script>
+<script src="image-strip-rating.js"></script>
+<script src="image-strip-selection.js"></script>
+<script src="image-strip-card.js"></script>
+<script src="image-strip-focus.js"></script>
+<script src="image-strip-drag.js"></script>
+<script src="image-strip-delete.js"></script>
+<script src="image-strip-quicklook.js"></script>
+<script src="image-strip-context-menu.js"></script>
+<script src="image-strip-keyboard.js"></script>
+<script src="image-strip-click.js"></script>
+<script src="image-strip-shell.js"></script>
+<script src="kiwi.min.js"></script>
+<script src="solver-kiwi.js"></script>
+<script src="layout-checks.js"></script>
+<script src="conflicts.js"></script>
+<script src="app.js"></script>
+<script src="view3d-ui.js"></script>
+<script src="zones-ui.js"></script>
+<script src="datums-ui.js"></script>
+<script src="ikea-catalog.js"></script>
+<script src="ikea-catalog-ui.js"></script>
+<script src="ikea-furniture.js"></script>
+<script src="furniture-ui.js"></script>
+<script src="motifs-data.js"></script>
+<script src="motifs-ui.js"></script>
+<script src="layout-templates.js"></script>
+<script src="layout-templates-data.js"></script>
+<script src="layout-templates-ui.js"></script>
+<script src="rail-ui.js"></script>
+<script src="works-ui.js"></script>
+<script src="variants-ui.js"></script>
+<script src="walls-ui.js"></script>
+<script src="home-hang.js"></script>
+<script src="home-tour.js"></script>
+<script src="home-ui.js"></script>
+<script src="home-card.js"></script>
+<script src="home-nail.js"></script>
+<script src="studs.js"></script>
+<script src="home-list.js"></script>
+<script src="home-export.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-full.js"></script>
+<script src="measure.js"></script>
+<script src="touch.js"></script>
+<script src="dialogs.js"></script>
+<script src="insight.js"></script>
+<!--
+  Test-mode hooks. Inert in production: only attaches `window.WandTest`
+  when the page is opened with `?test=1`. Used by the Playwright smoke
+  harness in `tests/smoke/`. Loaded last so every namespace
+  (`WandImagePool`, `state`, `render`, `createFrame`, `saveToHistory`)
+  is wired up by the time hooks register.
+-->
+<script src="test-hooks.js"></script>
+<script src="entwurf-sheet.js"></script>
+</body>
+</html>
