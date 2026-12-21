@@ -30,6 +30,7 @@ imageWidth: iw || null, imageHeight: ih || null,
 imageUrl: (state.showImages !== false && typeof getFrameImageUrl === 'function') ? (getFrameImageUrl(f) || null) : null,
 sizeLabel: WandUnits.formatDimensions(f.width, f.height),
 ledgeDepth: (l => l ? l.furniture.depthCm : null)(window.WandLedge ? WandLedge.under(f, d) : null),
+back: (n => (n ? n.niche.depthCm : 0))(window.WandShape ? WandShape.nicheOf(f, d.wall) : null),          // hangs at the back of a niche (W2)
 depth: (ft && ft.depthCm) || D.frameDepthCm,
 profile: (ft && ft.profileCm) || D.frameProfileCm,
 profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) || D.frameProfileColor,
@@ -38,7 +39,7 @@ profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) |
 for (const z of (window.WandZones ? WandZones.list(d) : [])) {
 const fu = z.kind === 'furniture' ? z.furniture : null;
 zones.push({ kind: z.kind, x: z.x, y: z.y, width: z.width, height: z.height,
-depth: (fu && fu.depthCm) || D.furnitureDepthCm,
+depth: z.kind === 'niche' && z.niche ? z.niche.depthCm : (fu && fu.depthCm) || D.furnitureDepthCm,
 model: fu ? fu.model : null, color: fu ? fu.colorHex : null, params: fu ? { ...fu.params } : null,
 look: window.WandFurniture ? WandFurniture.openingOf(z) : null });
 }
@@ -55,6 +56,7 @@ return { wallId: w.wallId, letter: w.letter, open, x: r(at[0]), z: r(at[1]), dx:
 color: open ? Wand3D.wallColor() : Wand3D.wallColor(WandRoom.stateOf(state, w.wallId)),
 staircase: open ? null : Wand3D._stairOf(WandRoom.stateOf(state, w.wallId).wall),
 outline: open ? null : Wand3D._outlineOf(WandRoom.stateOf(state, w.wallId).wall),
+holes: open ? null : Wand3D._holesOf(WandRoom.stateOf(state, w.wallId).wall),
 ...(open ? {} : Wand3D._wallContent(WandRoom.stateOf(state, w.wallId))) };
 }) };
 };
@@ -69,11 +71,12 @@ steps: s.steps || Math.max(2, Math.round(Math.abs(s.endYcm - s.startYcm) / 17.5)
 handrail: s.handrail ? (s.handrailCm || 90) : null };
 };
 Wand3D._outlineOf = wall => (window.WandShape && wall && WandShape.slope(wall) ? WandShape.outline(wall).map(([x, y]) => [x, wall.height - y]) : null);
+Wand3D._holesOf = wall => { const n = window.WandShape ? WandShape.niches(wall) : []; return n.length ? n.map(z => [z.x, wall.height - z.y - z.height, z.width, z.height]) : null; };
 Wand3D.buildSceneModel = function () {
 const D = Wand3D.DEFAULTS;
 const W = state.wall.width, H = state.wall.height;
 const model = {
-wall: { width: W, height: H, color: Wand3D.wallColor(), outline: Wand3D._outlineOf(state.wall) },
+wall: { width: W, height: H, color: Wand3D.wallColor(), outline: Wand3D._outlineOf(state.wall), holes: Wand3D._holesOf(state.wall) },
 room: { depth: D.roomDepthCm, floorColor: D.floorColor },
 staircase: null,
 frames: [], zones: [], datums: [],

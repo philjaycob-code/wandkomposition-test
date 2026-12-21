@@ -7,6 +7,7 @@ outlet:     { label: 'Steckdose',            color: '#f9a825', clearanceCm: 10, 
 switch:     { label: 'Lichtschalter',        color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true, reach: true },   // reach: no picture in front
 'no-drill': { label: 'Nicht bohren',         color: '#e53935', clearanceCm: 0,  blocks: 'drill' },
 custom:     { label: 'Sperrfläche',          color: '#78909c', clearanceCm: 0,  blocks: 'frame' },
+niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  blocks: 'frame' },   // a recess in the wall (W2, schema 20)
 };
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
@@ -35,6 +36,7 @@ return (s && s.wall && Array.isArray(s.wall.zones)) ? s.wall.zones : [];
 WandZones.kindOf = function (z) {
 const k = WandZones.KINDS[z && z.kind] || WandZones.KINDS.custom;
 const m = z && z.kind === 'furniture' && z.furniture && window.WandFurniture && WandFurniture.MODELS[z.furniture.model];
+if (z && z.kind === 'niche') return z.niche && z.niche.pictures ? { ...k, blocks: 'edge' } : k;
 if (!m || !(m.free || m.lanes)) return k;
 return { ...k, ...(m.free ? { blocks: null, clearanceCm: 0 } : {}), ...(m.lanes ? { cables: true, lanes: m.lanes } : {}) };
 };
@@ -59,11 +61,13 @@ outlet:     { width: Math.min(8, W),   height: Math.min(8, H) },
 switch:     { width: Math.min(8, W),   height: Math.min(8, H) },
 'no-drill': { width: Math.min(20, W),  height: Math.min(60, H) },
 custom:     { width: Math.min(50, W),  height: Math.min(50, H) },
+niche:      { width: Math.min(60, W),  height: Math.min(80, H) },
 };
 const p = presets[kind];
 const y = (kind === 'furniture' || kind === 'door') ? H - p.height
 : kind === 'outlet' ? Math.max(0, H - 30 - p.height)
 : kind === 'switch' ? Math.max(0, H - 105 - p.height / 2)
+: kind === 'niche' ? Math.max(0, H - 100 - p.height)                                        // its lower edge 100 cm above the floor
 : (H - p.height) / 2;
 return {
 id: 'z' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -77,6 +81,7 @@ clearanceCm: WandZones.KINDS[kind].clearanceCm,
 ...(kind === 'furniture' ? { furniture: null } : {}),
 ...(kind === 'window' || kind === 'door' ? { look: null } : {}),          // schema 15: how it looks (furniture.js OPENINGS)
 ...(WandZones.KINDS[kind].cables ? { cables: 'vertical' } : {}),
+...(kind === 'niche' ? { niche: { depthCm: 20, pictures: true } } : {}),
 ...overrides,
 };
 };
@@ -107,6 +112,7 @@ clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
 ...((kind === 'furniture' && window.WandFurniture) ? { furniture: WandFurniture.sanitize(z.furniture) } : {}),
 ...((kind === 'window' || kind === 'door') ? { look: window.WandFurniture ? WandFurniture.sanitizeLook(kind, z.look) : null } : {}),   // schema 15
 ...(WandZones.KINDS[kind].cables ? { cables: WandZones.CABLES[z.cables] ? z.cables : 'vertical' } : {}),   // schema 14
+...(kind === 'niche' ? { niche: { depthCm: _wzNum(z.niche && z.niche.depthCm, 1, 100, 20), pictures: !(z.niche && z.niche.pictures === false) } } : {}),   // schema 20
 });
 }
 return out;
@@ -129,7 +135,10 @@ for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z);
 const r = WandZones.expanded(z);
 for (const f of (kind.blocks ? input.frames || [] : [])) {             // a plant or a floor lamp blocks nothing
-if (kind.blocks === 'frame') {
+if (kind.blocks === 'edge') {                                           // a niche that takes pictures: inside or outside, not across
+const d = _wzOverlapDepth(f, r), inside = f.x >= r.x - tol && f.y >= r.y - tol && f.x + f.width <= r.x + r.width + tol && f.y + f.height <= r.y + r.height + tol;
+if (d > tol && !inside) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: `${f.name} hängt über den Rand von „${z.label}“.` });
+} else if (kind.blocks === 'frame') {
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
 message: `${f.name} ragt ${d.toFixed(1)} cm in „${z.label}“${_wzClearanceNote(z)}.` });

@@ -17,9 +17,9 @@ if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()))
 return !(f && state.selectedFrameIds.has(f.id));
 };
 WandHome.roomSvg = function (map) {
-const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
+const order = ['niche', 'outlet', 'switch', 'window', 'door', 'furniture'];          // a niche is part of the wall: behind everything
 return WandZones.list(state).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
-.map(z => WandFurniture.frontSvg(z, ...map(z))).join('');
+.map(z => (z.kind === 'niche' ? WandShape.nicheSvg(...map(z)) : WandFurniture.frontSvg(z, ...map(z)))).join('');
 };
 WandHome.question = function () {
 const ART = { sofa: 'das Sofa', sideboard: 'das Sideboard', kommode: 'die Kommode', esstisch: 'den Esstisch',

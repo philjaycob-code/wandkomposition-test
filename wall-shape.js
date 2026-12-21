@@ -60,7 +60,25 @@ const edge = top.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`
 return `<g class="wall-slope" pointer-events="none"><polygon class="wall-slope-cut" points="${cut}" fill="#eceef4" stroke="#9aa0b4" stroke-width="1" stroke-dasharray="5 4"/>` +
 `<polyline class="wall-slope-edge" points="${edge}" fill="none" stroke="#444" stroke-width="2"/></g>`;
 };
-WandShape.icon = kind => `<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="${kind === 'slope' ? 'M2 2H24L42 14V28H2Z' : 'M2 2H42V28H2Z'}" fill="#f6f4ef" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+WandShape.icon = kind => `<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="${kind === 'slope' ? 'M2 2H24L42 14V28H2Z' : 'M2 2H42V28H2Z'}" fill="#f6f4ef" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>${kind === 'niche' ? '<path d="M17 9H31V23H17Z" fill="#d8d2c5" stroke="currentColor" stroke-width="1.2"/>' : ''}</svg>`;
+WandShape.nicheSvg = function (x, y, w, h) {
+const d = Math.max(2, Math.min(10, w * 0.1, h * 0.1));
+return `<rect class="niche-look" x="${x}" y="${y}" width="${w}" height="${h}" fill="#ebe7de" stroke="#9b968b" stroke-width="1"/>` +
+`<path d="M${x} ${y}H${x + w}L${x + w - d} ${y + d}H${x + d}V${y + h - d}L${x} ${y + h}Z" fill="#d8d2c5"/>`;
+};
+WandShape.niches = wall => (wall && Array.isArray(wall.zones) ? wall.zones.filter(z => z.kind === 'niche') : []);
+WandShape.nicheOf = (f, wall = state.wall) => WandShape.niches(wall).find(z => z.niche && z.niche.pictures &&
+f.x >= z.x - 0.05 && f.y >= z.y - 0.05 && f.x + f.width <= z.x + z.width + 0.05 && f.y + f.height <= z.y + z.height + 0.05) || null;
+WandShape.addNiche = () => addZone('niche');
+WandShape.straight = function () {
+const n = WandShape.niches(state.wall).length, had = !!state.wall.slope;
+if (!n && !had) return;
+state.wall.slope = null;
+state.wall.zones = (state.wall.zones || []).filter(z => z.kind !== 'niche');
+saveToHistory();
+refreshUI();
+if (window.WandImagePool) WandImagePool.showUndoToast(n ? (had ? 'Die Wand ist wieder gerade, ohne Nische.' : 'Die Nische ist weg.') : 'Die Wand ist wieder gerade.', () => undo(), 7000);
+};
 WandShape.set = function (s) {
 state.wall.slope = s ? WandShape.sanitize(s, state.wall) : null;
 saveToHistory();

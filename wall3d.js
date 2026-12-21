@@ -405,7 +405,7 @@ this.room.add(o);
 return o;
 };
 const outline = m.wall.outline, hAt = x => (outline ? Wall3D._topAt(outline, x) : H);           // a sloped ceiling (wall-shape.js)
-if (outline) add(Wall3D._shapeGeo(outline, W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
+if (outline || m.wall.holes) add(Wall3D._shapeGeo(outline, W, H, 10, m.wall.holes), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
 aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', 0, 0, -10);
 else add(new THREE.BoxGeometry(W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
 aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', W / 2, H / 2, -5);
@@ -458,8 +458,9 @@ this.sun.shadow.camera.near = far * 0.4;
 this.sun.shadow.camera.far = far * 1.8;
 this.sun.shadow.needsUpdate = true;
 }
-static _shapeGeo(outline, W, H, depth = 0) {
-const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+static _shapeGeo(outline, W, H, depth = 0, holes = null) {
+const shape = new THREE.Shape((outline || [[0, 0], [W, 0], [W, H], [0, H]]).map(([x, y]) => new THREE.Vector2(x, y)));
+for (const [x, y, w, h] of holes || []) shape.holes.push(new THREE.Path([new THREE.Vector2(x, y), new THREE.Vector2(x, y + h), new THREE.Vector2(x + w, y + h), new THREE.Vector2(x + w, y)]));      // a niche (W2)
 const geo = depth ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }) : new THREE.ShapeGeometry(shape);
 const at = geo.attributes.position, uv = geo.attributes.uv;
 for (let i = 0; i < uv.count; i++) uv.setXY(i, at.getX(i) / W, at.getY(i) / H);
@@ -486,8 +487,9 @@ for (const w of row) {
 if (w.open) continue;
 const g = this._wallGroup(w);
 g.name = 'neighbour'; g.userData.wallId = w.wallId;
-const wall = new THREE.Mesh(w.outline ? Wall3D._shapeGeo(w.outline, w.width, w.height) : new THREE.PlaneGeometry(w.width, w.height), mat(w.color || m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
-if (w.outline) wall.position.set(0, 0, 0); else wall.position.set(w.width / 2, w.height / 2, 0);
+const shaped = w.outline || w.holes;
+const wall = new THREE.Mesh(shaped ? Wall3D._shapeGeo(w.outline, w.width, w.height, 0, w.holes) : new THREE.PlaneGeometry(w.width, w.height), mat(w.color || m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4 }));
+if (shaped) wall.position.set(0, 0, 0); else wall.position.set(w.width / 2, w.height / 2, 0);
 wall.receiveShadow = true; wall.name = 'neighbour-wall';
 const base = new THREE.Mesh(new THREE.BoxGeometry(w.width, 7, 1.4), skirt);
 base.position.set(w.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
@@ -559,7 +561,7 @@ _buildFrame(f, H) {
 const g = new THREE.Group();
 g.name = 'frame:' + f.id;
 const cx = f.x + f.width / 2, cy = H - (f.y + f.height / 2);
-g.position.set(cx, cy, FRAME_Z_GAP);
+g.position.set(cx, cy, FRAME_Z_GAP - (f.back || 0));                        // in a niche: on its back wall
 const depth = f.depth, bar = Math.min(f.profile, f.width / 4, f.height / 4);
 const profileMat = mat(f.profileColor, { roughness: 0.36, metalness: 0.05 });
 const shadow = o => { o.castShadow = true; o.receiveShadow = true; return o; };
@@ -688,6 +690,14 @@ box(pw - 2 * inset, ph, 3.8, panel, cx, y).name = 'panel';
 if (look.design === 'glas') box(pw - 2 * inset, lh - inset * 2.6, 3.4, glass, cx, -fr / 2 + inset * 0.3).name = 'pane';
 box(2.2, 2.2, 6, steel, cx + (right ? -1 : 1) * (pw / 2 - 7), -z.height / 2 + Math.min(105, z.height * 0.5), 5).name = 'handle';
 }
+} else if (z.kind === 'niche') {
+const w = z.width, h = z.height, d = z.depth, inner = mat('#e7e2d7', { roughness: 0.95, side: THREE.DoubleSide });
+const face = (gw, gh, x, y, zz, rx, ry, name) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh), inner); o.position.set(x, y, zz); o.rotation.set(rx, ry, 0); o.receiveShadow = true; o.name = name; g.add(o); };
+face(w, h, 0, 0, -d, 0, 0, 'niche-back');
+face(w, d, 0, h / 2, -d / 2, Math.PI / 2, 0, 'niche-side');
+face(w, d, 0, -h / 2, -d / 2, -Math.PI / 2, 0, 'niche-side');
+face(d, h, -w / 2, 0, -d / 2, 0, Math.PI / 2, 'niche-side');
+face(d, h, w / 2, 0, -d / 2, 0, -Math.PI / 2, 'niche-side');
 } else if (z.kind === 'outlet' || z.kind === 'switch') {
 const w = z.width, h = z.height, r = Math.min(w, h), across = Math.max(1, Math.round(w / r)), part = w / across;
 box(w, h, 0.9, mat('#fdfdfd', { roughness: 0.35 }));
@@ -897,7 +907,7 @@ return g;
 sync(model) {
 this._model = model;
 const H = model.wall.height;
-const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline])]);
+const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline, w.holes])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);

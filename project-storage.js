@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 19;
+const SCHEMA_VERSION = 20;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -467,6 +467,11 @@ up(project) {
 const d = project.state, walls = [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(w => w && w.data && w.data.wall)];
 for (const w of walls) if (w && typeof w === 'object' && w.slope === undefined) w.slope = null;
 },
+});
+SCHEMA_MIGRATIONS.push({
+to: 20,
+name: 'wall-niche',
+up() {},
 });
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;

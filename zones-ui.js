@@ -42,7 +42,7 @@ text.textContent = WandZones.list(state).length
 if (window.WandHome && WandHome.on()) {
 text.textContent = WandZones.list(state).length ? 'Tippe ein Möbel, ein Fenster oder eine Tür an, um es zu verschieben oder seine Grösse zu ändern.' : 'Was gibt es an dieser Wand? Bilder und Bohrlöcher halten davon Abstand.';
 box.hidden = false;
-box.innerHTML = `<div class="zone-quick"><button type="button" class="btn btn-small btn-secondary" data-home="furniture">+ Möbel</button>${['window', 'door', 'outlet', 'switch'].map(id =>
+box.innerHTML = `<div class="zone-quick"><button type="button" class="btn btn-small btn-secondary" data-home="furniture">+ Möbel</button>${['window', 'door', 'outlet', 'switch', 'niche'].map(id =>
 `<button type="button" class="btn btn-small btn-secondary" data-add-zone="${id}">+ ${escHtml(WandZones.KINDS[id].label)}</button>`).join('')}</div>`;
 }
 return;
@@ -125,11 +125,15 @@ z.furniture = WandFurniture.sanitize({ ...z.furniture, params: { ...z.furniture.
 z.height = Math.min(state.wall.height, z.furniture.params.boardCm + (n - 1) * (b.step || 30));
 z.y = Math.max(0, bottom - z.height);
 }
+function byIdOf() { return Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x])); }
 function _zoneCardFields(z) {
 const unit = WandUnits.unitLabelParen();
-const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.formatValue(v, 1)}"></label>`;
-const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm) : '';
-const byId = Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x]));
+const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" inputmode="decimal" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.compact() && !WandUnits.isImperial() ? WandUnits.formatInputValue(v) : WandUnits.formatValue(v, 1)}"></label>`;
+const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm)
+: z.kind === 'niche' ? field(['depth', 'Tiefe'], z.niche.depthCm) : '';
+if (z.kind === 'niche') return `<div class="zone-grid">${field(['left', 'Beginnt ab links'], z.x)}${field(['width', 'Breite'], _zoneFieldValue(z, 'width'))}${field(['bottom', 'Unterkante ab Boden'], _zoneFieldValue(z, 'bottom'))}${field(['height', 'Höhe'], _zoneFieldValue(z, 'height'))}${depth}</div>
+    <label class="stairs-toggle iez-niche"><input type="checkbox" data-f="pictures"${z.niche.pictures ? ' checked' : ''}> Bilder in der Nische erlauben<small>sonst bleibt sie frei wie ein Fenster</small></label>`;
+const byId = byIdOf();
 return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
 }
 function _cableLanesSvg(z) {
@@ -155,14 +159,14 @@ for (const z of zones) {
 const k = WandZones.kindOf(z);
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
 const sel = z.id === selId;
-const seen = window.WandHome && WandHome.on() && ['furniture', 'window', 'door', 'outlet', 'switch'].includes(z.kind);
+const seen = window.WandHome && WandHome.on() && ['furniture', 'window', 'door', 'outlet', 'switch', 'niche'].includes(z.kind);
 const r = z.clearanceCm > 0 && (sel || !seen) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
 if (r) {
 const q = toSvg(r.x, r.y);
 out += `<rect x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" ` +
 `stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
 }
-if (seen) out += `<g class="zone-look" pointer-events="none">${WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
+if (seen) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
 let fill = seen ? 'transparent' : hexToRgba(k.color, 0.16);
 if (k.blocks === 'drill' && !seen) {
 const pid = `zone-hatch-${escHtml(z.id)}`;
@@ -198,7 +202,7 @@ const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selecte
 if (!z) return '';
 const W = state.wall.width, H = state.wall.height;
 const color = WandZones.kindOf(z).color;
-const fmt = cm => WandUnits.formatLength(Math.max(0, cm));
+const fmt = cm => WandUnits.screenLength(Math.max(0, cm));                 // Zuhause, Gratis: whole cm (units.js)
 const midX = z.x + z.width / 2, midY = z.y + z.height / 2;
 let out = '<g class="zone-dims" pointer-events="none" font-family="system-ui" font-size="11">';
 const label = (cm, at, kind, c) => {
@@ -466,6 +470,13 @@ z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorH
 params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
 catalog: keep.model === raw ? keep.catalog : null });
 if (raw === 'bilderleiste' && z.height > 12) z.height = WandFurniture.MODELS.bilderleiste.h;      // its top edge stays
+} else if (field === 'depth' && z.kind === 'niche') {                      // a niche (W2): 1 to 100 cm deep
+const v = WandUnits.parseNumberInput(raw);
+if (!Number.isFinite(v) || v < 1 || v > 100) return false;
+z.niche = { ...z.niche, depthCm: v };
+} else if (field === 'pictures') {
+if (z.kind !== 'niche') return false;
+z.niche = { ...z.niche, pictures: raw === true || raw === 'true' };
 } else if (field === 'depth') {
 if (z.kind !== 'furniture') return false;
 const v = WandUnits.parseNumberInput(raw);
@@ -561,7 +572,7 @@ box.querySelector(`[data-colour="${c.dataset.colour}"]`)?.focus();
 });
 box?.addEventListener('change', e => {
 if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 'cables', e.target.value)) _commitZones();
-const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.value;
+const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
 if (!own || !field) return;
 setTimeout(() => {
 const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;

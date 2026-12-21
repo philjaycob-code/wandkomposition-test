@@ -99,7 +99,8 @@ kit.box(page, x, y, pw, h, '#ffffff');
 for (const l of opts.lanes || []) kit.box(page, px(l.x * 10), py(l.y * 10), l.width * 10 * k, l.height * 10 * k, '#ffc93c', 0, 'opacity="0.28"');
 for (const z of zones) {
 const a = [px(z.x * 10), py(z.y * 10), z.width * 10 * k, z.height * 10 * k];
-if (['furniture', 'window', 'door', 'outlet', 'switch'].includes(z.kind)) {
+if (z.kind === 'niche' && window.WandShape) kit.svg(page, WandShape.nicheSvg(...a));             // a niche (W2)
+else if (['furniture', 'window', 'door', 'outlet', 'switch'].includes(z.kind)) {
 kit.svg(page, WandFurniture.frontSvg(z, ...a));
 if (z.kind !== 'outlet' && z.kind !== 'switch') kit.box(page, ...a, '#ffffff', 0, 'opacity="0.62"');
 } else kit.box(page, ...a, '#ff5a36', 0, 'opacity="0.16"');
