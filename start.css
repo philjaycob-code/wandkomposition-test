@@ -154,7 +154,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 /* Job 15: the quiet door for shops and brands (start.html) and their page (partner.html, WHITELABEL_PLAN §7) */
 .partner-line { margin-top: 28px; font-size: 16px; color: var(--quiet); }
 .partner-line a { color: inherit; text-underline-offset: 4px; }
-footer a { color: inherit; text-underline-offset: 4px; }
+footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }      /* 8a: a finger target, the line as high as before */
 .partner-hero { margin-top: clamp(40px, 6vw, 96px); }
 .partner-hero .lead, .partner-page .final .lead { font-size: clamp(19px, 1.6vw, 23px); line-height: 1.4; max-width: 34em; margin-top: 22px; }
 .partner-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: clamp(28px, 4vw, 52px); }

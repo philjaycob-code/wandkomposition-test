@@ -69,6 +69,7 @@ const dx = Math.abs(e.clientX - press.x0), dy = Math.abs(e.clientY - press.y0);
 if (dy > WandPoolDrag.MOVE_PX && dy > dx) { clearTimeout(press.timer); press = null; return; }      // the list scrolls
 if (dx > WandPoolDrag.MOVE_PX && dx > dy) { clearTimeout(press.timer); begin(press); }
 }, { passive: false });
+addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('pointerup', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, false); });
 addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, true); });
 pool.addEventListener('click', e => { if (pool._wandSwallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);

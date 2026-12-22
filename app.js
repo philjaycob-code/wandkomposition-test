@@ -974,6 +974,7 @@ if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
 svg.innerHTML = html;
 svg.onmousedown = onSvgMouseDown;
+for (const g of svg.querySelectorAll('[data-frame-id]')) g.onmousedown = _frameAnswers;
 if (window.renderRulers) renderRulers();
 if (window.Wand3D && Wand3D.active) Wand3D.requestSync();
 if (window.WandMeasure) WandMeasure.draw();
@@ -1309,10 +1310,20 @@ const v = Math.hypot(pt.x - last.x, pt.y - last.y) / Math.max(1, now - last.t);
 d._slow = v < 0.12 ? (d._slow || 0) + 1 : 0;
 d._loupe = d._slow >= 2 ? { x: pt.x, y: pt.y } : null;
 }
+function _frameAnswers() {}
+const _LOUPE_OFF = 96;
+function _loupeAt(L, R) {
+const box = document.getElementById('svg-wrapper'), vw = (box && box.clientWidth) || 9999, vh = (box && box.clientHeight) || 9999;
+const top = R + 4, bottom = vh - R - 36, x = Math.max(R + 4, Math.min(vw - R - 4, L.x));    // 36: the figures' pill under the circle
+if (L.y - _LOUPE_OFF >= top) return { x, y: L.y - _LOUPE_OFF };
+if (L.y + _LOUPE_OFF <= bottom) return { x, y: L.y + _LOUPE_OFF };
+const left = L.x - _LOUPE_OFF >= R + 4;
+return { x: left ? L.x - _LOUPE_OFF : Math.min(vw - R - 4, L.x + _LOUPE_OFF), y: Math.max(top, Math.min(bottom, L.y)) };
+}
 function renderLoupe() {
 const d = state.drag, L = d && d.active && d._loupe, f = L && getFrame(d.frameId);
 if (!f) return '';
-const k = state.view.pxPerCm * state.view.zoom, m = 5, R = 56, cx = L.x, cy = Math.max(R + 4, L.y - 96);
+const k = state.view.pxPerCm * state.view.zoom, m = 5, R = 56, { x: cx, y: cy } = _loupeAt(L, R);
 const p = toWall(L.x, L.y), right = p.x > f.x + f.width / 2, low = p.y > f.y + f.height / 2;
 const corner = { x: right ? f.x + f.width : f.x, y: low ? f.y + f.height : f.y }, z = k * m;       // px per cm in the loupe
 const X = x => cx + (x - corner.x) * z, Y = y => cy + (y - corner.y) * z, span = R / z;

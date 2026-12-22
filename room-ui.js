@@ -105,11 +105,30 @@ if (n ? WandRoomUI.whole() : !(add && atEnd(side))) continue;
 if (edge < -4 || edge > wide + 4) continue;                                // zoomed in, that edge of the wall is off screen           // "Ganzer Raum" shows the neighbours themselves
 const label = n ? `Wand ${WandRoom.letter(state, n.wallId)} öffnen` : `Nebenwand ${side === 'left' ? 'links' : 'rechts'} anfügen`;
 out += `<g class="room-strip${n ? ' is-there' : ''}" data-room-strip="${side}"${n ? ` data-room-goto="${escHtml(n.wallId)}"` : ''} role="button" tabindex="0" aria-label="${label}"><title>${label}</title>
-      <rect class="room-strip-hit" x="${_ruNum(x - 22)}" y="${_ruNum(o.y)}" width="44" height="${_ruNum(H * k)}"/>
+      ${_ruStripHit(side, x, o, k, W, H)}
       <rect class="room-strip-bar" x="${_ruNum(x - 4.5)}" y="${_ruNum(o.y)}" width="9" height="${_ruNum(H * k)}" rx="2"/></g>`;
 }
 return out;
 };
+function _ruStripHit(side, x, o, k, W, H) {
+const a = x - 22, b = x + 22, edge = side === 'left' ? o.x : o.x + W * k;
+const outA = side === 'left' ? a : Math.max(a, edge), outB = side === 'left' ? Math.min(b, edge) : b;
+const inA = side === 'left' ? Math.max(a, edge) : a, inB = side === 'left' ? b : Math.min(b, edge);
+const rect = (x0, x1, y0, y1) => x1 - x0 > 0.5 && y1 - y0 > 0.5 ? `<rect class="room-strip-hit" x="${_ruNum(x0)}" y="${_ruNum(y0)}" width="${_ruNum(x1 - x0)}" height="${_ruNum(y1 - y0)}"/>` : '';
+let out = rect(outA, outB, o.y, o.y + H * k);
+if (inB - inA <= 0.5) return out;
+const pad = 4, cuts = [];
+for (const f of state.frames) {
+const p = toSvg(f.x, f.y), w = f.width * k, h = f.height * k;
+if (p.x + w + pad <= inA || p.x - pad >= inB) continue;
+cuts.push([p.y - pad, p.y + h + pad]);
+}
+if (!cuts.length) return rect(a, b, o.y, o.y + H * k);                         // no picture there: one piece, as before
+cuts.sort((m, n) => m[0] - n[0]);
+let y = o.y;
+for (const [c0, c1] of cuts) { out += rect(inA, inB, y, Math.min(c0, o.y + H * k)); y = Math.max(y, c1); }
+return out + rect(inA, inB, y, o.y + H * k);
+}
 WandRoomUI.pillSvg = function (cx, top, extra, left) {
 const w = state.wall, letter = WandRoom.letter(state, state.activeWallId) || 'A';
 let text = `Wand ${letter} · ${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(w.width, w.height) : `${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}`}${extra || ''}`, width = Math.round(text.length * 7.8 + 46);

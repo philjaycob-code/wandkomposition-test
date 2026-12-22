@@ -1116,6 +1116,10 @@ html[data-app="home"] .vc-letter { display: none; }
 html[data-app="home"] .vc-picks label { font-size: 0; gap: 0; margin: 0; padding: 0; }
 html[data-app="home"] .vc-picks label select { font-size: 16px; margin-left: 0; }
 html[data-app="home"] .vc-switch { flex-wrap: wrap; }
+/* 8a: a long idea name stays inside the screen: the two choices share the line and cut the name, the swap wraps */
+html[data-app="home"] .vc-picks { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 8px 12px; }
+html[data-app="home"] .vc-picks label { flex: 1 1 120px; min-width: 0; }
+html[data-app="home"] .vc-picks label select { width: 100%; max-width: 220px; min-width: 0; text-overflow: ellipsis; }
 @media (pointer: coarse) {
   html[data-app="home"] .variant-compare-dialog :is(.vc-switch button, .vc-picks select, #btn-vc-flip, .vc-pane-foot .btn, .vc-card .btn, .btn-close) { min-height: 44px; min-width: 44px; }
 }
