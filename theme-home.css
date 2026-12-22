@@ -1099,3 +1099,14 @@ html[data-app="home"] .ready-acts .btn { min-height: 44px; }
 
 /* H8: the picture on its way from its card into the frame (home-ui.js _flyIn) */
 html[data-app="home"] .home-fly { position: fixed; z-index: 180; pointer-events: none; object-fit: cover; transform-origin: 0 0; border-radius: 4px; background: var(--quiet, #e7e9ee); box-shadow: 0 10px 24px rgba(12, 12, 15, 0.25); }
+
+/* Job 9: a picture of "Deine Bilder" dragged by finger (home-pooldrag.js). Sideways moves are ours, up and down scroll. */
+html[data-app="home"] .image-asset-card { touch-action: pan-y; }
+html[data-app="home"] .pool-drag-ghost { position: fixed; left: 0; top: 0; z-index: 400; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; pointer-events: none; background: var(--quiet, #e7e9ee); box-shadow: 0 12px 28px rgba(12, 12, 15, 0.3); }
+html[data-app="home"] #wall-svg .frame-drop-hover rect, html[data-app="home"] #wall-svg .frame-drop-hover ellipse { stroke: var(--blue) !important; stroke-width: 4 !important; }
+/* H7 on small screens: compact, it must not cover the wall of a phone on its side */
+@media (max-width: 760px), (max-height: 500px) {
+  html[data-app="home"] #home-ready { padding: 12px 14px; gap: 6px; border-radius: 16px; }
+  html[data-app="home"] #home-ready h2 { font-size: 17px; }
+  html[data-app="home"] #home-ready p { font-size: 14px; line-height: 1.35; }
+}

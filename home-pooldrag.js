@@ -1,0 +1,75 @@
+window.WandPoolDrag = window.WandPoolDrag || {};
+WandPoolDrag.MOVE_PX = 12;        // sideways this far before the list could scroll: the finger takes the picture
+WandPoolDrag.HOLD_MS = 350;       // or held this long without moving
+(function initPoolDrag() {
+const pool = document.getElementById('image-strip');
+if (!pool || !(window.WandHome && WandHome.on())) return;
+let press = null, drag = null;
+const frameAt = (x, y) => {
+const el = document.elementFromPoint(x, y);
+return el && el.closest && el.closest('#wall-svg [data-frame-id]');
+};
+const onWall = (x, y) => { const el = document.elementFromPoint(x, y); return !!(el && el.closest && el.closest('#wall-svg')); };
+const hover = g => {
+WandPoolDrag.over = g ? g.dataset.frameId : null;
+for (const el of document.querySelectorAll('.frame-drop-hover')) if (el !== g) el.classList.remove('frame-drop-hover');
+if (g) g.classList.add('frame-drop-hover');
+};
+function begin(p) {
+const card = p.card, img = card.querySelector('img');
+const ghost = document.createElement(img ? 'img' : 'div');
+ghost.className = 'pool-drag-ghost'; ghost.setAttribute('aria-hidden', 'true');
+if (img) { ghost.src = img.currentSrc || img.src; ghost.alt = ''; }
+document.body.append(ghost);
+drag = { id: card.dataset.assetId, ghost };
+document.body.classList.add('wand-asset-dragging');
+if (window.WandFeel) WandFeel.tick();
+move(p.x, p.y);
+}
+function move(x, y) {
+if (!drag) return;
+drag.ghost.style.transform = `translate(${Math.round(x - 36)}px, ${Math.round(y - 60)}px)`;      // above the finger, not under it
+hover(frameAt(x, y));
+}
+function end(x, y, cancel) {
+clearTimeout(press && press.timer);
+press = null;
+if (!drag) return;
+const d = drag; drag = null;
+d.ghost.remove(); hover(null);
+document.body.classList.remove('wand-asset-dragging');
+pool._wandSwallowClick = true; setTimeout(() => { pool._wandSwallowClick = false; }, 0);
+if (cancel) return;
+const g = frameAt(x, y);
+if (g) {
+const f = getFrame(g.dataset.frameId);
+if (f && WandImagePool.applyAssetToFrame(d.id, f.id)) {
+if (WandHome._sheet === 'pictures') WandHome.tool(null);
+selectFrame(f.id); refreshUI();
+WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo(), 6000);
+}
+} else if (onWall(x, y) && window.WandHang) {
+const r = document.getElementById('wall-svg').getBoundingClientRect();
+WandHang.one(d.id, { at: toWall(x - r.left, y - r.top) });
+}
+}
+pool.addEventListener('pointerdown', e => {
+if (e.pointerType !== 'touch' || drag) return;
+const card = e.target.closest('.image-asset-card');
+if (!card || e.target.closest('.image-asset-star, .image-asset-hang, button')) return;
+press = { card, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId };
+card.draggable = false;                                    // the browser's own drag would take the long press (the strip draws the card anew after)
+press.timer = setTimeout(() => { if (press && !drag) begin(press); }, WandPoolDrag.HOLD_MS);
+});
+addEventListener('pointermove', e => {
+if (!press || e.pointerId !== press.id) return;
+press.x = e.clientX; press.y = e.clientY;
+if (drag) { e.preventDefault(); move(e.clientX, e.clientY); return; }
+const dx = Math.abs(e.clientX - press.x0), dy = Math.abs(e.clientY - press.y0);
+if (dy > WandPoolDrag.MOVE_PX && dy > dx) { clearTimeout(press.timer); press = null; return; }      // the list scrolls
+if (dx > WandPoolDrag.MOVE_PX && dx > dy) { clearTimeout(press.timer); begin(press); }
+}, { passive: false });
+addEventListener('pointerup', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, false); });
+addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, true); });
+pool.addEventListener('click', e => { if (pool._wandSwallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();

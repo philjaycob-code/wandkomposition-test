@@ -1017,7 +1017,8 @@ const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
-let html = `<g data-frame-id="${f.id}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
+const dropOn = window.WandPoolDrag && WandPoolDrag.over === f.id;          // job 9: a picture held over it by finger
+let html = `<g data-frame-id="${f.id}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : dropOn ? ' class="frame-drop-hover"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
