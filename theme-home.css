@@ -455,6 +455,7 @@ html[data-app="home"] .hc-stage { height: 168px; border-radius: 14px; background
 html[data-app="home"] .hc-stage:has(#hc-img[hidden]) { display: none; }      /* no picture yet: no empty box */
 html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 0; object-fit: cover; border: 4px solid #26262a; box-shadow: 0 3px 10px rgba(12, 12, 15, 0.22); }
 html[data-app="home"] .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
+html[data-app="home"] .hc-row[hidden] { display: none; }      /* a row with nothing to offer takes no room (job 6, H6) */
 html[data-app="home"] #hc-pool { grid-column: 1 / -1; }      /* job 4: under "Motiv wählen" / "Eigenes Foto", the whole width */
 html[data-app="home"] #hc-pool[hidden] { display: none; }
 html[data-app="home"] .hc-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1072,3 +1073,16 @@ html[data-app="home"] #wall-svg .snap-flash line { stroke-width: 3; opacity: 1; 
 @keyframes hole-pop-calm { from { opacity: 0.9; } to { opacity: 0; } }
 html[data-app="home"] #wall-svg .hole-pop { transform-box: fill-box; transform-origin: center; animation: hole-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #wall-svg .hole-pop { animation-name: hole-pop-calm; } }
+
+/* H6: the spirit level (home-level.js) */
+html[data-app="home"] #home-level { position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; background: var(--shell, #e7e9ee); }
+html[data-app="home"] .level-box { width: min(360px, calc(100vw - 48px)); display: grid; justify-items: center; gap: 14px; text-align: center; }
+html[data-app="home"] .level-box h2 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
+html[data-app="home"] .level-hint, html[data-app="home"] .level-say { margin: 0; color: var(--text-muted, #5f6270); font-size: 16px; }
+html[data-app="home"] .level-tube { position: relative; width: 280px; height: 56px; border-radius: 28px; background: #fff; box-shadow: inset 0 0 0 2px var(--ink); display: grid; place-items: center; overflow: hidden; }
+html[data-app="home"] .level-mark { position: absolute; width: 60px; height: 40px; border-radius: 20px; border: 2px solid var(--ink); opacity: 0.35; }
+html[data-app="home"] .level-bubble { width: 44px; height: 32px; border-radius: 16px; background: var(--yellow); box-shadow: inset 0 0 0 2px var(--ink); transition: transform 80ms linear; }
+html[data-app="home"] #home-level.is-level .level-bubble { background: var(--blue); }
+html[data-app="home"] .level-deg { margin: 0; font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
+@media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }

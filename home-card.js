@@ -189,6 +189,7 @@ if (p.url && img.getAttribute('src') !== p.url) img.src = p.url;
 img.style.aspectRatio = `${f.width} / ${f.height}`;
 const own = WandCard.moulding(f);
 img.style.borderColor = own || '#26262a';
+document.getElementById('hc-level-row').hidden = !(window.WandLevel && WandLevel.available());
 const across = document.getElementById('hc-across'), sides = ['left', 'right'].map(side => [side, WandCard.acrossTo(f, side)]).filter(([, t]) => t);
 const acrossHtml = sides.map(([side, t]) => `<button type="button" class="btn btn-secondary" data-across="${side}">${escHtml(`An Wand ${t.letter} hängen`)}</button>`).join('');
 if (across._html !== acrossHtml) { across.innerHTML = across._html = acrossHtml; across.hidden = !sides.length; }
@@ -254,6 +255,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     </div>
     <div class="hc-pane" id="hc-pane-haengen" role="tabpanel" aria-labelledby="hc-tab-haengen">
       <div id="hc-hang"></div>
+      <div class="hc-row" id="hc-level-row" hidden><button type="button" class="btn btn-secondary" id="hc-level">Wasserwaage</button></div>
       <div class="hc-ledge" id="hc-ledge" hidden><span></span><button type="button" class="btn btn-secondary" id="hc-stand">Auf die Leiste stellen</button></div>
     </div>
     <div class="hc-pane" id="hc-pane-lage" role="tabpanel" aria-labelledby="hc-tab-lage">
@@ -306,6 +308,7 @@ if (to < 0) return;
 e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementById(`hc-tab-${WandCard.tab}`).focus();
 });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
+on('hc-level', 'click', () => WandLevel.open());          // H6 (home-level.js)
 on('hc-across', 'click', e => { const b = e.target.closest('[data-across]'); if (b) WandCard.across(b.dataset.across); });
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places
 const f = WandCard.frame(); if (!f || f.locked) return;
