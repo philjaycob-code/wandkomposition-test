@@ -78,6 +78,6 @@ reader.readAsText(file);
 function exportWorkList() {
 if (!state.frames.length) { showRuleToast('Keine Bilder auf der Wand.'); return false; }
 const csv = WandWorks.csv(state, { units: WandUnits.getSystem() });
-WandExport._downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'werkliste.csv');
+WandExport.load().then(() => WandExport._downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'werkliste.csv'));      // job 12: the plan's scripts may come later
 return true;
 }

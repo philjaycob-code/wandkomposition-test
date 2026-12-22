@@ -40,6 +40,55 @@ else setTimeout(start, 2000);
 if (document.readyState === 'complete') idle();
 else window.addEventListener('load', idle, { once: true });
 })();
+WandExport.LATER = [
+'export-bounds.js', 'export-strategy.js', 'export-calibration.js', 'export-smart-cards.js', 'export-printshop.js',
+'export-check-report.js', 'export-type.js', 'export-install.js', 'export-plan.js', 'export-tiled.js', 'export-no-print.js',
+'export-print-preview.js', 'export-preflight.js', 'export-room.js', 'export-strip.js', 'export-modal.js', 'home-export.js',
+];
+WandExport._laterPromise = null;
+WandExport._laterRan = new Set();       // scripts that ran: a second try adds only the others (their consts are declared once)
+WandExport.ready = false;
+WandExport.load = function () {
+if (WandExport.ready) return Promise.resolve();
+if (WandExport._laterPromise) return WandExport._laterPromise;
+WandExport._laterPromise = new Promise((resolve, reject) => {
+const todo = WandExport.LATER.filter(f => !WandExport._laterRan.has(f));
+let left = todo.length, failed = false;
+const settle = () => {
+if (--left > 0) return;
+if (failed) { WandExport._laterPromise = null; reject(new Error('Der Plan liess sich nicht laden.')); return; }
+WandExport.ready = true;
+if (WandExport.initExportModal) WandExport.initExportModal();
+resolve();
+};
+for (const src of todo) {
+const s = document.createElement('script');
+s.src = src; s.async = false;                           // run in the listed order
+s.onload = () => { WandExport._laterRan.add(src); settle(); };
+s.onerror = () => { failed = true; s.remove(); settle(); };
+document.head.appendChild(s);
+}
+});
+return WandExport._laterPromise;
+};
+WandExport.openExportModal = function (...args) {
+return WandExport.load().then(() => WandExport.openExportModal(...args), () => {
+if (window.showRuleToast) showRuleToast('Der Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es noch einmal.');
+});
+};
+document.addEventListener('click', e => {
+if (!WandExport.ready && e.target.closest && e.target.closest('#btn-export-open')) WandExport.openExportModal();
+});
+(function loadLater() {
+const q = new URLSearchParams(location.search), now = q.has('test') && !q.has('lazy');
+const start = () => { WandExport.load().catch(() => {}); };
+if (now) {                                                  // tests: after the page's own scripts, before the load event
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+return;
+}
+const idle = () => { if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 5000 }); else setTimeout(start, 2000); };
+if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
+})();
 WandExport.cmToMm   = (cm)  => cm  * 10;
 WandExport.mmToCm   = (mm)  => mm  / 10;
 WandExport.inchToMm = (i)   => i   * 25.4;

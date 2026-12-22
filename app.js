@@ -4817,9 +4817,6 @@ document.addEventListener('keyup', handleSpacePanKeyUp);
 saveToHistory();
 if (window.initGuides) initGuides();
 if (window.initSmartSpacing) initSmartSpacing();
-if (window.WandExport && WandExport.initExportModal) {
-WandExport.initExportModal();
-}
 if (window.WandProjects && WandProjects.initProjectSystem) {
 WandProjects.initProjectSystem();
 }

@@ -1422,28 +1422,9 @@
 <script src="project-storage.js"></script>
 <script src="local-image-store.js"></script>
 <script src="export-model.js"></script>
-<!-- Shared bounds + strategy + preview helpers. Load BEFORE the renderers
-     so renderPrintShopPdf / instruction page can read them. -->
-<script src="export-bounds.js"></script>
-<script src="export-strategy.js"></script>
-<script src="export-calibration.js"></script>
-<script src="export-smart-cards.js"></script>
-<script src="export-printshop.js"></script>
-<script src="export-check-report.js"></script>
+<!-- The plan's dialog and its files (export-bounds.js … export-modal.js, home-export.js) load
+     when the plan is first opened or the page is idle: WandExport.LATER in export-model.js. -->
 <script src="drill-safety.js"></script>
-<script src="export-type.js"></script>
-<script src="export-install.js"></script>
-<script src="export-plan.js"></script>
-<script src="export-tiled.js"></script>
-<script src="export-no-print.js"></script>
-<script src="export-print-preview.js"></script>
-<!-- Preflight: read-only, pure. Loads AFTER export-printshop / -tiled /
-     -calibration so it can read their helpers; BEFORE export-modal which
-     dispatches into runPreflight on open and on workflow/format change. -->
-<script src="export-preflight.js"></script>
-<script src="export-room.js"></script>
-<script src="export-strip.js"></script>
-<script src="export-modal.js"></script>
 <script src="guides.js"></script>
 <script src="smart-spacing.js"></script>
 <script src="staircase.js"></script>
@@ -1499,7 +1480,6 @@
 <script src="home-nail.js"></script>
 <script src="studs.js"></script>
 <script src="home-list.js"></script>
-<script src="home-export.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-full.js"></script>
 <script src="home-select.js"></script>
