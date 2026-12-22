@@ -3924,12 +3924,12 @@ body.has-image-strip-expanded .canvas-floating-controls { bottom: 180px !importa
 
 .svg-wrapper.is-zone-mode { box-shadow: inset 0 0 0 3px #b5651d; }
 /* Frames are visible for orientation but cannot be picked or dragged. */
-.svg-wrapper.is-zone-mode #wall-svg *:not(.wall-zones):not(.wall-zone):not(.zone-handle) { pointer-events: none; }
+.svg-wrapper.is-zone-mode #wall-svg *:not(.wall-zones):not(.wall-zone):not(.zone-handle):not(.zone-hit):not(.zone-grip) { pointer-events: none; }
 .svg-wrapper.is-zone-mode [data-frame-id] { opacity: 0.35; }
 /* Frame measurements fade too, so only the zone's live numbers stand out. */
 .svg-wrapper.is-zone-mode .frame-gaps,
 .svg-wrapper.is-zone-mode .constraint-lines { opacity: 0.15; }
-.svg-wrapper.is-zone-mode .wall-zone { cursor: move; }
+.svg-wrapper.is-zone-mode :is(.wall-zone, .zone-hit) { cursor: move; }
 .svg-wrapper.is-zone-mode .zone-handle-nw, .svg-wrapper.is-zone-mode .zone-handle-se { cursor: nwse-resize; }
 .svg-wrapper.is-zone-mode .zone-handle-ne, .svg-wrapper.is-zone-mode .zone-handle-sw { cursor: nesw-resize; }
 .zone-mode-banner {

@@ -143,6 +143,8 @@ return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="
 `fill="${hexToRgba('#f9a825', 0.13)}" stroke="#c77f00" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
 }).join('');
 }
+const _ZONE_FINGER_PX = 44;
+function _zoneFinger() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
 function renderZonesSvg() {
 const zones = WandZones.list(state);
 if (!zones.length) return '';
@@ -186,11 +188,19 @@ if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
 out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
 }
+const finger = editing && _zoneFinger();
+const A = finger ? { x: p.x + Math.min(0, (w - _ZONE_FINGER_PX) / 2), y: p.y + Math.min(0, (h - _ZONE_FINGER_PX) / 2), w: Math.max(w, _ZONE_FINGER_PX), h: Math.max(h, _ZONE_FINGER_PX) } : { x: p.x, y: p.y, w, h };
+if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-hit" data-zone-id="${escHtml(z.id)}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="transparent"/>`;
 if (editing && sel) {
-const hs = 9;
-for (const [hid, hx, hy] of [['nw', p.x, p.y], ['ne', p.x + w, p.y], ['sw', p.x, p.y + h], ['se', p.x + w, p.y + h]]) {
+const hs = finger ? 14 : 9;
+if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-box" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
+for (const [hid, hx, hy] of [['nw', A.x, A.y], ['ne', A.x + A.w, A.y], ['sw', A.x, A.y + A.h], ['se', A.x + A.w, A.y + A.h]]) {
+if (finger) {
+const G = _ZONE_FINGER_PX, inn = 8, gx = hid.includes('e') ? hx - inn : hx - G + inn, gy = hid.includes('s') ? hy - inn : hy - G + inn;
+out += `<rect class="zone-grip" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" x="${gx}" y="${gy}" width="${G}" height="${G}" fill="transparent"/>`;
+}
 out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" ` +
-`x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" fill="#fff" stroke="${k.color}" stroke-width="1.5"/>`;
+`x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" rx="${finger ? 3 : 0}" fill="#fff" stroke="${k.color}" stroke-width="1.5"${finger ? ' pointer-events="none"' : ''}/>`;
 }
 }
 }
