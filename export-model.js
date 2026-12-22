@@ -71,9 +71,14 @@ document.head.appendChild(s);
 });
 return WandExport._laterPromise;
 };
+WandExport.LATER_FAILED = 'Der Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es noch einmal.';
 WandExport.openExportModal = function (...args) {
-return WandExport.load().then(() => WandExport.openExportModal(...args), () => {
-if (window.showRuleToast) showRuleToast('Der Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es noch einmal.');
+return WandExport.load().then(() => {
+const t = document.getElementById('wand-toast-pool');
+if (t && t.textContent === WandExport.LATER_FAILED && window.WandImagePool && WandImagePool._toastDismiss) WandImagePool._toastDismiss();
+return WandExport.openExportModal(...args);
+}, () => {
+if (window.showRuleToast) showRuleToast(WandExport.LATER_FAILED);
 });
 };
 document.addEventListener('click', e => {
