@@ -1086,3 +1086,11 @@ html[data-app="home"] #home-level.is-level .level-bubble { background: var(--blu
 html[data-app="home"] .level-deg { margin: 0; font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }
+
+/* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the top of the wall's area */
+html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it at the top of the wall's area */
+  background: #fff; color: var(--ink); border-radius: 20px; padding: 18px 20px; box-shadow: 0 14px 34px rgba(12, 12, 15, 0.22); display: grid; gap: 10px; }
+html[data-app="home"] #home-ready h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+html[data-app="home"] #home-ready p { margin: 0; font-size: 15px; line-height: 1.4; }
+html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
+html[data-app="home"] .ready-acts .btn { min-height: 44px; }

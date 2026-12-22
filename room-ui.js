@@ -575,4 +575,5 @@ const n = WandRoom.neighbours(state, state.activeWallId)[e.key === '[' ? 'left' 
 if (n) { e.preventDefault(); WandRoomUI.open(n.wallId); }
 });
 WandRoomUI.update();
+if (window.WandHome && WandHome.on() && typeof render === 'function' && !document.querySelector('#wall-svg [data-room-pill]')) render();
 })();

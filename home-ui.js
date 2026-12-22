@@ -240,6 +240,7 @@ if (root.style.getPropertyValue('--home-wall-area') !== px) root.style.setProper
 WandHome.update = function () {
 WandHome.fitArea();
 WandHome._fillNote();
+if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 document.body.dataset.homeView = WandHome.view();
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
