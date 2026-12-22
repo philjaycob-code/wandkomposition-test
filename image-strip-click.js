@@ -30,6 +30,7 @@ return;
 const card = e.target.closest('.image-asset-card');
 if (card) {
 const id = card.dataset.assetId;
+if (!e.metaKey && !e.ctrlKey && !e.shiftKey && window.WandHome && WandHome.fillTarget && WandHome.fillTarget() && WandHome.fill(id)) return;
 if (e.metaKey || e.ctrlKey) {
 WandImagePool.toggleAssetSelection(id);
 } else if (e.shiftKey) {

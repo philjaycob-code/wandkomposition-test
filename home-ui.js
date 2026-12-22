@@ -107,6 +107,36 @@ refreshUI();
 WandImagePool.showUndoToast(`Rahmen ${WandUnits.formatDimensions(w, h)} hängt.`, () => undo(), 6000);
 return f;
 };
+WandHome._emptyChosen = function () {
+const ids = state.selectedFrameIds && state.selectedFrameIds.size ? [...state.selectedFrameIds] : state.selectedFrameId ? [state.selectedFrameId] : [];
+const f = ids.length === 1 ? state.frames.find(fr => fr.id === ids[0]) : null;
+return f && !frameHasImage(f) ? f : null;
+};
+WandHome.fillTarget = function () {
+if (!WandHome.on()) return null;
+const f = WandHome._emptyChosen() || (WandHome._sheet === 'pictures' && WandHome._fillFor ? state.frames.find(fr => fr.id === WandHome._fillFor) : null);
+return f && !frameHasImage(f) ? f : null;
+};
+WandHome.fill = function (assetId) {
+const f = WandHome.fillTarget();
+if (!f || !WandImagePool.applyAssetToFrame(assetId, f.id)) return false;
+WandHome._fillFor = null;
+WandImagePool.clearSelection();
+if (WandHome._sheet === 'pictures') WandHome.tool(null);
+selectFrame(f.id);
+refreshUI();
+WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo(), 6000);
+return true;
+};
+WandHome._fillNote = function () {
+const box = document.getElementById('hs-pool');
+if (!box) return;
+let note = document.getElementById('hs-fill');
+const f = WandHome.fillTarget();
+if (!f) { note?.remove(); return; }
+if (!note) { note = document.createElement('p'); note.id = 'hs-fill'; note.className = 'hs-note hs-fill'; box.before(note); }
+note.textContent = `Bild antippen, es kommt in „${f.name}“.`;
+};
 function _whSheet(kind) {
 if (kind === 'frames') {
 const own = WandHome._ownSize;
@@ -131,6 +161,9 @@ if (kind === 'templates') { WandHome.tool(null); WandTemplatesUI.open(); return;
 if (kind === 'furniture') { WandHome.tool(null); WandFurnitureUI.open(); return; }
 const sheet = document.getElementById('home-sheet');
 if (!sheet) return;
+const empty = WandHome._emptyChosen();
+if (kind !== 'pictures') WandHome._fillFor = null;
+else if (empty) WandHome._fillFor = empty.id;
 if (kind && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);
 if (kind && WandHome._settings) WandHome._settings = false;
 const pool = document.getElementById('image-strip'), start = document.getElementById('home-start');
@@ -145,6 +178,7 @@ sheet.querySelector('.home-sheet-title').textContent = _WH_TITLE[kind];
 const body = sheet.querySelector('.home-sheet-body');
 body.innerHTML = _whSheet(kind); body.scrollTop = 0;
 if (kind === 'pictures') { document.getElementById('hs-pool').append(pool); if (!state.ui.imageStripExpanded) WandImagePool.toggleStrip(true); }
+WandHome._fillNote();
 if (kind === 'menu') { document.getElementById('hs-menu').append(start); start.setAttribute('role', 'region'); }      // a complementary landmark may not stand inside the sheet
 }
 WandHome.update();

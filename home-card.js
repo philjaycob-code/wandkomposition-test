@@ -177,6 +177,7 @@ const own = WandCard.moulding(f);
 img.style.borderColor = own || '#26262a';
 document.getElementById('hc-turn').textContent = f.width > f.height ? 'Hoch drehen' : 'Quer drehen';
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;
+document.getElementById('hc-pool').hidden = frameHasImage(f) || !(state.imageAssets || []).length;
 document.getElementById('hc-swap').innerHTML = frameHasImage(f) ? `${WandIcons.svg('swap', 17)} Bild tauschen` : `${WandIcons.svg('motif', 17)} Motiv wählen`;
 for (const el of card.querySelectorAll('[data-unit]')) el.textContent = WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel();      // 4′ 9″ carries its own signs
 const colors = WandCard.COLORS.slice();
@@ -225,7 +226,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div id="hc-notes"></div>
     <div class="hc-pane" id="hc-pane-bild" role="tabpanel" aria-labelledby="hc-tab-bild">
       <div class="hc-stage"><img id="hc-img" alt=""></div>
-      <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">${WandIcons.svg('photo', 17)} Eigenes Foto</button></div>
+      <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-swap"></button><button type="button" class="btn btn-secondary" id="hc-own">${WandIcons.svg('photo', 17)} Eigenes Foto</button><button type="button" class="btn btn-secondary" id="hc-pool" hidden>${WandIcons.svg('pool', 17)} Aus deinen Bildern</button></div>
     </div>
     <div class="hc-pane" id="hc-pane-rahmen" role="tabpanel" aria-labelledby="hc-tab-rahmen">
       <div class="hc-frame"><span>Farbe</span><div id="hc-colors" role="group" aria-label="Rahmenfarbe"></div></div>
@@ -278,6 +279,7 @@ WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]
 if (document.querySelector('#hc-nail .nail-box.is-open')) WandCard.showTab('haengen');      // the next question: the nail
 });
 on('hc-swap', 'click', () => WandMotifs.open());
+on('hc-pool', 'click', () => { if (WandHome.small()) WandHome.tool('pictures'); else { WandImagePool.toggleStrip(true); WandHome.update(); document.querySelector('#image-strip .image-asset-card')?.focus(); } });
 card.querySelector('.hc-tabs').addEventListener('click', e => { const b = e.target.closest('[data-hc-tab]'); if (b) WandCard.showTab(b.dataset.hcTab); });
 card.querySelector('.hc-tabs').addEventListener('keydown', e => {
 const i = WandCard.TABS.findIndex(([t]) => t === WandCard.tab), n = WandCard.TABS.length;
