@@ -4505,3 +4505,4 @@ body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display
 #home-select-bar .hs-head .home-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
 #home-select-bar .hs-done { min-height: 44px; }
 html[data-app="home"] #full-ui .full-small #btn-home-select { background: var(--quiet, #f1f2f5); }
+#home-select-bar .hs-head { gap: 16px; }      /* "Alle" clear of "Fertig" (alignment) */

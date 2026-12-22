@@ -908,3 +908,46 @@ html[data-app="home"] .hc-look-sum span { display: block; color: var(--text-mute
 html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none; }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
 html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }      /* a long label wraps inside its half, never past the card (alignment) */
+
+/* P1: iPad and other wide touch screens keep the computer layout, made for a finger (owner: "Computer-Ansicht, fingertauglich") */
+html[data-app="home"] .fc-touch-zone { display: none; }
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
+  html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
+  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
+  html[data-app="home"] .home-wall-color { min-height: 44px; }
+  html[data-app="home"] .home-wall-color input { width: 44px; height: 44px; }
+  html[data-app="home"] .hc-tabs [role="tab"] { min-height: 44px; }
+  html[data-app="home"] .hc-color { width: 44px; height: 44px; }
+  html[data-app="home"] .tpl-item [data-action] { min-height: 44px; }
+  html[data-app="home"] #floating-controls :is(.fc-btn, button) { min-height: 44px; min-width: 44px; }
+  /* A finger moves the wall: no arrow and hand tool; "Auswählen" instead (home-select.js) */
+  html[data-app="home"] #floating-controls :is(#fc-tool-zone, #fc-tool-zone + .fc-divider) { display: none; }
+  html[data-app="home"] .fc-touch-zone { display: flex; }
+  html[data-app="home"] .fc-select-go { display: inline-flex; align-items: center; gap: 6px; }
+  html[data-app="home"] .fc-select-go { -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] body[data-home-select="on"] .fc-select-go { background: #fff; color: var(--ink); }
+  html[data-app="home"] body[data-home-select="on"] .app-body > .home-start { visibility: hidden; }      /* the bar takes the start column's place */
+  /* The choosing bar in the card's place, left of the wall */
+  html[data-app="home"] body[data-home-select="on"] #home-select-bar { left: 16px; right: auto; top: calc(var(--header-h, 64px) + 8px); bottom: auto; width: calc(var(--panel-width, 324px) - 4px); max-height: calc(100dvh - var(--header-h, 64px) - 24px); overflow-y: auto; box-sizing: border-box; }
+  html[data-app="home"] body[data-home-select="on"] #home-select-bar .hs-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Narrow iPad (768, 820 upright): the toolbar's colour and Masse as their sign, so nothing is cut (P1) */
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
+  html[data-app="home"] .home-wall-color, html[data-app="home"] #btn-home-figures { font-size: 0; gap: 0; }
+  html[data-app="home"] .home-wall-color svg { display: none; }
+}
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
+  html[data-app="home"] .canvas-toolbar { gap: 6px; padding: 0 8px; }
+  /* Fingers pinch and the wall moves under them: no − / +; the choice's own buttons live in the card (Lage) (P1) */
+  html[data-app="home"] #floating-controls :is(#fc-view-zone .fc-btn-icon, #fc-sel-zone, #fc-sel-divider) { display: none !important; }
+}
+html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Duplizieren, Löschen, Quer drehen: finger targets (P1) */
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 800px) {
+  html[data-app="home"] { --panel-width: 300px; }      /* 768 upright: the wall's toolbar needs these 24 px (P1) */
+  html[data-app="home"] .hc-chips:not(.is-two) { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1fr); }      /* each chip still 44 px wide */
+  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones, #btn-view-menu) { padding-left: 8px; padding-right: 8px; }      /* 768 upright: the row fits whole (P1) */
+}
+html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
+html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */

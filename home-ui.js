@@ -4,6 +4,7 @@ WandHome._settings = false;   // the user opened "Alle Einstellungen"
 WandHome._wall = false;       // the size of the wall is being changed
 WandHome.view = function () {
 const zone = window.getEditMode && getEditMode() === 'zones';
+if (window.WandSelect && WandSelect.on) return WandSelect._view || 'start';
 if (zone || (state.selectedFrameIds && state.selectedFrameIds.size) || state.selectedFrameId) return 'picture';
 return WandHome._settings ? 'settings' : 'start';
 };

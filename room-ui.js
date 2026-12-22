@@ -116,10 +116,11 @@ let text = `Wand ${letter} · ${WandUnits.compact() && WandUnits.isImperial() ? 
 const room = (document.getElementById('svg-wrapper') || {}).clientWidth || 999;
 if (left != null && left + width > room - 118) { text = text.replace(/^Wand /, ''); width = Math.round(text.length * 7.8 + 46); }      // narrow: clear of "Gross"
 if (left != null) cx = left + width / 2;                                    // phone: from the wall's left edge, clear of "Gross"
+const h = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 44 : 32, m = top + h / 2;
 return `<g class="room-pill" data-room-pill="1" role="button" tabindex="0" aria-label="${escHtml(`Dein Raum: ${text}`)}"><title>Dein Raum</title>
-    <rect x="${_ruNum(cx - width / 2)}" y="${_ruNum(top)}" width="${width}" height="32" rx="16"/>
-    <text x="${_ruNum(cx - 8)}" y="${_ruNum(top + 20.5)}" text-anchor="middle">${escHtml(text)}</text>
-    <path d="M${_ruNum(cx + width / 2 - 24)} ${_ruNum(top + 13)}l4.5 4.5 4.5-4.5"/></g>`;
+    <rect x="${_ruNum(cx - width / 2)}" y="${_ruNum(top)}" width="${width}" height="${h}" rx="${h / 2}"/>
+    <text x="${_ruNum(cx - 8)}" y="${_ruNum(m + 4.5)}" text-anchor="middle">${escHtml(text)}</text>
+    <path d="M${_ruNum(cx + width / 2 - 24)} ${_ruNum(m - 3)}l4.5 4.5 4.5-4.5"/></g>`;
 };
 WandRoomUI.measures = function () {
 if (window.WandHome && WandHome.on()) {

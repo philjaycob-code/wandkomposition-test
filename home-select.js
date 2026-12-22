@@ -10,13 +10,17 @@ refreshUI();
 WandSelect._bar();
 }
 WandSelect.start = function () {
+WandSelect._view = document.body.dataset.homeView === 'settings' ? 'settings' : 'start';      // the card closes; the wall keeps its place
 WandSelect.on = true; WandSelect._order = [];
 document.body.dataset.homeSelect = 'on';
+WandSelect._place(); requestAnimationFrame(WandSelect._place);
+document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'true');
 _wsSet([]);
 };
 WandSelect.stop = function () {
 WandSelect.on = false;
 delete document.body.dataset.homeSelect;
+document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'false');
 WandSelect._closeAlign();
 _wsSet([]);
 };
@@ -82,12 +86,20 @@ if (what === 'size') return WandSelect.sameSize();
 if (what === 'group') { createGroupFromSelection(); return WandSelect._bar(); }
 if (what === 'delete') { if (!n) return; deleteSelectedFrames(); return _wsSet([]); }
 };
+WandSelect._place = function () {
+const bar = document.getElementById('home-select-bar'), area = document.querySelector('.canvas-area');
+if (!bar || !area || !WandSelect.on) return;
+bar.style.top = '';
+const r = bar.getBoundingClientRect(), a = area.getBoundingClientRect();
+if (r.top < a.top + 48) bar.style.top = `${Math.round(a.top)}px`;      // a bar at the top (not the phone's bottom sheet)
+};
 WandSelect._bar = function () {
 const bar = document.getElementById('home-select-bar');
 if (!bar) return;
 const n = WandSelect.ids().length;
 bar.querySelector('.hs-count').textContent = n ? `${n} ausgewählt` : 'Bilder antippen';
 for (const b of bar.querySelectorAll('[data-select]')) if (!['all', 'done'].includes(b.dataset.select)) b.disabled = !n;
+WandSelect._place(); requestAnimationFrame(WandSelect._place);
 };
 (function initSelect() {
 if (!window.WandHome || !WandHome.on()) return;
@@ -95,6 +107,14 @@ const ic = (n, s = 20) => WandIcons.svg(n, s);
 const go = document.createElement('button');
 go.type = 'button'; go.id = 'btn-home-select'; go.className = 'home-select-go'; go.innerHTML = `${ic('check', 18)}<span>Auswählen</span>`; go.title = 'Auswählen';
 go.addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
+const fc = document.getElementById('floating-controls');
+if (fc) {
+const zone = document.createElement('div');
+zone.className = 'fc-zone fc-touch-zone';
+zone.innerHTML = `<button type="button" class="fc-btn fc-select-go" id="btn-home-select-wide">${ic('check', 16)}<span>Auswählen</span></button>`;
+fc.prepend(zone);
+zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
+}
 const row = document.querySelector('.full-small');
 if (row) row.insertBefore(go, document.getElementById('btn-full')); else document.querySelector('.canvas-area')?.append(go);
 const bar = document.createElement('div');
@@ -115,5 +135,6 @@ document.getElementById('wall-svg')?.addEventListener('mousedown', e => {
 if (!WandSelect.on) return;
 e.preventDefault(); e.stopImmediatePropagation(); WandSelect.tap(e.target);
 }, true);
+window.addEventListener('resize', () => WandSelect._place());
 WandSelect._bar();
 })();

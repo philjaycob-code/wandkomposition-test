@@ -240,6 +240,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     </div>
     <div class="hc-pane" id="hc-pane-lage" role="tabpanel" aria-labelledby="hc-tab-lage">
       ${fields(['hc-centre', 'hc-left'])}
+      <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button></div>
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}
     </div>
@@ -284,6 +285,7 @@ const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n
 if (to < 0) return;
 e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementById(`hc-tab-${WandCard.tab}`).focus();
 });
+on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places
 const f = WandCard.frame(); if (!f || f.locked) return;
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
