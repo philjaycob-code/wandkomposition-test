@@ -150,7 +150,7 @@ openFloatingMenu(triggerEl, [
 'divider',
 { label: 'Zoom 100%', shortcut: _modKey + '0', action: () => setZoomTo100() },
 { label: 'Wand einpassen', shortcut: _modKey + '1', action: () => fitView() },
-{ label: 'Auswahl einpassen', shortcut: _modKey + '2', action: () => centerSelectionInView(), disabled: !hasSel },
+{ label: 'Auswahl heranholen', shortcut: _modKey + '2', action: () => centerSelectionInView(), disabled: !hasSel },
 'divider',
 { label: 'Schnellzoom', toggle: true, toggled: !!(state.ui && state.ui.fastZoom), action: () => toggleFastZoom() },
 'divider',

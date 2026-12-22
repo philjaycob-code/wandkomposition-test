@@ -3767,7 +3767,7 @@ html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="Reinzoomen
 html += '<span class="fc-sep"></span>';
 html += `<button class="fc-btn" onclick="fitViewAnimated()" title="Wand einpassen (${_modKey}1)">${WandWords.home ? 'Ganze Wand' : 'Fit'}</button>`;
 if (hasSel) {
-html += `<button class="fc-btn" onclick="centerSelectionInView()" title="Auswahl einpassen (${_modKey}2)">Auswahl</button>`;
+html += `<button class="fc-btn" onclick="centerSelectionInView()" title="Die Auswahl heranholen (${_modKey}2)">Heranholen</button>`;      // owner: «Auswahl» wird «Heranholen»: not to be taken for "Auswählen"
 }
 el.innerHTML = html;
 }

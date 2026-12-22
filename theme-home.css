@@ -1017,3 +1017,4 @@ html[data-app="home"] :is(.first-seg, .first-starts) button:focus-visible { outl
   html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 5px; padding-right: 5px; }      /* 320: the row on the wall's edge lines, "Masse" a word */
   html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 3px; }
 }
+html[data-app="home"] body[data-home-select="on"] #home-ask { display: none !important; }      /* never over the bar (owner: "Frage nie über Knöpfen") */
