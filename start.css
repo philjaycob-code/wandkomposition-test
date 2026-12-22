@@ -64,7 +64,7 @@ figure { background: #fff; border-radius: 12px; padding: 10px 10px 12px; box-sha
 figure:nth-child(2) { rotate: 2.5deg; } figure:hover { rotate: 0deg; }
 figure .wall { border-radius: 5px; }
 figcaption { margin-top: 10px; font-size: 18px; } figcaption b { font-weight: 600; margin-right: 4px; }
-#idea-a { --wall: #cfe0d4; --floor: #b88a5a; --sofa: #e24a28; } #idea-b { --wall: #d5dcf4; --floor: #c9a06a; --sofa: #2b2bff; }
+#idea-a { --wall: #cfe0d4; --floor: #b88a5a; --sofa: #e24a28; } #idea-b { --wall: #d5dcf4; --floor: #c9a06a; --sofa: var(--blue); }
 
 /* The real app: a screenshot in a quiet frame. */
 .real { display: grid; grid-template-columns: 28% 1fr; gap: 5%; align-items: center; }

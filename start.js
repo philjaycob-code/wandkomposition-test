@@ -41,11 +41,11 @@ offer('wall-free', 384, 300, [['vangogh-zypressen', 0, 0, 80, 80], ['redon-strau
 `<g color="#2d6a4f">${SOFA.replace('class="sofa"', 'x="91" y="216" width="202" height="74"')}</g>`, '');
 {
 const k = 1.98, x0 = (680 - 305 * k) / 2 - 30 * k, y0 = (300 - 116 * k) / 2 - 30 * k, X = v => x0 + v * k, Y = v => y0 + v * k;
-const tape = (x, turn) => `<rect x="${x - 18}" y="${Y(23) - 8}" width="36" height="16" fill="#ffc93c" transform="rotate(${turn} ${x} ${Y(23)})"/>`;
-const holes = SALON.slice(4).map(([, x, y, w, h]) => `<rect x="${X(x)}" y="${Y(y)}" width="${w * k}" height="${h * k}" fill="none" stroke="#0c0c0f" stroke-width="1.1" stroke-dasharray="4 3"/><g fill="none" stroke="#ff5a36" stroke-width="1.6"><circle cx="${X(x + w / 2)}" cy="${Y(y + 11)}" r="5.6"/><path d="M${X(x + w / 2) - 9} ${Y(y + 11)}h18M${X(x + w / 2)} ${Y(y + 11) - 9}v18"/></g>`).join('');
+const tape = (x, turn) => `<rect x="${x - 18}" y="${Y(23) - 8}" width="36" height="16" style="fill: var(--yellow)" transform="rotate(${turn} ${x} ${Y(23)})"/>`;
+const holes = SALON.slice(4).map(([, x, y, w, h]) => `<rect x="${X(x)}" y="${Y(y)}" width="${w * k}" height="${h * k}" fill="none" style="stroke: var(--ink)" stroke-width="1.1" stroke-dasharray="4 3"/><g fill="none" style="stroke: var(--red)" stroke-width="1.6"><circle cx="${X(x + w / 2)}" cy="${Y(y + 11)}" r="5.6"/><path d="M${X(x + w / 2) - 9} ${Y(y + 11)}h18M${X(x + w / 2)} ${Y(y + 11) - 9}v18"/></g>`).join('');
 offer('wall-pass', 680, 300, [GREEN, IRIS, ...SALON.slice(0, 4)], k, x0, y0, '',
 `<rect x="${X(223) + 3}" y="${Y(23) + 5}" width="${116 * k}" height="${130 * k}" fill="#dfbcb7"/><rect x="${X(223)}" y="${Y(23)}" width="${116 * k}" height="${130 * k}" fill="#fff"/>${tape(X(244), -4)}${tape(X(318), 5)}${holes}
-       <path d="M${X(252)} ${Y(58)}H${X(309)}m0 -4v8M${X(252)} ${Y(58) - 4}v8" fill="none" stroke="#2b2bff" stroke-width="1.2"/><rect x="${X(280.5) - 29}" y="${Y(58) - 12}" width="58" height="24" fill="#fff"/><text x="${X(280.5)}" y="${Y(58) + 6}" text-anchor="middle" fill="#2b2bff">57 cm</text>`);
+       <path d="M${X(252)} ${Y(58)}H${X(309)}m0 -4v8M${X(252)} ${Y(58) - 4}v8" fill="none" style="stroke: var(--blue)" stroke-width="1.2"/><rect x="${X(280.5) - 29}" y="${Y(58) - 12}" width="58" height="24" fill="#fff"/><text x="${X(280.5)}" y="${Y(58) + 6}" text-anchor="middle" style="fill: var(--blue)">57 cm</text>`);
 }
 const wall = document.getElementById('hero-wall'), pics = build('hero-wall', SALON, true);
 const tag = document.createElement('div');

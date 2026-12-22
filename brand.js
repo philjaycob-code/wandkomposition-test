@@ -29,6 +29,7 @@ document.title = swap(document.title);
 const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 for (let n = words.nextNode(); n; n = words.nextNode()) if (/wandkomposition/i.test(n.nodeValue) && !n.parentNode.closest('script, style')) n.nodeValue = swap(n.nodeValue);
 for (const el of document.querySelectorAll('[content*="andkomposition"], [title*="andkomposition"], [aria-label*="andkomposition"]')) for (const a of ['content', 'title', 'aria-label']) if (el.hasAttribute(a)) el.setAttribute(a, swap(el.getAttribute(a)));
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', B.colors.shell);      // 13: the browser's bar in the partner's colour
 document.querySelector('link[rel="icon"]')?.setAttribute('href', B.markSmall);
 document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', B.appIcon);
 for (const img of document.querySelectorAll('img[src="brand/mark.svg"]')) img.src = B.mark;
