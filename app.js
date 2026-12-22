@@ -960,6 +960,7 @@ if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes 
 html += renderDragGhost();
 html += renderGaps(calm ? state.selectedFrameIds : null);
 html += renderSnapGuides();
+html += renderLoupe();                                    // H11: placing exactly with a finger
 if (window.renderSmartSpacingSuggestions) html += renderSmartSpacingSuggestions();
 html += renderMarquee();
 html += renderGroupOverlays();
@@ -1297,6 +1298,39 @@ labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;
 }
+function _loupeSpeed(pt) {
+const d = state.drag;
+if (!d || !(window.WandHome && WandHome.on()) || !(window.matchMedia && matchMedia('(pointer: coarse)').matches) || d.others.length) { if (d) d._loupe = null; return; }
+const now = performance.now(), last = d._lp;
+d._lp = { x: pt.x, y: pt.y, t: now };
+if (!last || now - last.t > 400) { d._slow = 0; return; }
+const v = Math.hypot(pt.x - last.x, pt.y - last.y) / Math.max(1, now - last.t);
+d._slow = v < 0.12 ? (d._slow || 0) + 1 : 0;
+d._loupe = d._slow >= 2 ? { x: pt.x, y: pt.y } : null;
+}
+function renderLoupe() {
+const d = state.drag, L = d && d.active && d._loupe, f = L && getFrame(d.frameId);
+if (!f) return '';
+const k = state.view.pxPerCm * state.view.zoom, m = 5, R = 56, cx = L.x, cy = Math.max(R + 4, L.y - 96);
+const p = toWall(L.x, L.y), right = p.x > f.x + f.width / 2, low = p.y > f.y + f.height / 2;
+const corner = { x: right ? f.x + f.width : f.x, y: low ? f.y + f.height : f.y }, z = k * m;       // px per cm in the loupe
+const X = x => cx + (x - corner.x) * z, Y = y => cy + (y - corner.y) * z, span = R / z;
+let grid = '';
+for (let x = Math.ceil(corner.x - span); x <= corner.x + span; x++) grid += `<line x1="${X(x)}" y1="${cy - R}" x2="${X(x)}" y2="${cy + R}" stroke="${x % 10 ? '#d6d8de' : '#9a9eab'}" stroke-width="1"/>`;
+for (let y = Math.ceil(corner.y - span); y <= corner.y + span; y++) grid += `<line x1="${cx - R}" y1="${Y(y)}" x2="${cx + R}" y2="${Y(y)}" stroke="${y % 10 ? '#d6d8de' : '#9a9eab'}" stroke-width="1"/>`;
+const ex = right ? -1 : 1, ey = low ? -1 : 1;
+const edges = `<path d="M${cx + ex * R} ${cy}H${cx}V${cy + ey * R}" fill="none" stroke="var(--ink, #0c0c0f)" stroke-width="3"/>`;
+const label = `${WandUnits.formatLength(corner.x, 1)} von links · ${WandUnits.formatLength(state.wall.height - corner.y, 1)} ab Boden`;
+return `<g class="drag-loupe" pointer-events="none"><defs><clipPath id="loupe-clip"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
+    <circle cx="${cx}" cy="${cy}" r="${R + 3}" fill="#fff" stroke="var(--ink, #0c0c0f)" stroke-width="2"/>
+    <g clip-path="url(#loupe-clip)">${grid}${edges}</g>
+    ${(() => {                                                // the figures as wide as they are, and on screen
+const lw = Math.ceil(label.length * 6.1 + 24), vw = (document.getElementById('svg-wrapper') || {}).clientWidth || 9999;
+const lx = Math.max(lw / 2 + 4, Math.min(vw - lw / 2 - 4, cx));
+return `<rect x="${lx - lw / 2}" y="${cy + R + 8}" width="${lw}" height="24" rx="12" fill="var(--ink, #0c0c0f)"/>
+    <text class="loupe-label" x="${lx}" y="${cy + R + 24}" text-anchor="middle" font-size="12" fill="#fff">${escHtml(label)}</text>`;
+})()}</g>`;
+}
 const _HEAVY_CM2 = 3000;
 function _isHeavy(f) { return !!f && f.width * f.height >= _HEAVY_CM2; }
 function _rubberBand(ox, oy) {
@@ -1572,6 +1606,7 @@ state.drag.active = true;
 state.drag.allStart = state.frames.map(fr => ({ id: fr.id, x: fr.x, y: fr.y }));
 document.getElementById('svg-wrapper')?.classList.add('is-dragging');
 }
+_loupeSpeed(pt);
 const s  = state.view.pxPerCm * state.view.zoom;
 const f  = getFrame(state.drag.frameId);
 if (!f) return;
