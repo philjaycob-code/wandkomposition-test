@@ -90,8 +90,10 @@ WandSelect._place = function () {
 const bar = document.getElementById('home-select-bar'), area = document.querySelector('.canvas-area');
 if (!bar || !area || !WandSelect.on) return;
 bar.style.top = '';
-const r = bar.getBoundingClientRect(), a = area.getBoundingClientRect();
-if (r.top < a.top + 48) bar.style.top = `${Math.round(a.top)}px`;      // a bar at the top (not the phone's bottom sheet)
+const r = bar.getBoundingClientRect(), a = area.getBoundingClientRect(), wall = document.getElementById('svg-wrapper');
+if (r.top >= a.top + 48) return;                                         // the phone's bottom sheet
+const over = r.left < a.right - 1 && r.right > a.left + 1;
+bar.style.top = `${Math.round(over && wall ? wall.getBoundingClientRect().top : a.top)}px`;
 };
 WandSelect._bar = function () {
 const bar = document.getElementById('home-select-bar');
@@ -120,7 +122,7 @@ if (row) row.insertBefore(go, document.getElementById('btn-full')); else documen
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>
-    <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich gross', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
+    <div class="hs-acts">${[['align', 'Aus\u00adrichten', 'align-left'], ['spread', 'Ver\u00adteilen', 'distribute-h'], ['size', 'Gleich gross', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
 .map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
     <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i]) => `<button type="button" data-sel-align="${k}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;
 document.body.append(bar);

@@ -4482,7 +4482,7 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 @media (max-width: 419px), (max-height: 500px) and (pointer: coarse) { html[data-app="home"] #full-ui .full-small :is(#btn-home-select, #btn-full) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } html[data-app="home"] #full-ui .full-small :is(#btn-home-select, #btn-full) { padding: 0; width: 46px; } }
 body[data-home-select="on"] .full-small { display: none !important; }       /* choosing: nothing floats over the bar (F4) */
 #home-select-bar { display: none; }
-body[data-home-select="on"] #home-select-bar { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 60; padding: 14px; border-radius: 22px; background: #fff; box-shadow: 0 6px 28px rgba(0,0,0,.16); }
+body[data-home-select="on"] #home-select-bar { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 60; padding: 14px; border-radius: 22px; background: #fff; box-shadow: 0 6px 28px rgba(0,0,0,.16); }
 body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display: none !important; }
 #home-select-bar .hs-head { display: flex; align-items: center; gap: 12px; }
 #home-select-bar .hs-count { flex: 1; font-size: 18px; font-weight: 600; }
@@ -4506,3 +4506,5 @@ body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display
 #home-select-bar .hs-done { min-height: 44px; }
 html[data-app="home"] #full-ui .full-small #btn-home-select { background: var(--quiet, #f1f2f5); }
 #home-select-bar .hs-head { gap: 16px; }      /* "Alle" clear of "Fertig" (alignment) */
+#home-select-bar .hs-acts span { hyphens: manual; overflow-wrap: normal; }
+#home-select-bar .hs-acts button { justify-content: flex-start; padding-top: 10px; }      /* icons and first lines on one line, whatever wraps (alignment) */
