@@ -803,7 +803,7 @@ else if (p.wall === state.activeWallId && (Math.abs(p.x - f.x) > 0.05 || Math.ab
 if (back.length + moved.length > 8 || (back.length && was.size === 0 && back.length > 1)) return;
 const el = id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`);
 for (const id of back) { const g = el(id); if (g) WandFeel.pop(g); }
-for (const [id, dx, dy] of moved) { const g = el(id); if (g) WandFeel.fly(g, dx, dy); }
+for (const [id, dx, dy] of moved) { const g = el(id); if (g) WandFeel.fly(g, dx, dy, _isHeavy(getFrame(id))); }
 }
 function refreshAll() {
 applyAndCommit();
@@ -1016,7 +1016,7 @@ const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
-let html = `<g data-frame-id="${f.id}"${lifted ? ' class="is-lifted"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
+let html = `<g data-frame-id="${f.id}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
@@ -1297,6 +1297,8 @@ labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;
 }
+const _HEAVY_CM2 = 3000;
+function _isHeavy(f) { return !!f && f.width * f.height >= _HEAVY_CM2; }
 function _rubberBand(ox, oy) {
 const d = state.drag;
 if (!d) return;
@@ -1781,7 +1783,7 @@ if (window.clearSmartSpacingSuggestions) clearSmartSpacingSuggestions();
 saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
-if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y); }
+if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y, _isHeavy(getFrame(overId))); }
 if (hadSmartSnap && window.showSmartSpacingFixAction) {
 const snap = state.smartSpacing?.activeSnap;
 if (snap) showSmartSpacingFixAction(snap.snappedH || snap.snappedV);
