@@ -853,6 +853,7 @@ function render() {
 const had = svg.contains(document.activeElement) ? document.activeElement.dataset.keyFor : null;
 _renderWall();
 _declutterLabels();
+if (window.WandFull && WandFull.alignRow) WandFull.alignRow();          // the row under the wall on the pill's middle line
 if (had) svg.querySelector(`.frame-key[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 function _declutterLabels() {
@@ -1062,7 +1063,7 @@ if (window.WandHome && WandHome.on() && getEditMode() !== 'zones') {
 html += `<rect class="frame-key" data-key-for="${f.id}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
       aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }
-if (window.WandSelect) html += WandSelect.badge(f.id, x + w, y);          // choosing several on a phone (home-select.js)
+if (window.WandSelect) html += WandSelect.badge(f.id, x + w, y, w, h);          // choosing several on a phone (home-select.js)
 html += `</g>`;
 return html;
 }
@@ -1781,7 +1782,8 @@ function computeFitView() {
 const wrapper = document.getElementById('svg-wrapper');
 const W = wrapper.clientWidth, H = wrapper.clientHeight;
 const small = W < 480, padX = small ? 14 : 60, padY = small ? 32 : 60;
-const edge = (window.WandFull && WandFull.insets()) || { left: padX, right: padX, top: padY, bottom: padY };   // home-full.js
+const side = !!(window.WandHome && WandHome.on() && WandHome.small && WandHome.small() && innerWidth > innerHeight);
+const edge = (window.WandFull && WandFull.insets()) || { left: padX, right: padX, top: padY, bottom: side ? Math.max(padY, 72) : padY };   // home-full.js
 const roomW = W - edge.left - edge.right, roomH = H - edge.top - edge.bottom;
 const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 let s = Math.min(roomW / box.width, roomH / box.height);

@@ -4476,16 +4476,18 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .iez-niche small { flex-basis: 100%; padding-left: 34px; color: var(--text-muted, #5f6270); font-size: 13px; }
 
 /* F2: choosing several pictures on a phone (home-select.js, wireframe 7) */
-.home-select-go { position: absolute; top: 8px; right: 8px; z-index: 4; display: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #fff; color: var(--ink, #15161a); font: inherit; font-size: 15px; font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); cursor: pointer; }
-@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) { html[data-app="home"] .home-select-go { display: block; } }
-body[data-home-select="on"] .home-select-go { background: var(--ink, #15161a); color: #fff; }
+.home-select-go { display: none !important; }
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) { html[data-app="home"] #full-ui .home-select-go { display: inline-flex !important; } }
+/* Narrow phones: "Auswählen" and "Gross" as their icon; the name stays for screen readers (F4). */
+@media (max-width: 419px), (max-height: 500px) and (pointer: coarse) { html[data-app="home"] #full-ui .full-small :is(#btn-home-select, #btn-full) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } html[data-app="home"] #full-ui .full-small :is(#btn-home-select, #btn-full) { padding: 0; width: 46px; } }
+body[data-home-select="on"] .full-small { display: none !important; }       /* choosing: nothing floats over the bar (F4) */
 #home-select-bar { display: none; }
 body[data-home-select="on"] #home-select-bar { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 60; padding: 14px; border-radius: 22px; background: #fff; box-shadow: 0 6px 28px rgba(0,0,0,.16); }
 body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display: none !important; }
 #home-select-bar .hs-head { display: flex; align-items: center; gap: 12px; }
 #home-select-bar .hs-count { flex: 1; font-size: 18px; font-weight: 600; }
 #home-select-bar .hs-head .home-link { min-height: 44px; }
-#home-select-bar .hs-acts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#home-select-bar .hs-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 #home-select-bar .hs-acts button, #home-select-bar .hs-align button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 6px 2px; border: 0; border-radius: 13px; background: var(--quiet, #f1f2f5); color: var(--ink, #15161a); font: inherit; font-size: 12px; cursor: pointer; }
 #home-select-bar button:disabled { opacity: .45; cursor: default; }
 #home-select-bar .is-danger { color: #b3261e; }
@@ -4494,3 +4496,12 @@ body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display
 #home-select-rect { position: fixed; z-index: 55; border: 1.5px dashed var(--blue, #2b3bff); background: rgba(43, 59, 255, .08); border-radius: 4px; pointer-events: none; }
 #home-select-bar button { -webkit-tap-highlight-color: transparent; }
 #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--ink, #15161a); color: #fff; }
+/* Landscape phone: the bar beside the wall, where the card is (F4) */
+@media (max-height: 500px) and (pointer: coarse) {
+  body[data-home-select="on"] #home-select-bar { left: auto; top: calc(var(--header-h, 52px) + 8px); width: min(46vw, 420px); overflow-y: auto; justify-content: flex-start; }
+  body[data-home-select="on"] #home-select-bar .hs-acts { grid-template-columns: repeat(3, 1fr); }
+  body[data-home-select="on"] #home-select-bar .hs-align { grid-template-columns: 1fr 1fr; }
+}
+#home-select-bar .hs-head .home-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+#home-select-bar .hs-done { min-height: 44px; }
+html[data-app="home"] #full-ui .full-small #btn-home-select { background: var(--quiet, #f1f2f5); }

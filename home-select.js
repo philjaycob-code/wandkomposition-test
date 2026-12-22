@@ -40,9 +40,10 @@ if (!b) { if (el) el.remove(); return; }
 if (!el) { el = document.createElement('div'); el.id = 'home-select-rect'; document.body.append(el); }
 Object.assign(el.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(a.x - b.x)}px`, height: `${Math.abs(a.y - b.y)}px` });
 };
-WandSelect.badge = function (id, x, y) {
+WandSelect.badge = function (id, x, y, w = 40, h = 40) {
 if (!WandSelect.on) return '';
-const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = 10;
+const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = Math.max(6, Math.min(10, Math.min(w, h) * 0.2));
+x -= r + 3; y += r + 3;
 return `<g class="select-tick" pointer-events="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--blue, #2b3bff)' : '#fff'}" stroke="${on ? '#fff' : '#5d606b'}" stroke-width="1.5"/>` +
 (on ? `<path d="M${x - 4.5} ${y}l3 3l6 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</g>';
 };
@@ -92,9 +93,10 @@ for (const b of bar.querySelectorAll('[data-select]')) if (!['all', 'done'].incl
 if (!window.WandHome || !WandHome.on()) return;
 const ic = (n, s = 20) => WandIcons.svg(n, s);
 const go = document.createElement('button');
-go.type = 'button'; go.id = 'btn-home-select'; go.className = 'home-select-go'; go.textContent = 'Auswählen';
+go.type = 'button'; go.id = 'btn-home-select'; go.className = 'home-select-go'; go.innerHTML = `${ic('check', 18)}<span>Auswählen</span>`; go.title = 'Auswählen';
 go.addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
-(document.getElementById('svg-wrapper') || document.querySelector('.canvas-area')).append(go);      // the wall's top right corner (wireframe 2)
+const row = document.querySelector('.full-small');
+if (row) row.insertBefore(go, document.getElementById('btn-full')); else document.querySelector('.canvas-area')?.append(go);
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>

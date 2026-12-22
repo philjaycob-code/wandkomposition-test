@@ -61,6 +61,16 @@ v.panX = keep(v.panX, box.x * k, box.width * k, w.clientWidth);
 v.panY = keep(v.panY, box.y * k, box.height * k, w.clientHeight);
 v.userAdjusted = true;
 };
+WandFull.alignRow = function () {
+const row = document.querySelector('#full-ui .full-small'), pill = document.querySelector('#wall-svg [data-room-pill]'), svg = document.getElementById('wall-svg');
+if (!row || !pill || document.body.dataset.full !== undefined) return;
+const btn = [...row.querySelectorAll('button')].find(b => b.checkVisibility());
+if (!btn) return;
+pill.removeAttribute('transform');
+const a = pill.getBoundingClientRect(), r = btn.getBoundingClientRect(), k = (svg.getScreenCTM && svg.getScreenCTM() && svg.getScreenCTM().d) || 1;
+const d = (r.top + r.height / 2) - (a.top + a.height / 2);
+if (d > 0.5 && d < 40) pill.setAttribute('transform', `translate(0 ${Math.round(d / k * 2) / 2})`);
+};
 WandFull.afterFinger = function () {
 if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.small()) WandFull.holdWall(); else WandFull.keepWall();
 };

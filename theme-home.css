@@ -600,7 +600,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]),
   html[data-app="home"] :is(input, select, textarea), html[data-app="home"] .panel :is(input[type="number"], input[type="text"], select, textarea),
   html[data-app="home"] .panel-right #frame-editor :is(input[type="number"], input[type="text"], select, textarea):not(#hc-name) { font-size: 16px; }
-  html[data-app="home"] .hc-color { width: 36px; height: 36px; }
+  html[data-app="home"] .hc-color { width: 44px; height: 44px; }      /* a finger target (F4) */
   html[data-app="home"] .hc-stage { display: none; }
   html[data-app="home"] .panel-right > .home-back { position: absolute; right: 6px; top: 0; z-index: 2; }
   html[data-app="home"] .panel-right #frame-editor #hc-name { width: calc(100% - 70px); }
@@ -741,7 +741,7 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
     html[data-app="home"] .home-tools { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
     html[data-app="home"] .home-tool { align-items: flex-start; justify-content: flex-end; padding: 14px 16px; text-align: left; font-size: 20px; letter-spacing: -0.03em; }
     html[data-app="home"] .home-tool svg { margin-bottom: auto; width: 30px; height: 30px; }
-    html[data-app="home"] .home-tool small { display: block; }
+    html[data-app="home"] .home-tool small { display: block; min-height: 2.5em; }      /* two lines held for every tile: the titles of a row stand on one line (alignment) */
   }
   html[data-app="home"] .home-tool.is-ink { background: var(--ink); color: #fff; }
   html[data-app="home"] .home-tool.is-red { background: var(--red); color: var(--ink); }
@@ -893,7 +893,7 @@ html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; posit
 /* F3: moulding, passepartout and corners on the tab Rahmen (wireframe 9) */
 html[data-app="home"] #hc-look { display: flex; flex-direction: column; gap: 12px; }
 html[data-app="home"] .hc-look-row > span { display: block; margin-bottom: 6px; font-size: 14px; color: var(--text-muted, #5f6270); }
-html[data-app="home"] .hc-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+html[data-app="home"] .hc-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(72px, 1.2fr); gap: 6px; }      /* "Eigene" whole (F4) */
 html[data-app="home"] .hc-chips.is-two { grid-template-columns: 1fr 1fr; }
 html[data-app="home"] .hc-chips button { min-height: 44px; border: 0; border-radius: 11px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
 html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -906,3 +906,5 @@ html[data-app="home"] .hc-look-own.is-on input::placeholder { color: #fff; }
 html[data-app="home"] .hc-look-sum { margin: 0; padding: 10px 12px; border-radius: 12px; background: #eef0ff; font-size: 14px; }
 html[data-app="home"] .hc-look-sum span { display: block; color: var(--text-muted, #5f6270); font-size: 13px; }
 html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none; }
+html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
+html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }      /* a long label wraps inside its half, never past the card (alignment) */

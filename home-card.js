@@ -30,8 +30,9 @@ const f = WandCard.frame();
 if (!f) return false;
 if (part === 'bar' && !(value >= 0.5 && value <= 20)) return false;
 if (part === 'mat' && !(value >= 0 && value <= 30)) return false;
-const frames = (all ? state.frames : [f]).filter(x => !x.locked);
+const frames = (all ? state.frames : [f]).filter(x => !x.locked), moved = new Set(frames.map(x => x.id));
 for (const x of frames) {
+const was = { x: x.x, y: x.y, w: x.width, h: x.height };
 const l = WandCard.look(x), p = WandCard.picture(x), next = { ...l, [part]: value };
 if (part !== 'round') {
 if (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM) continue;      // too small to say where the picture is
@@ -40,9 +41,26 @@ x.width = Math.round((p.width + m) * 10) / 10; x.height = Math.round((p.height +
 x.x = Math.max(0, Math.min(state.wall.width - x.width, cx - x.width / 2)); x.y = Math.max(0, Math.min(state.wall.height - x.height, cy - x.height / 2));
 }
 x.look = { barCm: next.bar, matCm: next.mat, round: !!next.round };
+for (const id of WandCard._makeRoom(x, was)) moved.add(id);
 }
-applyAndCommit(frames.map(x => x.id)); saveToHistory(); refreshUI();
+applyAndCommit([...moved]); saveToHistory(); refreshUI();
 return true;
+};
+WandCard._makeRoom = function (x, was) {
+const dw = (x.width - was.w) / 2, dh = (x.height - was.h) / 2, cx = was.x + was.w / 2, cy = was.y + was.h / 2, out = [];
+if (Math.abs(dw) < 0.01 && Math.abs(dh) < 0.01) return out;
+for (const o of state.frames) {
+if (o === x || o.locked) continue;
+const ox = o.x + o.width / 2, oy = o.y + o.height / 2;
+const row = o.y < was.y + was.h && o.y + o.height > was.y, column = o.x < was.x + was.w && o.x + o.width > was.x;
+let mx = 0, my = 0;
+if (row && !column) mx = ox > cx ? dw : -dw;
+if (column && !row) my = oy > cy ? dh : -dh;
+if (!mx && !my) continue;
+o.x = Math.max(0, Math.min(state.wall.width - o.width, o.x + mx)); o.y = Math.max(0, Math.min(state.wall.height - o.height, o.y + my));
+out.push(o.id);
+}
+return out;
 };
 WandCard._lookHtml = function (f) {
 const l = WandCard.look(f), p = WandCard.picture(f), len = cm => WandUnits.screenLength(cm), u = WandUnits.fieldUnit();
