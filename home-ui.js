@@ -129,13 +129,15 @@ WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo
 return true;
 };
 WandHome._fillNote = function () {
-const box = document.getElementById('hs-pool');
-if (!box) return;
+const sheet = WandHome._sheet === 'pictures' && document.getElementById('hs-pool'), pool = document.getElementById('image-strip');
+const before = sheet || (pool && pool.closest('#home-pool-panel') ? pool : null);
 let note = document.getElementById('hs-fill');
-const f = WandHome.fillTarget();
-if (!f) { note?.remove(); return; }
-if (!note) { note = document.createElement('p'); note.id = 'hs-fill'; note.className = 'hs-note hs-fill'; box.before(note); }
-note.textContent = `Bild antippen, es kommt in „${f.name}“.`;
+const f = WandHome.on() ? WandHome.fillTarget() : null;
+if (!f || !before) { note?.remove(); return; }
+if (!note) { note = document.createElement('p'); note.id = 'hs-fill'; note.className = 'pool-fill'; }
+if (note.nextElementSibling !== before) before.before(note);
+const text = `Bild antippen, es kommt in „${f.name}“.`;
+if (note.textContent !== text) note.textContent = text;
 };
 function _whSheet(kind) {
 if (kind === 'frames') {
@@ -237,6 +239,7 @@ if (root.style.getPropertyValue('--home-wall-area') !== px) root.style.setProper
 };
 WandHome.update = function () {
 WandHome.fitArea();
+WandHome._fillNote();
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 document.body.dataset.homeView = WandHome.view();
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';

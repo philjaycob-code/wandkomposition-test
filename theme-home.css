@@ -457,7 +457,6 @@ html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 
 html[data-app="home"] .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
 html[data-app="home"] #hc-pool { grid-column: 1 / -1; }      /* job 4: under "Motiv wählen" / "Eigenes Foto", the whole width */
 html[data-app="home"] #hc-pool[hidden] { display: none; }
-html[data-app="home"] .hs-fill { margin: 0 0 var(--s2); }
 html[data-app="home"] .hc-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html[data-app="home"] .hc-figures label { background: var(--quiet); border-radius: 12px; padding: 9px 12px 7px; border: 1px solid transparent; cursor: text; }
 html[data-app="home"] .hc-figures label:hover { border-color: #c9ccd5; }
@@ -860,6 +859,24 @@ html[data-app="home"] .pool-chip:focus-visible { outline: 3px solid var(--blue);
 html[data-app="home"] .image-strip-header:has(#image-strip-delete-btn) .pool-chips { display: none; }
 html[data-app="home"] .hs-pool .image-strip-header { justify-content: flex-start; }
 html[data-app="home"] .hs-pool .image-strip-spacer { display: none; }
+/* 4a: iPad and narrow computer windows: the chips get their own line above the pictures, the pictures the width. */
+@media (min-width: 761px) and (max-width: 1180px), (min-width: 761px) and (pointer: coarse) {
+  html[data-app="home"] body[data-home-pool="open"] .home-ideas { height: auto; min-height: 142px; align-items: flex-start; padding-top: 8px; }
+  html[data-app="home"] body[data-home-pool="open"] .home-tabs { padding-top: 54px; }
+  html[data-app="home"] .home-pool-panel .bottom-image-strip { flex-wrap: wrap; row-gap: 4px; }
+  html[data-app="home"] .home-pool-panel .pool-chips { order: 0; flex: 1 0 100%; }
+  html[data-app="home"] .home-pool-panel .image-strip-scroll { flex: 1 1 0; }
+  html[data-app="home"] .home-pool-panel .image-strip-spacer { display: none; }
+  html[data-app="home"] .home-pool-panel .image-asset-card { width: 96px; }
+  html[data-app="home"] .home-pool-panel #image-strip-upload-btn { width: 88px; }
+}
+/* 4a: which frame a tap fills, above the pictures (the phone's sheet and the pool under the wall). */
+html[data-app="home"] .pool-fill { margin: 0 0 6px; font-size: 14px; color: var(--text-muted); }
+/* 4a: "Rückgängig" in a message is a finger's size on a touch screen. */
+@media (pointer: coarse) {
+  html[data-app="home"] .wand-pool-toast.has-action { padding-top: 4px; padding-bottom: 4px; }
+  html[data-app="home"] .wand-pool-toast-action { min-height: 44px; padding: 0 6px; margin-right: -6px; }
+}
 html[data-app="home"] .hs-acts { flex-wrap: wrap; }
 html[data-app="home"] .hs-acts .btn { flex: 1 1 130px; white-space: nowrap; }
 html[data-app="home"] .hs-pool .image-strip-header { padding: 0; }

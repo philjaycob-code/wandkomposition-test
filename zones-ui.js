@@ -145,6 +145,17 @@ return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="
 }
 const _ZONE_FINGER_PX = 44;
 function _zoneFinger() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+function _zoneNearest(pt) {
+let best = null, bestD = Infinity;
+for (const z of WandZones.list(state)) {
+const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), cx = p.x + w / 2, cy = p.y + h / 2;
+const hw = Math.max(w, _ZONE_FINGER_PX) / 2, hh = Math.max(h, _ZONE_FINGER_PX) / 2;
+if (Math.abs(pt.x - cx) > hw || Math.abs(pt.y - cy) > hh) continue;
+const d = Math.hypot(pt.x - cx, pt.y - cy);
+if (d < bestD) { bestD = d; best = z; }
+}
+return best;
+}
 function renderZonesSvg() {
 const zones = WandZones.list(state);
 if (!zones.length) return '';
@@ -269,7 +280,8 @@ if (getEditMode() !== 'zones' || e.button !== 0) return false;
 e.preventDefault();
 const el = e.target.closest('[data-zone-id]');
 if (!el) { selectZone(null); return true; }
-const z = WandZones.list(state).find(x => x.id === el.dataset.zoneId);
+let z = WandZones.list(state).find(x => x.id === el.dataset.zoneId);
+if (z && !el.dataset.zoneHandle && _zoneFinger()) z = _zoneNearest(getSvgPoint(e)) || z;
 if (!z) return true;
 selectZone(z.id);
 const pt = getSvgPoint(e);
