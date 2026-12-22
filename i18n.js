@@ -20,12 +20,14 @@ I.has = (key, lang = I.lang) => !!dicts[lang] && own(dicts[lang], key);
 I.keys = (lang = BASE) => Object.keys(dicts[lang] || {});
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (all, name) =>
 vars && vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : all);
+const watched = typeof location !== 'undefined' && /[?&]test=1\b/.test(location.search);
+const miss = id => { if (!I.missing.has(id) && watched) console.error(`WandI18n: Übersetzung fehlt: ${id}`); I.missing.add(id); };
 I.t = (key, vars) => {
 let lang = I.lang;
 if (!I.has(key, lang)) {
-I.missing.add(`${lang}:${key}`);
+miss(`${lang}:${key}`);
 if (lang === BASE || !I.has(key, BASE)) {
-if (lang !== BASE) I.missing.add(`${BASE}:${key}`);
+if (lang !== BASE) miss(`${BASE}:${key}`);
 return key;
 }
 lang = BASE;
