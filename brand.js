@@ -13,7 +13,7 @@ const B = window.WandBrand = {
 ours: !window.WAND_TENANT,
 id: /^[a-z0-9-]{1,40}$/.test(t.id || '') ? t.id : OURS.id,
 name: text(t.name, 40, OURS.name), title: text(t.title, 40, text(t.name, 40, OURS.title)),
-mark: file(t.mark, OURS.mark), markSmall: file(t.markSmall, file(t.mark, OURS.markSmall)), appIcon: file(t.appIcon, OURS.appIcon),
+mark: file(t.mark, OURS.mark), markSmall: file(t.markSmall, file(t.mark, OURS.markSmall)), appIcon: file(t.appIcon, window.WAND_TENANT ? file(t.mark, OURS.appIcon) : OURS.appIcon),      // 13a: a partner without an app icon: its sign
 colors: { ...OURS.colors }, catalogs: { ...OURS.catalogs }, poweredBy: t.poweredBy === true,
 };
 for (const k of Object.keys(OURS.colors)) if (t.colors && /^#[0-9a-fA-F]{6}$/.test(t.colors[k] || '')) B.colors[k] = t.colors[k].toLowerCase();
