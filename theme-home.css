@@ -1094,3 +1094,6 @@ html[data-app="home"] #home-ready h2 { margin: 0; font-size: 20px; letter-spacin
 html[data-app="home"] #home-ready p { margin: 0; font-size: 15px; line-height: 1.4; }
 html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
 html[data-app="home"] .ready-acts .btn { min-height: 44px; }
+
+/* H8: the picture on its way from its card into the frame (home-ui.js _flyIn) */
+html[data-app="home"] .home-fly { position: fixed; z-index: 180; pointer-events: none; object-fit: cover; transform-origin: 0 0; border-radius: 4px; background: var(--quiet, #e7e9ee); box-shadow: 0 10px 24px rgba(12, 12, 15, 0.25); }

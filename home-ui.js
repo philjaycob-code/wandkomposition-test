@@ -119,14 +119,35 @@ return f && !frameHasImage(f) ? f : null;
 };
 WandHome.fill = function (assetId) {
 const f = WandHome.fillTarget();
+const card = document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(assetId)}"] .image-asset-thumb`) || document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(assetId)}"]`);
+const from = card && card.checkVisibility() ? card.getBoundingClientRect() : null, img = card && card.querySelector('img');
 if (!f || !WandImagePool.applyAssetToFrame(assetId, f.id)) return false;
 WandHome._fillFor = null;
 WandImagePool.clearSelection();
 if (WandHome._sheet === 'pictures') WandHome.tool(null);
 selectFrame(f.id);
 refreshUI();
+WandHome._flyIn(from, img ? img.currentSrc || img.src : null, f.id);
 WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo(), 6000);
 return true;
+};
+WandHome._flyIn = function (from, src, frameId) {
+document.getElementById('home-fly')?.remove();
+const g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(frameId)}"]`);
+if (!from || !g || !window.WandFeel || WandFeel.reduced()) return null;
+const to = g.getBoundingClientRect();
+const el = document.createElement(src ? 'img' : 'div');
+el.id = 'home-fly'; el.className = 'home-fly'; el.setAttribute('aria-hidden', 'true');
+if (src) { el.src = src; el.alt = ''; }
+Object.assign(el.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` });
+document.body.append(el);
+const sx = from.width / Math.max(1, to.width), sy = from.height / Math.max(1, to.height);
+const a = el.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${sx}, ${sy})`, opacity: 1 }, { transform: 'none', opacity: 0.2 }],
+{ duration: 300, easing: getComputedStyle(document.documentElement).getPropertyValue('--feel-spring').trim() || 'cubic-bezier(.2, 1.2, .3, 1)' });
+const stop = () => { el.remove(); for (const t of ['pointerdown', 'keydown', 'wheel']) removeEventListener(t, stop, true); };
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, stop, true);
+a.addEventListener('finish', stop); a.addEventListener('cancel', stop);
+return el;
 };
 WandHome._fillNote = function () {
 const sheet = WandHome._sheet === 'pictures' && document.getElementById('hs-pool'), pool = document.getElementById('image-strip');
