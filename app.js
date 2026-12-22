@@ -851,6 +851,7 @@ selectFrame(g.dataset.keyFor);
 svg.addEventListener('keydown', _onPictureKey);
 function render() {
 const had = svg.contains(document.activeElement) ? document.activeElement.dataset.keyFor : null;
+_holeScan();
 _renderWall();
 _declutterLabels();
 if (window.WandFull && WandFull.alignRow) WandFull.alignRow();          // the row under the wall on the pill's middle line
@@ -959,6 +960,32 @@ if (state.drag && window.WandCard) WandCard.figures();
 if (window.WandFull) WandFull.update();
 if (window.WandRoomUI) WandRoomUI.update();
 }
+var _holeSeen = new Map(), _holeAt = new Map(), _holeCtx = null, _HOLE_POP_MS = 320, _HOLE_MANY = 8;      // var: render() may run before this line
+function _holeScan() {
+if (!(window.WandHome && WandHome.on()) || (state.drag && state.drag.active)) return;
+const ctx = `${state.activeWallId}|${state.activeVariantId}`, first = _holeCtx === null || ctx !== _holeCtx;
+const now = new Map(), changed = [];
+const known = new Set([..._holeSeen.keys()].map(k => k.slice(0, k.lastIndexOf(':'))));
+let added = 0;
+for (const f of state.frames) {
+if (!known.has(f.id)) added++;
+getFrameDrillMounts(f).forEach((m, i) => {
+const key = `${f.id}:${i}`, at = `${Math.round((f.x + m.x) * 10)},${Math.round((f.y + m.y) * 10)}`, was = _holeSeen.get(key);
+now.set(key, at);
+if (was !== at && (was !== undefined || known.has(f.id))) changed.push(key);
+});
+}
+if (added === 1) for (const f of state.frames) if (!known.has(f.id)) getFrameDrillMounts(f).forEach((m, i) => changed.push(`${f.id}:${i}`));
+if (first) _holeAt.clear();                              // another wall or idea: nothing of the last one runs on
+else if (added <= 1 && changed.length <= _HOLE_MANY) { const t = performance.now(); for (const k of changed) _holeAt.set(k, t); }
+_holeSeen = now; _holeCtx = ctx;
+}
+function _holePops(f) {
+if (!(window.WandHome && WandHome.on()) || (state.drag && state.drag.active)) return {};
+const t0 = performance.now(), out = {};
+getFrameDrillMounts(f).forEach((m, i) => { const t = _holeAt.get(`${f.id}:${i}`); if (t !== undefined && t0 - t < _HOLE_POP_MS) out[i] = t0 - t; });
+return out;
+}
 function renderFrame(f) {
 const { x, y } = toSvg(f.x, f.y);
 const w = scale(f.width), h = scale(f.height);
@@ -1022,6 +1049,7 @@ html += `<text class="frame-size" x="${x+w/2}" y="${y+h/2 + (name ? fontSize + 1
         font-size="${subSize}" fill="${subFg}"${hasVisibleImage ? ' opacity="0.85"' : ''} pointer-events="none" style="user-select:none">${dims}</text>`;
 }
 }
+const pops = _holePops(f);
 if (state.showDrillPoints && !calm) {
 const mounts = getFrameDrillMounts(f);
 const st = window.WandHardware ? WandHardware.frameStatus(f) : 'measured';
@@ -1033,6 +1061,8 @@ const r = Math.max(3, scale(0.8));
 html += `<circle class="drill-marker" data-hw-status="${st}" cx="${drill.x}" cy="${drill.y}" r="${r}" fill="none" stroke="${col}" stroke-width="1.5"${dash}/>`;
 html += `<line x1="${drill.x-r*1.5}" y1="${drill.y}" x2="${drill.x+r*1.5}" y2="${drill.y}" stroke="${col}" stroke-width="1.5"/>`;
 html += `<line x1="${drill.x}" y1="${drill.y-r*1.5}" x2="${drill.x}" y2="${drill.y+r*1.5}" stroke="${col}" stroke-width="1.5"/>`;
+const age = pops[mounts.indexOf(m)];
+if (age !== undefined) html += `<circle class="hole-pop" cx="${drill.x}" cy="${drill.y}" r="${r * 3}" fill="none" stroke="#e63946" stroke-width="2" style="animation-delay:-${Math.round(age)}ms" pointer-events="none"/>`;
 }
 }
 if (state.showDimensions && !calm && w > 40) {
