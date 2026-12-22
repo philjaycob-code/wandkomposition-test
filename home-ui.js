@@ -209,11 +209,14 @@ if (kind && kind !== was && window.WandFeel) WandFeel.rise(sheet);
 if (kind) sheet.querySelector('.home-sheet-done').focus({ preventScroll: true });
 else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[data-home="tool:${was}"]`)?.focus({ preventScroll: true });
 };
+WandHome.ideaName = function (v, i) {
+const plain = n => !n || /^(Deine Wand|Variante \d+|Idee \d+|Aktuelles Layout)$/.test(n);
+return `Idee ${String.fromCharCode(65 + i)}${plain(v && v.name) ? '' : ` · ${v.name}`}`;
+};
 function _whIdeaPick() {
 const list = WandVariants.list(state), now = state.activeVariantId;
 const items = list.length ? list : [{ id: '', name: 'Deine Wand' }];
-const plain = n => !n || /^(Deine Wand|Variante \d+|Idee \d+|Aktuelles Layout)$/.test(n);
-return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === now ? ' selected' : ''}>Idee ${String.fromCharCode(65 + i)}${plain(v.name) ? '' : ` · ${escHtml(v.name)}`}</option>`).join('')
+return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === now ? ' selected' : ''}>${escHtml(WandHome.ideaName(v, i))}</option>`).join('')
 + '<option value="+new">Neue Idee</option>' + (list.length > 1 ? '<option value="+compare">Ideen vergleichen</option>' : '');
 }
 function _whMenuRows() {

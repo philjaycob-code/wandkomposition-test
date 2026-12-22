@@ -148,10 +148,16 @@ if (open) open.setAttribute('aria-label', `${WandWords.say('Variante')} „${v.n
 const del = li.querySelector('[data-action="delete"]');
 if (del) del.setAttribute('aria-label', `${WandWords.say('Variante')} „${v.name}“ löschen`);
 }
+const _vcHome = () => !!(window.WandHome && WandHome.on());
+function _vcLabel(v) {
+if (!_vcHome()) return v.name;
+return WandHome.ideaName(v, WandVariants.list(state).findIndex(x => x.id === v.id));
+}
+const _vcLen = x => WandUnits.formatValue(x, _vcHome() ? 0 : 1);
 function _variantCompareCard(v) {
 const active = v.id === state.activeVariantId;
 const m = WandVariants.metrics(state, v);
-const f1 = x => WandUnits.formatValue(x, 1);
+const f1 = _vcLen;
 const unit = WandUnits.unitLabel();
 const ok = (a, b) => `<span class="${a === b ? 'vc-ok' : 'vc-fail'}">${a} / ${b}</span>`;
 const rows = [
@@ -165,7 +171,7 @@ const rows = [
 ];
 return `<div class="vc-card${active ? ' active' : ''}" data-variant-id="${escHtml(v.id)}">
     ${variantPreviewSvg(WandVariants.layoutOf(state, v), 220)}
-    <div class="vc-name">${escHtml(v.name)}</div>
+    <div class="vc-name">${escHtml(_vcLabel(v))}</div>
     <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</div>
     <table class="vc-table">${rows.map(([k, val]) => `<tr><th>${k}</th><td>${val}</td></tr>`).join('')}</table>
     ${active ? '<div class="vc-current">auf der Wand</div>'
@@ -204,14 +210,14 @@ return out + '</svg>';
 }
 function _vcPane(v, letter) {
 const m = WandVariants.metrics(state, v), active = v.id === state.activeVariantId;
-const f1 = x => WandUnits.formatValue(x, 1), unit = WandUnits.unitLabel();
+const f1 = _vcLen, unit = WandUnits.unitLabel();
 const facts = [`${m.frames} ${m.frames === 1 ? 'Bild' : 'Bilder'}`];
 if (m.bbox) facts.push(`Fläche ${f1(m.bbox.width)} × ${f1(m.bbox.height)} ${unit}`, `Mitte ${f1(m.centreFromFloor)} ${unit} über Boden`);
 return `<div class="vc-pane" data-letter="${letter}">
     ${variantLookSvg(WandVariants.layoutOf(state, v), `vc-${letter}`)}
     <div class="vc-pane-foot">
       <span class="vc-letter">${letter}</span>
-      <div class="vc-pane-text"><div class="vc-name">${escHtml(v.name)}</div>
+      <div class="vc-pane-text"><div class="vc-name">${escHtml(_vcLabel(v))}</div>
         <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</span></div></div>
       ${active ? '<span class="vc-current">auf der Wand</span>'
 : `<button type="button" class="btn btn-small btn-secondary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
@@ -232,7 +238,12 @@ if (!large) { box.innerHTML = ''; return; }
 const a = list.find(v => v.id === _vc.a), b = list.find(v => v.id === _vc.b);
 for (const [id, cur] of [['vc-pick-a', a], ['vc-pick-b', b]]) {
 document.getElementById(id).innerHTML = list.map(v =>
-`<option value="${escHtml(v.id)}"${v === cur ? ' selected' : ''}>${escHtml(v.name)}</option>`).join('');
+`<option value="${escHtml(v.id)}"${v === cur ? ' selected' : ''}>${escHtml(_vcLabel(v))}</option>`).join('');
+}
+if (_vcHome()) {                                              // the slots' A and B would read like "Idee A" and "Idee B"
+const flip = document.getElementById('btn-vc-flip');
+if (!flip.dataset.home) { flip.dataset.home = '1'; flip.innerHTML = `${WandIcons.svg('swap', 15)} Andere zeigen`; }
+document.getElementById('vc-pick-a').setAttribute('aria-label', 'Erste Idee'); document.getElementById('vc-pick-b').setAttribute('aria-label', 'Zweite Idee');
 }
 box.classList.toggle('is-flip', _vc.view === 'flip');
 box.innerHTML = _vc.view === 'flip' ? _vcPane(_vc.showB ? b : a, _vc.showB ? 'B' : 'A') : _vcPane(a, 'A') + _vcPane(b, 'B');
