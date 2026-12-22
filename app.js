@@ -775,15 +775,35 @@ if (window.WandImagePool) WandImagePool.renderStrip();
 function undo() {
 if (state.historyIndex <= 0) return;
 if (window.WandInsight) WandInsight.note('undo');
+const was = _framePlaces();
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex]);
 refreshUI();
+_flyBack(was);
 }
 function redo() {
 if (state.historyIndex >= state.history.length - 1) return;
+const was = _framePlaces();
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex]);
 refreshUI();
+_flyBack(was);
+}
+function _framePlaces() {
+return new Map(state.frames.map(f => [f.id, { x: f.x, y: f.y, wall: state.activeWallId }]));
+}
+function _flyBack(was) {
+if (!(window.WandHome && WandHome.on() && window.WandFeel) || !was) return;
+const k = state.view.pxPerCm * state.view.zoom, moved = [], back = [];
+for (const f of state.frames) {
+const p = was.get(f.id);
+if (!p) back.push(f.id);
+else if (p.wall === state.activeWallId && (Math.abs(p.x - f.x) > 0.05 || Math.abs(p.y - f.y) > 0.05)) moved.push([f.id, (p.x - f.x) * k, (p.y - f.y) * k]);
+}
+if (back.length + moved.length > 8 || (back.length && was.size === 0 && back.length > 1)) return;
+const el = id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`);
+for (const id of back) { const g = el(id); if (g) WandFeel.pop(g); }
+for (const [id, dx, dy] of moved) { const g = el(id); if (g) WandFeel.fly(g, dx, dy); }
 }
 function refreshAll() {
 applyAndCommit();
@@ -4335,6 +4355,7 @@ document.getElementById('toggle-drills').onchange      = (e) => { state.showDril
 document.getElementById('toggle-dims').onchange        = (e) => { state.showDimensions = e.target.checked; render(); };
 document.getElementById('toggle-images').onchange      = (e) => { state.showImages = e.target.checked; render(); };
 document.getElementById('btn-clear').onclick = () => {
+if (window.WandHome && WandHome.on()) { if (!state.frames.length && !state.guides.length) return; _clearAll(); WandImagePool.showUndoToast('Die Wand ist leer.', () => undo(), 7000); return; }
 WandDialogs.confirm('Alle Bilder, Regeln und Hilfslinien dieser Wand löschen?\n\nMit „Rückgängig“ kommen sie zurück.', { ok: 'Alles löschen', danger: true }, _clearAll);
 };
 function _clearAll() {
@@ -4445,6 +4466,9 @@ function loadExample() {
 if (window.WandWalls && WandWalls.list(state).length > 1) {
 if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Das Beispiel ersetzt Rahmentypen und Bilder. In einem Projekt mit mehreren Wänden lässt es sich nicht laden — lege dafür ein neues Projekt an.');
 return;
+}
+if (state.frames.length > 0 && window.WandHome && WandHome.on()) {                  // H5: one undo step brings the wall back
+_loadExample(); WandImagePool.showUndoToast('Das Beispiel hängt jetzt an der Wand.', () => undo(), 7000); return;
 }
 if (state.frames.length > 0) {
 if (window.WandProjects && WandProjects.hasUnsavedChanges()) WandProjects.confirmDiscardChanges('Laden', r => { if (r !== 'cancel') _loadExample(); });

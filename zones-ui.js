@@ -357,7 +357,8 @@ return;
 }
 if (e.key === 'Delete' || e.key === 'Backspace') {
 e.preventDefault(); e.stopImmediatePropagation();   // never deletes frames in this mode
-if (z) WandDialogs.confirm(`„${z.label}“ löschen?`, { ok: 'Löschen', danger: true }, () => deleteZone(z.id));
+if (z && window.WandHome && WandHome.on()) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); }      // H5: back with one tap
+else if (z) WandDialogs.confirm(`„${z.label}“ löschen?`, { ok: 'Löschen', danger: true }, () => deleteZone(z.id));
 }
 }
 function _zoneKindOptions(selected) {
