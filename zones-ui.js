@@ -199,6 +199,7 @@ if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
 out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
 }
+if (editing && window.WandHome && WandHome.on()) out += `<rect class="zone-key" data-key-for="${escHtml(z.id)}" tabindex="0" role="button" aria-pressed="${sel}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="none" pointer-events="none" aria-label="${escHtml(`${z.label}, ${WandUnits.formatDimensions(z.width, z.height)}`)}"/>`;
 const finger = editing && _zoneFinger();
 const A = finger ? { x: p.x + Math.min(0, (w - _ZONE_FINGER_PX) / 2), y: p.y + Math.min(0, (h - _ZONE_FINGER_PX) / 2), w: Math.max(w, _ZONE_FINGER_PX), h: Math.max(h, _ZONE_FINGER_PX) } : { x: p.x, y: p.y, w, h };
 if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-hit" data-zone-id="${escHtml(z.id)}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="transparent"/>`;
@@ -322,6 +323,12 @@ if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SE
 if (e.metaKey || e.ctrlKey) return;   // undo / redo etc. stay global
 const open = el => el && getComputedStyle(el).display !== 'none';
 if ([...document.querySelectorAll('.print-overlay, .nudge-modal-overlay, .inline-edit-overlay')].some(open)) return;
+const key = t && t.closest && t.closest('.zone-key');
+if (key && key.dataset.keyFor !== (state.ui && state.ui.selectedZoneId) && (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow'))) {
+e.preventDefault(); e.stopImmediatePropagation();
+selectZone(key.dataset.keyFor);
+if (e.key === 'Enter' || e.key === ' ') return;
+} else if (key && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
 const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
 if (e.key === 'Escape') {
 e.preventDefault(); e.stopImmediatePropagation();
@@ -341,9 +348,10 @@ const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 if (arrows[e.key]) {
 e.preventDefault(); e.stopImmediatePropagation();
 if (!z) return;
-const step = e.shiftKey ? 10 : 1;
-Object.assign(z, zoneDragRect({ x: z.x, y: z.y, width: z.width, height: z.height }, null,
-arrows[e.key][0] * step, arrows[e.key][1] * step, state.wall));
+const step = e.shiftKey ? 10 : 1, [ax, ay] = arrows[e.key];
+if (e.altKey) Object.assign(z, zoneDragRect({ x: z.x, y: z.y, width: z.width, height: z.height }, ax ? 'e' : 'n', ax * step, ay * step, state.wall));
+else Object.assign(z, zoneDragRect({ x: z.x, y: z.y, width: z.width, height: z.height }, null,
+ax * step, ay * step, state.wall));
 _commitZones();
 return;
 }

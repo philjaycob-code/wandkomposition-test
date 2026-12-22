@@ -22,6 +22,7 @@ if (!isFormField && e.key === 'Enter' && focusedCard) {
 e.preventDefault();
 e.stopPropagation();
 const id = focusedCard.dataset.assetId;
+if (window.WandHome && WandHome.fillTarget && WandHome.fillTarget() && WandHome.fill(id)) return;     // job 6: as a tap, into the chosen empty frame
 WandImagePool.setSelectedAssets([id]);
 WandImagePool.renderStrip();
 WandImagePool.focusAsset(id);

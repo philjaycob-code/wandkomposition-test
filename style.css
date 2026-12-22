@@ -4268,7 +4268,7 @@ html[data-plan="free"] :is(#btn-variant-new, #btn-wall-new, #btn-room-new, #btn-
 #insight-switch p { font-size: 13px; line-height: 1.45; margin: 8px 0; } .insight-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 #insight-view { position: fixed; inset: 0; z-index: 1300; background: #fff; color: var(--ink, #0c0c0f); overflow: auto; padding: 20px clamp(16px, 5vw, 60px) 60px; } #insight-view header { display: flex; justify-content: space-between; align-items: center; gap: 16px; position: sticky; top: -20px; background: #fff; padding: 12px 0; } #insight-view h2 { font-size: 24px; margin: 0; } #insight-view h3 { margin: 22px 0 6px; font-size: 16px; } #insight-view table { border-collapse: collapse; font-size: 14px; } #insight-view td:first-child { white-space: nowrap; } #insight-view td { padding: 4px 18px 4px 0; border-top: 1px solid #e4e6ec; vertical-align: top; }
 .home-start #insight-ask { position: static; width: auto; box-shadow: none; padding: 14px 16px 16px; border-radius: 14px; font-size: 13px; grid-column: 1 / -1; } .home-start #insight-ask h2 { font-size: 16px; }
-#wall-svg .frame-key:focus-visible { outline: 3px solid var(--blue, #4361ee); outline-offset: 5px; } #wall-svg .frame-key:focus:not(:focus-visible) { outline: none; }
+#wall-svg :is(.frame-key, .zone-key):focus-visible { outline: 3px solid var(--blue, #4361ee); outline-offset: 5px; } #wall-svg :is(.frame-key, .zone-key):focus:not(:focus-visible) { outline: none; }
 @media (max-width: 760px) { #insight-ask { left: 12px; right: 12px; bottom: 12px; width: auto; } body[data-full] #insight-ask { bottom: 90px; } }
 
 /* Hold ⌥ / Alt to measure (measure.js): above the plan, never in the way of the pointer */

@@ -854,7 +854,7 @@ const had = svg.contains(document.activeElement) ? document.activeElement.datase
 _renderWall();
 _declutterLabels();
 if (window.WandFull && WandFull.alignRow) WandFull.alignRow();          // the row under the wall on the pill's middle line
-if (had) svg.querySelector(`.frame-key[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+if (had) svg.querySelector(`:is(.frame-key, .zone-key)[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 function _declutterLabels() {
 const box = el => el.getBoundingClientRect(), hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;

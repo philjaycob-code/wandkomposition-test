@@ -155,6 +155,20 @@ if (!typing) WandUnits.setInputValue(el, d.get(f));
 el.disabled = f.locked && (id === 'hc-centre' || id === 'hc-left');
 }
 };
+WandCard.acrossTo = function (f, side) {
+if (!f || f.locked || !window.WandRoom || !window.WandRoomUI) return null;
+const n = WandRoom.neighbours(state, state.activeWallId)[side], flat = WandRoomUI.flat();
+const u = n && flat && flat.find(q => q.wallId === n.wallId && !q.open);
+if (!u || f.width > u.width || f.height > u.height) return null;
+const fit = (v, max) => Math.round(Math.max(0, Math.min(max, v)) * 10) / 10;
+const fromCorner = side === 'left' ? f.x : state.wall.width - f.x - f.width;
+const x = side === 'left' ? u.width - f.width - fromCorner : fromCorner;
+return { wallId: n.wallId, letter: WandRoom.letter(state, n.wallId), x: fit(x, u.width - f.width), y: fit(u.height - (state.wall.height - f.y), u.height - f.height) };
+};
+WandCard.across = function (side) {
+const f = WandCard.frame(), t = WandCard.acrossTo(f, side);
+if (t) WandRoomUI.moveAcross(f.id, t.wallId, t.x, t.y);
+};
 WandCard.update = function () {
 const card = document.getElementById('home-card'), editor = document.getElementById('frame-editor');
 if (!card) return;
@@ -175,6 +189,9 @@ if (p.url && img.getAttribute('src') !== p.url) img.src = p.url;
 img.style.aspectRatio = `${f.width} / ${f.height}`;
 const own = WandCard.moulding(f);
 img.style.borderColor = own || '#26262a';
+const across = document.getElementById('hc-across'), sides = ['left', 'right'].map(side => [side, WandCard.acrossTo(f, side)]).filter(([, t]) => t);
+const acrossHtml = sides.map(([side, t]) => `<button type="button" class="btn btn-secondary" data-across="${side}">${escHtml(`An Wand ${t.letter} hängen`)}</button>`).join('');
+if (across._html !== acrossHtml) { across.innerHTML = across._html = acrossHtml; across.hidden = !sides.length; }
 document.getElementById('hc-turn').textContent = f.width > f.height ? 'Hoch drehen' : 'Quer drehen';
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;
 document.getElementById('hc-pool').hidden = frameHasImage(f) || !(state.imageAssets || []).length;
@@ -242,6 +259,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div class="hc-pane" id="hc-pane-lage" role="tabpanel" aria-labelledby="hc-tab-lage">
       ${fields(['hc-centre', 'hc-left'])}
       <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button></div>
+      <div class="hc-row" id="hc-across" hidden></div>
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}
     </div>
@@ -288,6 +306,7 @@ if (to < 0) return;
 e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementById(`hc-tab-${WandCard.tab}`).focus();
 });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
+on('hc-across', 'click', e => { const b = e.target.closest('[data-across]'); if (b) WandCard.across(b.dataset.across); });
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places
 const f = WandCard.frame(); if (!f || f.locked) return;
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
