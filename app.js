@@ -1246,11 +1246,25 @@ labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;
 }
+function _snapSignal() {
+const d = state.drag;
+if (!d || !(window.WandHome && WandHome.on())) return;
+const was = d._snap || { x: null, y: null }, now = state.snapGuides;
+const fresh = (now.x !== null && now.x !== was.x) || (now.y !== null && now.y !== was.y);
+d._snap = { x: now.x, y: now.y };
+if (!fresh) return;
+d._snapAt = performance.now();
+if (window.WandFeel) WandFeel.tick();
+clearTimeout(_snapSignal._t);
+_snapSignal._t = setTimeout(() => { if (state.drag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
+}
+const _SNAP_FLASH_MS = 200;
 function renderSnapGuides() {
 const { x, y } = state.snapGuides;
 if (x === null && y === null) return '';
 const o = toSvg(0, 0), end = toSvg(state.wall.width, state.wall.height);
-let html = '<g pointer-events="none">';
+const flash = !!(state.drag && state.drag._snapAt && performance.now() - state.drag._snapAt < _SNAP_FLASH_MS);
+let html = `<g pointer-events="none"${flash ? ' class="snap-flash"' : ''}>`;
 if (x !== null) {
 const px = toSvg(x, 0).x;
 html += `<line x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
@@ -1508,6 +1522,7 @@ let finalX, finalY;
 if (snapOn) {
 const snapped = computeSnap(rawX, rawY, f);
 state.snapGuides = { x: snapped.guideX, y: snapped.guideY };
+_snapSignal();
 finalX = snapped.x;
 finalY = snapped.y;
 } else {
