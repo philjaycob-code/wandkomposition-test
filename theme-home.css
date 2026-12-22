@@ -1013,6 +1013,30 @@ html[data-app="home"] .first-hint { margin: -4px 0 0; font-size: 14px; color: va
 html[data-app="home"] .first-go { min-height: 56px; margin-top: 10px; border-radius: 16px; font-size: 18px; }
 html[data-app="home"] .first-later { align-self: center; min-height: 44px; }
 html[data-app="home"] :is(.first-seg, .first-starts) button:focus-visible { outline: 3px solid var(--blue, #2b3bff); outline-offset: 2px; }
+html[data-app="home"] :is(.first-a, .first-b) { display: contents; }
+/* 3a: a phone on its side. The drawing left, the figures and the choices right, the sizes on screen at once. */
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-app="home"] #home-first { align-items: flex-start; }
+  html[data-app="home"] .first-page { max-width: 860px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 28px; align-items: start;
+    padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  html[data-app="home"] :is(.first-a, .first-b) { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  html[data-app="home"] .first-a { position: sticky; top: 0; }
+  html[data-app="home"] .first-eyebrow { margin: 0; font-size: 15px; }
+  html[data-app="home"] #first-title { font-size: clamp(24px, 4vw, 32px); margin: 0; }
+  html[data-app="home"] .first-picture { padding: 12px 10px 4px; }
+  html[data-app="home"] .first-drawing { max-height: calc(100dvh - 150px); }
+  html[data-app="home"] .first-page h2 { margin: 4px 0 0; font-size: 16px; }
+  html[data-app="home"] .first-field { padding: 6px 14px; }
+  html[data-app="home"] .first-value input { font-size: 22px; }
+  html[data-app="home"] .first-value > span { font-size: 18px; }
+  html[data-app="home"] .first-seg button { min-height: 44px; }
+  html[data-app="home"] .first-starts button { min-height: 48px; }
+  html[data-app="home"] .first-b { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+  html[data-app="home"] .first-b > * { grid-column: 1 / -1; }
+  html[data-app="home"] .first-b > :is(.first-go, .first-later) { grid-column: auto; margin-top: 4px; }
+  html[data-app="home"] .first-go { min-height: 48px; }
+  html[data-app="home"] .first-later { align-self: center; }
+}
 @media (max-width: 340px) and (min-height: 501px) {
   html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 5px; padding-right: 5px; }      /* 320: the row on the wall's edge lines, "Masse" a word */
   html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 3px; }

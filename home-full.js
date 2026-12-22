@@ -69,7 +69,10 @@ if (!btn) return;
 pill.removeAttribute('transform');
 const a = pill.getBoundingClientRect(), r = btn.getBoundingClientRect(), k = (svg.getScreenCTM && svg.getScreenCTM() && svg.getScreenCTM().d) || 1;
 const d = (r.top + r.height / 2) - (a.top + a.height / 2);
-if (d > 0.5 && d < 40) pill.setAttribute('transform', `translate(0 ${Math.round(d / k * 2) / 2})`);
+const wrap = document.getElementById('svg-wrapper'), x0 = wrap ? wrap.getBoundingClientRect().left + 14 : a.left;
+const dx = a.right > r.left - 4 && a.left > x0 ? x0 - a.left : 0;
+const dy = d > 0.5 && d < 40 ? d : 0;
+if (dx || dy) pill.setAttribute('transform', `translate(${Math.round(dx / k * 2) / 2} ${Math.round(dy / k * 2) / 2})`);
 };
 WandFull.afterFinger = function () {
 if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.small()) WandFull.holdWall(); else WandFull.keepWall();

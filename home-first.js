@@ -41,6 +41,8 @@ return true;
 WandFirst.close = function () {
 const ov = document.getElementById('home-first');
 if (ov) ov.remove();
+for (const el of WandFirst._locked || []) el.inert = false;
+WandFirst._locked = [];
 document.body.classList.remove('has-first');
 WandFirst._seen();
 };
@@ -51,9 +53,11 @@ const field = (id, label, cm) => `<label class="first-field"><span>${label}</spa
 const ov = document.createElement('div');
 ov.id = 'home-first'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'first-title');
 ov.innerHTML = `<form class="first-page" novalidate>
+    <div class="first-a">
     <p class="first-eyebrow">Neue Wand</p>
     <h1 id="first-title" tabindex="-1">Wie gross ist deine Wand?</h1>
     <div class="first-picture" id="first-picture">${WandFirst._drawing(w, h)}</div>
+    </div><div class="first-b">
     <div class="first-sizes">${field('first-width', 'Breite', w)}${field('first-height', 'Höhe', h)}</div>
     <h2 id="first-material-q">Woraus ist die Wand?</h2>
     <div class="first-seg" role="group" aria-labelledby="first-material-q">${WandFirst.MATERIALS.map(([v, t]) => `<button type="button" data-first-material="${v}" aria-pressed="false">${t}</button>`).join('')}</div>
@@ -63,9 +67,12 @@ ov.innerHTML = `<form class="first-page" novalidate>
     <p class="first-hint">Alles geht später auch, die Reihenfolge ist frei.</p>
     <button type="submit" class="btn btn-primary first-go">Weiter</button>
     <button type="button" class="home-link first-later" id="first-later">Masse später eingeben</button>
+    </div>
   </form>`;
 document.body.append(ov);
 document.body.classList.add('has-first');
+WandFirst._locked = [...document.body.children].filter(el => el !== ov && !el.inert && el.tagName !== 'SCRIPT');
+for (const el of WandFirst._locked) el.inert = true;
 const form = ov.querySelector('form');
 const fit = i => { i.style.width = `${Math.max(2, String(i.value).length) + 0.6}ch`; };
 for (const i of form.querySelectorAll('.first-value input')) { fit(i); i.addEventListener('input', () => fit(i)); }
