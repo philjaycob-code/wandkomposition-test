@@ -150,3 +150,18 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 .terms-after { font-size: 16px; color: var(--quiet); margin: 12px 0 0; }
 .terms-tax { font-size: 14px; color: var(--quiet); margin: 8px 0 0; }
 .terms-tax[hidden] { display: none; }
+
+/* Job 15: the quiet door for shops and brands (start.html) and their page (partner.html, WHITELABEL_PLAN §7) */
+.partner-line { margin-top: 28px; font-size: 16px; color: var(--quiet); }
+.partner-line a { color: inherit; text-underline-offset: 4px; }
+footer a { color: inherit; text-underline-offset: 4px; }
+.partner-hero { margin-top: clamp(40px, 6vw, 96px); }
+.partner-hero .lead, .partner-page .final .lead { font-size: clamp(19px, 1.6vw, 23px); line-height: 1.4; max-width: 34em; margin-top: 22px; }
+.partner-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: clamp(28px, 4vw, 52px); }
+.partner-ways .card { min-height: 240px; }
+.partner-note { margin-top: 22px; font-size: 17px; color: var(--quiet); max-width: 40em; }
+.partner-need { margin-top: clamp(24px, 3vw, 40px); padding-left: 1.4em; display: grid; gap: 12px; font-size: 18px; line-height: 1.45; max-width: 40em; }
+.partner-page .final small { display: block; margin-top: 18px; color: var(--quiet); }
+.partner-page .final .lead { margin-inline: auto; }
+.partner-page [hidden] { display: none !important; }      /* .btn sets its own display: no dead mail button while there is no address */
+@media (max-width: 860px) { .partner-ways { grid-template-columns: 1fr; } .partner-ways .card { min-height: 0; } }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wandkomposition für Shops und Marken – der Planer in deinem Design</title>
+  <meta name="description" content="Für Shops und Marken, die Rahmen, Bilder oder Möbel verkaufen: der Bilderwand-Planer mit deinen Produkten, deinem Namen und deinen Farben.">
+  <meta name="theme-color" content="#e7e9ee">
+  <link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
+  <link rel="apple-touch-icon" href="brand/app-icon-180.png">
+  <link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="start.css">
+</head>
+<body class="partner-page">
+<header class="top">
+  <a class="brand" href="start.html"><img src="brand/mark.svg" alt="" width="34" height="34">wandkomposition</a>
+  <nav aria-label="Seite"><a href="#lieferarten">Lieferarten</a><a href="#kontakt">Kontakt</a></nav>
+  <a class="btn" href="start.html">Für zuhause</a>
+</header>
+
+<main>
+  <section class="partner-hero">
+    <h1>Der Planer in <i>deinem</i> Design</h1>
+    <p class="lead">Du verkaufst Rahmen, Bilder oder Möbel? Deine Kundschaft plant ihre Bilderwand mit deinen Produkten, unter deinem Namen und in deinen Farben, und sieht, wo jedes Loch hinkommt.</p>
+  </section>
+
+  <section id="lieferarten" aria-labelledby="ways-title">
+    <h2 id="ways-title">Drei Wege zu dir</h2>
+    <div class="partner-ways">
+      <article class="card yellow">
+        <h3>Bei uns betrieben</h3>
+        <p>Der Planer läuft unter deiner Adresse, wir kümmern uns um Betrieb und Updates. Für die meisten der einfachste Weg.</p>
+      </article>
+      <article class="card red">
+        <h3>In deiner Seite</h3>
+        <p>Eine Zeile Code zeigt den Planer auf deiner Produkt- oder Kategorieseite. Gewählte Produkte gehen in deinen Warenkorb.</p>
+      </article>
+      <article class="card blue">
+        <h3>Als Ordner zum Selbstbetreiben</h3>
+        <p>Für Firmen, die alles selbst betreiben müssen: ein Ordner mit allen Dateien und einer Lizenz, Updates als neue Ordner.</p>
+      </article>
+    </div>
+    <p class="partner-note">Auf jeder Produktseite kann ein Link «An meiner Wand ansehen» den Planer mit diesem Rahmen oder Bild öffnen.</p>
+    <p class="partner-demo" id="partner-demo" hidden></p>
+  </section>
+
+  <section aria-labelledby="need-title">
+    <h2 id="need-title">Was wir von dir brauchen</h2>
+    <ol class="partner-need">
+      <li>Dein Logo als SVG, deine Farben und Schriften, mit dem Recht, sie im Web zu zeigen.</li>
+      <li>Deine Produkte als Tabelle: Artikelnummer, Name, Masse, Farbe, Preis, Link und Bild. Bei Rahmen auch, wo der Aufhänger sitzt.</li>
+      <li>Die Produktbilder oder Links darauf, mit dem Recht, sie zu zeigen.</li>
+      <li>Wie die Adressen deiner Produkt- und Warenkorbseiten aufgebaut sind.</li>
+      <li>Die Links zu Impressum, Datenschutz und AGB und einen Kontakt für Fragen deiner Kundschaft.</li>
+    </ol>
+  </section>
+
+  <section class="final" id="kontakt" aria-labelledby="contact-title">
+    <h2 id="contact-title">Schreib uns</h2>
+    <p class="lead" id="partner-contact-text">Wir zeigen dir den Planer mit deinen Produkten und sagen dir, was er kostet.</p>
+    <a class="btn btn-big" id="partner-mail" href="#kontakt" hidden>Mail schreiben</a>
+    <small id="partner-mail-later">Die Adresse für Anfragen folgt, sobald es losgeht.</small>
+  </section>
+</main>
+
+<footer><span>wandkomposition</span><a href="start.html">Für zuhause</a></footer>
+<script src="tenant.js"></script>
+<script src="brand.js"></script>
+<script>
+  // The address comes from one place (brand.js, WandBrand.contact); while it is empty the page says so honestly.
+  (function () {
+    var to = window.WandBrand && WandBrand.contact, a = document.getElementById('partner-mail');
+    if (!to) return;
+    a.href = 'mailto:' + to + '?subject=' + encodeURIComponent('Der Planer in unserem Design');
+    a.hidden = false;
+    document.getElementById('partner-mail-later').hidden = true;
+  })();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ mark: 'brand/mark.svg', markSmall: 'brand/mark-small.svg', appIcon: 'brand/app-i
 colors: { ink: '#0c0c0f', shell: '#e7e9ee', blue: '#2b2bff', red: '#ff5a36', yellow: '#ffc93c' },
 catalogs: { ikea: true, motifs: true },
 poweredBy: false,
+contact: '',          // job 15: the address for partners' enquiries on partner.html; empty until the owner sets it
 };
 const t = window.WAND_TENANT && typeof window.WAND_TENANT === 'object' ? window.WAND_TENANT : {};
 const text = (v, max, fallback) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback);
@@ -14,7 +15,7 @@ ours: !window.WAND_TENANT,
 id: /^[a-z0-9-]{1,40}$/.test(t.id || '') ? t.id : OURS.id,
 name: text(t.name, 40, OURS.name), title: text(t.title, 40, text(t.name, 40, OURS.title)),
 mark: file(t.mark, OURS.mark), markSmall: file(t.markSmall, file(t.mark, OURS.markSmall)), appIcon: file(t.appIcon, window.WAND_TENANT ? file(t.mark, OURS.appIcon) : OURS.appIcon),      // 13a: a partner without an app icon: its sign
-colors: { ...OURS.colors }, catalogs: { ...OURS.catalogs }, poweredBy: t.poweredBy === true,
+colors: { ...OURS.colors }, catalogs: { ...OURS.catalogs }, poweredBy: t.poweredBy === true, contact: OURS.contact,
 };
 for (const k of Object.keys(OURS.colors)) if (t.colors && /^#[0-9a-fA-F]{6}$/.test(t.colors[k] || '')) B.colors[k] = t.colors[k].toLowerCase();
 for (const k of Object.keys(OURS.catalogs)) if (t.catalogs && t.catalogs[k] === false) B.catalogs[k] = false;
