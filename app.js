@@ -1015,7 +1015,8 @@ const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a')
 const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
-let html = `<g data-frame-id="${f.id}"${lifted ? ' class="is-lifted"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}">`;
+const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
+let html = `<g data-frame-id="${f.id}"${lifted ? ' class="is-lifted"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
@@ -1295,6 +1296,14 @@ labels += `<text x="${mx + 3 + rw/2}" y="${my}" text-anchor="middle" dominant-ba
 labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;
+}
+function _rubberBand(ox, oy) {
+const d = state.drag;
+if (!d) return;
+const k = state.view.pxPerCm * state.view.zoom, give = v => { const p = v * k; return Math.abs(p) < 0.5 ? 0 : Math.sign(p) * 24 * (1 - 1 / (1 + Math.abs(p) / 60)); };
+const on = window.WandHome && WandHome.on() && !(window.WandFeel && WandFeel.reduced()) && !d.others.length;
+const x = on ? give(ox) : 0, y = on ? give(oy) : 0;
+d._over = x || y ? { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : null;
 }
 function _snapSignal() {
 const d = state.drag;
@@ -1679,6 +1688,7 @@ sp.activeSnap = sp.activeSnap.snappedH ? { snappedH: sp.activeSnap.snappedH, sna
 }
 f.x = Math.max(0, Math.min(state.wall.width  - f.width,  smartSnapX));
 f.y = Math.max(0, Math.min(state.wall.height - f.height, smartSnapY));
+_rubberBand(smartSnapX - f.x, smartSnapY - f.y);
 if (f.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(f);
 }
@@ -1758,6 +1768,7 @@ state.drag = null;
 if (wrapper) wrapper.classList.remove('is-dragging');
 if (state.drag) {
 const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
+const over = state.drag._over, overId = state.drag.frameId;           // H9: the give at the wall's edge springs back after the drawing
 if (window.WandInsight && state.drag.active) WandInsight.note('moved', state.drag.frameId);
 applyAndCommit(allMoved);
 _explainPinnedDrag(state.drag);
@@ -1770,6 +1781,7 @@ if (window.clearSmartSpacingSuggestions) clearSmartSpacingSuggestions();
 saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
+if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y); }
 if (hadSmartSnap && window.showSmartSpacingFixAction) {
 const snap = state.smartSpacing?.activeSnap;
 if (snap) showSmartSpacingFixAction(snap.snappedH || snap.snappedV);

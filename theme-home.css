@@ -1065,7 +1065,7 @@ html[data-app="home"] :is(.first-a, .first-b) { display: contents; }
 html[data-app="home"] body[data-home-select="on"] #home-ask { display: none !important; }      /* never over the bar (owner: "Frage nie über Knöpfen") */
 
 /* H2: the picture in the hand lifts off the wall (app.js renderFrame); the look only, place and figures stay exact. */
-html[data-app="home"] #wall-svg g.is-lifted { transform: scale(1.03); transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 8px 12px rgba(12, 12, 15, 0.28)); }
+html[data-app="home"] #wall-svg g.is-lifted { transform: translate(var(--over-x, 0px), var(--over-y, 0px)) scale(1.03); transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 8px 12px rgba(12, 12, 15, 0.28)); }
 /* H3: the line a picture just clicked onto flashes for a moment (app.js _snapSignal). */
 html[data-app="home"] #wall-svg .snap-flash line { stroke-width: 3; opacity: 1; stroke-dasharray: none; }
 /* H4: a hole that is new or moved pops once with a red ring (app.js _holePops). */
