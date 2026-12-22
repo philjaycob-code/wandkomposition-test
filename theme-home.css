@@ -951,3 +951,69 @@ html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Dupl
 }
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
+
+/* Job 3 (owner: "die weissen backgroundkacheln weglassen damit mehr platz haben", "Weiss weg + Kacheln kleiner",
+   "Deine Ideen dort zeigen"): an upright phone's start shows the wall on the page itself, one slim row of the four
+   tools under it, and "Deine Ideen" in the rest of the height. Everything on the wall's edge lines (14 px in). */
+@media (max-width: 760px) and (min-height: 501px) {
+  html[data-app="home"] .app-body > .canvas-area, html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { background: transparent; border-radius: 0; box-shadow: none; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] .app-body { flex: 0 1 auto; min-height: 0; }      /* a tall wall gives way, the row of tools stays on screen */
+  html[data-app="home"] .home-dock { flex: none; min-height: 0; max-height: none; background: none; border-radius: 0; padding: 0 14px; gap: 6px; container-type: normal; }      /* as tall as its one row */
+  html[data-app="home"] .home-tools { flex: none; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  html[data-app="home"] .home-tool { flex-direction: column; justify-content: center; min-height: 58px; padding: 6px 2px; gap: 4px; border-radius: 14px; font-size: 13px; }
+  html[data-app="home"] .home-tool svg { width: 20px; height: 20px; flex: none; margin: 0 !important; }
+  html[data-app="home"] .home-tool small { display: none !important; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"]:not([data-home-list="on"]) .home-ideas { display: grid !important; flex: 1 1 0; height: auto; min-height: 0; overflow-y: auto; align-content: start; padding: 4px 24px 10px; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-idea-pick { visibility: hidden; }      /* the ideas are said once, below */
+  html[data-app="home"] .app-header { padding-left: 24px; padding-right: 24px; }      /* header, toolbar, wall, tiles, ideas: one pair of edge lines */
+  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { padding-left: 14px; padding-right: 14px; }
+  html[data-app="home"] #full-ui .full-small { right: 14px; left: 14px; }
+}
+@media (max-width: 419px) and (min-height: 501px) {
+  /* "Masse" stays a word (DECISIONS): the row gets its room from tighter spacing */
+  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 4px; }
+  html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 8px; padding-right: 8px; }
+  html[data-app="home"] #btn-home-figures .icon, html[data-app="home"] #btn-home-figures svg { display: none; }
+}
+@media (max-width: 760px) and (min-height: 760px) {
+  html[data-app="home"] body[data-home-view="start"] .home-idea { width: 168px; }
+  html[data-app="home"] body[data-home-view="start"] .home-idea .vc-look { height: 96px; }
+  html[data-app="home"] body[data-home-view="start"] .home-idea.is-new { min-height: 134px; width: 120px; }
+}
+
+/* Job 3: the first start, the wall asked once (home-first.js, wireframe 1) */
+html[data-app="home"] #home-first { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--page, #e9e9ef); display: flex; justify-content: center; }
+html[data-app="home"] body.has-first { overflow: hidden; }
+html[data-app="home"] .first-page { width: 100%; max-width: 520px; box-sizing: border-box; padding: max(32px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+html[data-app="home"] .first-eyebrow { margin: 24px 0 0; font-size: 17px; color: var(--text-muted, #5f6270); }
+html[data-app="home"] #first-title { margin: 0 0 6px; font-size: clamp(32px, 9vw, 44px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; outline: none; }
+html[data-app="home"] .first-picture { background: #fff; border-radius: 22px; padding: 18px 12px 8px; }
+html[data-app="home"] .first-drawing { display: block; width: 100%; height: auto; }
+html[data-app="home"] .first-drawing text { font: 500 12px 'Onest', sans-serif; fill: var(--blue, #2b3bff); }
+html[data-app="home"] .first-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+html[data-app="home"] .first-field { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: #f1f2f5; border: 1px solid transparent; }
+html[data-app="home"] .first-field:focus-within { background: #fff; border-color: var(--blue, #2b3bff); }
+html[data-app="home"] .first-field > span:first-child { font-size: 14px; color: var(--text-muted, #5f6270); }
+html[data-app="home"] .first-value { display: flex; align-items: baseline; gap: 6px; }
+html[data-app="home"] .first-value input { all: unset; width: 3.6ch; max-width: 100%; min-width: 0; min-height: 36px; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+html[data-app="home"] .first-value input::-webkit-inner-spin-button { display: none; }
+html[data-app="home"] .first-value > span { font-size: 22px; font-weight: 500; }
+html[data-app="home"] .first-page h2 { margin: 10px 0 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+html[data-app="home"] .first-seg button, html[data-app="home"] .first-starts button { min-height: 52px; border: 0; border-radius: 14px; font: 600 16px/1.1 'Onest', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .first-seg button { background: #f1f2f5; color: var(--ink); }
+html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .first-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+html[data-app="home"] .first-starts button { min-height: 60px; padding: 0 4px; }
+html[data-app="home"] .first-starts .is-ink { background: var(--ink); color: #fff; }
+html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--ink); }
+html[data-app="home"] .first-starts .is-blue { background: var(--blue); color: #fff; }
+html[data-app="home"] .first-starts .is-yellow { background: var(--yellow); color: var(--ink); }
+html[data-app="home"] .first-hint { margin: -4px 0 0; font-size: 14px; color: var(--text-muted, #5f6270); }
+html[data-app="home"] .first-go { min-height: 56px; margin-top: 10px; border-radius: 16px; font-size: 18px; }
+html[data-app="home"] .first-later { align-self: center; min-height: 44px; }
+html[data-app="home"] :is(.first-seg, .first-starts) button:focus-visible { outline: 3px solid var(--blue, #2b3bff); outline-offset: 2px; }
+@media (max-width: 340px) and (min-height: 501px) {
+  html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 5px; padding-right: 5px; }      /* 320: the row on the wall's edge lines, "Masse" a word */
+  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 3px; }
+}
