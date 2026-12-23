@@ -1893,6 +1893,9 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
   z-index: 6000;
   min-width: 240px;
   max-width: 320px;
+  max-height: calc(100vh - 24px);        /* a low window: scroll, or the last lines are out of reach */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: 12px;
   background: #2a2a2c;
@@ -2010,7 +2013,8 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
 /* ---- Context Menu: Pill Row (compact action buttons) ---- */
 .ctx-pill-row {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;                       /* job 20: what does not fit goes below, not out of the menu */
+  gap: 6px 4px;                          /* 6 = the distance between two rows */
   padding: 2px 6px 4px;
 }
 .ctx-pill-btn {
