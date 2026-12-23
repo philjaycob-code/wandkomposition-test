@@ -69,7 +69,7 @@ for (const d of c.drill) { const a = toSvg(d.x, d.y); out += `<circle class="roo
 }
 const drop = WandRoomUI._drop;
 if (drop && state.drag) {
-const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y + drop.y), f = getFrame(state.drag.frameId), text = `Loslassen: an Wand ${u.letter} hängen`;
+const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y + drop.y), f = getFrame(state.drag.frameId), text = `Loslassen: an Wand ${u.letter} platzieren`;
 out += `<g class="room-drop" pointer-events="none"><rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(f.width * k)}" height="${_ruNum(f.height * k)}"/>
       <rect class="room-drop-chip" x="${_ruNum(p.x + f.width * k / 2 - text.length * 3.7 - 10)}" y="${_ruNum(p.y - 34)}" width="${_ruNum(text.length * 7.4 + 20)}" height="26" rx="13"/><text x="${_ruNum(p.x + f.width * k / 2)}" y="${_ruNum(p.y - 16.5)}" text-anchor="middle">${text}</text></g>`;
 }
@@ -256,7 +256,7 @@ state.frames.push(f);
 WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
-showRuleToast(`„${f.name}“ hängt jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}`);
+showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}`);
 return true;
 };
 WandRoomUI.cornerGaps = function (wallId) {
@@ -286,7 +286,7 @@ if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
 refreshUI();
 const now = WandRoomUI.cornerGaps(wallId);
 showRuleToast(held.length ? `„${held[0]}“ ist gesperrt oder hat dort keinen Platz und bleibt, wo es ist.`
-: Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder hängen jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.');
+: Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder sind jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.');
 return true;
 };
 WandRoomUI._openBand = function (box, title) {
@@ -300,9 +300,9 @@ box.innerHTML = `<div class="room-band-view" id="room-band-view"></div><p class=
       ${num('band-count', 'Anzahl Bilder', 6, 'Stück')}${num('band-centre', 'Mitte ab Boden', v(WandCentreLine.get(state)))}
       ${num('band-width', 'Bildbreite', v(40))}${num('band-height', 'Bildhöhe', v(50))}
       ${num('band-gap', 'Abstand', v(8))}${num('band-clear', 'Mindestens zur Ecke', v(20))}</div>
-    <label class="room-check"><input type="checkbox" id="band-replace"> Bilder, die dort hängen, ersetzen</label>
+    <label class="room-check"><input type="checkbox" id="band-replace"> Bilder, die dort sind, ersetzen</label>
     <p class="room-bad" id="room-bad" role="alert" hidden></p>
-    <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Aufhängen</button></div>`;
+    <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Platzieren</button></div>`;
 document.getElementById('room-overlay').style.display = 'flex';
 WandRoomUI._bandChanged();
 document.getElementById('band-count').focus();
@@ -323,7 +323,7 @@ if (r.ok) for (const w of r.walls) {
 const d = WandRoom.stateOf(state, w.wallId), zones = WandZones.list(d);
 const hit = WandZones.findIssues({ zones, wall: d.wall, frames: w.frames.map((f, i) => ({ id: String(i), name: '', ...f, drillPoints: [] })) }, 0.05).frameHits[0];
 if (hit) r.notes.push(`An Wand ${w.letter} ist „${zones.find(z => z.id === hit.zoneId).label}“ im Weg.`);
-if (!$('band-replace').checked && d.frames.some(q => w.frames.some(f => q.x < f.x + f.width && f.x < q.x + q.width && q.y < f.y + f.height && f.y < q.y + q.height))) r.notes.push(`An Wand ${w.letter} hängt dort schon ein Bild.`);
+if (!$('band-replace').checked && d.frames.some(q => w.frames.some(f => q.x < f.x + f.width && f.x < q.x + q.width && q.y < f.y + f.height && f.y < q.y + q.height))) r.notes.push(`An Wand ${w.letter} ist dort schon ein Bild.`);
 }
 return { ...r, ids, hang, wider };
 };
@@ -345,7 +345,7 @@ const r = WandRoomUI._band(), rep = document.getElementById('band-replace').chec
 if (!r.ok) return _ruBad(r.notes[0]);
 if (!WandPlan.allow('walls')) return false;
 if (rep) {
-WandDialogs.confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`, { ok: 'Band hängen' }, () => _ruHangBand(r, rep, from));
+WandDialogs.confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`, { ok: 'Band platzieren' }, () => _ruHangBand(r, rep, from));
 return false;                                                   // done on the answer
 }
 return _ruHangBand(r, rep, from);
@@ -366,7 +366,7 @@ _afterVariantSwap();
 }, 'step');
 if (window.setEditMode) setEditMode('frames');
 refreshUI();
-showRuleToast(`${n} Bilder über ${r.walls.length} Wände gehängt. Rückgängig nimmt alle zusammen zurück.`);
+showRuleToast(`${n} Bilder über ${r.walls.length} Wände platziert. Rückgängig nimmt alle zusammen zurück.`);
 return true;
 }
 WandRoomUI.mapSvg = function (size = 104, letterPx = 11) {

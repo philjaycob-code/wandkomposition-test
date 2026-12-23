@@ -33,6 +33,7 @@ WandReady._was = s.ready;
 if (!s.ready) WandReady.close();                                  // 8a: no longer ready (a frame without a measure added)
 if (was === null || !s.ready || was || WandReady._shown()) return;
 WandReady._remember();
+if (window.WandHangMode && WandHangMode.on()) return;              // the last hanger measured in the mode: no card behind the dark screen
 WandReady.show(s);
 };
 WandReady.show = function (s) {
@@ -41,18 +42,21 @@ const box = document.createElement('div');
 box.id = 'home-ready'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
 const holes = s.holes === 1 ? '1 Loch' : `${s.holes} Löcher`;
 box.innerHTML = `<h2 id="ready-title">Bereit zum Aufhängen</h2>
-    <p>${escHtml(`Alles ist gemessen: ${holes}. Die Mitte der Bilder liegt ${WandUnits.formatLength(s.middle, 0)} über dem Boden.`)}</p>
-    <div class="ready-acts"><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="button" class="btn btn-primary" data-ready="print">Plan drucken</button></div>`;
+    <p>${escHtml(`Alles ist gemessen: ${holes}.`)} <span class="ready-middle">${escHtml(`Die Mitte der Bilder liegt ${WandUnits.formatLength(s.middle, 0)} über dem Boden.`)}</span></p>
+    <div class="ready-acts">${WandPlan.canHang()
+? '<button type="button" class="btn btn-primary" data-ready="hang" data-insight="ready-hang">Jetzt aufhängen</button><button type="button" class="btn btn-secondary" data-ready="print">Plan drucken</button><button type="button" class="btn btn-secondary" data-ready="later">Später</button>'
+: '<button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="button" class="btn btn-primary" data-ready="print">Plan drucken</button>'}</div>`;
 document.body.append(box);
 WandReady._place(box);
 if (window.WandFeel) WandFeel.pop(box);
 box.addEventListener('click', e => {
 const b = e.target.closest('[data-ready]'); if (!b) return;
 WandReady.close();
+if (b.dataset.ready === 'hang') WandHangMode.enter(null);          // the card is gone: the focus comes back to "Mehr"
 if (b.dataset.ready === 'print' && window.WandExport) WandExport.openExportModal();
 });
 box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); WandReady.close(); } });
-box.querySelector('[data-ready="print"]').focus({ preventScroll: true });
+box.querySelector('.btn-primary').focus({ preventScroll: true });
 };
 WandReady._place = function (box) {
 const area = document.querySelector('.canvas-area'), bar = area && area.querySelector('.canvas-toolbar');

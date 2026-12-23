@@ -17,7 +17,7 @@ return { walls, skipped };
 WandExport.skippedText = list => (list.length ? `Nicht dabei: ${list.map(w => `Wand ${w.letter} (${w.why})`).join(', ')}.` : '');
 WandExport.roomPreflight = function (room, check) {
 const issues = room.walls.flatMap(w => check(w.model).issues.map(i => ({ ...i, message: `Wand ${w.letter}: ${i.message}`, wallId: w.wallId, letter: w.letter })));
-if (!room.walls.length) issues.push({ severity: 'critical', type: 'no-frames', message: 'An keiner Wand hängt ein Bild.' });
+if (!room.walls.length) issues.push({ severity: 'critical', type: 'no-frames', message: 'An keiner Wand ist ein Bild.' });
 if (room.skipped.length) issues.push({ severity: 'info', type: 'room-skipped', message: WandExport.skippedText(room.skipped) });
 return _finalize(issues);
 };
@@ -110,7 +110,7 @@ printshop: (m, o) => WandExport.renderPrintShopPdf(m, { ...o, includeInstruction
 WandExport.exportRoom = async function (workflow, opts = {}) {
 const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', tiled: 'a4-schablone', strip: 'bohrstreifen', printshop: 'druckerei-schablone' }[workflow];
 const room = WandExport.roomWalls(window.state);
-if (!room || !room.walls.length) throw new Error('An keiner Wand hängt ein Bild.');
+if (!room || !room.walls.length) throw new Error('An keiner Wand ist ein Bild.');
 await WandExport.ensurePdfLib();
 const done = [], skipped = room.skipped.slice();
 for (const w of room.walls) {

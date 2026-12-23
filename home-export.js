@@ -33,12 +33,12 @@ const walls = all ? WandExport.roomWalls(state).walls : null, known = s => s.fra
 if (!rail) for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of WandSafety.check(q.s, known(q.s)).findings) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
 const text = [...new Set(notes.filter(i => i.type !== 'drill-point-near-cable').map(i => i.message))];
 const empty = !st.pictures, missing = [st.hanger ? n(st.hanger, 'Aufhänger ist nicht gemessen', 'Aufhänger sind nicht gemessen') : '', st.size ? n(st.size, 'Bildgrösse ist nur angenommen', 'Bildgrössen sind nur angenommen') : ''].filter(Boolean).join(', ');
-const state_ = empty ? '<p class="ways-title">Noch hängt kein Bild an der Wand</p><p>Häng zuerst ein Bild auf. Dann bekommst du hier den Plan.</p>'
+const state_ = empty ? '<p class="ways-title">Noch ist kein Bild an der Wand</p><p>Platzier zuerst ein Bild. Dann bekommst du hier den Plan.</p>'
 : stop.length ? `<p class="ways-title">So geht es noch nicht</p>${stop.map(i => `<p>${esc(i.message)}</p>`).join('')}`
 : rail ? `<p class="ways-title">${n(st.pictures, 'Bild', 'Bilder')} an der Galerieschiene</p>`
 : ready ? `<p class="ways-title">Alles gemessen: ${n(st.pictures, 'Bild', 'Bilder')}, ${n(st.nails, 'Nagel', 'Nägel')}</p>`
 : `<p class="ways-title">Noch nicht bereit zum Bohren</p><p>${missing}.</p><button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>`;
-const no = empty ? 'Zuerst ein Bild aufhängen' : stop.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
+const no = empty ? 'Zuerst ein Bild platzieren' : stop.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
 const strips = list.map(WandExport.stripBlocked).filter(Boolean), sheets = list.reduce((k, m) => k + WandExport.stripSheetCount(m), 0);
 const ways = rail ? [{ id: 'rail', icon: 'plan', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }]
 : [

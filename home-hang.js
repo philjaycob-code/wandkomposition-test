@@ -124,8 +124,8 @@ const unread = WandImagePool.unreadText(opts.unread || 0);
 if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + unread);
 else {
 const short = matchMedia('(max-width: 760px)').matches;
-WandImagePool.showUndoToast((left ? `${hung === 1 ? 'Ein Bild hängt' : `${hung} Bilder hängen`}. ${wait}`
-: hung === 1 ? (short || unread ? 'Dein Bild hängt.' : 'Dein Bild hängt. Zieh es, wohin du willst.') : (short || unread ? `${hung} Bilder hängen.` : `${hung} Bilder hängen. Zieh sie, wohin du willst.`)) + unread, () => undo(), unread ? 12000 : 9000);
+WandImagePool.showUndoToast((left ? `${hung === 1 ? 'Ein Bild ist an der Wand' : `${hung} Bilder sind an der Wand`}. ${wait}`
+: hung === 1 ? (short || unread ? 'Dein Bild ist an der Wand.' : 'Dein Bild ist an der Wand. Zieh es, wohin du willst.') : (short || unread ? `${hung} Bilder sind an der Wand.` : `${hung} Bilder sind an der Wand. Zieh sie, wohin du willst.`)) + unread, () => undo(), unread ? 12000 : 9000);
 }
 return { hung, left };
 };

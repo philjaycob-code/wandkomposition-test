@@ -18,7 +18,7 @@ return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f
       <span class="list-size">${size}${WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });
 return `<header><h2>Masse zum Aufhängen</h2><button type="button" class="home-link" data-home="figures">Schliessen</button></header>
-    ${items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch hängt kein Bild an der Wand.</p>'}`;
+    ${items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>'}`;
 };
 WandList.update = function () {
 const el = document.getElementById('home-list'), on = WandList.on() && WandHome.view() !== 'picture';

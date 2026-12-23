@@ -4567,7 +4567,7 @@ if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Das
 return;
 }
 if (state.frames.length > 0 && window.WandHome && WandHome.on()) {                  // H5: one undo step brings the wall back
-_loadExample(); WandImagePool.showUndoToast('Das Beispiel hängt jetzt an der Wand.', () => undo(), 7000); return;
+_loadExample(); WandImagePool.showUndoToast('Das Beispiel ist jetzt an der Wand.', () => undo(), 7000); return;
 }
 if (state.frames.length > 0) {
 if (window.WandProjects && WandProjects.hasUnsavedChanges()) WandProjects.confirmDiscardChanges('Laden', r => { if (r !== 'cancel') _loadExample(); });

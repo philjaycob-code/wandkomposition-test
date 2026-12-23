@@ -68,7 +68,7 @@ return `<h2 class="home-question">Was kommt <i>${word}</i> ${what}?</h2>
     ${_whSizes()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${free ? `<button type="button" class="home-card is-red" data-home="motifs"><b>Motive</b><span>${WandMotifs.list().length} Werke <br>aus Museen</span>`
-: '<button type="button" class="home-card is-red" id="btn-home-upload" data-home="upload"><b>Deine Fotos</b><span>Auswählen, <br>hängt sofort</span>'}
+: '<button type="button" class="home-card is-red" id="btn-home-upload" data-home="upload"><b>Deine Fotos</b><span>Auswählen, <br>sofort <br>an der Wand</span>'}
       <span class="home-pics" aria-hidden="true">${['redon-strauss', 'hokusai-welle', 'vangogh-iris'].map(id => `<img src="motifs/thumb/${id}.jpg" alt="">`).join('')}</span></button>
     <div class="home-pair">
       <button type="button" class="home-card is-blue" data-home="templates"><b>Vorlagen</b><span>3 bis ${free ? 9 : 15} Bilder</span>
@@ -76,7 +76,7 @@ return `<h2 class="home-question">Was kommt <i>${word}</i> ${what}?</h2>
       <button type="button" class="home-card is-yellow" data-home="furniture"><b>Möbel</b><span>Echte Masse</span>
         <svg viewBox="0 0 220 80" aria-hidden="true"><path d="M23 0h174a9 9 0 0 1 9 9v13h6a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8h-6v12h-5V70H19v10h-5V68H8a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8h6V9a9 9 0 0 1 9-9z"/></svg></button>
     </div>
-    ${free ? `<div class="home-own"><b>Deine Fotos</b><p>Auswählen, hängt sofort.</p>
+    ${free ? `<div class="home-own"><b>Deine Fotos</b><p>Auswählen, sofort an der Wand.</p>
       <button type="button" class="btn btn-secondary" id="btn-home-upload" data-home="upload">Bilder wählen</button></div>`
 : `<div class="home-own"><b>Werke aus Museen</b><p>Monet, Hokusai, van Gogh</p>
       <button type="button" class="btn btn-secondary" data-home="motifs">Ansehen</button></div>`}
@@ -104,7 +104,7 @@ state.frames.push(f);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-WandImagePool.showUndoToast(`Rahmen ${WandUnits.formatDimensions(w, h)} hängt.`, () => undo(), 6000);
+WandImagePool.showUndoToast(`Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.`, () => undo(), 6000);
 return f;
 };
 WandHome._emptyChosen = function () {
@@ -163,13 +163,13 @@ if (note.textContent !== text) note.textContent = text;
 function _whSheet(kind) {
 if (kind === 'frames') {
 const own = WandHome._ownSize;
-return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen hängt</p>
+return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen kommt an die Wand</p>
       <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
 `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
       ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-w" placeholder="z. B. 45"></label>
-        <label>Höhe (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-h" placeholder="z. B. 60"></label><button type="submit" class="btn btn-primary">Hängen</button></form>` : ''}
-      <p class="hs-note">Mehrere Grössen nacheinander tippen, alle hängen. Bilder kommen später hinein.</p>`;
+        <label>Höhe (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-h" placeholder="z. B. 60"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
+      <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>`;
 }
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
@@ -223,6 +223,7 @@ function _whMenuRows() {
 const row = (act, title, sub, extra = '') => `<button type="button" class="home-row" data-home="${act}"${extra}><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
 const redo = document.getElementById('btn-redo');
 return `<div class="home-rows">
+    ${row('hang', 'Jetzt aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
     ${row('click:btn-project-save', 'Speichern', '')}
     ${row('click:btn-redo', 'Wiederholen', '', redo && redo.disabled ? ' disabled' : '')}
@@ -235,7 +236,7 @@ const list = WandVariants.list(state);
 const items = list.length ? list : [{ id: '', name: 'Deine Wand', layout: null }];
 const photos = items.map((v, i) => {
 const open = !v.id || v.id === state.activeVariantId;
-return `<button type="button" class="home-idea" data-variant-id="${escHtml(v.id)}"${open ? ' aria-current="true"' : ''} aria-label="${escHtml(`Idee ${String.fromCharCode(65 + i)}, ${v.name}${open ? ', hängt gerade' : ', öffnen'}`)}">
+return `<button type="button" class="home-idea" data-variant-id="${escHtml(v.id)}"${open ? ' aria-current="true"' : ''} aria-label="${escHtml(`Idee ${String.fromCharCode(65 + i)}, ${v.name}${open ? ', ist offen' : ', öffnen'}`)}">
       ${variantLookSvg(WandVariants.layoutOf(state, v), `idea-${i}`)}<span><b>${String.fromCharCode(65 + i)}</b> ${escHtml(v.name)}</span></button>`;
 }).join('');
 return `<div class="home-photos">${photos}<button type="button" class="home-idea is-new" id="btn-home-idea" data-home="idea">${WandIcons.svg('idea', 22)}Neue Idee</button></div>
@@ -250,7 +251,7 @@ const chip = (v, text, name) => `<button type="button" class="pool-chip" data-po
 return `<button id="image-strip-upload-btn" class="home-idea is-new" type="button" title="Fotos von deinem Gerät">+ Fotos</button>
     <span class="image-strip-spacer"></span>
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
-    ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Hängt noch nicht')}</div>` : ''}`;
+    ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;
 };
 WandHome.fitArea = function () {
 const root = document.documentElement, area = document.querySelector('.canvas-area'), wrap = document.getElementById('svg-wrapper');
@@ -318,6 +319,7 @@ else if (what === 'upload') WandImagePool.openFilePicker();
 else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side'); }
 else if (what === 'idea') createVariant();
 else if (what === 'tour') WandTour.start();
+else if (what === 'hang') { if (WandHome._sheet) WandHome.tool(null); WandHangMode.enter(null); }
 else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width').select(); }
 else if (what === 'figures') {
 WandHome._figures = !WandHome._figures;
@@ -420,6 +422,11 @@ ask.addEventListener('submit', onStartSubmit);
 const pick = document.createElement('select');
 pick.id = 'home-idea-pick'; pick.className = 'home-idea-pick'; pick.setAttribute('aria-label', 'Idee');
 document.querySelector('.app-header h1').after(pick);
+const hang = document.createElement('button'), hang2 = document.createElement('button');
+hang.id = 'btn-hang-mode'; hang2.id = 'btn-hang-menu';
+for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Jetzt aufhängen'; }
+document.getElementById('btn-export-open').before(hang);
+document.getElementById('header-secondary').prepend(hang2);
 pick.addEventListener('change', () => {
 const v = pick.value;
 if (v === '+new') createVariant();

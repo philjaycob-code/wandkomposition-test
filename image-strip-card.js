@@ -5,7 +5,7 @@ const esc = WandImagePool._escape;
 const status = WandImagePool.getImageAssetStatus(asset.id);
 const usage  = WandImagePool.getImageAssetUsage(asset.id);
 const canHang = status === 'unused' && !!(window.WandHang && WandHang.on());
-const badge  = canHang ? '<span class="image-asset-hang" aria-hidden="true">Aufhängen</span>' : WandImagePool._statusBadge(status, usage.count);
+const badge  = canHang ? '<span class="image-asset-hang" aria-hidden="true">Platzieren</span>' : WandImagePool._statusBadge(status, usage.count);
 const aspectLbl = canHang ? '' : WandImagePool._aspectLabel(asset);
 const selected = state.ui.selectedAssetIds.has(asset.id);
 const thumb = asset.thumbnailDataUrl;
@@ -44,7 +44,7 @@ return `
         ${badge}
         ${aspectLbl ? `<span class="image-asset-aspect">${aspectLbl}</span>` : ''}
       </div>
-      <span class="visually-hidden">${ratingText}${canHang ? ', hängt noch nicht, Umschalt und Enter hängt es auf' : ''}</span>
+      <span class="visually-hidden">${ratingText}${canHang ? ', noch nicht platziert, Umschalt und Enter platziert es' : ''}</span>
       ${starsContainer}
     </div>`;
 };

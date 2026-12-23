@@ -405,7 +405,7 @@ html[data-app="home"] .home-idea.is-new { background: none; box-shadow: none; bo
 html[data-app="home"] .home-pool-panel { flex: 1; min-width: 0; }
 html[data-app="home"] body[data-home-pool="closed"] .home-pool-panel { display: none; }
 html[data-app="home"] body[data-home-pool="open"] .home-ideas-panel { display: none; }
-html[data-app="home"][data-plan="free"] :is(#btn-home-upload, #btn-home-idea)::after { content: ""; display: inline-block; width: 11px; height: 12px; margin-left: 6px; vertical-align: -1px; background: currentColor; -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat; }
+html[data-app="home"][data-plan="free"] :is(#btn-home-upload, #btn-home-idea, #btn-hang-mode, #btn-hang-menu, .home-row[data-home="hang"] b)::after { content: ""; display: inline-block; width: 11px; height: 12px; margin-left: 6px; vertical-align: -1px; background: currentColor; -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat; }
 
 /* ---- "Kurz ausprobieren" (home-tour.js): one sentence beside the thing ---- */
 html[data-app="home"] .home-tour { position: fixed; z-index: 400; max-width: 320px; background: var(--ink); color: #fff; border-radius: 14px; padding: 13px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; box-shadow: 0 14px 34px rgba(12, 12, 15, 0.32); transition: left 0.25s ease, top 0.25s ease; }
@@ -482,7 +482,7 @@ html[data-app="home"] .nail-field { flex: 1; min-width: 0; display: flex; align-
 html[data-app="home"] .nail-field:focus-within { border-color: var(--blue); } html[data-app="home"] .nail-field:has([aria-invalid="true"]) { border-color: #b3261e; }
 html[data-app="home"] .panel-right #frame-editor .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 44px; font-size: 18px; -moz-appearance: textfield; } html[data-app="home"] .nail-field input::-webkit-inner-spin-button { display: none; }
 html[data-app="home"] .nail-field input::placeholder { color: #6b6f7b; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] .nail-box .btn { min-height: 44px; } }
+@media (max-width: 760px), (pointer: coarse) { html[data-app="home"] .nail-box .btn { min-height: 44px; } }
 html[data-app="home"] .nail-more-link { display: block; padding: 10px 0 0; min-height: 0; font-size: 14px; font-weight: 400; }
 html[data-app="home"] .nail-figures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 html[data-app="home"] .nail-figure { display: block; font-size: 28px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; } html[data-app="home"] .nail-figure small { font-size: 15px; font-weight: 400; letter-spacing: 0; }
@@ -899,6 +899,7 @@ html[data-app="home"] .hs-own input:focus-visible { outline: 3px solid var(--blu
 /* "Aus deinen Bildern" says where the picture comes from; it is no field (owner's screenshot): a quiet line, no box. */
 html[data-app="home"] .inspector-chip { border: 0; background: none; padding: 0; min-height: 0; font-size: 13px; color: var(--text-muted); }
 html[data-app="home"] .pool-chip { display: inline-flex; align-items: center; gap: 2px; }
+html[data-app="home"] .home-pool-panel .pool-chip { padding: 0 11px; }      /* "Noch nicht platziert" fits beside the stars on a narrow iPad */
 html[data-app="home"] .pool-stars { display: inline-flex; gap: 1px; }
 html[data-app="home"] .pool-stars svg { fill: currentColor; }
 
@@ -941,7 +942,7 @@ html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: norma
 html[data-app="home"] .fc-touch-zone { display: none; }
 @media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
   html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
-  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
   html[data-app="home"] .home-wall-color { min-height: 44px; }
@@ -1112,6 +1113,31 @@ html[data-app="home"] #home-ready h2 { margin: 0; font-size: 20px; letter-spacin
 html[data-app="home"] #home-ready p { margin: 0; font-size: 15px; line-height: 1.4; }
 html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
 html[data-app="home"] .ready-acts .btn { min-height: 44px; }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .ready-acts:has([data-ready="hang"]) { flex-wrap: wrap; }      /* three buttons (not in Gratis): the main one on its own line */
+  html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn { flex: 1 1 0; justify-content: center; }
+  html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn-primary { flex: 0 0 100%; }
+}
+
+/* The way into the mode "Aufhängen": in the header from 1100 px, below that first in "Mehr"; a phone has it in its own menu */
+html[data-app="home"] #btn-hang-mode { order: 9; }
+@media (max-width: 1099px) { html[data-app="home"] #btn-hang-mode { display: none; } }
+@media (min-width: 1100px), (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #btn-hang-menu { display: none; } }
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #btn-hang-mode { display: none; } }
+@media (min-width: 1100px) and (max-width: 1599px) { html[data-app="home"][data-plan="free"] #project-name-display { max-width: 96px; } }      /* two lock signs and "Lokal" need the room */
+html[data-app="home"].is-hanging body > #insight-ask { display: none; }      /* the testers' question would lie over the mode */
+
+/* Small phones sideways: the four tabs and the wall's tools fit inside their bars */
+@media (max-width: 740px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .hc-tabs { grid-template-columns: repeat(4, auto); gap: 0; }
+  html[data-app="home"] .hc-tabs [role="tab"] { font-size: 13px; padding: 0 8px; }
+  html[data-app="home"] #btn-home-figures { font-size: 0; gap: 0; }
+}
+@media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .hc-tabs [role="tab"] { padding: 0 6px; }
+  html[data-app="home"] .panel-right #frame-editor { padding-left: 12px; padding-right: 12px; }
+  html[data-app="home"] .canvas-toolbar .edit-mode-btn { padding-left: 6px; padding-right: 6px; }
+}
 
 /* H8: the picture on its way from its card into the frame (home-ui.js _flyIn) */
 html[data-app="home"] .home-fly { position: fixed; z-index: 180; pointer-events: none; object-fit: cover; transform-origin: 0 0; border-radius: 4px; background: var(--quiet, #e7e9ee); box-shadow: 0 10px 24px rgba(12, 12, 15, 0.25); }
@@ -1157,7 +1183,19 @@ html[data-app="home"] #hang-mode .hm-svg { display: block; width: 100%; max-heig
 html[data-app="home"] #hang-mode .hm-body { grid-area: body; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding-top: 8px; }
 html[data-app="home"] #hang-mode h1 { font: 500 28px/1.18 'Onest', sans-serif; letter-spacing: -0.02em; margin: 10px 0 6px; color: inherit; }
 html[data-app="home"] #hang-mode p { margin: 6px 0; color: var(--hm-mute); font-size: 17px; }
+html[data-app="home"] #hang-mode .hm-where { flex: none; margin: 0; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }      /* which wall, which idea */
+html[data-app="home"] #hang-mode .hm-top .hm-where { display: none; }
+@media (max-height: 480px) {
+  html[data-app="home"] #hang-mode .hm-top .hm-where { display: block; flex: 1 1 0; min-width: 0; text-align: right; }
+  html[data-app="home"] #hang-mode .hm-body > .hm-where { display: none; }
+}
 html[data-app="home"] #hang-mode .hm-say { color: #fff; }
+/* A warning, "Loch 2" or the cross-check: the drawing gives way and the two small links go below, so every figure stays above the buttons */
+@media (orientation: portrait) and (max-height: 800px) {
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .hm-svg { max-height: 18dvh; }
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .hm-links.is-fastener { order: 1; }
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .is-more .hm-foot::before { height: 20px; }
+}
 html[data-app="home"] #hang-mode .hm-small { font-size: 15px; }
 html[data-app="home"] #hang-mode .hm-caution { color: var(--yellow); }
 html[data-app="home"] #hang-mode button { font: 500 17px/1.2 'Onest', sans-serif; color: #fff; background: var(--hm-pan); border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px; cursor: pointer; }

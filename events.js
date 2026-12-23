@@ -11,7 +11,7 @@ const EVENT_SCHEMA = Object.freeze({
 'click.dead':         { place: _place },
 'click.rage':         { place: _place },
 'dialog.closed':      { dialog: _any(_EV_DIALOG), used: _any(['yes', 'no']), after: _time },
-'limit.shown':        { kind: _any(['frames', 'wall', 'walls', 'variants', 'templates', 'images', 'export', 'projects']) },
+'limit.shown':        { kind: _any(['frames', 'wall', 'walls', 'variants', 'templates', 'images', 'export', 'projects', 'hang']) },
 'struggle':           { kind: _any(['undo', 'move']) },
 'search.empty':       { catalog: _any(['ikea']), term: { type: 'term' } },
 'error':              { kind: _any(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'QuotaExceededError', 'NotFoundError', 'AbortError', 'other']), where: { type: 'source' } },

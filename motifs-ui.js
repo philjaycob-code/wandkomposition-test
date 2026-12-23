@@ -78,7 +78,7 @@ const target = _moTarget();
 list.innerHTML = WandMotifs.inCategory(WandMotifs._cat).map(m => {
 const inPool = !!WandMotifs.assetOf(m.id);
 const hang = window.WandHang && WandHang.on(), done = !target && (hang ? inPool && WandImagePool.getImageAssetUsage(WandMotifs.assetOf(m.id).id).count > 0 : inPool);
-const label = target ? 'In den Rahmen' : hang ? (done ? 'Hängt' : 'Aufhängen') : (inPool ? 'Im Bildpool' : 'In den Bildpool');
+const label = target ? 'In den Rahmen' : hang ? (done ? 'Platziert' : 'Platzieren') : (inPool ? 'Im Bildpool' : 'In den Bildpool');
 return `<li class="motif-card" data-motif-id="${escHtml(m.id)}">
       <img src="motifs/thumb/${escHtml(m.id)}.jpg" alt="" loading="lazy">
       <div class="motif-title">${escHtml(m.title)}</div>
@@ -92,7 +92,7 @@ fill.disabled = !n || WandMotifs._busy;
 fill.textContent = n ? `${n} ${n === 1 ? 'leeren' : 'leere'} Rahmen füllen` : 'Keine leeren Rahmen';
 document.getElementById('motifs-target').textContent = target
 ? `Das gewählte Motiv kommt in „${target.name}“.`
-: window.WandHang && WandHang.on() ? 'Das Motiv hängt sofort an deiner Wand.' : 'Motive landen im Bildpool. Von dort ziehst du sie in einen Rahmen.';
+: window.WandHang && WandHang.on() ? 'Das Motiv kommt sofort an deine Wand.' : 'Motive landen im Bildpool. Von dort ziehst du sie in einen Rahmen.';
 };
 WandMotifs.open = function () {
 const ov = document.getElementById('motifs-overlay');

@@ -1,7 +1,7 @@
 window.WandExport = window.WandExport || {};
 WandExport.STRIP = { pageW: 297, pageH: 210, margin: 15, w: 267, h: 180, step: 255, side: 25, clear: 14, spread: 120, padTop: 14, padBottom: 22, markGap: 30 };
 WandExport.stripBlocked = function (model) {
-if (!model || !model.frames.length) return 'Zuerst ein Bild aufhängen';
+if (!model || !model.frames.length) return 'Zuerst ein Bild platzieren';
 if (model.frames.some(WandExport.nailGap)) return 'Geht, sobald alles gemessen ist';
 if (!WandExport.printItems(model).some(f => f.drillPoints.length)) return 'Hier braucht kein Bild ein Bohrloch';
 return '';

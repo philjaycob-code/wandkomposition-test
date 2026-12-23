@@ -75,7 +75,7 @@ chips('mat', 'Passepartout', WandCard.MATS, l.mat, v => (v ? len(v) : 'Ohne')) +
 `<div class="hc-look-row" role="group" aria-label="Ecken"><span>Ecken</span><div class="hc-chips is-two">${[[false, 'Eckig'], [true, 'Rund']].map(([v, t]) => `<button type="button" data-look="round" data-value="${v}" aria-pressed="${l.round === v}">${t}</button>`).join('')}</div></div>` +
 `<p class="hc-look-sum"><b>Bild ${WandUnits.formatDimensions(p.width, p.height)} · aussen ${WandUnits.formatDimensions(f.width, f.height)}</b><span>Der Plan rechnet mit der Aussengrösse.</span></p>`;
 };
-WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhängen'], ['lage', 'Lage']];
+WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhänger'], ['lage', 'Lage']];
 WandCard.tab = 'rahmen';
 WandCard.showTab = function (id) {
 if (!WandCard.TABS.some(([t]) => t === id)) return;
@@ -191,7 +191,7 @@ img.style.aspectRatio = `${f.width} / ${f.height}`;
 const own = WandCard.moulding(f);
 img.style.borderColor = own || '#26262a';
 const across = document.getElementById('hc-across'), sides = ['left', 'right'].map(side => [side, WandCard.acrossTo(f, side)]).filter(([, t]) => t);
-const acrossHtml = sides.map(([side, t]) => `<button type="button" class="btn btn-secondary" data-across="${side}">${escHtml(`An Wand ${t.letter} hängen`)}</button>`).join('');
+const acrossHtml = sides.map(([side, t]) => `<button type="button" class="btn btn-secondary" data-across="${side}">${escHtml(`An Wand ${t.letter} platzieren`)}</button>`).join('');
 if (across._html !== acrossHtml) { across.innerHTML = across._html = acrossHtml; across.hidden = !sides.length; }
 document.getElementById('hc-turn').textContent = f.width > f.height ? 'Hoch drehen' : 'Quer drehen';
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;

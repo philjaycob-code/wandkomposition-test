@@ -120,7 +120,7 @@ scrollEl.innerHTML = '';
 const ratingMin = (typeof state.ui.imageStripRatingMin === 'number') ? state.ui.imageStripRatingMin : 0;
 const noAssets = all.length === 0;
 const noActiveFilter = (filter === 'all' && ratingMin === 0);
-const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine eigenen Bilder. Hol dir Werke aus Museen, oder schalte mit dem Pass deine eigenen Fotos frei.' : 'Noch keine Bilder. Wähle Fotos, sie hängen sofort.') : noAssets
+const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine eigenen Bilder. Hol dir Werke aus Museen, oder schalte mit dem Pass deine eigenen Fotos frei.' : 'Noch keine Bilder. Wähle Fotos, sie kommen sofort an die Wand.') : noAssets
 ? 'Noch keine Bilder. Ziehe Bilder hier hin, klicke auf „+ Bilder" oder nimm freie Museumsbilder unter „Motive".'
 : (noActiveFilter
 ? 'Keine Bilder.'

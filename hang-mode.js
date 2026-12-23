@@ -2,6 +2,7 @@ window.WandHangMode = window.WandHangMode || {};
 WandHangMode.on = () => !!document.getElementById('hang-mode');
 WandHangMode.HOLD_MS = 400;        // a new screen takes no tap that long: the main button lies where the last one was
 WandHangMode._until = 0;
+WandHangMode._from = null;         // the button that opened it; the focus goes back there
 WandHangMode._row = null;          // the row of the check whose two answers are open
 WandHangMode._saved = true;
 WandHangMode._stamp = null;        // the saved project as this window wrote it last
@@ -190,10 +191,13 @@ const row = (list, cls) => (inStep && list.length ? `<div class="hm-links ${cls}
 const saved = WandHangMode._saved === true ? '' : `<p class="hm-caution" role="alert">${WandHangMode._saved === 'other' ? 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.' : 'Nicht gesichert: Der Speicher ist voll oder gesperrt.'}</p>`;
 const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh das Klebeband ab. ${put.map(escHtml).join(', ')} ${put.length === 1 ? 'ist' : 'sind'} zurückgestellt.</p>` : '';
 const top = same ? root.querySelector('.hm-body').scrollTop : 0;
-root.innerHTML = `<header class="hm-top">${steps}<button type="button" class="hm-link" data-hang="close">Zum Plan</button></header>
-    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
+const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one
+root.innerHTML = `<header class="hm-top">${steps}${where}<button type="button" class="hm-link" data-hang="close">Zum Plan</button></header>
+    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
+const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-foot').getBoundingClientRect().top;
+if (under > 0) body.scrollTop += under;                                    // the two answers of a tapped row, not under the buttons
 body.addEventListener('scroll', _hmMoreBelow, { passive: true }); _hmMoreBelow();
 const field = body.querySelector('input');
 if (field && !same) field.focus({ preventScroll: true });
@@ -201,6 +205,12 @@ else if (focus) (root.querySelector(focus) || body.querySelector('.is-main') || 
 };
 function _hmMoreBelow() { const b = document.querySelector('#hang-mode .hm-body'); if (b) b.classList.toggle('is-more', b.scrollHeight - b.clientHeight - b.scrollTop > 4); }
 const _hmHeld = () => performance.now() < WandHangMode._until;
+function _hmLeave() {
+const from = WandHangMode._from;
+WandHangMode.close();
+WandHangMode._from = null;
+(from && from.isConnected && from.checkVisibility() ? from : document.getElementById('btn-header-more'))?.focus({ preventScroll: true });
+}
 const _hmDo = {
 nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
@@ -215,7 +225,7 @@ hung: s => WandGuide.hung(s.item.id), unhang: s => { WandGuide.cancel(); WandGui
 'hanger-still': s => WandGuide.hangerStill(s.item.f), 'hanger-new': s => WandGuide.hangerNew(s.item.id), 'hanger-middle': s => WandGuide.hangerMiddle(s.item.id),
 'level-tool': () => WandGuide.setLeveling('level'), 'laser-tool': () => WandGuide.setLeveling('laser'), 'leveling-later': WandGuide.levelingLater, leveling: WandGuide.levelingAgain,
 'line-set': WandGuide.lineSet, 'line-level': WandGuide.lineByLevel, 'line-ok': WandGuide.lineOk, 'line-again': WandGuide.lineAgain,
-level: () => WandLevel.open(), close: () => WandHangMode.close(),
+level: () => WandLevel.open(), close: _hmLeave,
 };
 function _hmAct(act, note) {
 const s = WandHangMode._screen;
@@ -252,8 +262,24 @@ function _hmPick(id) { if (WandGuide.pick(id)) { WandHangMode._row = null; WandH
 async function _hmAwake() {
 try { if (WandHangMode.on() && document.visibilityState === 'visible' && navigator.wakeLock) WandHangMode._lock = await navigator.wakeLock.request('screen'); } catch { /* refused, or the battery is low: every step is saved anyway */ }
 }
+WandHangMode.where = function () {
+const rooms = WandWalls.rooms(state), walls = WandWalls.list(state), ideas = WandVariants.list(state), wall = WandWalls.active(state), parts = [];
+if (rooms.length > 1 && wall) parts.push((rooms.find(r => r.id === wall.roomId) || {}).name);
+if (walls.length > 1 && wall) { const letter = window.WandRoom ? WandRoom.letter(state, wall.id) : ''; parts.push(letter ? `Wand ${letter}` : wall.name); }
+if (ideas.length > 1) { const i = ideas.findIndex(v => v.id === state.activeVariantId); if (i >= 0) parts.push(WandHome.ideaName(ideas[i], i)); }
+return parts.filter(Boolean).join(', ');
+};
+WandHangMode.enter = function (from) {
+if (!WandPlan.canHang()) { WandPlan.refuse('hang'); return false; }
+if (!WandHangMode.open()) return false;
+WandHangMode._from = from || null;
+WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;             // the second half of a double tap answers nothing
+return true;
+};
 WandHangMode.open = function () {
-if (WandHangMode.on() || !window.WandHome || !WandHome.on() || WandPlan.isFree()) return false;
+if (WandHangMode.on() || !window.WandHome || !WandHome.on() || !WandPlan.canHang()) return false;
+if (window.WandReady) WandReady.close();
+if (window.WandTour && WandTour.running()) WandTour.stop();                 // its bubble would lie above the mode
 selectFrame(null);
 if (window.WandFull && WandFull.active) WandFull.close();
 const root = document.createElement('main');
@@ -290,8 +316,6 @@ for (const el of WandHangMode._behind || []) el.inert = false;
 for (const t of ['keydown', 'keyup', 'keypress']) removeEventListener(t, _hmKeys, true);
 document.removeEventListener('visibilitychange', _hmAwake); removeEventListener('resize', _hmMoreBelow);
 if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHangMode._lock = null; }
-if (location.hash === '#aufhaengen') history.replaceState(null, '', location.pathname + location.search);
 refreshUI();
 };
-addEventListener('load', () => { if (location.hash === '#aufhaengen') setTimeout(() => WandHangMode.open(), 400); });
-addEventListener('hashchange', () => { if (location.hash === '#aufhaengen') WandHangMode.open(); });
+for (const id of ['btn-hang-mode', 'btn-hang-menu']) document.getElementById(id)?.addEventListener('click', e => WandHangMode.enter(e.currentTarget));

@@ -217,7 +217,7 @@ const made = WandTemplatesUI.apply(li.dataset.templateId,
 { gapCm: st.gap, ..._wtPlace(WandTemplatesUI._place), replace: st.replace });
 if (!made) return;
 WandTemplatesUI.close();
-if (home) WandImagePool.showUndoToast(old ? `Die Vorlage hängt statt ${old === 1 ? 'des bisherigen Bildes' : `der ${old} bisherigen Bilder`}.` : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
+if (home) WandImagePool.showUndoToast(old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
 else showRuleToast(`${made.length} Bilder nach Vorlage gesetzt. Grössen und Positionen sind frei änderbar; Rückgängig nimmt alles zurück.`);
 }
 })();
