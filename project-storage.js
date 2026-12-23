@@ -1208,7 +1208,7 @@ const url = URL.createObjectURL(blob);
 const a = document.createElement('a');
 const safeName = (project.name || 'projekt').replace(/[^a-zA-Z0-9äöüÄÖÜß_\- ]/g, '').replace(/\s+/g, '-');
 a.href = url;
-a.download = safeName + '.wandkomposition.json';
+a.download = safeName + `.${WandBrand.id}.json`;
 a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
 WandProjects._showToast('Projekt exportiert.');
@@ -1217,7 +1217,7 @@ WandProjects.importProjectFile = function() {
 if (!WandPlan.allowNewProject()) return;
 const input = document.createElement('input');
 input.type = 'file';
-input.accept = '.json,.wandkomposition.json';
+input.accept = '.json';                                    // also the old ".wandkomposition.json": the last part counts
 input.onchange = function(e) {
 const file = e.target.files[0];
 if (!file) return;

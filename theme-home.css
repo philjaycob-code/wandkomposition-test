@@ -50,7 +50,8 @@ html[data-app="home"], html[data-app="home"] body { font-family: 'Onest', system
 /* ---- Shell: header on the ground, three white cards under it ---- */
 html[data-app="home"] .app-header { background: var(--shell); color: var(--ink); padding: 0 20px; }
 html[data-app="home"] .app-header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.045em; text-transform: lowercase; }
-html[data-app="home"] .app-header h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin-right: 11px; vertical-align: -9px; background: var(--brand-mark, url(brand/mark.svg)) center / contain no-repeat; }
+html[data-app="home"] .app-header h1::before { content: ""; display: inline-block; width: 32px; height: 32px; margin-right: 11px; vertical-align: -8px; background: var(--brand-mark, url(brand/mark.svg)) center / contain no-repeat; }
+html[data-app="home"]:not([data-partner]) .app-header .app-name { height: 16px; background-image: url(brand/word.svg); }
 html[data-app="home"] .app-header h1 .app-tag { font-family: 'Bodoni Moda', serif; font-style: italic; font-weight: 500; letter-spacing: -0.02em; opacity: 1; }
 html[data-app="home"] .project-name { color: var(--ink); font-size: 14px; }
 html[data-app="home"] .project-name:hover { background: #fff; color: var(--ink); }
@@ -525,7 +526,9 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .not-phone, html[data-app="home"] #hc-hint { display: none; }
 
   html[data-app="home"] .app-header { padding: 0 12px; gap: 6px; }
+  html[data-app="home"] .header-left { align-items: center; }                     /* the sign alone: no line of text to stand on */
   html[data-app="home"] .app-header h1 { font-size: 0; }
+  html[data-app="home"]:not([data-partner]) .app-header .app-name { width: 0; height: 0; }
   html[data-app="home"] .app-header h1::before { width: 40px; height: 40px; margin: 0; vertical-align: middle; }
   html[data-app="home"] .header-actions { gap: 6px; overflow: visible; }
   html[data-app="home"] .header-actions > .header-sep { display: none; }
@@ -831,7 +834,9 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
   html[data-app="home"] #project-name-display { max-width: 120px; }
 }
 @media (min-width: 761px) and (max-width: 959px) {
+  html[data-app="home"] .header-left { align-items: center; }                     /* the sign alone: no line of text to stand on */
   html[data-app="home"] .app-header h1 { font-size: 0; }
+  html[data-app="home"]:not([data-partner]) .app-header .app-name { width: 0; height: 0; }
   html[data-app="home"] .app-header h1::before { margin: 0; vertical-align: middle; }
 }
 

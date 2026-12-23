@@ -67,6 +67,8 @@ html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-syst
 }
 .header-left { display: flex; align-items: baseline; gap: 10px; }
 .app-header h1 { font-size: 17px; font-weight: var(--fw-bold); }
+/* Our name is a picture (all letters one height); the text stays for screen readers. A partner's name is text. */
+html:not([data-partner]) .app-header .app-name { display: inline-block; height: 14px; aspect-ratio: 588.12 / 102; overflow: hidden; text-indent: 200px; white-space: nowrap; background: url(brand/word-light.svg) center / contain no-repeat; }
 .subtitle { font-size: 11px; opacity: 0.6; }
 .header-actions { display: flex; gap: 8px; }
 /* Narrow viewports (tablet / phone): the action bar scrolls sideways
@@ -4214,6 +4216,13 @@ body:has(.bottom-image-strip.expanded) .wand-pool-toast { bottom: 236px; }
 .app-header h1:has(.app-tag) { white-space: nowrap; }
 .app-header h1 .app-tag { font-weight: 500; opacity: 0.75; margin-left: 2px; }
 @media (max-width: 900px) { .app-header h1 .app-tag { display: none; } }
+/* A phone has no room for the word: the sign. */
+@media (max-width: 560px) {
+  .header-left { min-width: 28px; }
+  .app-header h1 { flex: none; }
+  html:not([data-partner]) .app-header .app-name { height: 28px; aspect-ratio: 1; background-image: url(brand/mark.svg); vertical-align: middle; }
+  html[data-app="gallery"]:not([data-partner]) .app-header .app-name { background-image: url(brand/mark-galerie.svg); }
+}
 #profile-row[hidden], .profile-hint[hidden] { display: none; }
 
 /* Rooms and walls (walls-ui.js): rooms as headed groups of variant-style rows */

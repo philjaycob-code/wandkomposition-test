@@ -279,11 +279,10 @@ if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung mögli
 }
 return { top: Y(b.minY), bottom: Y(b.maxY) };
 };
-WandExport.drawTemplateFoot = async function (kit, page, model, area, title, info, units) {
+WandExport.drawTemplateFoot = async function (kit, page, model, area, info, units) {
 const S = WandExport.SHEET, W = page.getWidth(), H = page.getHeight(), need = 104, y = H - area.bottom >= need || H - area.bottom >= area.top ? H - need : 4, x = 24;
 kit.box(page, 12, y, Math.min(W - 24, 560), need - 8, '#ffffff', 10);
-await kit.picture(page, WandBrand.mark, x, y + 10, 26, 26);
-kit.text(page, title, x + 35, y + 30, { size: 19, font: 'bold', track: -0.045 });
+await WandExport.sheetSign(kit, page, x, y + 10, 26);
 if (model.room) kit.text(page, `Wand ${model.room.letter}`, Math.min(W - 24, 560), y + 30, { size: 19, font: 'bold', track: -0.045, align: 'right' });     // which wall of the room: large, a strip is narrow
 kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
 WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
@@ -393,7 +392,7 @@ return await pdfDoc.save();
 }
 const page = pdfDoc.addPage([pgW, pgH]);
 const area = WandExport.drawTemplateSheet(kit, page, model, rows, bounds.minX, bounds.minY, units);
-await WandExport.drawTemplateFoot(kit, page, model, area, WandBrand.name, `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
+await WandExport.drawTemplateFoot(kit, page, model, area, `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
 foot(); kit.finish();
 return await pdfDoc.save();
 };
