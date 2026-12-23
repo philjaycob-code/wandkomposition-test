@@ -1,6 +1,6 @@
 window.WandMounting = window.WandMounting || {};
 WandMounting.TOL_CM = 0.05;
-WandMounting.MAX_HOLES = 6;
+WandMounting.MAX_HOLES = 50;                       // a ledge may have as many screws (furniture.js)
 WandMounting.MAX_HOOK_CM = 20;
 WandMounting.FASTENERS = { nail: 'Nagel', screw: 'Schraube', hook: 'Bilderhaken' };
 const _wmNum = (v, lo = -5000, hi = 10000) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);

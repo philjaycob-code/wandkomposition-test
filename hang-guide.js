@@ -23,12 +23,13 @@ return null;
 WandGuide.items = function () {
 const hook = (_wgM.get(state).fastener || {}).hookCm || 0;
 const pics = WandList.order().map((f, i) => ({ id: f.id, f, no: i + 1, name: `Bild ${i + 1}`, holes: WandHoles.of(f, state, hook) }));
-const ledges = WandLedge.list(state).map(z => ({ id: z.id, z, name: z.label || 'Bilderleiste' }));
-return { pics: pics.filter(p => !p.holes.none), plain: pics.filter(p => p.holes.none), ledges, all: [...ledges, ...pics] };
+const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? 'Leiste' : `Leiste ${i + 1}`, holes: WandHoles.ofLedge(z, state) }));
+return { pics: [...ledges, ...pics].filter(_wgCross), plain: pics.filter(p => p.holes.none), ledges: ledges.filter(p => !_wgCross(p)), all: [...ledges, ...pics] };
 };
 const _wgItem = id => WandGuide.items().all.find(p => p.id === id) || null;
 const _wgOf = p => p.f || p.z;
-WandGuide.stateOf = p => (p.f && !p.holes.none ? _wgM.status(p.f).state : _wgM.get(state).hung[p.id] ? 'hung' : 'open');
+const _wgCross = p => (p.z ? p.holes.holes.length > 0 : !p.holes.none);
+WandGuide.stateOf = p => (_wgCross(p) ? _wgM.status(_wgOf(p)).state : _wgM.get(state).hung[p.id] ? 'hung' : 'open');
 const _wgOpen = p => WandGuide.stateOf(p) === 'open' && !G.later.items.has(p.id);
 const _wgReady = p => { const q = WandGuide.stateOf(p); return q === 'checked' || (q === 'marked' && G.later.check.has(p.id)); };
 const _wgUnchecked = p => WandGuide.stateOf(p) === 'marked' && !G.later.check.has(p.id);
@@ -36,7 +37,8 @@ function _wgAfter(list, fits) {
 const i = list.findIndex(p => p.id === G.sel);
 return [...list.slice(i + 1), ...list.slice(0, i + 1)].find(fits) || null;
 }
-const _wgToHang = it => _wgAfter(it.ledges, _wgOpen) || _wgAfter(it.pics, _wgReady) || _wgAfter(it.plain, _wgOpen);
+const _wgStands = p => { const z = p.holes.none === 'standing' && WandLedge.under(p.f, state); return !z || !!_wgM.get(state).hung[z.id]; };
+const _wgToHang = it => _wgAfter(it.ledges, _wgOpen) || _wgAfter(it.pics, _wgReady) || _wgAfter(it.plain, p => _wgOpen(p) && _wgStands(p));
 function _wgGo() {
 const it = WandGuide.items(), open = _wgAfter(it.pics, _wgOpen);
 G.sub = null; G.sure = null;
@@ -104,22 +106,22 @@ WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;
 const todo = it.pics.some(p => WandGuide.stateOf(p) !== 'hung');
 if (G.sub) return { ...G.sub, hung };
-if (todo && !m.fastener && !G.later.fastener) return { kind: 'fastener', later: !!_wgPlace() };
+if (it.pics.some(p => p.f && WandGuide.stateOf(p) !== 'hung') && !m.fastener && !G.later.fastener) return { kind: 'fastener', later: !!_wgPlace() };
 if (!WandGuide.leveling() && !G.later.leveling && it.pics.filter(p => WandGuide.stateOf(p) === 'open').length > 1) return { kind: 'leveling', hung };
 const place = todo || it.plain.some(_wgOpen) || it.ledges.some(_wgOpen) ? _wgPlace() : null;
 if (place) return { ...place, hung };
 if (!G.view) _wgGo();
 let item = G.sel && _wgItem(G.sel);
-if (G.view === 'mark' && (!item || item.z || item.holes.none)) { _wgGo(); item = G.sel && _wgItem(G.sel); }
+if (G.view === 'mark' && (!item || !_wgCross(item))) { _wgGo(); item = G.sel && _wgItem(G.sel); }
 if (G.view === 'mark') {
-const st = _wgM.status(item.f);
+const st = _wgM.status(_wgOf(item));
 if (st.state === 'hung' || st.state === 'putOff') return { kind: st.state, item, changed: st.changed };
 if (_wgCrossDue()) return { kind: 'cross', item: WandGuide.reference().item, ...WandGuide.crossFigures() };
 if (st.state !== 'open') { _wgGo(); return WandGuide.screen(); }
 const h = item.holes;
 if (h.open === 'size') return { kind: 'size', item };
 if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length, ask: ['again', 'copy'].includes(h.open) && G.measure !== item.id, side: WandNail.side(item.f) != null && G.middle !== item.id };
-if (!m.fastener) return { kind: 'fastener', later: false };
+if (item.f && !m.fastener) return { kind: 'fastener', later: false };      // a ledge has its own screws
 const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger');
 if (danger.length && G.sure !== item.id) return { kind: 'danger', item, findings: danger };
 const ref = WandGuide.reference(), line = _wgLaser() && _wgLineFits();
@@ -134,8 +136,8 @@ if (_wgLaser() && _wgLineFits() && !G.lineAsked) return { kind: 'lineStill', ref
 return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.bad, more: it.pics.some(_wgOpen) };
 }
 if (G.view === 'drill') {
-if (!item || !(item.z || item.holes.none ? _wgOpen(item) : _wgReady(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
-if (item.z) return { kind: 'ledge', item, ref: WandGuide.reference() };
+if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
+if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
 return item.holes.none ? { kind: 'plain', item, how: item.holes.none } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
@@ -186,7 +188,7 @@ WandGuide.showAnyway = id => { G.sure = id; };
 WandGuide.later = function (id) { G.later.items.add(id); _wgGo(); };
 WandGuide.marked = function (id) {
 const p = _wgItem(id);
-if (!p || !_wgM.mark(p.f)) return false;
+if (!p || !_wgM.mark(_wgOf(p))) return false;
 if (G.line && G.line.id === id) G.line = null;                       // the same figures, but a new cross on the wall
 G.again.delete(id); G.later.check.delete(id); G.sel = id;
 if (!_wgCrossDue()) _wgGo();
@@ -217,7 +219,7 @@ const r = WandGuide.reference(), rows = _wgRows(WandGuide.items()), ids = what =
 const stop = ids('stop'), wrong = ids('wrong'), others = rows.filter(q => !q.ref), half = others.length > 0 && wrong.filter(id => id !== r.item.id).length >= others.length / 2;
 const refStays = r.kind === 'cross' && !stop.includes(r.item.id), passed = r.kind === 'cross' && !!_wgM.get(state).marks[r.item.id].crossChecked;
 G.put = stop.map(id => _wgItem(id).name);
-for (const id of stop) { _wgM.putOff(_wgItem(id).f); G.bad.delete(id); }
+for (const id of stop) { _wgM.putOff(_wgOf(_wgItem(id))); G.bad.delete(id); }
 const rest = { wrong, ok: rows.map(q => q.item.id).filter(id => !wrong.includes(id) && !stop.includes(id)) };
 if (refStays && (wrong.includes(r.item.id) || (half && !passed))) { G.sub = { kind: 'again', item: r.item, left: r.left, floor: r.height, rest }; return; }
 if (r.kind === 'hung' && half) { G.sub = { kind: 'hungRight', item: r.item, rest }; return; }
@@ -235,16 +237,16 @@ WandGuide.againOk = function () { const { item, rest } = G.sub; _wgM.crossCheck(
 WandGuide.hungYes = () => _wgSettle(G.sub.rest);
 WandGuide.hungNo = function () { _wgM.hangsElsewhere(G.sub.item.id); _wgM.check(Object.keys(_wgM.get(state).marks), false); G.sub = null; G.bad.clear(); G.later.check.clear(); _wgView('check'); G.sel = null; };
 WandGuide.hangOn = function () { const p = _wgToHang(WandGuide.items()); G.sub = null; if (p) { _wgView('drill'); G.sel = p.id; } else _wgGo(); };
-WandGuide.hung = function (id) { const p = _wgItem(id); _wgM.hang(_wgOf(p), !p.z && !p.holes.none); WandGuide.hangOn(); };
+WandGuide.hung = function (id) { const p = _wgItem(id); _wgM.hang(_wgOf(p), _wgCross(p)); WandGuide.hangOn(); };
 WandGuide.askAlready = id => { G.sub = { kind: 'already', item: _wgItem(id) }; };
-WandGuide.already = function (asPlanned) { const { item } = G.sub; G.sub = null; _wgM.unmark(item.id); _wgM.hang(item.f, asPlanned); _wgGo(); };
+WandGuide.already = function (asPlanned) { const { item } = G.sub; G.sub = null; _wgM.unmark(item.id); _wgM.hang(_wgOf(item), asPlanned); _wgGo(); };
 WandGuide.unhang = function (id) { _wgM.unhang(id); WandGuide.pick(id); };
 WandGuide.next = () => _wgGo();
 WandGuide.all = function () { G.later.items.clear(); G.later.check.clear(); _wgGo(); };
 WandGuide.pick = function (id) {
 const p = _wgItem(id);
 if (!p || G.sub) return false;
-const st = WandGuide.stateOf(p), cross = p.f && !p.holes.none;
+const st = WandGuide.stateOf(p), cross = _wgCross(p);
 if (!cross && st === 'hung') { G.sub = { kind: 'hung', item: p, changed: false }; return true; }
 G.later.items.delete(id); G.sure = null;
 _wgView(!cross || _wgReady(p) ? 'drill' : st === 'marked' ? 'check' : 'mark');
