@@ -13,7 +13,7 @@ G.returned = WandGuide._back != null && WandGuide._back === (state.activeWallId 
 WandGuide._back = null;
 };
 WandGuide.blocked = function (s = state) {
-if (!s.frames.length) return 'An dieser Wand ist noch kein Bild geplant.';
+if (!s.frames.length && !WandLedge.list(s).length) return 'An dieser Wand ist noch kein Bild geplant.';
 if (window.WandRail && WandRail.isRail(s)) return 'Die Bilder dieser Wand hängen an der Galerieschiene. Dafür braucht es keine einzelnen Löcher.';
 if (s.wall.type === 'staircase') return 'An einer Treppe geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';
 if (WandShape.slope(s.wall)) return 'Unter einer Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';
@@ -62,6 +62,7 @@ return !!(r && l) && l.id === r.item.id && l.kind === r.kind && near(l.left, r.l
 }
 const _WG_NOT = ['pflanze', 'stehlampe', 'wandlampe', 'tv', 'bilderleiste'];
 WandGuide.place = function () {
+if (!state.frames.length) return { mid: null, z: null, d: null };         // only a ledge: nothing to centre
 const F = state.frames, L = Math.min(...F.map(f => f.x)), R = Math.max(...F.map(f => f.x + f.width));
 const y = (Math.min(...F.map(f => f.y)) + Math.max(...F.map(f => f.y + f.height))) / 2, mid = (L + R) / 2;
 const z = WandZones.list(state).filter(q => q.kind === 'furniture' && !_WG_NOT.includes(q.furniture && q.furniture.model) && q.x < R && q.x + q.width > L && q.y > y).sort((a, b) => b.width - a.width)[0] || null;
@@ -74,7 +75,7 @@ const d = (a.measured.left + a.measured.right) / 2 - (z.x + z.width / 2);
 return Math.abs(d) <= WandGuide.tol() + 1e-6 ? null : { z, d };
 }
 function _wgPlace() {
-if (G.later.place) return null;
+if (G.later.place || !state.frames.length) return null;
 const { z, d } = WandGuide.place(), a = _wgM.get(state).answers;
 if (z && Math.abs(d) > WandGuide.CENTRE_CM) return G.returned ? { kind: 'off', z, d: -d } : null;
 if (z) return a && a.zoneId === z.id ? null : { kind: 'place', z };
@@ -138,7 +139,7 @@ return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.ba
 if (G.view === 'drill') {
 if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
 if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
-return item.holes.none ? { kind: 'plain', item, how: item.holes.none } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
+return item.holes.none ? { kind: 'plain', item, how: item.holes.none, on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
 return { kind: 'end', open, off, hung };
@@ -234,6 +235,13 @@ _wgView('mark'); G.sel = wrong[0]; G.sure = null;
 if (_wgLaser() && _wgLineFits()) G.sub = { kind: 'lineStill', ref: WandGuide.reference() };      // a line that moved would put the new cross just as wrong
 }
 WandGuide.againOk = function () { const { item, rest } = G.sub; _wgM.crossCheck(item.id, 'ok'); _wgSettle({ wrong: rest.wrong.filter(id => id !== item.id), ok: [...new Set([...rest.ok, item.id])] }); };
+WandGuide.againOther = function () {
+const { item, rest } = G.sub;
+_wgM.crossCheck(item.id, 'ok');
+_wgSettle({ wrong: rest.wrong.filter(id => id !== item.id), ok: rest.ok.filter(id => id !== item.id) });
+_wgM.check([item.id], false);
+if (G.view === 'drill' || G.view === 'end') { _wgView('check'); G.sel = null; }
+};
 WandGuide.hungYes = () => _wgSettle(G.sub.rest);
 WandGuide.hungNo = function () { _wgM.hangsElsewhere(G.sub.item.id); _wgM.check(Object.keys(_wgM.get(state).marks), false); G.sub = null; G.bad.clear(); G.later.check.clear(); _wgView('check'); G.sel = null; };
 WandGuide.hangOn = function () { const p = _wgToHang(WandGuide.items()); G.sub = null; if (p) { _wgView('drill'); G.sel = p.id; } else _wgGo(); };

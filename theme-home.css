@@ -1193,9 +1193,9 @@ html[data-app="home"] #hang-mode .hm-top .hm-where { display: none; }
 html[data-app="home"] #hang-mode .hm-say { color: #fff; }
 /* A warning, "Loch 2" or the cross-check: the drawing gives way and the two small links go below, so every figure stays above the buttons */
 @media (orientation: portrait) and (max-height: 800px) {
-  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .hm-svg { max-height: 18dvh; }
-  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .hm-links.is-fastener { order: 1; }
-  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"]) .is-more .hm-foot::before { height: 20px; }
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"], [data-screen="again"]) .hm-svg { max-height: 18dvh; }
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"], [data-screen="again"]) .hm-links.is-fastener { order: 1; }
+  html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"], [data-screen="again"]) .is-more .hm-foot::before { height: 20px; }
 }
 html[data-app="home"] #hang-mode .hm-small { font-size: 15px; }
 html[data-app="home"] #hang-mode .hm-caution { color: var(--yellow); }
