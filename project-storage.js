@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 20;
+const SCHEMA_VERSION = 21;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -516,6 +516,14 @@ to: 20,
 name: 'wall-niche',
 up() {},
 });
+SCHEMA_MIGRATIONS.push({
+to: 21,
+name: 'wall-mounting',
+up(project) {
+const d = project.state, walls = [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(w => w && w.data && w.data.wall)];
+for (const w of walls) if (w && typeof w === 'object' && w.mounting === undefined) w.mounting = null;
+},
+});
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;
 WandProjects.cleanFile(project);
@@ -615,6 +623,7 @@ if (window.WandRail) d.wall.hanging = WandRail.sanitize(d.wall.hanging, d.wall);
 d.wall.color = typeof d.wall.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(d.wall.color) ? d.wall.color.toLowerCase() : null;
 d.wall.slope = window.WandShape ? WandShape.sanitize(d.wall.slope, d.wall) : (d.wall.slope && typeof d.wall.slope === 'object' ? d.wall.slope : null);
 d.wall.studs = window.WandStuds ? WandStuds.sanitize(d.wall.studs) : (d.wall.studs && typeof d.wall.studs === 'object' ? d.wall.studs : null);
+d.wall.mounting = window.WandMounting ? WandMounting.sanitize(d.wall.mounting, d) : null;
 if (window.WandDatums) {
 const before = Array.isArray(d.wall.datums) ? d.wall.datums.length : 0;
 d.wall.datums = WandDatums.sanitize(d.wall.datums, d.wall);
@@ -951,6 +960,7 @@ if (copyName === null) return false;
 const id = WandProjects._generateId();
 state.project.currentProjectId = id;
 state.project.currentProjectName = copyName.trim() || currentName + ' Kopie';
+WandMounting.clear(state);                           // the copy hangs nowhere yet
 state.project._createdAt = new Date().toISOString();
 state.history = []; if (window.forgetVariantHistories) forgetVariantHistories();
 state.historyIndex = -1;
@@ -1040,6 +1050,7 @@ name: copyName.trim() || src.name + ' Kopie',
 createdAt: now,
 updatedAt: now,
 };
+WandMounting.clear(copy.state);                      // the copy hangs nowhere yet
 WandProjects.saveProject(copy);
 WandProjects._showToast('Projekt dupliziert.');
 return true;

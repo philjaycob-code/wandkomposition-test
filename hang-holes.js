@@ -14,13 +14,13 @@ fixing: at && WandStuds.fixing(at, WandStuds.of(s)),
 ...extra,
 };
 }
-WandHoles.of = function (f, s) {
+WandHoles.of = function (f, s, hookCm = 0) {
 const kind = WandNail.kind(f, s), out = { open: null, none: null, holes: [] };
 if (['rail', 'standing', 'none'].includes(kind)) return { ...out, none: kind };
 if (WandNail.later(f, s)) return { ...out, open: 'size' };
 if (_WH_OPEN.includes(kind)) return { ...out, open: kind };
-const ground = _whGround(s), points = WandNail.points(f, s).sort((a, b) => a.left - b.left);
-out.holes = points.map((p, i) => _whHole(ground, p.left, s.wall.height - p.floor, f.id, { no: i + 1, count: points.length, drop: p.drop }));
+const ground = _whGround(s), points = WandNail.points(f, s).sort((a, b) => a.left - b.left || b.floor - a.floor);      // hole 1: the left one, the upper of two above each other
+out.holes = points.map((p, i) => _whHole(ground, p.left, s.wall.height - p.floor - hookCm, f.id, { no: i + 1, count: points.length, drop: p.drop }));
 return out;
 };
 WandHoles.ofLedge = function (z, s) {

@@ -71,7 +71,8 @@ return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das 
 });
 const l = WandSafety.near(g.zones, g.wall, g.country, x, y, 0.05, g.ends) || g.round.find(r => x > r.x && x < r.x + r.width && y > r.y + 0.05 && y < r.y + r.height - 0.05);
 if (l) out.push({ level: 'warn', reason: l.reason || 'cable', zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
-for (const t of g.tight) if (t.mine.id === owner && Math.abs(t.x - x) < 0.01 && Math.abs(t.y - y) < 0.01) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
+const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
+if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
 text: `Das Loch liegt ${t.dist} cm neben der Ecke zu Wand ${t.letter}. Unter ${t.limit} cm ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
 return out;
 };

@@ -705,8 +705,7 @@ return JSON.stringify({
 frames:      snapshotFrames,
 constraints: state.constraints,
 frameTypes:  state.frameTypes,
-wall:        JSON.parse(JSON.stringify(state.wall)),
-nextFrameId:      state.nextFrameId,
+wall:        JSON.parse(JSON.stringify(WandMounting.without(state.wall))),      // what is done on the real wall is no part of undo (mounting.js)
 nextConstraintId: state.nextConstraintId,
 nextTypeId:       state.nextTypeId,
 guides:           state.guides || [],
@@ -738,7 +737,7 @@ state.frames      = d.frames;
 state.constraints = d.constraints;
 state.frameTypes  = d.frameTypes;
 parkedIdeasToHeight(state.wall.height, d.wall.height);
-state.wall        = d.wall;
+state.wall        = { ...d.wall, mounting: state.wall.mounting || null };        // undoing a plan takes no picture off the wall
 if (!state.wall.type) state.wall.type = 'flat';
 if (!state.wall.staircase) state.wall.staircase = { direction: 'ascending', slopePercent: 30 };
 migrateOldStaircaseData(state.wall);
@@ -752,7 +751,7 @@ if (sc.snapToSafetyLine === undefined) sc.snapToSafetyLine = true;
 for (const f of state.frames) {
 if (f.staircaseLineLocked === undefined) f.staircaseLineLocked = false;
 }
-state.nextFrameId      = d.nextFrameId;
+state.nextFrameId      = Math.max(state.nextFrameId || 1, ...d.frames.map(f => (/^f\d+$/.test(f.id) ? Number(f.id.slice(1)) + 1 : 1)));
 state.nextConstraintId = d.nextConstraintId;
 state.nextTypeId       = d.nextTypeId;
 state.guides           = d.guides || [];
@@ -4462,7 +4461,7 @@ state.frames = []; state.constraints = []; state.frameTypes = [];
 state.guides = []; state.guideLocks = []; state.selectedGuideId = null;
 state.nextGuideId = 1; state.nextGuideLockId = 1;
 state.groups = []; state.nextGroupId = 1; state.selectedGroupId = null;
-state.selectedFrameId = null; state.selectedFrameIds = new Set(); state.nextFrameId = 1; state.nextConstraintId = 1; state.nextTypeId = 1; state.violations = [];
+state.selectedFrameId = null; state.selectedFrameIds = new Set(); state.nextConstraintId = 1; state.nextTypeId = 1; state.violations = [];      // nextFrameId goes on: see restoreSnapshot
 saveToHistory();
 closeTypeEditor(); render(); updateFrameList(); updateFrameEditor(); updateConstraintList(); updateFrameTypeList(); updateDrillTable(); updateViolations();
 if (window.renderGuidesPanel) renderGuidesPanel();

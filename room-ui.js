@@ -192,7 +192,7 @@ if (!window.WandRoom || !state.activeWallId) return {};
 const row = WandRoom.row(state, state.activeWallId);
 if (!row) return { wallId: state.activeWallId };
 const walls = {};
-for (const id of row.wallIds) if (id !== state.activeWallId) walls[id] = _ruWall(id).data;
+for (const id of row.wallIds) if (id !== state.activeWallId) { const data = _ruWall(id).data; walls[id] = data && { ...data, wall: WandMounting.without(data.wall) }; }      // no part of undo (mounting.js); a copy, not the wall itself
 return { wallId: state.activeWallId, room: { row, walls } };
 };
 WandRoomUI.beforeRestore = function (d) {
@@ -202,7 +202,7 @@ WandRoomUI.afterRestore = function (d) {
 if (!window.WandRoom || !state.activeWallId) return;
 const me = WandWalls.active(state), room = WandWalls.rooms(state).find(r => r.id === me.roomId);
 if (!d.room) { if (WandRoom.row(state, me.id)) WandRoom.separate(state, me.id); return; }
-for (const [id, data] of Object.entries(d.room.walls || {})) { const w = _ruWall(id); if (w && w.id !== me.id && data) w.data = data; }
+for (const [id, data] of Object.entries(d.room.walls || {})) { const w = _ruWall(id); if (w && w.id !== me.id && data) w.data = { ...data, wall: { ...data.wall, mounting: (w.data && w.data.wall.mounting) || null } }; }
 const ok = WandWalls.wallsOf(state, room.id).filter(w => WandRoom.joinable(state, w.id)).map(w => w.id);
 room.row = WandRoom.sanitizeRow(d.room.row, ok);
 };
