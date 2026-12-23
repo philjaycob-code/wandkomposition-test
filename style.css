@@ -3997,6 +3997,27 @@ html:not([data-app="home"]) .header-primary { box-shadow: none; }
   html:not([data-app="home"]) .header-more-btn::before { content: "\2022\2022\2022"; font-size: 13px; letter-spacing: 1px; }
   html:not([data-app="home"]) .header-more-btn .icon { display: none; }
 }
+/* A finger (phone, tablet): 44 px (job 17). On the smallest phones six buttons and the sign leave 36 px of width. */
+@media (pointer: coarse) {
+  html:not([data-app="home"]) .header-actions > .btn { height: 44px; min-width: 44px; justify-content: center; }
+  html:not([data-app="home"]) .header-secondary .btn { min-height: 44px; display: flex; align-items: center; }
+}
+@media (pointer: coarse) and (max-width: 359px) { html:not([data-app="home"]) .header-actions > .btn { min-width: 36px; } }
+/* Phones, the bar below the wall: tools above, zoom below, instead of running over its edge (job 17). */
+@media (max-width: 640px) {
+  html:not([data-app="home"]) .floating-controls { flex-wrap: wrap; justify-content: center; gap: 4px 8px; width: max-content; max-width: calc(100% - 16px); }
+  html:not([data-app="home"]) :is(.fc-helper-zone + .fc-divider, .fc-divider.fc-sel-divider) { display: none !important; }
+  html:not([data-app="home"]) :is(.fc-view-zone, .fc-sel-zone) { flex: 0 1 auto; max-width: 100%; }
+  html:not([data-app="home"]) .fc-view-zone { flex-wrap: wrap; justify-content: center; }
+}
+/* The line of the Bildpool: one row, its texts whole; what does not fit is a swipe away. */
+@media (max-width: 760px) {
+  html:not([data-app="home"]) .image-strip-header { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  html:not([data-app="home"]) .image-strip-header > * { flex: none; white-space: nowrap; }
+  /* a line that swipes cuts off what hangs out of it: the filter's menu stands above it by itself */
+  html:not([data-app="home"]) .image-strip-filter-menu { position: fixed; inset: auto 12px 46px auto; }
+  html:not([data-app="home"]) .bottom-image-strip.expanded .image-strip-filter-menu { bottom: 176px; }
+}
 
 /* Canvas toolbar: one row, never wrapping; view toggles in a menu. */
 .canvas-toolbar { overflow-x: auto; scrollbar-width: none; }
