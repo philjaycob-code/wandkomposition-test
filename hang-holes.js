@@ -1,5 +1,5 @@
 window.WandHoles = window.WandHoles || {};
-const _WH_OPEN = ['ask', 'wire', 'two', 'outside'];      // WandNail.kind: something has to be measured first
+const _WH_OPEN = ['ask', 'wire', 'two', 'outside', 'again', 'copy'];      // WandNail.kind: something has to be measured first
 const _whGround = s => ({ s, g: WandSafety.ground(s), sides: WandExport.sides({ room: WandExport.roomOf(s) }), studs: window.WandStuds && WandStuds.on() ? WandStuds.list(s) : [] });
 function _whHole({ s, g, sides, studs }, x, y, owner, extra) {
 const H = s.wall.height, stairs = s.wall.type === 'staircase', at = studs.length ? WandStuds.at(x, studs) : null;

@@ -110,7 +110,7 @@ if (_wgCrossDue()) return { kind: 'cross', item: WandGuide.reference().item, ...
 if (st.state !== 'open') { _wgGo(); return WandGuide.screen(); }
 const h = item.holes;
 if (h.open === 'size') return { kind: 'size', item };
-if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length };
+if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length, ask: ['again', 'copy'].includes(h.open) && G.measure !== item.id, side: WandNail.side(item.f) != null && G.middle !== item.id };
 if (!m.fastener) return { kind: 'fastener', later: false };
 const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger');
 if (danger.length && G.sure !== item.id) return { kind: 'danger', item, findings: danger };
@@ -155,12 +155,15 @@ WandGuide.leaveForPlace = () => { WandGuide._back = state.activeWallId || ''; };
 WandGuide.sizeOk = f => WandHang.confirm([f]);
 WandGuide.hangers = function (f, pts) {
 if (!pts.every(p => p.y > 0 && p.y < f.height && (p.x == null || (p.x > 0 && p.x < f.width)))) return false;
-if (pts.length === 1) return WandNail.measure(f, pts[0].y);
+if (pts.length === 1) return WandNail.measure(f, pts[0].y, pts[0].x);
 f.mounts = pts.map(p => ({ x: p.x, y: p.y }));
 f.hardware = { type: 'custom-points', dropCm: null, insetCm: null, measured: true, measuredUnderLoad: false };
 saveToHistory(); refreshUI();
 return true;
 };
+WandGuide.hangerStill = f => WandNail.still(f);
+WandGuide.hangerNew = id => { G.measure = id; };
+WandGuide.hangerMiddle = id => { G.middle = id; };
 WandGuide.showAnyway = id => { G.sure = id; };
 WandGuide.later = function (id) { G.later.items.add(id); _wgGo(); };
 WandGuide.marked = function (id) {

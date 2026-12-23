@@ -29,8 +29,22 @@ dropCm:  _hwNum(h.dropCm),
 insetCm: _hwNum(h.insetCm),
 measured: h.measured === true,
 measuredUnderLoad: h.measuredUnderLoad === true,
+...(h.measured === true && _hwAt(h.at) ? { at: _hwAt(h.at) } : {}),
 };
 };
+function _hwAt(at) {
+if (at === 'copy') return at;
+return at && at.w > 0 && at.w <= 500 && at.h > 0 && at.h <= 500 ? { w: Number(at.w), h: Number(at.h) } : null;
+}
+WandHardware.isMeasured = function (f) {
+const hw = f && f.hardware;
+if (!hw || !hw.measured) return false;
+return !hw.at || (hw.at !== 'copy' && Math.abs(hw.at.w - f.width) < 0.05 && Math.abs(hw.at.h - f.height) < 0.05);
+};
+WandHardware.stamp = function (frames) {
+for (const f of frames) if (f.hardware && f.hardware.measured && !f.hardware.at && f.hardware.type !== 'edge-only') f.hardware = { ...f.hardware, at: { w: f.width, h: f.height } };
+};
+WandHardware.copied = hw => (hw && hw.measured && hw.type !== 'edge-only' ? { ...hw, at: 'copy' } : hw ? { ...hw } : null);
 WandHardware.validate = function (hw, w, h) {
 const errors = [];
 if (!hw || hw.type === 'edge-only' || hw.type === 'custom-points') return errors;
@@ -57,16 +71,16 @@ const ok = hw.type === 'custom-points'
 ? mounts.every(m => m.x >= 0 && m.x <= f.width && m.y >= 0 && m.y <= f.height)
 : mounts.every(m => m.x > 0 && m.x < f.width && m.y > 0 && m.y < f.height);
 if (!ok) return 'invalid';
-if (!hw.measured) return 'unmeasured';
+if (!WandHardware.isMeasured(f)) return 'unmeasured';
 if (hw.type === 'wire' && !hw.measuredUnderLoad) return 'estimated';
 return 'measured';
 };
 WandHardware.turned = function (f, w0) {
-const was = !!(f.hardware && f.hardware.measured && f.hardware.type !== 'edge-only');
+const was = !!(f.hardware && f.hardware.measured && f.hardware.at !== 'copy' && f.hardware.type !== 'edge-only');
 const y = v => (v > 0 && v < f.height ? v : Math.min(10, Math.round(f.height / 4)));
 if (f.mounts && f.mounts.length) f.mounts = f.mounts.map(m => ({ x: m.x / w0 * f.width, y: y(m.y) }));
 f.mountOffset = y(f.mountOffset);
-if (f.hardware && f.hardware.type !== 'edge-only') f.hardware = { ...f.hardware, dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
+if (f.hardware && f.hardware.type !== 'edge-only') f.hardware = { type: f.hardware.type, dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
 if (window.WandNail && WandNail._typed) delete WandNail._typed[f.id];      // figures typed so far (home-nail.js)
 if (f.assumedSize) f.assumedSize = { width: f.assumedSize.height, height: f.assumedSize.width };
 return was;

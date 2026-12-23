@@ -7,7 +7,7 @@ const p = toSvg(f.x + f.width / 2, f.y + f.height), r = 11, y = p.y - Math.min(r
 return WandNail.points(f).map(n => { const c = toSvg(n.left, state.wall.height - n.floor); return `<g class="list-nail" pointer-events="none"><circle cx="${c.x}" cy="${c.y}" r="6"/><path d="M${c.x - 9} ${c.y}h18M${c.x} ${c.y - 9}v18"/></g>`; }).join('')
 + `<g class="list-no" pointer-events="none"><circle cx="${p.x}" cy="${y}" r="${r}"/><text x="${p.x}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`;
 }).join('');
-const _WL_OPEN = { size: 'Grösse noch nicht bestätigt. Antippen und bestätigen.', ask: 'Aufhänger noch nicht gemessen. Antippen und messen.', wire: 'Draht noch nicht gemessen. Antippen und messen.', two: 'Aufhänger noch nicht gemessen. Antippen und messen.', outside: 'Der Aufhänger liegt ausserhalb des Bildes. Antippen und neu messen.' };
+const _WL_OPEN = { size: 'Grösse noch nicht bestätigt. Antippen und bestätigen.', ask: 'Aufhänger noch nicht gemessen. Antippen und messen.', wire: 'Draht noch nicht gemessen. Antippen und messen.', again: 'Andere Grösse als beim Messen. Antippen und Aufhänger bestätigen.', copy: 'Kopie: Aufhänger noch nicht bestätigt. Antippen und bestätigen.', two: 'Aufhänger noch nicht gemessen. Antippen und messen.', outside: 'Der Aufhänger liegt ausserhalb des Bildes. Antippen und neu messen.' };
 const _WL_NONE = { rail: 'Hängt an der Galerieschiene.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, es zählt die Bildkante.' };
 WandList.html = function () {
 const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), items = WandList.order().map((f, i) => {

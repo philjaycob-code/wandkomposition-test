@@ -59,7 +59,9 @@ for (const id of ids) {
 const f = getFrame(id); if (f === first || f.locked) continue;
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2, w0 = f.width, turn = (f.width - f.height) * (first.width - first.height) < 0;
 f.width = first.width; f.height = first.height; f.orientation = first.orientation;
+const open = window.WandHang && WandHang.assumed(first);
 if (turn) again = WandHardware.turned(f, w0) || again;                  // upright became sideways: another edge on top
+if (open) f.assumedSize = { ...first.assumedSize }; else delete f.assumedSize;      // as sure as the one it was taken from
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
 }
 applyAndCommit(ids); saveToHistory(); refreshUI();

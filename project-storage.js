@@ -689,6 +689,7 @@ f.x           = _safeNum(f.x, -500, d.wall.width  + 500, 20);
 f.y           = _safeNum(f.y, -500, d.wall.height + 500, 20);
 f.mountOffset = _safeNum(f.mountOffset, 0, 500, 10);
 f.hardware    = (f.hardware != null && window.WandHardware) ? WandHardware.normalize(f.hardware) : (f.hardware || null);
+if (window.WandHardware) WandHardware.stamp([f]);             // from before: measured at the size it has
 f.locked      = !!f.locked;
 f.staircaseLineLocked = !!f.staircaseLineLocked;
 f.weightKg    = window.WandRail ? WandRail.kg(f.weightKg) : null;
@@ -715,8 +716,8 @@ warnings.push(`"${f.name}": Rahmentyp "${f.frameTypeId}" nicht gefunden — Rahm
 }
 if (f.mounts && Array.isArray(f.mounts)) {
 f.mounts = f.mounts.filter(m => m && typeof m === 'object').map(m => ({
-x: _safeNum(m.x, 0, f.width,  f.width / 2),
-y: _safeNum(m.y, 0, f.height, f.mountOffset),
+x: _safeNum(m.x, 0, 500, f.width / 2),
+y: _safeNum(m.y, 0, 500, f.mountOffset),
 }));
 if (f.mounts.length === 0) f.mounts = null;
 } else if (f.mounts !== null) {

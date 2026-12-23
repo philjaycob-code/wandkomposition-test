@@ -238,6 +238,7 @@ const f = getFrame(fid);
 if (!f) continue;
 const cloned = JSON.parse(JSON.stringify(f));
 delete cloned.id; // let createFrame assign a new id
+if (_asksForNail()) cloned.hardware = WandHardware.copied(cloned.hardware);      // as a single copy (pasteFrames)
 const nf = createFrame({
 ...cloned,
 name: f.name + ' (Kopie)',

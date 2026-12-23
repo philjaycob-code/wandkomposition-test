@@ -367,7 +367,7 @@ const asks = _asksForNail();
 mounts.forEach((m, i) => {
 for (const a of ['x', 'y']) {
 const el = document.getElementById(`fe-mount-${i}-${a}`);
-if (asks && !WandNail.knows(f, i, a) && (a === 'y' || mounts.length > 1)) { el.value = ''; el.placeholder = 'messen'; el._wandShown = null; }
+if (asks && !WandNail.knows(f, i, a) && (a === 'y' || mounts.length > 1 || WandNail.side(f) != null)) { el.value = ''; el.placeholder = 'messen'; el._wandShown = null; }
 else WandUnits.setInputValue(el, m[a]);
 }
 });
@@ -452,7 +452,7 @@ const field = inp.dataset.mountField;
 const cm    = WandUnits.getInputValue(inp.id);
 if (_asksForNail() && !Number.isFinite(cm)) { refreshUI(); return; }
 const clamped = _applyMountEdit(f, idx, field, cm);
-if (_asksForNail() && !(f.hardware && f.hardware.measured)) WandNail.typed(f, idx, field); else _markFrameMountsMeasured(f);
+if (_asksForNail() && !WandHardware.isMeasured(f)) WandNail.typed(f, idx, field); else _markFrameMountsMeasured(f);
 applyAndCommit();
 saveToHistory();
 refreshUI();
@@ -720,6 +720,7 @@ imageAssets:      JSON.parse(JSON.stringify(state.imageAssets || [])),
 });
 }
 function saveToHistory() {
+if (window.WandHardware) WandHardware.stamp(state.frames);        // the size every hanger was measured at
 const snap = getSnapshot();
 if (state.history[state.historyIndex] === snap) return; // nothing actually changed
 state.history.splice(state.historyIndex + 1);           // drop redo future
@@ -4629,7 +4630,9 @@ width:       src.width,
 height:      src.height,
 mountOffset: src.mountOffset,
 mounts:      src.mounts ? JSON.parse(JSON.stringify(src.mounts)) : null,
-hardware:    src.hardware ? { ...src.hardware } : null,
+hardware:    _asksForNail() ? WandHardware.copied(src.hardware) : src.hardware ? { ...src.hardware } : null,
+...(src.look ? { look: { ...src.look } } : {}),
+shape:       src.shape,
 ...(src.assumedSize ? { assumedSize: { ...src.assumedSize } } : {}),
 weightKg:    src.weightKg != null ? src.weightKg : null,
 work:        src.work ? { ...src.work } : null,

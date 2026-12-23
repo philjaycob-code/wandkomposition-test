@@ -32,12 +32,13 @@ if (part === 'bar' && !(value >= 0.5 && value <= 20)) return false;
 if (part === 'mat' && !(value >= 0 && value <= 30)) return false;
 const frames = (all ? state.frames : [f]).filter(x => !x.locked), moved = new Set(frames.map(x => x.id));
 for (const x of frames) {
-const was = { x: x.x, y: x.y, w: x.width, h: x.height };
+const was = { x: x.x, y: x.y, w: x.width, h: x.height }, open = !!window.WandHang && WandHang.assumed(x);
 const l = WandCard.look(x), p = WandCard.picture(x), next = { ...l, [part]: value };
 if (part !== 'round') {
 if (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM) continue;      // too small to say where the picture is
 const cx = x.x + x.width / 2, cy = x.y + x.height / 2, m = 2 * (next.bar + next.mat);
 x.width = Math.round((p.width + m) * 10) / 10; x.height = Math.round((p.height + m) * 10) / 10;
+if (open) x.assumedSize = { width: x.width, height: x.height };             // another frame around it confirms no size
 x.x = Math.max(0, Math.min(state.wall.width - x.width, cx - x.width / 2)); x.y = Math.max(0, Math.min(state.wall.height - x.height, cy - x.height / 2));
 }
 x.look = { barCm: next.bar, matCm: next.mat, round: !!next.round };
