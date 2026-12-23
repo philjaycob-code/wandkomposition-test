@@ -1165,7 +1165,9 @@ html[data-app="home"] #hang-mode .hm-fig { display: flex; justify-content: space
 html[data-app="home"] #hang-mode .hm-fig b { font-weight: 500; font-size: clamp(46px, min(17vw, 9.5dvh), 88px); line-height: 1.08; letter-spacing: -0.04em; white-space: nowrap; }
 html[data-app="home"] #hang-mode .hm-fig small { font-size: 0.34em; letter-spacing: 0; margin-left: 0.25em; }
 html[data-app="home"] #hang-mode .hm-fig span { font-weight: 500; font-size: 17px; text-align: right; }
-html[data-app="home"] #hang-mode .hm-pair { justify-content: flex-start; }
+html[data-app="home"] #hang-mode .hm-pair { justify-content: flex-start; flex-wrap: wrap; }
+html[data-app="home"] #hang-mode .hm-is-h.hm-pair b { white-space: nowrap; }
+html[data-app="home"] #hang-mode .is-more .hm-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; background: linear-gradient(transparent, var(--ink)); pointer-events: none; }
 html[data-app="home"] #hang-mode .hm-pair b { font-size: clamp(38px, 12vw, 68px); }
 html[data-app="home"] #hang-mode .hm-is-h b { color: var(--yellow); }
 html[data-app="home"] #hang-mode .hm-is-v b { color: var(--hm-up); }
@@ -1246,8 +1248,34 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-choices button { min-height: 54px; font-size: 16px; padding: 6px; }
   html[data-app="home"] #hang-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; }
   html[data-app="home"] #hang-mode .hm-links.is-fastener { order: 1; }
-  html[data-app="home"] #hang-mode .hm-foot { padding-top: 8px; gap: 8px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
+  html[data-app="home"] #hang-mode .hm-foot { padding-top: 8px; gap: 8px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(min-content, 1fr); }
   html[data-app="home"] #hang-mode .hm-foot.is-row { grid-template-columns: 1fr 2fr; }
   html[data-app="home"] #hang-mode .hm-foot:not(.is-row) button:nth-child(n), html[data-app="home"] #hang-mode .hm-foot.is-row button:nth-child(n) { grid-column: auto; min-height: 50px; padding: 4px 6px; font-size: 15px; }
   html[data-app="home"] #hang-mode input { font-size: 30px; min-height: 44px; }
+}
+@media (orientation: portrait) and (min-height: 641px) and (max-height: 740px) {
+  html[data-app="home"] #hang-mode .hm-svg { max-height: 26dvh; }
+  html[data-app="home"] #hang-mode h1 { font-size: 24px; margin: 6px 0 4px; }
+  html[data-app="home"] #hang-mode p { font-size: 16px; margin: 4px 0; }
+  html[data-app="home"] #hang-mode .hm-fig b { font-size: 46px; }
+}
+/* The smallest phones: both figures and "Loch 2" stay above the buttons. */
+@media (orientation: portrait) and (max-height: 640px) {
+  html[data-app="home"] #hang-mode .hm-svg { max-height: 20dvh; }
+  html[data-app="home"] #hang-mode h1 { font-size: 21px; margin: 4px 0; }
+  html[data-app="home"] #hang-mode .hm-fig { padding: 0 0 2px; }
+  html[data-app="home"] #hang-mode .hm-fig b { font-size: 38px; }
+  html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 15px; }
+}
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 740px) {
+  html[data-app="home"] #hang-mode { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 0 14px; }
+  html[data-app="home"] #hang-mode .hm-foot button:nth-child(n) { font-size: 14px; padding: 4px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  html[data-app="home"] #hang-mode h1 { font-size: 18px; margin: 2px 0; }
+  html[data-app="home"] #hang-mode .hm-item b { font-size: 17px; }
+  html[data-app="home"] #hang-mode .hm-fig { padding: 0; }
+  html[data-app="home"] #hang-mode .hm-fig b { font-size: 30px; }
+  html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 14px; }
+  html[data-app="home"] #hang-mode p { font-size: 14px; margin: 2px 0; }
 }

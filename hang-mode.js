@@ -1,5 +1,7 @@
 window.WandHangMode = window.WandHangMode || {};
 WandHangMode.on = () => !!document.getElementById('hang-mode');
+WandHangMode.HOLD_MS = 400;        // a new screen takes no tap that long: the main button lies where the last one was
+WandHangMode._until = 0;
 WandHangMode._row = null;          // the row of the check whose two answers are open
 WandHangMode._saved = true;
 WandHangMode._stamp = null;        // the saved project as this window wrote it last
@@ -158,6 +160,7 @@ WandHangMode.render = function (focus) {
 const root = document.getElementById('hang-mode');
 if (!root) return;
 const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
+if (root._key && !same) WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;
 WandHangMode._screen = s; root._key = key; root.dataset.screen = s.kind;
 const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
 const steps = `<ol class="hm-steps">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<li${i === step ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
@@ -171,10 +174,13 @@ root.innerHTML = `<header class="hm-top">${steps}<button type="button" class="hm
     <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${saved}${off}${row(name ? [`<button type="button" class="hm-link" data-hang="fastener">${name}</button>`] : [], 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
+body.addEventListener('scroll', _hmMoreBelow, { passive: true }); _hmMoreBelow();
 const field = body.querySelector('input');
 if (field && !same) field.focus({ preventScroll: true });
 else if (focus) (root.querySelector(focus) || body.querySelector('.is-main') || root.querySelector('button')).focus({ preventScroll: true });
 };
+function _hmMoreBelow() { const b = document.querySelector('#hang-mode .hm-body'); if (b) b.classList.toggle('is-more', b.scrollHeight - b.clientHeight - b.scrollTop > 4); }
+const _hmHeld = () => performance.now() < WandHangMode._until;
 const _hmDo = {
 nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
@@ -217,7 +223,7 @@ const root = document.getElementById('hang-mode');
 if (!root || document.getElementById('home-level')) return;
 e.stopImmediatePropagation();
 const g = e.type === 'keydown' && e.target.closest && e.target.closest('g[data-hang-item]');
-if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); _hmPick(g.dataset.hangItem); }
+if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!_hmHeld()) _hmPick(g.dataset.hangItem); }
 }
 function _hmPick(id) { if (WandGuide.pick(id)) { WandHangMode._row = null; WandHangMode.render('.is-main'); } }
 async function _hmAwake() {
@@ -234,15 +240,16 @@ for (const el of WandHangMode._behind) el.inert = true;
 document.body.append(root);
 document.documentElement.classList.add('is-hanging');
 root.addEventListener('click', e => {
+if (_hmHeld()) { e.preventDefault(); return; }                          // the second half of a double tap
 const b = e.target.closest('[data-hang]'), row = e.target.closest('[data-hang-row]'), g = e.target.closest('[data-hang-item]');
 if (b) { _hmAct(b.dataset.hang, b.dataset.note); return; }
 if (row) { const id = row.dataset.hangRow; if (WandGuide.session().bad.has(id)) { WandGuide.row(id, null); WandHangMode._row = null; } else WandHangMode._row = WandHangMode._row === id ? null : id; WandHangMode.render(`[data-hang-row="${CSS.escape(id)}"]`); return; }
 if (g) _hmPick(g.dataset.hangItem);
 });
-root.addEventListener('submit', e => { e.preventDefault(); _hmSubmit(e.target); });
+root.addEventListener('submit', e => { e.preventDefault(); if (!_hmHeld()) _hmSubmit(e.target); });
 for (const t of ['keydown', 'keyup', 'keypress']) addEventListener(t, _hmKeys, true);
-document.addEventListener('visibilitychange', _hmAwake);
-WandHangMode._row = null; WandHangMode._screen = null;
+document.addEventListener('visibilitychange', _hmAwake); addEventListener('resize', _hmMoreBelow);
+WandHangMode._until = 0; WandHangMode._row = null; WandHangMode._screen = null;
 const id = state.project && state.project.currentProjectId, old = id && WandProjects.loadProject(id);
 WandHangMode._stamp = old ? old.updatedAt : null;
 WandGuide.start();
@@ -258,7 +265,7 @@ root.remove();
 document.documentElement.classList.remove('is-hanging');
 for (const el of WandHangMode._behind || []) el.inert = false;
 for (const t of ['keydown', 'keyup', 'keypress']) removeEventListener(t, _hmKeys, true);
-document.removeEventListener('visibilitychange', _hmAwake);
+document.removeEventListener('visibilitychange', _hmAwake); removeEventListener('resize', _hmMoreBelow);
 if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHangMode._lock = null; }
 if (location.hash === '#aufhaengen') history.replaceState(null, '', location.pathname + location.search);
 refreshUI();

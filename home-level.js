@@ -59,12 +59,12 @@ if (WandLevel._got || !document.getElementById('home-level')) return;
 WandLevel._none = true;
 WandLevel.close();
 WandImagePool._toast('Dieses Gerät hat keinen Lagesensor. Die Wasserwaage geht hier nicht.');
-if (window.WandCard && WandCard.update) WandCard.update();
+if (WandHangMode.on()) WandHangMode.render('.is-main');       // without the button
 }, WandLevel.WAIT_MS);
 };
 WandLevel.close = function () {
 removeEventListener('devicemotion', WandLevel._onMotion);
 clearTimeout(WandLevel._wait);
 document.getElementById('home-level')?.remove();
-document.getElementById('hc-level')?.focus({ preventScroll: true });
+document.querySelector('#hang-mode [data-hang="level"]')?.focus({ preventScroll: true });
 };
