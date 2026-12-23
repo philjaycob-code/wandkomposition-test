@@ -1128,3 +1128,126 @@ html[data-app="home"] .vc-picks label select { width: 100%; max-width: 220px; mi
 @media (pointer: coarse) {
   html[data-app="home"] .variant-compare-dialog :is(.vc-switch button, .vc-picks select, #btn-vc-flip, .vc-pane-foot .btn, .vc-card .btn, .btn-close) { min-height: 44px; min-width: 44px; }
 }
+
+/* ---------------------------------------------------------------------------
+   The mode "Aufhängen" (hang-mode.js): dark, large figures, one main button
+   --------------------------------------------------------------------------- */
+html[data-app="home"].is-hanging, html[data-app="home"].is-hanging body { overflow: hidden; }
+html[data-app="home"] #hang-mode { --hm-pan: #1f2026; --hm-wall: #26272e; --hm-zone: #3a3c46; --hm-line: #3a3c46; --hm-mute: #b3b6c1; --hm-up: #a5aaff;
+  position: fixed; inset: 0; z-index: 200; background: var(--ink); color: #fff; font: 400 17px/1.45 'Onest', system-ui, sans-serif; display: grid; gap: 0 32px;
+  grid-template: "top" auto "view" auto "body" minmax(0, 1fr) / minmax(0, 1fr); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+html[data-app="home"] #hang-mode * { box-sizing: border-box; }
+html[data-app="home"] #hang-mode .hm-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 44px; }
+html[data-app="home"] #hang-mode .hm-steps { display: flex; gap: 14px; list-style: none; margin: 0; padding: 0; color: var(--hm-mute); font-size: 15px; }
+html[data-app="home"] #hang-mode .hm-steps [aria-current] { color: #fff; font-weight: 500; box-shadow: 0 2px 0 #fff; }
+html[data-app="home"] #hang-mode .hm-view { grid-area: view; min-height: 0; }
+html[data-app="home"] #hang-mode .hm-svg { display: block; width: 100%; max-height: 36dvh; overflow: visible; }
+html[data-app="home"] #hang-mode .hm-body { grid-area: body; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding-top: 8px; }
+html[data-app="home"] #hang-mode h1 { font: 500 28px/1.18 'Onest', sans-serif; letter-spacing: -0.02em; margin: 10px 0 6px; color: inherit; }
+html[data-app="home"] #hang-mode p { margin: 6px 0; color: var(--hm-mute); font-size: 17px; }
+html[data-app="home"] #hang-mode .hm-say { color: #fff; }
+html[data-app="home"] #hang-mode .hm-small { font-size: 15px; }
+html[data-app="home"] #hang-mode .hm-caution { color: var(--yellow); }
+html[data-app="home"] #hang-mode button { font: 500 17px/1.2 'Onest', sans-serif; color: #fff; background: var(--hm-pan); border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px; cursor: pointer; }
+html[data-app="home"] #hang-mode button.is-main { background: #fff; color: var(--ink); font-size: 20px; min-height: 62px; }
+html[data-app="home"] #hang-mode button.hm-link { background: none; min-height: 44px; padding: 0; font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+html[data-app="home"] #hang-mode :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+html[data-app="home"] #hang-mode .hm-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+html[data-app="home"] #hang-mode .hm-links .hm-link { color: var(--hm-mute); }
+html[data-app="home"] #hang-mode .hm-links.is-notes { order: 1; }
+html[data-app="home"] #hang-mode .hm-body > .hm-foot { order: 2; }
+html[data-app="home"] #hang-mode button.is-main:focus-visible { outline-color: var(--ink); outline-offset: -6px; }
+html[data-app="home"] #hang-mode .hm-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+html[data-app="home"] #hang-mode .hm-item b { font-weight: 500; font-size: 21px; }
+html[data-app="home"] #hang-mode .hm-item span { color: var(--hm-mute); font-size: 15px; }
+html[data-app="home"] #hang-mode .hm-fig { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--hm-line); padding: 2px 0 6px; }
+html[data-app="home"] #hang-mode .hm-fig b { font-weight: 500; font-size: clamp(46px, min(17vw, 9.5dvh), 88px); line-height: 1.08; letter-spacing: -0.04em; white-space: nowrap; }
+html[data-app="home"] #hang-mode .hm-fig small { font-size: 0.34em; letter-spacing: 0; margin-left: 0.25em; }
+html[data-app="home"] #hang-mode .hm-fig span { font-weight: 500; font-size: 17px; text-align: right; }
+html[data-app="home"] #hang-mode .hm-pair { justify-content: flex-start; }
+html[data-app="home"] #hang-mode .hm-pair b { font-size: clamp(38px, 12vw, 68px); }
+html[data-app="home"] #hang-mode .hm-is-h b { color: var(--yellow); }
+html[data-app="home"] #hang-mode .hm-is-v b { color: var(--hm-up); }
+html[data-app="home"] #hang-mode .hm-warn { background: var(--red); color: var(--ink); border-radius: 18px; padding: 14px 18px; margin-top: 8px; }
+html[data-app="home"] #hang-mode .hm-warn h1 { margin: 0 0 6px; font-size: 25px; }
+html[data-app="home"] #hang-mode .hm-warn p { color: inherit; margin: 0; }
+html[data-app="home"] #hang-mode .hm-choices { display: grid; gap: 10px; margin-top: 14px; }
+html[data-app="home"] #hang-mode .hm-choices button { min-height: 72px; font-size: 21px; }
+html[data-app="home"] #hang-mode form { display: flex; flex-direction: column; flex: 1 0 auto; }
+html[data-app="home"] #hang-mode label { display: block; margin-top: 12px; color: var(--hm-mute); font-size: 16px; }
+html[data-app="home"] #hang-mode input { width: 100%; font: 500 42px/1.2 'Onest', sans-serif; color: var(--hm-up); background: none; border: 0; border-bottom: 2px solid var(--hm-up); border-radius: 0; padding: 0; min-height: 52px; }
+html[data-app="home"] #hang-mode input:focus { outline: none; border-color: var(--yellow); }
+html[data-app="home"] #hang-mode .hm-error { color: var(--red); min-height: 24px; }
+html[data-app="home"] #hang-mode .hm-rows { list-style: none; margin: 4px 0; padding: 0; }
+html[data-app="home"] #hang-mode .hm-row { width: 100%; min-height: 50px; background: none; border-bottom: 1px solid var(--hm-line); border-radius: 0; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font-weight: 400; line-height: 1.35; }
+html[data-app="home"] #hang-mode .hm-row b { font-weight: 500; }
+html[data-app="home"] #hang-mode .hm-row i { font-style: normal; color: var(--red); white-space: nowrap; }
+html[data-app="home"] #hang-mode .hm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 0; }
+html[data-app="home"] #hang-mode .hm-foot { margin-top: auto; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: sticky; bottom: 0; background: var(--ink); z-index: 1; }
+html[data-app="home"] #hang-mode .hm-foot:not(.is-row) .is-main, html[data-app="home"] #hang-mode .hm-foot:not(.is-row) button:first-child:nth-last-child(2) { grid-column: 1 / -1; }
+html[data-app="home"] #hang-mode .hm-foot.is-row { grid-template-columns: 1fr 2fr; }
+html[data-app="home"] #hang-mode .hm-foot.is-row button { min-height: 62px; }
+html[data-app="home"] #hang-mode .hm-wall { fill: var(--hm-wall); }
+html[data-app="home"] #hang-mode .hm-zone { fill: var(--hm-zone); stroke: none; }
+html[data-app="home"] #hang-mode .hm-outlet { fill: var(--yellow); stroke: none; }
+html[data-app="home"] #hang-mode .hm-no { fill: none; stroke: var(--red); stroke-dasharray: 6 5; }
+html[data-app="home"] #hang-mode .hm-svg path { fill: none; }
+html[data-app="home"] #hang-mode .hm-floor { stroke: var(--hm-mute); }
+html[data-app="home"] #hang-mode .hm-h { stroke: var(--yellow); }
+html[data-app="home"] #hang-mode .hm-v { stroke: var(--hm-up); }
+html[data-app="home"] #hang-mode .hm-guide, html[data-app="home"] #hang-mode .hm-end { stroke: #fff; }
+html[data-app="home"] #hang-mode .hm-hole { fill: var(--ink); stroke: #fff; }
+html[data-app="home"] #hang-mode .hm-pic { cursor: pointer; }
+html[data-app="home"] #hang-mode .hm-pic image { opacity: 0.3; }
+html[data-app="home"] #hang-mode .hm-pic.is-on image { opacity: 0.6; }
+html[data-app="home"] #hang-mode .hm-pic.is-hung image { opacity: 1; }
+html[data-app="home"] #hang-mode .hm-blank { fill: #4a4d59; opacity: 0.6; }
+html[data-app="home"] #hang-mode .hm-pic.is-hung .hm-blank { fill: #d9dbe2; opacity: 1; }
+html[data-app="home"] #hang-mode .hm-edge { fill: none; stroke: var(--hm-mute); }
+html[data-app="home"] #hang-mode .is-on .hm-edge, html[data-app="home"] #hang-mode .is-hung .hm-edge { stroke: #fff; }
+html[data-app="home"] #hang-mode .hm-pic:focus-visible { outline: none; }
+html[data-app="home"] #hang-mode .hm-pic:focus-visible .hm-edge { stroke: var(--yellow); stroke-width: 5px; }
+html[data-app="home"] #hang-mode .hm-dot { fill: var(--ink); }
+html[data-app="home"] #hang-mode .hm-svg text { fill: #fff; font-weight: 500; text-anchor: middle; }
+html[data-app="home"] #hang-mode .hm-tick { fill: #fff; }
+html[data-app="home"] #hang-mode .hm-tick-v { stroke: var(--ink); }
+html[data-app="home"] #hang-mode .hm-cross rect { fill: #8fc7ff; }
+html[data-app="home"] #hang-mode .hm-cross.is-bad rect { fill: var(--red); }
+html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
+@media (max-width: 380px) {
+  html[data-app="home"] #hang-mode .hm-steps li:not([aria-current]) { display: none; }
+  html[data-app="home"] #hang-mode h1 { font-size: 24px; }
+}
+@media (orientation: portrait) and (max-height: 640px) {
+  html[data-app="home"] #hang-mode .hm-svg { max-height: 25dvh; }
+  html[data-app="home"] #hang-mode p { font-size: 15px; margin: 4px 0; }
+  html[data-app="home"] #hang-mode .hm-fig b { font-size: 42px; }
+  html[data-app="home"] #hang-mode button { min-height: 46px; }
+  html[data-app="home"] #hang-mode button.is-main { min-height: 52px; }
+  html[data-app="home"] #hang-mode .hm-choices button { min-height: 54px; }
+  html[data-app="home"] #hang-mode .hm-foot.is-row button { min-height: 52px; }
+  html[data-app="home"] #hang-mode .hm-links.is-fastener { order: 1; }
+}
+@media (orientation: landscape) {
+  html[data-app="home"] #hang-mode { grid-template: "top top" auto "view body" minmax(0, 1fr) / 1.2fr minmax(300px, 1fr); }
+  html[data-app="home"] #hang-mode .hm-svg { max-height: calc(100dvh - 84px); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  html[data-app="home"] #hang-mode .hm-body { padding-top: 0; }
+  html[data-app="home"] #hang-mode h1 { font-size: 21px; margin: 4px 0; }
+  html[data-app="home"] #hang-mode .hm-warn { padding: 10px 14px; }
+  html[data-app="home"] #hang-mode .hm-warn h1 { font-size: 20px; }
+  html[data-app="home"] #hang-mode p { font-size: 15px; margin: 3px 0; }
+  html[data-app="home"] #hang-mode .hm-fig b { font-size: 40px; }
+  html[data-app="home"] #hang-mode button { min-height: 44px; font-size: 16px; }
+  html[data-app="home"] #hang-mode button.is-main { min-height: 48px; font-size: 18px; }
+  html[data-app="home"] #hang-mode .hm-choices { grid-template-columns: repeat(3, 1fr); }
+  html[data-app="home"] #hang-mode .hm-choices button { min-height: 54px; font-size: 16px; padding: 6px; }
+  html[data-app="home"] #hang-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; }
+  html[data-app="home"] #hang-mode .hm-links.is-fastener { order: 1; }
+  html[data-app="home"] #hang-mode .hm-foot { padding-top: 8px; gap: 8px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
+  html[data-app="home"] #hang-mode .hm-foot.is-row { grid-template-columns: 1fr 2fr; }
+  html[data-app="home"] #hang-mode .hm-foot:not(.is-row) button:nth-child(n), html[data-app="home"] #hang-mode .hm-foot.is-row button:nth-child(n) { grid-column: auto; min-height: 50px; padding: 4px 6px; font-size: 15px; }
+  html[data-app="home"] #hang-mode input { font-size: 30px; min-height: 44px; }
+}

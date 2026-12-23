@@ -207,6 +207,7 @@ animateViewTo({ ...state.view, panX: area.clientWidth / 2 - x * s, panY: area.cl
 });
 for (const t of ['mousedown', 'dblclick', 'contextmenu']) ui.addEventListener(t, e => e.stopPropagation());
 const turned = () => {
+if (window.WandHangMode && WandHangMode.on()) return;                    // at the wall the phone may lie on its side
 const side = WandFull.sideways(), was = WandFull.active && WandFull.where();
 if (side && !WandFull.active && state.frames.length) WandFull.open(true);
 else if (!side && WandFull._auto && WandFull.active) WandFull.close();

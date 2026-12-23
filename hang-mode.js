@@ -1,0 +1,267 @@
+window.WandHangMode = window.WandHangMode || {};
+WandHangMode.on = () => !!document.getElementById('hang-mode');
+WandHangMode._row = null;          // the row of the check whose two answers are open
+WandHangMode._saved = true;
+WandHangMode._stamp = null;        // the saved project as this window wrote it last
+const _hmNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
+const _hmLen = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${_hmNum(cm)} cm`);
+const _hmBig = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${_hmNum(cm)}<small>cm</small>`);
+const _hmEven = d => Math.abs(d) < 0.05;
+const _hmQuote = z => `„${escHtml(z.label || 'Möbel')}“`;
+const _hmName = p => escHtml(p.name).replace(/^Bild /, 'Bild&nbsp;');      // the number never alone on a line
+const _hmTape = 'Zieh das alte Klebeband ab und zeichne neu an.';
+const _hmSide = d => (_hmEven(d) ? 'genau senkrecht' : `${_hmLen(Math.abs(d))} nach ${d > 0 ? 'rechts' : 'links'}`);
+const _hmHigh = d => (_hmEven(d) ? 'gleich hoch' : `${_hmLen(Math.abs(d))} ${d > 0 ? 'höher' : 'tiefer'}`);
+const _hmMore = holes => holes.slice(1).map((h, i) => `Loch ${i + 2}: ${_hmEven(h.left - holes[0].left) ? 'genau senkrecht zu' : `${_hmSide(h.left - holes[0].left)} von`} Loch 1, ${_hmHigh(h.floor - holes[0].floor)}.`);
+WandHangMode.save = function () {
+const p = state.project;
+try {
+const old = p.currentProjectId && WandProjects.loadProject(p.currentProjectId);
+if (old && WandHangMode._stamp && old.updatedAt !== WandHangMode._stamp) { WandHangMode._saved = 'other'; return false; }
+if (!p.currentProjectId) { p.currentProjectId = WandProjects._generateId(); p.currentProjectName = p.currentProjectName || 'Unbenanntes Projekt'; p._createdAt = new Date().toISOString(); WandProjects.setLastProjectId(p.currentProjectId); }
+const project = WandProjects.serializeCurrentProject();
+project.id = p.currentProjectId; project.name = p.currentProjectName;
+WandProjects.saveProject(project);
+WandHangMode._stamp = WandProjects.loadProject(p.currentProjectId).updatedAt;
+p.isDirty = false; p.lastSavedAt = new Date().toISOString();
+WandProjects.updateProjectHeader();
+WandHangMode._saved = true;
+} catch (e) { console.error('Speichern fehlgeschlagen:', e); WandHangMode._saved = false; }
+return WandHangMode._saved === true;
+};
+function _hmWall(s) {
+const W = state.wall.width, H = state.wall.height, u = Math.max(W / 400, H / 250), it = WandGuide.items(), bad = WandGuide.session().bad, marks = WandMounting.get(state).marks;
+const sel = s.item && s.item.id, ref = WandGuide.reference(), line = (d, c, w = 3) => `<path class="${c}" d="${d}" stroke-width="${w * u}"/>`;
+let out = `<rect class="hm-wall" width="${W}" height="${H}"/>`;
+for (const z of WandZones.list(state)) if (['furniture', 'window', 'door', 'outlet', 'switch', 'no-drill'].includes(z.kind)) out += `<rect class="${z.kind === 'no-drill' ? 'hm-no' : ['outlet', 'switch'].includes(z.kind) ? 'hm-outlet' : 'hm-zone'}" x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" rx="${WandLedge.is(z) ? 0 : 2 * u}" stroke-width="${2 * u}"${WandLedge.is(z) ? ` data-hang-item="${escHtml(z.id)}"` : ''}/>`;
+out += line(`M0 ${H}H${W}`, 'hm-floor', 2);
+for (const p of it.all.filter(q => q.f)) {
+const f = p.f, st = WandGuide.stateOf(p), me = p.id === sel, hung = st === 'hung', cx = f.x + f.width / 2, cy = f.y + f.height / 2, img = _vcImageId(f);
+const url = (img && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(img)) || f.imageDataUrl || f.thumbnailDataUrl || null, round = f.shape === 'circle' || f.shape === 'oval', id = `hm-clip-${p.no}`;
+const shape = a => (round ? `<ellipse cx="${cx}" cy="${cy}" rx="${f.width / 2}" ry="${f.height / 2}" ${a}/>` : `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" ${a}/>`);
+const say = { open: 'offen', marked: 'angezeichnet', checked: 'kontrolliert', hung: 'hängt', putOff: 'zurückgestellt' }[st];
+out += `<g role="button" tabindex="0" data-hang-item="${escHtml(p.id)}" aria-label="${p.name}, ${say}"${me ? ' aria-current="true"' : ''} class="hm-pic${hung ? ' is-hung' : ''}${me ? ' is-on' : ''}">`
++ (url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('class="hm-blank"'))
++ shape(`class="hm-edge" stroke-width="${(me ? 3 : 1.2) * u}"`);
+if (hung && !me) out += `<circle class="hm-tick" cx="${cx}" cy="${cy}" r="${10 * u}"/><path class="hm-tick-v" d="M${cx - 4.5 * u} ${cy}l${3 * u} ${3.4 * u} ${6 * u} ${-6.8 * u}" stroke-width="${2 * u}"/>`;
+else if (!me) { const y = Math.min(f.y + f.height - 11 * u, cy + 8 * u); out += `<circle class="hm-dot" cx="${cx}" cy="${y}" r="${9.5 * u}"/><text x="${cx}" y="${y + 4.2 * u}" font-size="${12.5 * u}">${p.no}</text>`; }
+out += '</g>';
+}
+if (s.kind === 'figures') {
+const h = s.holes[0], y = H - h.floor;
+out += line(`M0 ${y}H${h.left}`, 'hm-h') + line(`M${h.left} ${y}V${s.ref ? H - s.ref.height : H}`, 'hm-v');
+if (s.ref) out += `<path class="hm-guide" d="M${Math.min(s.ref.left, h.left)} ${H - s.ref.height}H${Math.max(s.ref.left, h.left)}" stroke-width="${1.5 * u}" stroke-dasharray="${5 * u} ${4 * u}"/>`;
+out += s.holes.map(q => `<circle class="hm-hole" cx="${q.left}" cy="${H - q.floor}" r="${6.5 * u}" stroke-width="${2.5 * u}"/>`).join('');
+}
+if (['cross', 'crossForm'].includes(s.kind) && ref) { const y = H - ref.height; out += line(`M${W} ${y}H${ref.left}`, 'hm-h') + line(`M${ref.left} ${y}V0`, 'hm-v'); }
+if (['place', 'placeForm'].includes(s.kind)) { const z = s.z, y = z.y + z.height * 0.35, b = z.y + z.height * 0.7; out += line(`M0 ${y}H${z.x}`, 'hm-h') + line(`M0 ${b}H${z.x + z.width}`, 'hm-h') + line(`M${z.x} ${y - 7 * u}v${14 * u}M${z.x + z.width} ${b - 7 * u}v${14 * u}`, 'hm-end', 2.5); }
+for (const p of it.pics) if (['marked', 'checked'].includes(WandGuide.stateOf(p))) for (const h of marks[p.id].holes) {
+const y = H - h.floor, on = ref && ref.kind === 'cross' && ref.item.id === p.id;
+out += `<g class="hm-cross${bad.has(p.id) ? ' is-bad' : ''}${on ? ' is-ref' : ''}" pointer-events="none"><rect x="${h.left - 8 * u}" y="${y - 5.5 * u}" width="${16 * u}" height="${11 * u}"/><path d="M${h.left - 4 * u} ${y}h${8 * u}M${h.left} ${y - 4 * u}v${8 * u}" stroke-width="${1.7 * u}"/></g>`;
+}
+return `<svg class="hm-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Deine Wand">${out}</svg>`;
+}
+const _hmBtn = (act, text, main) => `<button type="button" data-hang="${act}"${main ? ' class="is-main"' : ''}>${text}</button>`;
+const _hmFoot = (...b) => { const list = b.filter(Boolean); return `<div class="hm-foot${list.length === 2 && />(Später|Zurück|Nein|Gerade\?)</.test(list[0]) ? ' is-row' : ''}">${list.join('')}</div>`; };
+const _hmFig = (cls, big, what) => `<div class="hm-fig ${cls}"><b>${big}</b><span>${what}</span></div>`;
+const _hmHead = (p, right) => `<div class="hm-item"><b>${_hmName(p)}</b><span>${right != null ? right : p.f ? `${_hmNum(WandUnits.isImperial() ? p.f.width / 2.54 : p.f.width)} × ${_hmNum(WandUnits.isImperial() ? p.f.height / 2.54 : p.f.height)} ${WandUnits.unitLabel()}` : ''}</span></div>`;
+const _hmField = (id, label, cm) => `<label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}">`;
+const _hmForm = (act, html, button, back) => `<form data-hang-form="${act}" novalidate>${html}<p class="hm-error" role="alert"></p><div class="hm-foot${back ? ' is-row' : ''}">${back ? _hmBtn('cancel', 'Zurück') : ''}<button type="submit" class="is-main">${button}</button></div></form>`;
+const _hmPlanOr = (s, link = '') => (s.hung ? `${link}${_hmFoot(_hmBtn('plan-place', 'Im Plan ändern'), _hmBtn('go-on', 'Weiter nach diesem Plan', true))}` : `${link}${_hmFoot(_hmBtn('go-on', 'Weiter nach diesem Plan'), _hmBtn('plan-place', 'Im Plan ändern', true))}`);
+const _hmHanging = n => (!n ? '' : n === 1 ? ' 1 Bild hängt schon nach diesem Plan.' : ` ${n} Bilder hängen schon nach diesem Plan.`);
+const _hmRight = d => (d > 0 ? 'rechts' : 'links');
+const _HM = {
+fastener: s => `<h1>Womit hängst du auf?</h1><p>Beim Bilderhaken sitzt der Nagel höher als der Aufhänger. Wir rechnen das ein.</p>
+    <div class="hm-choices">${_hmBtn('nail', 'Nagel')}${_hmBtn('screw', 'Schraube')}${_hmBtn('hook', 'Bilderhaken')}</div>${s.again ? _hmFoot(_hmBtn('cancel', 'Zurück')) : s.later ? _hmFoot(_hmBtn('fastener-later', 'Später')) : ''}`,
+hook: () => _hmForm('hook', `<h1>Miss den Bilderhaken.</h1>${_hmField('hook', 'Vom Nagel bis zur Mulde, in der das Bild hängt', (WandMounting.get(state).fastener || {}).hookCm || null)}`, 'Weiter', true),
+place: s => `<h1>Steht ${_hmQuote(s.z)} wie im Plan?</h1><p>Miss von der linken Wand bis zum linken und bis zum rechten Ende.</p>
+    <div class="hm-fig hm-is-h hm-pair"><b>${_hmBig(s.z.x)}</b><span>und</span><b>${_hmBig(s.z.x + s.z.width)}</b></div>${_hmFoot(_hmBtn('place-form', 'Anders'), _hmBtn('place-later', 'Später'), _hmBtn('place-ok', 'Stimmt', true))}`,
+placeForm: s => _hmForm('place', `<h1>Was hast du gemessen?</h1><p>Beides von der linken Wand aus.</p>${_hmField('left', 'Bis zum linken Ende')}${_hmField('right', 'Bis zum rechten Ende')}`, 'Vergleichen', true),
+shift: s => `<div class="hm-warn"><h1>${_hmQuote(s.z)}: Die Mitte liegt ${_hmLen(Math.abs(s.d))} weiter ${_hmRight(s.d)} als im Plan.</h1><p>${s.hung ? _hmHanging(s.hung).trim() : 'Rück es zurecht und tipp auf „Nochmals messen“, oder ändere den Plan.'}</p></div>${_hmPlanOr(s, `<p><button type="button" class="hm-link" data-hang="place-form">Nochmals messen</button></p>`)}`,
+off: s => `<div class="hm-warn"><h1>Die Bilder sitzen ${_hmLen(Math.abs(s.d))} ${_hmRight(s.d)} von der Mitte von ${_hmQuote(s.z)}.</h1>${s.hung ? `<p>${_hmHanging(s.hung).trim()}</p>` : ''}</div>${_hmPlanOr(s)}`,
+nothing: () => `<h1>Steht unter den Bildern ein Möbel, zum Beispiel ein Sofa?</h1><p>Im Plan ist dort nichts.</p>${_hmFoot(_hmBtn('place-later', 'Später'), _hmBtn('place-other', 'Ja'), _hmBtn('place-nothing', 'Nein, nichts', true))}`,
+missing: s => `<div class="hm-warn"><h1>Das Möbel fehlt im Plan.</h1><p>${s.hung ? _hmHanging(s.hung).trim() : 'Zeichne es im Plan ein und richte die Bilder danach neu aus.'}</p></div>${_hmPlanOr(s)}`,
+size: s => `${_hmHead(s.item)}<h1>Stimmt die Grösse?</h1><p>Miss das Bild mit dem Rahmen: Breite ${_hmLen(s.item.f.width)}, Höhe ${_hmLen(s.item.f.height)}.</p>${_hmAlready(s)}${_hmFoot(_hmBtn('plan-item', 'Nein, im Plan ändern'), _hmBtn('later', 'Später'), _hmBtn('size-ok', 'Ja, stimmt', true))}`,
+hanger: s => {
+const f = s.item.f, two = s.points > 1, how = s.how === 'wire' ? 'Zieh den Draht nach oben, so wie das Bild hängt, und miss von der Oberkante bis zum Draht.' : s.how === 'outside' ? 'Der Aufhänger liegt nach der letzten Änderung ausserhalb des Bildes. Miss ihn neu.' : two ? 'Leg das Bild vor dich, die Vorderseite nach oben. Miss jeden Aufhänger von links und von oben.' : 'Er sitzt in der Mitte des Bildes. Miss von der Oberkante bis zum Aufhänger.';
+const fields = two ? Array.from({ length: s.points }, (_, i) => _hmField(`x${i}`, `Aufhänger ${i + 1}: von der linken Kante`) + _hmField(`y${i}`, `Aufhänger ${i + 1}: von der Oberkante`)).join('') : _hmField('y0', 'Von der Oberkante');
+return `${_hmHead(s.item)}<h1>${two ? `Miss die ${s.points} Aufhänger.` : 'Miss den Aufhänger.'}</h1>${_hmForm('hanger', `<p>${how}</p>${fields}${_hmAlready(s)}`, 'Loch zeigen').replace('<div class="hm-foot">', `<div class="hm-foot">${_hmBtn('plan-item', 'Im Plan ändern')}${_hmBtn('later', 'Später')}`)}`;
+},
+danger: s => `${_hmHead(s.item)}<div class="hm-warn"><h1>Hier nicht bohren.</h1>${[...new Set(s.findings.map(q => q.text))].map(t => `<p>${escHtml(t)}</p>`).join('')}</div>${_hmAlready(s)}${_hmFoot(_hmBtn('show', 'Masse trotzdem zeigen'), _hmBtn('later', 'Bild auslassen'), _hmBtn('plan-item', 'Im Plan verschieben', true))}`,
+figures: s => {
+const h = s.holes[0], r = s.ref, d = r && h.floor - r.height, nm = r && _hmName(r.item), edge = r && r.kind === 'hung', abs = r && _hmLen(Math.abs(d));
+const high = !r ? _hmFig('hm-is-v', _hmBig(h.floor), 'vom Boden')
+: edge ? _hmFig('hm-is-v', _hmEven(d) ? '0' : _hmBig(Math.abs(d)), _hmEven(d) ? `gleich hoch wie die Oberkante von ${nm}` : `${d > 0 ? 'über' : 'unter'} der Oberkante von ${nm}`)
+: _hmFig('hm-is-v', _hmEven(d) ? '0' : _hmBig(Math.abs(d)), _hmEven(d) ? `gleich hoch wie das Kreuz von ${nm}` : `${d > 0 ? 'höher' : 'tiefer'} als das Kreuz von ${nm}`);
+const how = !r ? '<p>Miss nicht ab der Sockelleiste. Kleb ein Stück Klebeband hin und zeichne darauf ein Kreuz, genau auf dem Mass.</p>'
+: `<p>${s.plumb ? `Senkrecht ${WandMounting.get(state).marks[s.plumb.id].holes[0].floor > h.floor ? 'unter' : 'über'} dem Kreuz von ${_hmName(s.plumb)}. ` : ''}Übertrag zuerst die Höhe ${edge ? 'der Oberkante' : 'des Kreuzes'} von ${nm} mit einer Wasserwaage, nicht mit dem Handy.${_hmEven(d) ? '' : ` Dann miss ${abs} nach ${d > 0 ? 'oben' : 'unten'}.`}</p>`;
+const again = { plan: `Plan seither anders. ${_hmTape}`, fastener: `Aufhängung geändert. ${_hmTape}`, again: _hmTape }[s.changed];
+return `${_hmHead(s.item)}${again ? `<p class="hm-say">${again}</p>` : ''}${[...new Set(s.warnings.map(q => q.text))].map(t => `<p class="hm-caution">${escHtml(t)}</p>`).join('')}
+      ${_hmFig('hm-is-h', _hmBig(h.left), 'von links')}${high}${_hmMore(s.holes).map(t => `<p class="hm-say">${t}</p>`).join('')}${how}${_hmAlready(s)}
+      ${_hmFoot(_hmBtn('later', 'Später'), WandGuide.items().pics.some(p => WandGuide.stateOf(p) === 'marked') ? _hmBtn('check', 'Kontrollieren') : '', _hmBtn('marked', 'Angezeichnet', true))}`;
+},
+already: s => `${_hmHead(s.item)}<h1>Hängt es genau wie im Plan?</h1><p>Linke Kante ${_hmLen(s.item.f.x)} von links, Oberkante ${_hmLen(state.wall.height - s.item.f.y)} vom Boden.</p>${_hmFoot(_hmBtn('cancel', 'Zurück'), _hmBtn('already-no', 'Nein'), _hmBtn('already-yes', 'Ja', true))}`,
+hung: s => `${_hmHead(s.item)}<h1>${_hmName(s.item)} hängt.</h1>${s.changed ? '<p>Plan seither anders.</p>' : ''}${_hmFoot(_hmBtn('unhang', 'Hängt doch nicht'), _hmBtn('next', 'Weiter', true))}`,
+putOff: s => `${_hmHead(s.item)}<h1>Zurückgestellt.</h1><p>Hier wolltest du nicht bohren. Verschieb das Bild zuerst im Plan.</p>${_hmFoot(_hmBtn('remark', 'Neu anzeichnen'), _hmBtn('plan-item', 'Im Plan verschieben'), _hmBtn('next', 'Weiter', true))}`,
+cross: s => `${_hmHead(s.item, 'Gegenprobe')}<p>Miss vom Kreuz waagrecht bis zum rechten Ende der Wand und senkrecht bis zur Decke.</p>${_hmFig('hm-is-h', _hmBig(s.right), 'bis zum rechten Ende')}${_hmFig('hm-is-v', _hmBig(s.ceiling), 'bis zur Decke')}
+    <p class="hm-small">Mit einem Distanzmesser: Halte die Hinterkante ans Kreuz.</p>${_hmFoot(_hmBtn('cross-form', 'Anders'), _hmBtn('cross-later', 'Später'), _hmBtn('cross-ok', 'Stimmt', true))}`,
+crossForm: s => `${_hmHead(s.item, 'Gegenprobe')}<h1>Was hast du gemessen?</h1>${_hmForm('cross', `${_hmField('right', 'Vom Kreuz bis zum rechten Ende', s.right)}${_hmField('ceiling', 'Vom Kreuz bis zur Decke', s.ceiling)}`, 'Vergleichen', true)}`,
+crossDiff: s => {
+const [what, d] = s.diffs[s.at], by = _hmLen(Math.abs(d)), more = d > 0;
+return `${_hmHead(s.item, 'Gegenprobe')}<div class="hm-warn"><h1>${s.at ? 'Auch die Höhe weicht ab. ' : ''}${what === 'right' ? `Nach rechts sind es ${by} ${more ? 'mehr' : 'weniger'} als im Plan.` : `Bis zur Decke sind es ${by} ${more ? 'mehr' : 'weniger'} als im Plan.`}</h1><p>${what === 'right'
+? `Miss nochmals von links bis zum Kreuz. Sind es ${_hmLen(s.left)}, sitzt es richtig und die Wand ist ${more ? 'breiter' : 'schmaler'} als im Plan. Sonst versetz das Kreuz.`
+: `Miss nochmals vom Boden bis zum Kreuz, nicht ab der Sockelleiste. Sind es ${_hmLen(s.floor)}, sitzt es richtig und die Wand ist ${more ? 'höher' : 'niedriger'} als im Plan. Sonst versetz das Kreuz.`}</p></div>${_hmFoot(_hmBtn('cross-moved', 'Kreuz versetzt'), _hmBtn('cross-right', 'Kreuz sitzt richtig', true))}`;
+},
+check: s => {
+const r = s.ref, nm = r && _hmName(r.item), some = s.bad.size > 0;
+const rows = s.rows.map(q => {
+const h = q.holes[0], b = s.bad.get(q.item.id), text = q.ref ? 'von hier aus messen.' : r.kind === 'hung' ? `Loch ${_hmSide(h.left - r.left)}, ${_hmEven(h.floor - r.height) ? 'gleich hoch wie die Oberkante' : `${_hmLen(Math.abs(h.floor - r.height))} ${h.floor > r.height ? 'über' : 'unter'} der Oberkante`}.` : `${_hmSide(h.left - r.left)}, ${_hmHigh(h.floor - r.height)}.`;
+const open = WandHangMode._row === q.item.id;
+return `<li><button type="button" class="hm-row${b ? ' is-bad' : ''}" data-hang-row="${escHtml(q.item.id)}" aria-expanded="${open}"><span><b>${_hmName(q.item)}:</b> ${text} ${_hmMore(q.holes).join(' ')}</span><i>${b === 'wrong' ? 'stimmt nicht' : b === 'stop' ? 'nicht bohren' : ''}</i></button>${open ? `<div class="hm-two">${_hmBtn('row-wrong', 'Stimmt nicht')}${_hmBtn('row-stop', 'Hier nicht bohren')}</div>` : ''}</li>`;
+}).join('');
+return `<h1>Kontrollier, bevor du bohrst.</h1>
+      <p>${r.kind === 'hung' ? `Miss alles ab der linken Kante und der Oberkante von ${nm}, waagrecht und senkrecht, nie schräg.` : `Miss alles ab dem Kreuz von ${nm}, waagrecht und senkrecht, nie schräg.`}</p><ul class="hm-rows">${rows}</ul>
+      <p>Schau einmal von der Tür. Prüf jedes Kreuz mit dem Ortungsgerät. Meldet es etwas, bohr dort nicht und tipp die Zeile an.</p>
+      ${_hmFoot(some ? '' : _hmBtn('check-later', 'Später'), s.more && !some ? _hmBtn('mark-on', 'Weiter anzeichnen') : '', _hmBtn('checked', some ? 'Weiter' : 'Alles stimmt', true))}`;
+},
+again: s => `${_hmHead(s.item)}<h1>Miss zuerst ${_hmName(s.item)} nochmals.</h1><p>Alles andere geht von diesem Kreuz aus. Miss nicht ab der Sockelleiste.</p>${_hmFig('hm-is-h', _hmBig(s.left), 'von links')}${_hmFig('hm-is-v', _hmBig(s.floor), 'vom Boden')}${_hmFoot(_hmBtn('cross-moved', 'Kreuz versetzt'), _hmBtn('again-ok', 'Stimmt', true))}`,
+hungRight: s => `${_hmHead(s.item)}<h1>Hängt ${_hmName(s.item)} genau nach Plan?</h1><p>Linke Kante ${_hmLen(s.item.f.x)} von links, Oberkante ${_hmLen(state.wall.height - s.item.f.y)} vom Boden, nicht ab der Sockelleiste.</p>${_hmFoot(_hmBtn('hung-no', 'Nein'), _hmBtn('hung-yes', 'Ja', true))}`,
+drill: s => `${_hmHead(s.item)}<h1>Loch beim Kreuz.</h1><p>Zieh danach das Klebeband ab und häng das Bild auf.</p>${s.unchecked ? '<p class="hm-caution">Dieses Kreuz ist nicht kontrolliert.</p>' : ''}
+    <p class="hm-small">${_hmLen(s.holes[0].left)} von links, ${_hmLen(s.holes[0].floor)} vom Boden. Der Aufhänger liegt ${_hmLen(s.holes[0].drop)} unter der Oberkante.</p>${_hmMore(s.holes).map(t => `<p class="hm-small">${t}</p>`).join('')}
+    ${_hmFoot(_hmLevel(), _hmBtn('remark', 'Neu anzeichnen'), _hmBtn('hung', 'Hängt', true))}`,
+plain: s => `${_hmHead(s.item)}<h1>${s.how === 'standing' ? `${_hmName(s.item)} steht auf der Leiste.` : `${_hmName(s.item)} hat keinen Aufhänger.`}</h1><p>${s.how === 'standing' ? 'Es braucht kein eigenes Loch.' : 'Es zählt die Bildkante.'} Linke Kante ${_hmLen(s.item.f.x)} von links.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', s.how === 'standing' ? 'Steht' : 'Hängt', true))}`,
+ledge: s => {
+const z = s.item.z, top = state.wall.height - z.y, r = s.ref, d = r && top - r.height, nm = r && _hmName(r.item);
+const high = !r ? `${_hmLen(top)} vom Boden, nicht ab der Sockelleiste` : r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante von ${nm}` : `${_hmLen(Math.abs(d))} ${d > 0 ? 'über' : 'unter'} der Oberkante von ${nm}`) : _hmEven(d) ? `gleich hoch wie das Kreuz von ${nm}` : `${_hmLen(Math.abs(d))} ${d > 0 ? 'höher' : 'tiefer'} als das Kreuz von ${nm}`;
+return `${_hmHead(s.item, '')}<h1>Montier zuerst die Leiste.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} von links.</p><p>Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
+},
+end: s => {
+const list = a => a.map(_hmName).join(', ');
+return `<h1>${s.open.length || s.off.length ? (s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`) : 'Alles hängt.'}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}${s.open.length || s.off.length ? '' : '<p>Schau nochmals aus zwei Metern Abstand.</p>'}
+      ${_hmFoot(_hmLevel(), s.open.length ? _hmBtn('all', 'Weiter anzeichnen') : '', _hmBtn('close', 'Fertig', true))}`;
+},
+blocked: s => `<h1>Hier geht es nicht.</h1><p>${s.why}</p>${_hmFoot(_hmBtn('close', 'Zurück zum Plan', true))}`,
+};
+const _hmLevel = () => (window.WandLevel && WandLevel.available() ? _hmBtn('level', 'Gerade?') : '');
+const _hmAlready = s => `<p><button type="button" class="hm-link" data-hang="already">Hängt schon</button></p>`;
+function _hmNote(n) {
+const text = n.what === 'later' ? (n.id === 'place' ? (n.z ? `${_hmQuote(n.z)} nicht geprüft` : 'Möbel unter den Bildern nicht geprüft') : 'Erstes Kreuz nicht geprüft')
+: n.what === 'shift' ? `${_hmQuote(n.z)} steht ${_hmLen(Math.abs(n.d))} weiter ${_hmRight(n.d)} als im Plan` : n.what === 'missing' ? 'Ein Möbel fehlt im Plan' : _hmRoom(n);
+return `<button type="button" class="hm-link" data-hang="note" data-note="${n.id}">${text}</button>`;
+}
+function _hmRoom(n) {
+const t = WandGuide.tol(), w = n.right - n.plan.right, h = n.ceiling - n.plan.ceiling, off = [Math.abs(w) > t, Math.abs(h) > t];
+const wide = `${_hmLen(Math.abs(w))} ${w > 0 ? 'breiter' : 'schmaler'}`, high = `${_hmLen(Math.abs(h))} ${h > 0 ? 'höher' : 'niedriger'}`;
+return off[0] && off[1] ? `Wand ${wide} und ${high} als im Plan` : off[0] ? `Wand ${wide} als im Plan` : off[1] ? `Wand ${high} als im Plan` : 'Gegenprobe gemacht';
+}
+WandHangMode.render = function (focus) {
+const root = document.getElementById('hang-mode');
+if (!root) return;
+const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
+WandHangMode._screen = s; root._key = key; root.dataset.screen = s.kind;
+const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
+const steps = `<ol class="hm-steps">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<li${i === step ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
+const name = fastener && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fastener.hookCm)}` : WandMounting.FASTENERS[fastener.kind]);
+const inStep = ['figures', 'size', 'hanger', 'danger', 'check', 'drill', 'cross', 'hung', 'putOff'].includes(s.kind);
+const row = (list, cls) => (inStep && list.length ? `<div class="hm-links ${cls}">${list.join('')}</div>` : '');
+const saved = WandHangMode._saved === true ? '' : `<p class="hm-caution" role="alert">${WandHangMode._saved === 'other' ? 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.' : 'Nicht gesichert: Der Speicher ist voll oder gesperrt.'}</p>`;
+const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh das Klebeband ab. ${put.map(escHtml).join(', ')} ${put.length === 1 ? 'ist' : 'sind'} zurückgestellt.</p>` : '';
+const top = same ? root.querySelector('.hm-body').scrollTop : 0;
+root.innerHTML = `<header class="hm-top">${steps}<button type="button" class="hm-link" data-hang="close">Zum Plan</button></header>
+    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${saved}${off}${row(name ? [`<button type="button" class="hm-link" data-hang="fastener">${name}</button>`] : [], 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
+const body = root.querySelector('.hm-body');
+body.scrollTop = top;
+const field = body.querySelector('input');
+if (field && !same) field.focus({ preventScroll: true });
+else if (focus) (root.querySelector(focus) || body.querySelector('.is-main') || root.querySelector('button')).focus({ preventScroll: true });
+};
+const _hmDo = {
+nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
+'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
+'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) selectZone(s.z.id); },
+'plan-item': s => { WandHangMode.close(); setEditMode('frames'); selectFrame(s.item.id); },
+'size-ok': s => WandGuide.sizeOk(s.item.f), later: s => WandGuide.later(s.item.id), show: s => WandGuide.showAnyway(s.item.id), marked: s => WandGuide.marked(s.item.id), remark: s => WandGuide.remark(s.item.id),
+already: s => WandGuide.askAlready(s.item.id), 'already-yes': () => WandGuide.already(true), 'already-no': () => WandGuide.already(false),
+'cross-ok': WandGuide.crossOk, 'cross-later': WandGuide.crossLater, 'cross-form': WandGuide.crossForm, 'cross-right': WandGuide.crossRight, 'cross-moved': WandGuide.crossMoved,
+check: WandGuide.checkNow, 'check-later': WandGuide.checkLater, 'mark-on': WandGuide.markOn, checked: WandGuide.checked, 'again-ok': WandGuide.againOk, 'hung-yes': WandGuide.hungYes, 'hung-no': WandGuide.hungNo,
+'row-wrong': () => { WandGuide.row(WandHangMode._row, 'wrong'); WandHangMode._row = null; }, 'row-stop': () => { WandGuide.row(WandHangMode._row, 'stop'); WandHangMode._row = null; },
+hung: s => WandGuide.hung(s.item.id), unhang: s => { WandGuide.cancel(); WandGuide.unhang(s.item.id); }, next: WandGuide.next, all: WandGuide.all,
+level: () => WandLevel.open(), close: () => WandHangMode.close(),
+};
+function _hmAct(act, note) {
+const s = WandHangMode._screen;
+if (act === 'note') WandGuide.reopen(note); else _hmDo[act](s);
+if (act !== 'checked') WandGuide.session().put = [];                      // said once, right after the check
+if (!WandHangMode.on() || act === 'level') return;
+WandHangMode.save();
+WandHangMode.render(act.startsWith('row-') ? '.hm-rows button' : '.is-main');
+}
+function _hmSubmit(form) {
+const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.querySelector('.hm-error').textContent = text; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; };
+const f = s.item && s.item.f, max = { hook: WandMounting.MAX_HOOK_CM, left: 5000, right: 5000, ceiling: 5000 };
+for (const i of form.querySelectorAll('input')) i.removeAttribute('aria-invalid');
+for (const i of form.querySelectorAll('input')) {
+const id = i.dataset.hangField, hi = id in max ? max[id] : id[0] === 'x' ? f.width : f.height, cm = WandUnits.parseInput(i.value);
+if (!(cm < hi && (cm > 0 || (cm === 0 && ['left', 'right', 'ceiling'].includes(id))))) return wrong(i, `Bitte eine Zahl zwischen 0 und ${_hmLen(hi)} eingeben.`);
+val[id] = cm;
+}
+const act = form.dataset.hangForm;
+if (act === 'hook') WandGuide.fastener('hook', val.hook);
+if (act === 'place') { if (val.right <= val.left) return wrong(form.querySelector('[data-hang-field="right"]'), 'Das rechte Ende liegt weiter weg als das linke.'); WandGuide.placeMeasured(val.left, val.right); }
+if (act === 'cross') WandGuide.crossMeasured(val.right, val.ceiling);
+if (act === 'hanger') WandGuide.hangers(f, Object.keys(val).filter(k => k[0] === 'y').map(k => ({ x: val['x' + k.slice(1)] ?? null, y: val[k] })));
+WandHangMode.save(); WandHangMode.render('.is-main');
+}
+function _hmKeys(e) {
+const root = document.getElementById('hang-mode');
+if (!root || document.getElementById('home-level')) return;
+e.stopImmediatePropagation();
+const g = e.type === 'keydown' && e.target.closest && e.target.closest('g[data-hang-item]');
+if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); _hmPick(g.dataset.hangItem); }
+}
+function _hmPick(id) { if (WandGuide.pick(id)) { WandHangMode._row = null; WandHangMode.render('.is-main'); } }
+async function _hmAwake() {
+try { if (WandHangMode.on() && document.visibilityState === 'visible' && navigator.wakeLock) WandHangMode._lock = await navigator.wakeLock.request('screen'); } catch { /* refused, or the battery is low: every step is saved anyway */ }
+}
+WandHangMode.open = function () {
+if (WandHangMode.on() || !window.WandHome || !WandHome.on() || WandPlan.isFree()) return false;
+selectFrame(null);
+if (window.WandFull && WandFull.active) WandFull.close();
+const root = document.createElement('main');
+root.id = 'hang-mode'; root.setAttribute('aria-label', 'Aufhängen');
+WandHangMode._behind = [...document.body.children].filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
+for (const el of WandHangMode._behind) el.inert = true;
+document.body.append(root);
+document.documentElement.classList.add('is-hanging');
+root.addEventListener('click', e => {
+const b = e.target.closest('[data-hang]'), row = e.target.closest('[data-hang-row]'), g = e.target.closest('[data-hang-item]');
+if (b) { _hmAct(b.dataset.hang, b.dataset.note); return; }
+if (row) { const id = row.dataset.hangRow; if (WandGuide.session().bad.has(id)) { WandGuide.row(id, null); WandHangMode._row = null; } else WandHangMode._row = WandHangMode._row === id ? null : id; WandHangMode.render(`[data-hang-row="${CSS.escape(id)}"]`); return; }
+if (g) _hmPick(g.dataset.hangItem);
+});
+root.addEventListener('submit', e => { e.preventDefault(); _hmSubmit(e.target); });
+for (const t of ['keydown', 'keyup', 'keypress']) addEventListener(t, _hmKeys, true);
+document.addEventListener('visibilitychange', _hmAwake);
+WandHangMode._row = null; WandHangMode._screen = null;
+const id = state.project && state.project.currentProjectId, old = id && WandProjects.loadProject(id);
+WandHangMode._stamp = old ? old.updatedAt : null;
+WandGuide.start();
+if (!WandGuide.blocked()) WandHangMode.save();
+WandHangMode.render('.is-main');
+_hmAwake();
+return true;
+};
+WandHangMode.close = function () {
+const root = document.getElementById('hang-mode');
+if (!root) return;
+root.remove();
+document.documentElement.classList.remove('is-hanging');
+for (const el of WandHangMode._behind || []) el.inert = false;
+for (const t of ['keydown', 'keyup', 'keypress']) removeEventListener(t, _hmKeys, true);
+document.removeEventListener('visibilitychange', _hmAwake);
+if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHangMode._lock = null; }
+if (location.hash === '#aufhaengen') history.replaceState(null, '', location.pathname + location.search);
+refreshUI();
+};
+addEventListener('load', () => { if (location.hash === '#aufhaengen') setTimeout(() => WandHangMode.open(), 400); });
+addEventListener('hashchange', () => { if (location.hash === '#aufhaengen') WandHangMode.open(); });
