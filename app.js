@@ -737,6 +737,7 @@ if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall
 state.frames      = d.frames;
 state.constraints = d.constraints;
 state.frameTypes  = d.frameTypes;
+parkedIdeasToHeight(state.wall.height, d.wall.height);
 state.wall        = d.wall;
 if (!state.wall.type) state.wall.type = 'flat';
 if (!state.wall.staircase) state.wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -3357,15 +3358,47 @@ if (!bad) return null;
 const [lo, hi] = WALL_SIZE_CM[bad[0]].map(v => WandUnits.formatLength(v, 0));
 return { field: bad[0], text: `Die ${bad[2]} der Wand muss zwischen ${lo} und ${hi} liegen.` };
 }
+function layoutToHeight(o, from, to) {
+const dy = to - from;
+if (!dy || !o) return;
+const middle = new Set((o.guides || []).filter(g => g.type === 'wall-center' && g.orientation === 'horizontal').map(g => g.id));
+const onMiddle = new Set((o.guideLocks || []).filter(l => l.enabled && middle.has(l.guideId)).map(l => l.frameId));
+for (const f of o.frames || []) f.y += onMiddle.has(f.id) ? dy / 2 : dy;
+for (const g of o.guides || []) if (g.orientation === 'horizontal') g.position += middle.has(g.id) ? dy / 2 : dy;
+}
+function parkedIdeasToHeight(from, to) {
+for (const v of state.variants || []) if (v.layout) layoutToHeight(v.layout, from, to);
+}
+function wallThingsToHeight(from, to) {
+const wall = state.wall, dy = to - from, sc = wall.staircase;
+for (const z of wall.zones || []) z.y += dy;
+if (sc) for (const k of ['startYcm', 'endYcm']) if (Number.isFinite(sc[k])) sc[k] += dy;
+wall.datums = (wall.datums || []).map(d => (d.orientation === 'horizontal' ? { ...d, positionCm: d.positionCm + dy } : d)).filter(d => d.positionCm >= 0);
+}
+function tooHighText() {
+const names = state.frames.filter(f => f.y < -0.05 || (window.WandShape && WandShape.over(f).cm)).map(f => `„${f.name}“`);
+if (!names.length) return '';
+if (names.length === 1) return `${names[0]} hängt zu hoch und ragt über die Decke. Häng es tiefer.`;
+const shown = names.slice(0, 3), rest = names.length - shown.length;
+return rest ? `${shown.join(', ')} und ${rest} weitere hängen zu hoch und ragen über die Decke. Häng sie tiefer.`
+: `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]} hängen zu hoch und ragen über die Decke. Häng sie tiefer.`;
+}
 function setWallSize(width, height) {
 const bad = wallSizeProblem(width, height);
 if (bad) { showRuleToast(bad.text); return false; }
 if (width === state.wall.width && height === state.wall.height) return true;
 if (!WandPlan.allowWallSize(width, height)) return false;
+const was = state.wall.height;
 state.wall.width = width; state.wall.height = height;
+if (was !== height) {
+layoutToHeight(state, was, height); wallThingsToHeight(was, height); parkedIdeasToHeight(was, height);
+if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;        // both remember heights of the old wall
+}
 fitView(); applyAndCommit();
 saveToHistory();
 refreshAll();
+const high = was !== height && tooHighText();
+if (high) showRuleToast(high);
 return true;
 }
 ['wall-width','wall-height'].forEach(id => {

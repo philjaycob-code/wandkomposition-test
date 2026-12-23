@@ -277,7 +277,7 @@ html[data-app="home"] .pm-files { padding: var(--s5) 0 0; }
 html[data-app="home"] .pm-storage-info { border: 0; padding: var(--s5) 0 0; }
 html[data-app="home"] .project-toast { border-radius: 12px; font-size: 14px; }
 html[data-app="home"] .wand-pool-toast { left: var(--toast-x, 50%); top: var(--toast-y, 80px); bottom: auto !important;      /* style.css lifts it over the open pool */
-  background: var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.4; padding: 10px 16px; box-shadow: 0 10px 28px rgba(12, 12, 15, 0.28); width: max-content; max-width: min(560px, calc(100vw - 32px)); }
+  background: var(--ink); border-radius: 12px; font-size: 14px; line-height: 1.4; padding: 10px 16px; box-shadow: 0 10px 28px rgba(12, 12, 15, 0.28); width: max-content; max-width: min(560px, calc(100vw - 32px), var(--toast-w, 560px)); }
 html[data-app="home"] .wand-pool-toast:not(.show) { transition: none; }      /* gone at once: it steps back for something else */
 html[data-app="home"] .wand-pool-toast-msg { white-space: normal; }
 html[data-app="home"] .wand-pool-toast-action { border: 0; padding: 4px 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }

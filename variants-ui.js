@@ -74,6 +74,7 @@ function forgetVariantHistories() { _vuParked.clear(); }
 const _vuJoined = () => !!(window.WandRoom && state.activeWallId && WandRoom.row(state, state.activeWallId));
 function _vuRebase(step, now) {
 const d = JSON.parse(step), out = { ...now };
+layoutToHeight(d, d.wall.height, now.wall.height);       // the wall may have another height since: the floor stays
 for (const k of WandVariants.LAYOUT_KEYS) out[k] = d[k] || [];
 for (const k of Object.keys(now)) if (/^next[A-Z]\w*Id$/.test(k)) out[k] = Math.max(Number(now[k]) || 1, Number(d[k]) || 1);
 const missing = (key, ids) => (d[key] || []).filter(x => ids.has(x.id) && !now[key].some(y => y.id === x.id));
