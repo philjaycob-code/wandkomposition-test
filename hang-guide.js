@@ -156,7 +156,7 @@ WandGuide.levelingAgain = () => { G.sub = { kind: 'leveling', again: true }; };
 WandGuide.levelingLater = () => { G.later.leveling = true; };
 WandGuide.lineSet = function () { const r = WandGuide.reference(); G.line = { id: r.item.id, kind: r.kind, left: r.left, height: r.height }; G.sub = null; if (G.view === 'check') G.lineAsked = true; };
 WandGuide.lineByLevel = () => { G.leveling = 'level'; G.line = null; G.sub = null; };
-WandGuide.lineOk = () => { G.lineAsked = true; };
+WandGuide.lineOk = () => { G.lineAsked = true; if (G.sub && G.sub.kind === 'lineStill') G.sub = null; };
 WandGuide.lineAgain = () => { const r = WandGuide.reference(); G.sub = { kind: 'line', item: r.item, ref: r }; };
 WandGuide.placeOk = () => { const { z } = WandGuide.place(); _wgM.answer({ zoneId: z.id, measured: { left: z.x, right: z.x + z.width } }); G.returned = false; };
 WandGuide.placeLater = () => { G.later.place = true; G.returned = false; };
@@ -227,7 +227,9 @@ function _wgSettle({ wrong, ok }) {
 G.sub = null; G.bad.clear();
 _wgM.check(ok);
 for (const id of wrong) { _wgM.unmark(id); G.again.add(id); }
-if (wrong.length) { _wgView('mark'); G.sel = wrong[0]; G.sure = null; } else WandGuide.hangOn();
+if (!wrong.length) { WandGuide.hangOn(); return; }
+_wgView('mark'); G.sel = wrong[0]; G.sure = null;
+if (_wgLaser() && _wgLineFits()) G.sub = { kind: 'lineStill', ref: WandGuide.reference() };      // a line that moved would put the new cross just as wrong
 }
 WandGuide.againOk = function () { const { item, rest } = G.sub; _wgM.crossCheck(item.id, 'ok'); _wgSettle({ wrong: rest.wrong.filter(id => id !== item.id), ok: [...new Set([...rest.ok, item.id])] }); };
 WandGuide.hungYes = () => _wgSettle(G.sub.rest);

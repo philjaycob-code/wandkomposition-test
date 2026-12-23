@@ -1226,6 +1226,7 @@ html[data-app="home"] #hang-mode .hm-svg text { fill: #fff; font-weight: 500; te
 html[data-app="home"] #hang-mode .hm-tick { fill: #fff; }
 html[data-app="home"] #hang-mode .hm-tick-v { stroke: var(--ink); }
 html[data-app="home"] #hang-mode .hm-cross rect { fill: #8fc7ff; }
+html[data-app="home"] #hang-mode .hm-cross.is-other { opacity: 0.4; }      /* hole 2 of the picture everything is measured from */
 html[data-app="home"] #hang-mode .hm-cross.is-bad rect { fill: var(--red); }
 html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
 @media (max-width: 380px) {
