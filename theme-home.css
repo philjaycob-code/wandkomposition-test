@@ -943,6 +943,7 @@ html[data-app="home"] .fc-touch-zone { display: none; }
 @media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
   html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
   html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] #btn-home-upload.home-card { min-height: 134px; }      /* in Zuhause it is the red card, not a small button */
   html[data-app="home"] :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
   html[data-app="home"] .home-wall-color { min-height: 44px; }

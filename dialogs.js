@@ -75,8 +75,10 @@ const reg = ov && WandDialogs.REGISTRY[ov.id];
 const btn = reg && document.getElementById(reg.close);
 if (btn) btn.click();
 };
+WandDialogs.HOLD_MS = 400;
 WandDialogs._onShown = function (ov) {
 if (WandDialogs._openers.has(ov)) return;
+ov._holdUntil = performance.now() + WandDialogs.HOLD_MS;
 if (window.WandInsight) WandInsight.dialog(ov.id, true);
 if (window.WandHome && WandHome.on()) WandImagePool._toastDismiss();      // the message belongs to the wall
 const active = document.activeElement;
@@ -113,6 +115,7 @@ ov.setAttribute('aria-labelledby', h.id);
 new MutationObserver(() => {
 if (WandDialogs.isOpen(ov)) WandDialogs._onShown(ov); else WandDialogs._onHidden(ov);
 }).observe(ov, { attributes: true, attributeFilter: ['style', 'class'] });
+ov.addEventListener('click', e => { if (e.target === ov && performance.now() < (ov._holdUntil || 0)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 ov.addEventListener('mousedown', e => { ov._downOnBackdrop = e.target === ov; });
 ov.addEventListener('click', e => {
 if (e.target === ov && ov._downOnBackdrop && WandDialogs.isOpen(ov)) WandDialogs.close(ov);
