@@ -463,7 +463,10 @@ const p = pull; pull = null;
 sheet.style.transform = '';
 if (!p.moved) return;
 sheet._swiped = true; setTimeout(() => { sheet._swiped = false; }, 0);    // the click after it is not a tap on the grabber
-if (p.dy > 80 || (p.dy > 24 && p.v > 0.5)) { if (window.WandFeel) WandFeel.sink(sheet, p.dy, () => WandHome.tool(null)); else WandHome.tool(null); }
+if (p.dy > 80 || (p.dy > 24 && p.v > 0.5)) {
+const gone = WandHome._sheet, close = () => { if (WandHome._sheet === gone) WandHome.tool(null); };      // another sheet opened meanwhile stays (job 26)
+if (window.WandFeel) WandFeel.sink(sheet, p.dy, close); else close();
+}
 else if (window.WandFeel) WandFeel.settle(sheet, p.dy);
 };
 addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);

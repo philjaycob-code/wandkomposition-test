@@ -45,7 +45,7 @@ const a = reduced()
 ? run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms('fast'), easing: 'linear' })
 : run(el, [{ transform: `translateY(${from || 0}px)`, opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }], { duration: ms('normal'), easing: ease() });
 if (!a) { done(); return null; }
-a.addEventListener('finish', () => done()); a.addEventListener('cancel', () => done());
+a.addEventListener('finish', () => done());
 return a;
 },
 settle(el, from) {
