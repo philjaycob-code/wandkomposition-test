@@ -315,8 +315,10 @@ const f = WandCard.frame(); if (!f || f.locked) return;
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
 [f.width, f.height] = [f.height, f.width];
 f.orientation = f.width > f.height ? 'landscape' : 'portrait';
+const again = WandHardware.turned(f, f.height);                         // job 21: the hanger was measured from another edge
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
+if (again) showRuleToast(WandHardware.TURNED);
 });
 on('hc-own', 'click', () => { if (WandPlan.allow('images')) document.getElementById('fe-image-file').click(); });
 on('hc-stand', 'click', () => placeFramesOnLedge([WandCard.frame()]));

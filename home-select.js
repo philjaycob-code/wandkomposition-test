@@ -54,14 +54,16 @@ return `<g class="select-tick" pointer-events="none"><circle cx="${x}" cy="${y}"
 WandSelect.sameSize = function () {
 const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.includes(id)) || ids[0]);
 if (!first || ids.length < 2) return;
+let again = false;
 for (const id of ids) {
 const f = getFrame(id); if (f === first || f.locked) continue;
-const cx = f.x + f.width / 2, cy = f.y + f.height / 2;
+const cx = f.x + f.width / 2, cy = f.y + f.height / 2, w0 = f.width, turn = (f.width - f.height) * (first.width - first.height) < 0;
 f.width = first.width; f.height = first.height; f.orientation = first.orientation;
+if (turn) again = WandHardware.turned(f, w0) || again;                  // upright became sideways: another edge on top
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
 }
 applyAndCommit(ids); saveToHistory(); refreshUI();
-showRuleToast(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.`);
+showRuleToast(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}`);
 };
 WandSelect.ALIGN = [['ALIGN_TOP', 'Oben bündig', 'align-top'], ['ALIGN_CENTER_V', 'Mittig in einer Reihe', 'align-middle'], ['ALIGN_BOTTOM', 'Unten bündig', 'align-bottom'],
 ['ALIGN_LEFT', 'Links bündig', 'align-left'], ['ALIGN_CENTER_H', 'Mittig untereinander', 'align-center'], ['ALIGN_RIGHT', 'Rechts bündig', 'align-right']];

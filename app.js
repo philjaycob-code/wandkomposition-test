@@ -2603,16 +2603,19 @@ document.getElementById('fe-image-upload-label')?.click();
 function setOrientation(orient) {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f || f.orientation === orient) return;
+let again = false;
 if (f.frameTypeId) {
 applyTypeToFrame(f, f.frameTypeId, orient);
 } else {
 f.orientation = orient;
 [f.width, f.height] = [f.height, f.width];
+again = WandHardware.turned(f, f.height);      // job 21: the hanger was measured from another edge
 }
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit();
 saveToHistory();
 refreshAll();
+if (again) showRuleToast(WandHardware.TURNED);
 }
 function onFrameEditorChange() {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;

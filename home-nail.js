@@ -8,7 +8,7 @@ const st = WandHardware.frameStatus(f);
 if (st === 'standing' || st === 'measured') return st;
 if (st === 'edge-only') return 'none';
 if (getFrameDrillMounts(f).length > 1) return 'two';
-return st === 'invalid' ? 'outside' : st === 'estimated' ? 'wire' : 'ask';
+return st === 'invalid' ? 'outside' : f.hardware && f.hardware.type === 'wire' ? 'wire' : 'ask';      // a wire is measured pulled up, also after a turn
 };
 WandNail.later = f => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f));
 WandNail.points = f => (WandNail.kind(f) !== 'measured' || WandNail.later(f) ? [] : getFrameDrillMounts(f).map(m => ({ left: f.x + m.x, floor: state.wall.height - f.y - m.y, drop: m.y })));

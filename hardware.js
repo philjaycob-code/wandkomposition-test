@@ -61,6 +61,17 @@ if (!hw.measured) return 'unmeasured';
 if (hw.type === 'wire' && !hw.measuredUnderLoad) return 'estimated';
 return 'measured';
 };
+WandHardware.turned = function (f, w0) {
+const was = !!(f.hardware && f.hardware.measured && f.hardware.type !== 'edge-only');
+const y = v => (v > 0 && v < f.height ? v : Math.min(10, Math.round(f.height / 4)));
+if (f.mounts && f.mounts.length) f.mounts = f.mounts.map(m => ({ x: m.x / w0 * f.width, y: y(m.y) }));
+f.mountOffset = y(f.mountOffset);
+if (f.hardware && f.hardware.type !== 'edge-only') f.hardware = { ...f.hardware, dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
+if (window.WandNail && WandNail._typed) delete WandNail._typed[f.id];      // figures typed so far (home-nail.js)
+if (f.assumedSize) f.assumedSize = { width: f.assumedSize.height, height: f.assumedSize.width };
+return was;
+};
+WandHardware.TURNED = 'Nach dem Drehen ist eine andere Kante oben. Miss den Aufhänger neu.';
 WandHardware.isValidStatus = function (status) {
 return status === 'measured' || status === 'estimated';
 };
