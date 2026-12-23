@@ -111,20 +111,23 @@ if (f) { used.add(f.id); updates.push({ frameId: f.id, item: it }); } else creat
 }
 return { updates, creates };
 };
+WandWorks.csvCell = function (v) {
+let t = String(v == null ? '' : v);
+if (/^[=+\-@\t\r]/.test(t) && !/^[+-]?\d+([.,]\d+)?$/.test(t)) t = "'" + t;
+return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+};
 WandWorks.csv = function (s, opts = {}) {
 s = s || window.state;
 const imp = opts.units === 'imperial', u = imp ? 'in' : 'cm';
 const num = cm => (Math.round((imp ? cm / 2.54 : cm) * 10) / 10).toFixed(1).replace('.', ',');
-const cell = v => { const t = String(v == null ? '' : v); return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-const safe = v => { const t = String(v == null ? '' : v); return /^[=+\-@\t]/.test(t) ? "'" + t : t; };
 const H = s.wall.height;
 const frames = [...(s.frames || [])].sort((a, b) => a.x - b.x || a.y - b.y);
 const lines = [['Nr', 'Bild', ...WandWorks.FIELDS.map(f => f.header), `Breite (${u})`, `Höhe (${u})`,
-`Mitte ab Boden (${u})`, `Oberkante ab Boden (${u})`, `Links ab Wandkante (${u})`].map(cell).join(';')];
+`Mitte ab Boden (${u})`, `Oberkante ab Boden (${u})`, `Links ab Wandkante (${u})`].map(WandWorks.csvCell).join(';')];
 frames.forEach((f, i) => {
 const w = f.work || {};
-lines.push([i + 1, safe(f.name), ...WandWorks.FIELDS.map(x => safe(w[x.key] || '')), num(f.width), num(f.height),
-num(H - (f.y + f.height / 2)), num(H - f.y), num(f.x)].map(cell).join(';'));
+lines.push([i + 1, f.name, ...WandWorks.FIELDS.map(x => w[x.key] || ''), num(f.width), num(f.height),
+num(H - (f.y + f.height / 2)), num(H - f.y), num(f.x)].map(WandWorks.csvCell).join(';'));
 });
 return '\ufeff' + lines.join('\r\n') + '\r\n';
 };

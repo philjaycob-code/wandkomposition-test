@@ -107,10 +107,6 @@ return units === 'imperial' ? WandUnits.feetInches(mm / 10).replace(/′/g, "'")
 }
 function _ioWith(mm, units) { return mm == null ? '' : units === 'imperial' ? _ioLen(mm, units) : `${_ioLen(mm, units)} cm`; }
 function _ioNum(mm, units) { return mm == null ? '' : units === 'imperial' ? (mm / 25.4).toFixed(2) : (mm / 10).toFixed(1); }
-function _ioCsvCell(v) {
-const s = String(v == null ? '' : v);
-return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 WandExport.drillTableCsv = function (model, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';                         // a table file: plain numbers, the unit in the head
@@ -121,11 +117,11 @@ const datums = Array.isArray(model.datums) ? model.datums : [];
 for (const d of datums) head.push(WandDatums.columnLabel(d, u));
 const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => r.cable);
 if (warn) head.push('Hinweis');
-const lines = [head.map(_ioCsvCell).join(';')];
+const lines = [head.map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(r.fromTopMm),
 num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
-...(warn ? [r.cable ? `Leitung möglich (${r.cable})` : ''] : [])].map(_ioCsvCell).join(';'));
+...(warn ? [r.cable ? `Leitung möglich (${r.cable})` : ''] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
 };

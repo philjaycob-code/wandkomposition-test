@@ -132,5 +132,5 @@ for (const p of parts) for (const pg of await doc.copyPages(p.d, p.d.getPageIndi
 return { files: [{ name: `${NAME}-raum.pdf`, bytes: await doc.save() }], skipped };
 };
 WandExport.roomCsv = function (opts) {
-return '\uFEFF' + WandExport.roomWalls(window.state).walls.map(w => `${_ioCsvCell(WandExport.sides(w.model).foot)}\r\n${WandExport.drillTableCsv(w.model, opts).replace(/^\uFEFF/, '')}`).join('\r\n');
+return '\uFEFF' + WandExport.roomWalls(window.state).walls.map(w => `${WandWorks.csvCell(WandExport.sides(w.model).foot)}\r\n${WandExport.drillTableCsv(w.model, opts).replace(/^\uFEFF/, '')}`).join('\r\n');
 };

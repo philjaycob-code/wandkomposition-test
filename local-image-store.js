@@ -277,12 +277,11 @@ if (!backup || backup._format !== 'wandkomposition-backup') {
 throw new Error('Ungültiges Backup-Format.');
 }
 const db = await _ensureDb();
-const idMap = {}; // old imageId → new imageId (in case of conflicts)
+const idMap = new Map();      // id in the file → id here
 for (const img of (Array.isArray(backup.images) ? backup.images : [])) {
-if (!img || !WandProjects.isImageDataUrl(img.dataUrl)) continue;      // a picture, nothing else
+if (!img || !img.id || idMap.has(img.id) || !WandProjects.isImageDataUrl(img.dataUrl)) continue;      // a picture, nothing else
 const blob = dataUrlToBlob(img.dataUrl);
-const newId = img.id || _generateImageId();
-idMap[img.id] = newId;
+const newId = _generateImageId();
 const record = {
 id:        newId,
 projectId: backup.project?.id || '',
@@ -298,33 +297,25 @@ updatedAt: new Date().toISOString(),
 await new Promise((resolve, reject) => {
 const tx = db.transaction(STORE_NAME, 'readwrite');
 const store = tx.objectStore(STORE_NAME);
-store.put(record).onsuccess = resolve;
+store.add(record).onsuccess = resolve;      // add, not put: never over another one
 tx.onerror = (e) => reject(e.target.error);
 });
+idMap.set(img.id, newId);
 }
 const project = backup.project;
 for (const ref of _backupImageRefs(project)) {
-if (idMap[ref.imageId]) ref.imageId = idMap[ref.imageId];
+if (idMap.has(ref.imageId)) ref.imageId = idMap.get(ref.imageId);
 }
 return project;
 }
 function _backupImageRefs(project) {
-const d = project && project.state;
-if (!d) return [];
-const refs = [...(Array.isArray(d.frames) ? d.frames : [])];
-for (const v of (Array.isArray(d.variants) ? d.variants : [])) {
-if (v && v.layout && Array.isArray(v.layout.frames)) refs.push(...v.layout.frames);
-}
-for (const w of (Array.isArray(d.walls) ? d.walls : [])) {
-const wd = w && w.data;
-if (!wd || typeof wd !== 'object') continue;
-if (Array.isArray(wd.frames)) refs.push(...wd.frames);
-for (const v of (Array.isArray(wd.variants) ? wd.variants : [])) {
-if (v && v.layout && Array.isArray(v.layout.frames)) refs.push(...v.layout.frames);
-}
-}
-refs.push(...(Array.isArray(d.imageAssets) ? d.imageAssets : []));
-return refs.filter(r => r && typeof r.imageId === 'string' && r.imageId);
+const refs = [];
+(function walk(o) {
+if (!o || typeof o !== 'object') return;
+if (typeof o.imageId === 'string' && o.imageId) refs.push(o);
+for (const v of Object.values(o)) walk(v);
+})(project && project.state);
+return refs;
 }
 function _getImageDimensions(fileOrBlob) {
 return new Promise((resolve, reject) => {

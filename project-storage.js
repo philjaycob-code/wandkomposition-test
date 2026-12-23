@@ -1356,16 +1356,12 @@ if (backup._format !== 'wandkomposition-backup') {
 alert('Keine gültige Backup-Datei. Verwende "Projekt importieren" für normale Projektdateien.');
 return;
 }
-const project = await WandLocalImages.importProjectBackup(backup);
-if (!project) {
-alert('Backup konnte nicht gelesen werden.');
-return;
-}
-const v = WandProjects.validateProjectData(project);
+const v = WandProjects.validateProjectData(backup.project);
 if (!v.valid) {
 alert('Ungültige Projektdaten im Backup: ' + v.reason);
 return;
 }
+const project = await WandLocalImages.importProjectBackup(backup);
 const migrated = WandProjects.migrateProjectData(project);
 const sanitizeResult = WandProjects.sanitizeProjectState(migrated.state);
 if (sanitizeResult.warnings.length > 0) {

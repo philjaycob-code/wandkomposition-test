@@ -131,12 +131,11 @@ cordLoadKg: c.loadKg, cordUnknownWeight: c.unknownWeight,
 WandRail.csv = function (s, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';
-const cell = v => { const t = String(v == null ? '' : v); return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-const lines = [['Seil', 'Bild', 'Punkt', `Gleiter ab links (${u})`, `Haken ab Schiene (${u})`, `Seil mind. (${u})`, 'Last am Seil (kg)', 'Status'].map(cell).join(';')];
+const lines = [['Seil', 'Bild', 'Punkt', `Gleiter ab links (${u})`, `Haken ab Schiene (${u})`, `Seil mind. (${u})`, 'Last am Seil (kg)', 'Status'].map(WandWorks.csvCell).join(';')];
 for (const r of WandRail.rows(s)) {
 lines.push([r.cord, r.frameName, r.point || '', _wrNum(r.sliderCm, units), _wrNum(r.hookCm, units), _wrNum(r.cordMinCm, units),
 _wrKg(r),
-r.measured ? 'gemessen' : 'nicht gemessen'].map(cell).join(';'));
+r.measured ? 'gemessen' : 'nicht gemessen'].map(WandWorks.csvCell).join(';'));
 }
 return '\ufeff' + lines.join('\r\n') + '\r\n';
 };
