@@ -1,7 +1,7 @@
 window.WandNail = window.WandNail || {};
 WandNail._edit = null;         // id of the picture whose measured figure is being changed
 WandNail._middle = null;       // id of the picture whose hanger was said to sit exactly in the middle
-WandNail._typed = {};          // figures of a picture's points typed so far: { frameId: { "0.y": 8 } }
+WandNail._typed = {};          // figures of a picture's points typed so far: { frameId: { "60 × 80": { "0.y": 8 } } }, by frame size
 const _NAIL_MARK = '<svg class="nail-mark" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></svg>';
 WandNail.kind = function (f, s = state) {
 if (window.WandRail && WandRail.isRail(s)) return 'rail';
@@ -36,9 +36,9 @@ f.hardware = hw;
 saveToHistory();
 refreshUI();
 };
-WandNail.said = f => (f.mounts && f.mounts.length > 1 ? f.mounts.map((m, i) => `Aufhänger ${i + 1}: ${WandUnits.screenLength(m.y)} von oben, ${WandUnits.screenLength(m.x)} von links.`) : []);
-WandNail.question = function (f) {
-const len = cm => WandUnits.screenLength(cm).replace(' ', '\u00a0'), drop = len(getFrameMounts(f)[0].y), side = WandNail.side(f), many = WandNail.said(f).length, copy = WandNail.kind(f) === 'copy';
+WandNail.said = (f, len = WandUnits.screenLength) => (f.mounts && f.mounts.length > 1 ? f.mounts.map((m, i) => `Aufhänger ${i + 1}: ${len(m.y)} von oben, ${len(m.x)} von links.`) : []);
+WandNail.question = function (f, show = WandUnits.screenLength) {
+const len = cm => show(cm).replace(' ', '\u00a0'), drop = len(getFrameMounts(f)[0].y), side = WandNail.side(f), many = WandNail.said(f).length, copy = WandNail.kind(f) === 'copy';
 const title = many ? (copy ? 'Sitzen die Aufhänger hier am gleichen Ort?' : 'Sitzen die Aufhänger noch am gleichen Ort?')
 : side != null ? `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante und ${len(side)} von der linken Kante?` : `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante?`;
 return { title, text: copy ? 'Das Mass stammt vom kopierten Bild.' : 'Der Rahmen ist jetzt anders gross als beim Messen.', yes: copy ? 'Stimmt auch hier' : 'Ja, stimmt' };
@@ -82,13 +82,19 @@ WandNail.unknown = function (f) {
 if (WandNail.later(f)) return 'Zuerst die Grösse bestätigen.';
 return { measured: null, rail: 'Galerieschiene, kein eigener Nagel.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, kein Nagel.' }[WandNail.kind(f)] ?? (WandNail.kind(f) === 'measured' ? null : 'Noch nicht gemessen.');
 };
+function _nlTyped(f, fresh) {
+const all = WandNail._typed[f.id] = WandNail._typed[f.id] || {}, size = `${f.width} × ${f.height}`;
+return (all[size] = fresh || all[size] || {});
+}
 WandNail.knows = function (f, i, field) {
+const t = _nlTyped(f)[`${i}.${field}`], m = getFrameMounts(f)[i];
+if (m && !WandHardware.inside(f, m, field)) return false;              // cut to the edge, nobody measured that
 if (WandHardware.isMeasured(f)) return true;
-const t = (WandNail._typed[f.id] || {})[`${i}.${field}`], m = getFrameMounts(f)[i];
 return t != null && !!m && Math.abs(m[field] - t) < 1e-6;
 };
 WandNail.typed = function (f, i, field) {
-const mounts = getFrameMounts(f), T = WandNail._typed[f.id] = WandNail._typed[f.id] || {};
+if (field === 'y' && getFrameMounts(f).length === 1 && WandNail.side(f) == null) f.mounts = [{ x: f.width / 2, y: getFrameMounts(f)[0].y }];
+const mounts = getFrameMounts(f), T = _nlTyped(f);
 T[`${i}.${field}`] = mounts[i][field];
 const all = mounts.every((m, k) => WandNail.knows(f, k, 'y') && ((mounts.length === 1 && WandNail.side(f) == null) || WandNail.knows(f, k, 'x')));
 f.hardware = { type: 'custom-points', dropCm: null, insetCm: null, measured: all, measuredUnderLoad: false };
@@ -96,7 +102,7 @@ f.hardware = { type: 'custom-points', dropCm: null, insetCm: null, measured: all
 WandNail.keep = function (f, before, map) {
 const T = {};
 getFrameMounts(f).forEach((m, k) => { const from = map(k); if (from == null) return; for (const a of ['x', 'y']) if (before[from] && before[from][a]) T[`${k}.${a}`] = m[a]; });
-WandNail._typed[f.id] = T;
+_nlTyped(f, T);
 f.hardware = { type: 'custom-points', dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
 const n = getFrameMounts(f).length;
 if (getFrameMounts(f).every((m, k) => T[`${k}.y`] != null && ((n === 1 && WandNail.side(f) == null) || T[`${k}.x`] != null))) f.hardware.measured = true;

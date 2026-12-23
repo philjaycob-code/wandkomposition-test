@@ -86,8 +86,8 @@ missing: s => `<div class="hm-warn"><h1>Das Möbel fehlt im Plan.</h1><p>${s.hun
 size: s => `${_hmHead(s.item)}<h1>Stimmt die Grösse?</h1><p>Miss das Bild mit dem Rahmen: Breite ${_hmLen(s.item.f.width)}, Höhe ${_hmLen(s.item.f.height)}.</p>${_hmAlready(s)}${_hmFoot(_hmBtn('plan-item', 'Nein, im Plan ändern'), _hmBtn('later', 'Später'), _hmBtn('size-ok', 'Ja, stimmt', true))}`,
 hanger: s => {
 if (s.ask) {
-const q = WandNail.question(s.item.f);
-return `${_hmHead(s.item)}<h1>${q.title}</h1><p>${q.text}</p>${WandNail.said(s.item.f).map(t => `<p>${t}</p>`).join('')}${_hmAlready(s)}${_hmFoot(_hmBtn('hanger-new', 'Nein, neu messen'), _hmBtn('later', 'Später'), _hmBtn('hanger-still', q.yes, true))}`;
+const q = WandNail.question(s.item.f, _hmLen);
+return `${_hmHead(s.item)}<h1>${q.title}</h1><p>${q.text}</p>${WandNail.said(s.item.f, _hmLen).map(t => `<p>${t}</p>`).join('')}${_hmAlready(s)}${_hmFoot(_hmBtn('hanger-new', 'Nein, neu messen'), _hmBtn('later', 'Später'), _hmBtn('hanger-still', q.yes, true))}`;
 }
 const f = s.item.f, two = s.points > 1, how = s.how === 'wire' ? 'Zieh den Draht nach oben, so wie das Bild hängt, und miss von der Oberkante bis zum Draht.' : s.how === 'outside' ? 'Der Aufhänger liegt nach der letzten Änderung ausserhalb des Bildes. Miss ihn neu.' : two ? 'Leg das Bild vor dich, die Vorderseite nach oben. Miss jeden Aufhänger von links und von oben.' : s.side ? 'Leg das Bild vor dich, die Vorderseite nach oben. Miss von der linken Kante und von der Oberkante bis zum Aufhänger.' : 'Er sitzt in der Mitte des Bildes. Miss von der Oberkante bis zum Aufhänger.';
 const fields = two ? Array.from({ length: s.points }, (_, i) => _hmField(`x${i}`, `Aufhänger ${i + 1}: von der linken Kante`) + _hmField(`y${i}`, `Aufhänger ${i + 1}: von der Oberkante`)).join('') : (s.side ? _hmField('x0', 'Von der linken Kante') : '') + _hmField('y0', 'Von der Oberkante') + (s.side ? '<p><button type="button" class="hm-link" data-hang="hanger-middle">Genau in der Mitte</button></p>' : '');

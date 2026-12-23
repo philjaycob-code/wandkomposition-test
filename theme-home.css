@@ -482,6 +482,7 @@ html[data-app="home"] .nail-field { flex: 1; min-width: 0; display: flex; align-
 html[data-app="home"] .nail-field:focus-within { border-color: var(--blue); } html[data-app="home"] .nail-field:has([aria-invalid="true"]) { border-color: #b3261e; }
 html[data-app="home"] .panel-right #frame-editor .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 44px; font-size: 18px; -moz-appearance: textfield; } html[data-app="home"] .nail-field input::-webkit-inner-spin-button { display: none; }
 html[data-app="home"] .nail-field input::placeholder { color: #6b6f7b; }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] .nail-box .btn { min-height: 44px; } }
 html[data-app="home"] .nail-more-link { display: block; padding: 10px 0 0; min-height: 0; font-size: 14px; font-weight: 400; }
 html[data-app="home"] .nail-figures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 html[data-app="home"] .nail-figure { display: block; font-size: 28px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; } html[data-app="home"] .nail-figure small { font-size: 15px; font-weight: 400; letter-spacing: 0; }

@@ -41,6 +41,8 @@ const hw = f && f.hardware;
 if (!hw || !hw.measured) return false;
 return !hw.at || (hw.at !== 'copy' && Math.abs(hw.at.w - f.width) < 0.05 && Math.abs(hw.at.h - f.height) < 0.05);
 };
+WandHardware.inside = (f, m, field, type) => (field === 'x' ? m.x > 0 && m.x < f.width
+: m.y < f.height && (m.y > 0 || (m.y === 0 && type === 'custom-points' && !(window.WandHome && WandHome.on()))));
 WandHardware.stamp = function (frames) {
 for (const f of frames) if (f.hardware && f.hardware.measured && !f.hardware.at && f.hardware.type !== 'edge-only') f.hardware = { ...f.hardware, at: { w: f.width, h: f.height } };
 };
@@ -67,10 +69,7 @@ const hw = f && f.hardware;
 if (!hw) return 'unmeasured';
 if (hw.type === 'edge-only') return 'edge-only';
 const mounts = (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
-const ok = hw.type === 'custom-points'
-? mounts.every(m => m.x >= 0 && m.x <= f.width && m.y >= 0 && m.y <= f.height)
-: mounts.every(m => m.x > 0 && m.x < f.width && m.y > 0 && m.y < f.height);
-if (!ok) return 'invalid';
+if (!mounts.every(m => WandHardware.inside(f, m, 'x') && WandHardware.inside(f, m, 'y', hw.type))) return 'invalid';
 if (!WandHardware.isMeasured(f)) return 'unmeasured';
 if (hw.type === 'wire' && !hw.measuredUnderLoad) return 'estimated';
 return 'measured';

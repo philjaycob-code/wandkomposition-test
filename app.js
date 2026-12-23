@@ -368,7 +368,7 @@ mounts.forEach((m, i) => {
 for (const a of ['x', 'y']) {
 const el = document.getElementById(`fe-mount-${i}-${a}`);
 if (asks && !WandNail.knows(f, i, a) && (a === 'y' || mounts.length > 1 || WandNail.side(f) != null)) { el.value = ''; el.placeholder = 'messen'; el._wandShown = null; }
-else WandUnits.setInputValue(el, m[a]);
+else WandUnits.setInputValue(el, asks && a === 'x' && mounts.length === 1 && WandNail.side(f) == null ? f.width / 2 : m[a]);
 }
 });
 if (addBtn)   addBtn.disabled   = mounts.length >= MAX_MOUNTS;
