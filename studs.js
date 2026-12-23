@@ -77,7 +77,7 @@ const rank = { good: 0, tight: 1, off: 2 };
 return q.xs.map(x => WandStuds.at(x, studs)).sort((a, b) => rank[b.level] - rank[a.level] || (b.stud && !b.stud.found) - (a.stud && !a.stud.found))[0];
 };
 WandStuds.fixing = function (r, st) {
-const len = cm => WandUnits.formatLength(cm, 1);
+const len = _snLen;
 const where = r.d != null ? `${r.d === 0 ? 'Genau in der' : `${len(r.d)} neben der`} Mitte${r.stud && !r.stud.measured ? ', Breite angenommen' : ''}` : '';
 const board = { title: 'Nur Gipskarton', text: 'Dübel für Gipskarton nehmen, Gewicht auf der Packung beachten.' };
 if (r.level === 'off') return board;
@@ -150,18 +150,24 @@ out += r.level === 'good' && r.stud.found ? `<circle cx="${p.x}" cy="${p.y}" r="
 }
 return `<g class="studs-nails" pointer-events="none" aria-hidden="true">${out}</g>`;
 };
-const _snV = cm => WandUnits.formatValue(cm, 1);
+const _snIn = () => WandUnits.isImperial();
+const _snU = () => (_snIn() ? 'Zoll' : 'cm');
+const _snV = cm => (_snIn() ? String(+WandUnits.formatValue(cm, 1)) : WandUnits.formatValue(cm, 1));
+const _snF = cm => (_snIn() ? String(+WandUnits.formatValue(cm, 2)) : _snV(cm));                  // in a field: an eighth of an inch survives
+const _snLen = cm => `${_snV(cm)} ${_snU()}`;
+const _snNote = q => (_snIn() ? q.note.replace(/, \d+ Zoll/, '') : q.note);       // "16 Zoll", below it only "USA"
+const _snWide = () => (_snIn() ? 'Ein Ständer ist 0.4 bis 7.8 Zoll breit.' : 'Ein Ständer ist 1 bis 20 cm breit.');
 const _snSeg = (key, now, opts, label) => `<div class="studs-seg" role="group" aria-label="${label}">${opts.map(([v, t, small]) => `<button type="button" class="studs-opt" data-studs="${key}:${v}" aria-pressed="${String(now === v)}">${t}${small ? `<small>${small}</small>` : ''}</button>`).join('')}</div>`;
-WandStuds.HELP = [
+WandStuds.HELP = () => [
 ['Mit einem starken Magneten', 'Fahr langsam über die Wand. Er bleibt an den Schrauben hängen. Sie sitzen nicht immer in der Mitte.'],
-['Darüber nochmals suchen', 'Hält er auch 30 cm höher an derselben Stelle, ist es wohl ein Ständer.'],
+['Darüber nochmals suchen', `Hält er auch ${_snIn() ? '12 Zoll' : '30 cm'} höher an derselben Stelle, ist es wohl ein Ständer.`],
 ['Holz oder Metall erkennen', 'Holz: Er hält nur an einzelnen Punkten. Metall: Er hält auf der ganzen Höhe.'],
 ['Die Mitte prüfen', 'Stich mit einem dünnen Nagel dort ein, wo später das Bild hängt. Vorher auf Leitungen prüfen.'],
-['Den nächsten suchen', 'Oft 40, 60 oder 62.5 cm daneben. Miss immer von Mitte zu Mitte.'],
+['Den nächsten suchen', `Oft ${_snIn() ? '16 oder 24 Zoll' : '40, 60 oder 62.5 cm'} daneben. Miss immer von Mitte zu Mitte.`],
 ];
 WandStuds.formHtml = function () {
 if (!WandStuds.on()) return '';
-if (WandStuds._help) return `<div class="studs studs-help"><p class="studs-q">So findest du einen Ständer</p><ol class="studs-steps">${WandStuds.HELP.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ol>
+if (WandStuds._help) return `<div class="studs studs-help"><p class="studs-q">So findest du einen Ständer</p><ol class="studs-steps">${WandStuds.HELP().map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ol>
     <p class="studs-note">Ein Magnet zeigt keine Leitungen. Prüf vor dem Bohren mit einem Ortungsgerät.</p><button type="button" class="btn btn-secondary studs-wide" data-studs="help:0">Verstanden</button></div>`;
 const st = WandStuds.of() || WandStuds.blank();
 let html = `<p class="studs-q">Woraus ist die Wand?</p>${_snSeg('material', st.material, [['solid', 'Beton, Ziegel'], ['drywall', 'Gipskarton'], ['unknown', 'Weiss nicht']], 'Woraus ist die Wand?')}`;
@@ -171,22 +177,22 @@ if (st.material === 'drywall') {
 const rows = [...st.found].sort((a, b) => a.c - b.c), n = Math.min(rows.length + 1, 12);
 html += `<p class="studs-q">Wo hast du Ständer gefunden?</p>${_snSeg('by', st.by, [['center', 'Mitte'], ['edges', 'Beide Kanten']], 'Was hast du gemessen?')}`;
 if (st.by === 'center') {
-html += Array.from({ length: n }, (_, i) => `<label class="studs-field"><input type="number" step="0.1" inputmode="decimal" data-stud-c="${i}" value="${rows[i] ? _snV(rows[i].c) : ''}" placeholder="${i ? 'Der nächste' : ''}" aria-label="Ständer ${i + 1}, Mitte in cm von links"><span>cm von links</span></label>`).join('');
+html += Array.from({ length: n }, (_, i) => `<label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-c="${i}" value="${rows[i] ? _snF(rows[i].c) : ''}" placeholder="${i ? 'Der nächste' : ''}" aria-label="Ständer ${i + 1}, Mitte in ${_snU()} von links"><span>${_snU()} von links</span></label>`).join('');
 } else {
 html += `<div class="studs-edges-head"><span>Linke Kante</span><span>Rechte Kante</span></div>` + Array.from({ length: n }, (_, i) => {
 const d = WandStuds._draft[i] || {}, r = rows[i], l = d.l ?? (r && r.w ? r.c - r.w / 2 : r ? r.c : null), rr = d.r ?? (r && r.w ? r.c + r.w / 2 : null);
-return `<div class="studs-edges"><label class="studs-field"><input type="number" step="0.1" inputmode="decimal" data-stud-edge="${i}:l" value="${l == null ? '' : _snV(l)}" aria-label="Ständer ${i + 1}, linke Kante in cm von links"><span>cm</span></label><label class="studs-field"><input type="number" step="0.1" inputmode="decimal" data-stud-edge="${i}:r" value="${rr == null ? '' : _snV(rr)}" aria-label="Ständer ${i + 1}, rechte Kante in cm von links"><span>cm</span></label></div>`;
+return `<div class="studs-edges"><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-edge="${i}:l" value="${l == null ? '' : _snF(l)}" aria-label="Ständer ${i + 1}, linke Kante in ${_snU()} von links"><span>${_snU()}</span></label><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-edge="${i}:r" value="${rr == null ? '' : _snF(rr)}" aria-label="Ständer ${i + 1}, rechte Kante in ${_snU()} von links"><span>${_snU()}</span></label></div>`;
 }).join('');
 }
 const m = WandStuds.measured(st), std = WandStuds.standard(m), measuredW = st.found.find(q => q.w);
-if (st.by === 'edges' && measuredW) html += `<p class="studs-note">${_snV(measuredW.w)} cm breit, gemessen.${m != null ? ` Abstand von Mitte zu Mitte ${_snV(WandStuds.spacing(st))} cm.` : ''}</p>`;
-if (new Set(WandStuds.anchors(st).map(q => q.c)).size === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, `${_snV(q.cm)} cm`, q.note]), [0, 'Weiss nicht']], 'Abstand der Ständer')}${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
+if (st.by === 'edges' && measuredW) html += `<p class="studs-note">${_snLen(measuredW.w)} breit, gemessen.${m != null ? ` Abstand von Mitte zu Mitte ${_snLen(WandStuds.spacing(st))}.` : ''}</p>`;
+if (new Set(WandStuds.anchors(st).map(q => q.c)).size === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, _snLen(q.cm), _snNote(q)]), [0, 'Weiss nicht']], 'Abstand der Ständer')}${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
 else if (m != null && !(st.by === 'edges' && measuredW)) {
-html += `<p class="studs-note">Abstand ${_snV(WandStuds.spacing(st))} cm${std && (st.snap || Math.abs(std.cm - m) < 0.05) ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen sind berechnet.</p>`;
-if (std && Math.abs(std.cm - m) >= 0.05) html += st.snap ? `<button type="button" class="home-link" data-studs="snap:0">Gemessene ${_snV(m)} cm nehmen</button>` : `<button type="button" class="home-link" data-studs="snap:1">Üblich sind ${_snV(std.cm)} cm (${std.note}). Nehmen?</button>`;
+html += `<p class="studs-note">Abstand ${_snLen(WandStuds.spacing(st))}${std && !_snIn() && (st.snap || Math.abs(std.cm - m) < 0.05) ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen sind berechnet.</p>`;
+if (std && Math.abs(std.cm - m) >= 0.05) html += st.snap ? `<button type="button" class="home-link" data-studs="snap:0">Gemessene ${_snLen(m)} nehmen</button>` : `<button type="button" class="home-link" data-studs="snap:1">Üblich sind ${_snLen(std.cm)} (${_snNote(std)}). Nehmen?</button>`;
 }
 html += `<p class="studs-q">Holz oder Metall?</p>${_snSeg('kind', st.kind, [['wood', 'Holz'], ['metal', 'Metall'], ['unknown', 'Weiss nicht']], 'Holz oder Metall?')}`;
-if (st.by === 'center') html += `<p class="studs-q">Wie breit ist ein Ständer?</p><label class="studs-field"><input type="number" step="0.1" inputmode="decimal" data-stud-width value="${_snV(st.width || WandStuds.usualWidth(st))}" aria-label="Breite eines Ständers in cm"><span>${st.width ? 'cm' : 'cm, angenommen'}</span></label>`;
+if (st.by === 'center') html += `<p class="studs-q">Wie breit ist ein Ständer?</p><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-width value="${_snF(st.width || WandStuds.usualWidth(st))}" aria-label="Breite eines Ständers in ${_snU()}"><span>${_snU()}${st.width ? '' : ', angenommen'}</span></label>`;
 html += '<button type="button" class="home-link" data-studs="help:1">So findest du einen Ständer</button>';
 }
 return `<div class="studs">${html}</div>`;
@@ -199,11 +205,11 @@ return `<span class="home-wall-kind">${st.material === 'solid' ? 'Beton, Ziegel'
 WandStuds.cardsHtml = function () {
 const st = WandStuds.of();
 if (!WandStuds.on() || !st || st.material !== 'drywall') return '';
-const studs = WandStuds.list(), nails = WandStuds.nails(), len = cm => WandUnits.formatLength(cm, 1);
+const studs = WandStuds.list(), nails = WandStuds.nails(), len = _snLen;
 if (!studs.length || !nails.length) return '';
 let html = '';
 if (WandStuds._asking != null) html += `<form class="studs-card is-warn" id="studs-ask" novalidate><h3>Bei ${len(WandStuds._asking)} ist kein Ständer</h3><p>Such links und rechts davon. Wo ist der nächste?</p>
-    <label class="studs-field"><input type="number" step="0.1" inputmode="decimal" id="studs-next" placeholder="z. B. ${_snV(Math.round(WandStuds._asking + 3))}" aria-label="Mitte des nächsten Ständers in cm von links"><span>cm von links</span></label>
+    <label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" id="studs-next" placeholder="z. B. ${_snV(Math.round(WandStuds._asking + 3))}" aria-label="Mitte des nächsten Ständers in ${_snU()} von links"><span>${_snU()} von links</span></label>
     <div class="studs-row"><button type="submit" class="btn btn-primary">Eintragen</button><button type="button" class="btn btn-secondary" data-studs="ask:none">Keinen gefunden</button></div></form>`;
 const s = WandStuds._asking == null && WandStuds.suggest();
 if (s) {
@@ -245,21 +251,21 @@ document.addEventListener('change', e => {
 const t = e.target;
 if (t.matches('[data-stud-c]')) {
 const i = Number(t.dataset.studC), v = num(t);
-if (v != null && (v < 0 || v > state.wall.width)) { WandHome.fieldError(t, `Zwischen 0 und ${WandUnits.formatLength(state.wall.width, 1)} von links.`, '.studs-field'); return; }
+if (v != null && (v < 0 || v > state.wall.width)) { WandHome.fieldError(t, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-field'); return; }
 WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); if (v == null) rows.splice(i, 1); else rows[i] = { c: v, w: null }; st.found = rows; });
 again(`[data-stud-c="${v == null ? i : Math.min(i + 1, 11)}"]`);
 } else if (t.matches('[data-stud-edge]')) {
 const [i, side] = t.dataset.studEdge.split(':'), v = num(t), d = WandStuds._draft[i] = { ...(WandStuds._draft[i] || {}), [side]: v };
 if (d.l != null && d.r != null) {
 const l = Math.min(d.l, d.r), r = Math.max(d.l, d.r);
-if (r - l < 1 || r - l > 20) { WandHome.fieldError(t, 'Ein Ständer ist 1 bis 20 cm breit. Miss beide Kanten desselben Ständers.', '.studs-edges'); return; }
+if (r - l < 1 || r - l > 20) { WandHome.fieldError(t, `${_snWide()} Miss beide Kanten desselben Ständers.`, '.studs-edges'); return; }
 delete WandStuds._draft[i];
 WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); rows[Number(i)] = { c: _snR((l + r) / 2), w: _snR(r - l) }; st.found = rows; });
 again(`[data-stud-edge="${Math.min(Number(i) + 1, 11)}:l"]`);
 }
 } else if (t.matches('[data-stud-width]')) {
 const v = num(t);
-if (v == null || v < 1 || v > 20) { WandHome.fieldError(t, 'Ein Ständer ist 1 bis 20 cm breit.', '.studs-field'); return; }
+if (v == null || v < 1 || v > 20) { WandHome.fieldError(t, _snWide(), '.studs-field'); return; }
 WandStuds.change(st => { st.width = v; });
 }
 });
@@ -267,7 +273,7 @@ document.addEventListener('submit', e => {
 if (e.target.id !== 'studs-ask') return;
 e.preventDefault(); e.stopPropagation();       // not the wall's size form
 const i = document.getElementById('studs-next'), v = num(i);
-if (v == null || v < 0 || v > state.wall.width) { WandHome.fieldError(i, `Zwischen 0 und ${WandUnits.formatLength(state.wall.width, 1)} von links.`, '.studs-field'); return; }
+if (v == null || v < 0 || v > state.wall.width) { WandHome.fieldError(i, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-field'); return; }
 WandStuds._asking = null;
 WandStuds.change(st => st.found.push({ c: v, w: null, alone: true }));
 }, true);

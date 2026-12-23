@@ -2,24 +2,26 @@ window.WandSafety = window.WandSafety || {};
 WandSafety.NOTICE = 'Ohne Gewähr. Die Zonen sind Richtwerte aus den genannten Quellen. In Altbauten und nach Umbauten verlaufen Leitungen oft anders. Im Zweifel eine Fachperson fragen.';
 const _WS_DIN = { top: [15, 45], bottom: [15, 45], corner: [10, 30], door: [10, 30], window: [10, 30] };
 const _WS_BAUNETZ = { name: 'Baunetz Wissen: Installationszonen nach DIN 18015-3', url: 'https://www.baunetzwissen.de/elektro/fachwissen/leitungen-verteiler/leitungsverlegung-und-installationszonen-153012' };
+const _wsLen = (a, b) => { const v = q => (WandUnits.isImperial() ? Math.round(q / 2.54) : q); return `${b == null ? v(a) : `${v(a)} bis ${v(b)}`} ${WandUnits.isImperial() ? 'Zoll' : 'cm'}`; };
+const _wsAt = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm).replace(/″/g, ' Zoll') : `${cm} cm`);
 WandSafety.COUNTRIES = {
 ch: { label: 'Schweiz', zones: _WS_DIN, level: true, found: false,
-facts: ['Eine frei zugängliche Schweizer Regel mit Zonenmassen haben wir nicht gefunden.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.', 'Kabel werden häufig waagrecht oder senkrecht zu Steckdosen und Schaltern geführt.'],
+get facts() { return ['Eine frei zugängliche Schweizer Regel mit Zonenmassen haben wir nicht gefunden.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.', 'Kabel werden häufig waagrecht oder senkrecht zu Steckdosen und Schaltern geführt.']; },
 sources: [{ name: 'schwyzticker.ch: Sicher bohren (2026)', url: 'https://schwyzticker.ch/2026/07/17/sicher-bohren-so-finden-sie-leitungen-in-der-wand-und-vermeiden-teure-schaeden/' }, _WS_BAUNETZ] },
 de: { label: 'Deutschland', zones: _WS_DIN, found: true,
-facts: ['Waagrecht: 15 bis 45 cm unter der Decke und über dem Boden.', 'Senkrecht: 10 bis 30 cm neben Türen, Fenstern und Ecken.', 'In Küchen zusätzlich 100 bis 130 cm über dem Boden (hier nicht geprüft).'],
+get facts() { return [`Waagrecht: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `Senkrecht: ${_wsLen(10, 30)} neben Türen, Fenstern und Ecken.`, `In Küchen zusätzlich ${_wsLen(100, 130)} über dem Boden (hier nicht geprüft).`]; },
 sources: [_WS_BAUNETZ] },
 at: { label: 'Österreich', zones: { ..._WS_DIN, window: [30, 50] }, found: true,
-facts: ['Waagrecht: 15 bis 45 cm unter der Decke und über dem Boden.', 'Senkrecht: 10 bis 30 cm neben Türen und Ecken, 30 bis 50 cm neben Fenstern.', 'In Küchen zusätzlich 90 bis 120 cm über dem Boden (hier nicht geprüft). Die Zonen sind eine Empfehlung (OVE E 8015).'],
+get facts() { return [`Waagrecht: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `Senkrecht: ${_wsLen(10, 30)} neben Türen und Ecken, ${_wsLen(30, 50)} neben Fenstern.`, `In Küchen zusätzlich ${_wsLen(90, 120)} über dem Boden (hier nicht geprüft). Die Zonen sind eine Empfehlung (OVE E 8015).`]; },
 sources: [{ name: 'goconnecta.at: Vor dem Bohren Leitungen finden', url: 'https://goconnecta.at/ratgeber/vor-dem-bohren-leitungen-finden' }] },
 fr: { label: 'Frankreich', zones: { corner: [0, 50] }, level: true, found: true,
-facts: ['Kabel laufen senkrecht oder waagrecht, nie schräg.', 'Besonders zu meiden: über und unter Dosen und Schaltern und die 50 cm neben einer Ecke.'],
+get facts() { return ['Kabel laufen senkrecht oder waagrecht, nie schräg.', `Besonders zu meiden: über und unter Dosen und Schaltern und die ${_wsLen(50)} neben einer Ecke.`]; },
 sources: [{ name: 'jechange.fr: Percer un mur sans toucher un câble (2026)', url: 'https://www.jechange.fr/energie/electricite/news/percer-mur-sans-toucher-cable-detecteur-regles-norme-prises' }, { name: 'IZI by EDF: installation encastrée', url: 'https://izi-by-edf.fr/blog/regles-installation-electrique-encastree' }] },
 gb: { label: 'Grossbritannien', zones: { top: [0, 15], corner: [0, 15] }, level: true, found: true,
-facts: ['„Safe zones“ für Kabel: 15 cm unter der Wandoberkante und 15 cm neben Ecken.', 'Dazu senkrecht und waagrecht von jeder Dose und jedem Schalter, bei dünnen Wänden auch von der anderen Seite.'],
+get facts() { return [`„Safe zones“ für Kabel: ${_wsLen(15)} unter der Wandoberkante und ${_wsLen(15)} neben Ecken.`, 'Dazu senkrecht und waagrecht von jeder Dose und jedem Schalter, bei dünnen Wänden auch von der anderen Seite.']; },
 sources: [{ name: 'DIYWiki: Safe zones for electric cables', url: 'https://wiki.diyfaq.org.uk/index.php/Safe_zones_for_electric_cables' }, { name: 'HSE: Work near electricity', url: 'https://hse.gov.uk/electricity/nearelectric.htm' }] },
 other: { label: 'Anderes Land', zones: _WS_DIN, level: true, found: false,
-facts: ['Für dieses Land haben wir keine Regel geprüft.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.'],
+get facts() { return ['Für dieses Land haben wir keine Regel geprüft.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.']; },
 sources: [_WS_BAUNETZ] },
 };
 WandSafety.READ_ON = '19.12.2026';
@@ -41,7 +43,7 @@ return id === 'other' ? 'ch' : WandSafety.COUNTRIES[id] ? id : 'ch';
 WandSafety.lanes = function (zones, wall, country, ends) {
 const c = WandSafety.COUNTRIES[country] || WandSafety.COUNTRIES.ch, q = c.zones, W = wall.width, H = wall.height, out = [];
 const add = (is, why, x, y, width, height) => { const r = WandZones.clipToWall({ x, y, width, height }, wall); if (r) out.push({ ...is, why, ...r }); };
-const cm = ([a, b]) => (a ? `${a} bis ${b} cm` : `bis ${b} cm`);
+const cm = ([a, b]) => (a ? _wsLen(a, b) : `bis ${_wsLen(b)}`);
 if (q.top) add({ reason: 'ceiling' }, `${cm(q.top)} unter der Decke`, 0, q.top[0], W, q.top[1] - q.top[0]);
 if (q.bottom) add({ reason: 'floor' }, `${cm(q.bottom)} über dem Boden`, 0, H - q.bottom[1], W, q.bottom[1] - q.bottom[0]);
 if (q.corner) for (const [x, known] of [[q.corner[0], !ends || ends.left], [W - q.corner[1], !ends || ends.right]]) add({ reason: 'corner' }, `${cm(q.corner)} neben der Ecke${known ? '' : ', falls hier eine Ecke ist'}`, x, 0, q.corner[1] - q.corner[0], H);
@@ -73,7 +75,7 @@ const l = WandSafety.near(g.zones, g.wall, g.country, x, y, 0.05, g.ends) || g.r
 if (l) out.push({ level: 'warn', reason: l.reason || 'cable', zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
 if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
-text: `Das Loch liegt ${t.dist} cm neben der Ecke zu Wand ${t.letter}. Unter ${t.limit} cm ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
+text: `Das Loch liegt ${_wsAt(t.dist)} neben der Ecke zu Wand ${t.letter}. Unter ${_wsAt(t.limit)} ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
 return out;
 };
 WandSafety.check = function (s, frames, ledges = true) {
