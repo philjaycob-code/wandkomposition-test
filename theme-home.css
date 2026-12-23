@@ -1093,6 +1093,15 @@ html[data-app="home"] .level-bubble { width: 44px; height: 32px; border-radius: 
 html[data-app="home"] #home-level.is-level .level-bubble { background: var(--blue); }
 html[data-app="home"] .level-deg { margin: 0; font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
+/* A low screen: everything closer together, and it scrolls when that is not enough. */
+@media (max-height: 400px) {
+  html[data-app="home"] #home-level { overflow-y: auto; }
+  html[data-app="home"] .level-box { gap: 6px; padding: 10px 0; }
+  html[data-app="home"] .level-box h2 { font-size: 22px; }
+  html[data-app="home"] .level-tube { height: 48px; }
+  html[data-app="home"] .level-deg { font-size: 40px; line-height: 1.1; }
+  html[data-app="home"] .level-done { min-height: 46px; }
+}
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }
 
 /* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the top of the wall's area */
@@ -1251,7 +1260,7 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-links.is-fastener { order: 1; }
   html[data-app="home"] #hang-mode .hm-foot { padding-top: 8px; gap: 8px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(min-content, 1fr); }
   html[data-app="home"] #hang-mode .hm-foot.is-row { grid-template-columns: 1fr 2fr; }
-  html[data-app="home"] #hang-mode .hm-foot:not(.is-row) button:nth-child(n), html[data-app="home"] #hang-mode .hm-foot.is-row button:nth-child(n) { grid-column: auto; min-height: 50px; padding: 4px 6px; font-size: 15px; }
+  html[data-app="home"] #hang-mode .hm-foot:not(.is-row) button:nth-child(n), html[data-app="home"] #hang-mode .hm-foot.is-row button:nth-child(n) { grid-column: auto; min-height: 50px; padding: 4px 9px; font-size: 15px; }
   html[data-app="home"] #hang-mode input { font-size: 30px; min-height: 44px; }
 }
 @media (orientation: portrait) and (min-height: 641px) and (max-height: 740px) {
@@ -1270,7 +1279,8 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
 }
 @media (orientation: landscape) and (max-height: 480px) and (max-width: 740px) {
   html[data-app="home"] #hang-mode { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 0 14px; }
-  html[data-app="home"] #hang-mode .hm-foot button:nth-child(n) { font-size: 14px; padding: 4px; }
+  html[data-app="home"] #hang-mode .hm-foot button:nth-child(n) { font-size: 14px; padding: 4px 9px; }
+  html[data-app="home"] #hang-mode .hm-foot { gap: 6px; }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   html[data-app="home"] #hang-mode h1 { font-size: 18px; margin: 2px 0; }
