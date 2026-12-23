@@ -10,7 +10,7 @@ const aspectLbl = canHang ? '' : WandImagePool._aspectLabel(asset);
 const selected = state.ui.selectedAssetIds.has(asset.id);
 const thumb = asset.thumbnailDataUrl;
 const thumbHtml = thumb
-? `<img class="image-asset-thumb" src="${thumb}" alt="${esc(asset.displayName)}" draggable="false">`
+? `<img class="image-asset-thumb" src="${esc(thumb)}" alt="${esc(asset.displayName)}" draggable="false">`
 : `<div class="image-asset-thumb image-asset-thumb-placeholder">${WandIcons.svg('photo', 26)}</div>`;
 const missingClass = status === 'missing' ? 'image-asset-missing' : '';
 const rating = WandImagePool.sanitizeRating(asset.rating);
@@ -30,13 +30,13 @@ const ratingText = rating > 0
 : 'Nicht bewertet';
 return `
     <div class="image-asset-card ${selected ? 'selected' : ''} ${status === 'used' ? 'used' : status === 'unused' ? 'unused' : ''} ${missingClass}"
-         data-asset-id="${asset.id}"
+         data-asset-id="${esc(asset.id)}"
          data-testid="asset-card"
          draggable="true"
          role="option"
          aria-selected="${selected ? 'true' : 'false'}"
          aria-keyshortcuts="0 1 2 3 4 5${canHang ? ' Shift+Enter' : ''}"
-         title="${esc(asset.fileName)}${asset.widthPx ? ' · ' + asset.widthPx + '×' + asset.heightPx + ' px' : ''}"
+         title="${esc(asset.fileName)}${asset.widthPx ? ' · ' + Number(asset.widthPx) + '×' + Number(asset.heightPx) + ' px' : ''}"
          tabindex="0">
       ${thumbHtml}
       <div class="image-asset-name">${esc(asset.displayName)}</div>

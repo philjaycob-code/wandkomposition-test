@@ -168,7 +168,7 @@ if (!overlay) return;
 overlay.style.display = 'none';
 const openerId = WandImagePool._quickLookOpenerAssetId;
 let target = openerId
-? document.querySelector(`.image-asset-card[data-asset-id="${openerId}"]`)
+? document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(openerId)}"]`)
 : null;
 if (!target) {
 const el = WandImagePool._quickLookOpenerEl;

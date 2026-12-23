@@ -307,21 +307,21 @@ const end = toSvg(state.wall.width, state.wall.height);
 let html = '<g class="guide-lines-layer">';
 for (const g of visibleGuides) {
 const isSelected = state.selectedGuideId === g.id;
-const color = g.color || GUIDE_COLORS[g.type] || GUIDE_COLORS.custom;
+const color = escHtml(g.color || GUIDE_COLORS[g.type] || GUIDE_COLORS.custom);
 const sw = isSelected ? 2 : 1;
 const dash = g.locked ? '8,3' : '5,5';
 const opacity = isSelected ? 1 : 0.7;
 const hitW = 10; // wider invisible hit area for clicking
 if (g.orientation === 'horizontal') {
 const py = toSvg(0, g.position).y;
-html += `<line data-guide-id="${g.id}" x1="${origin.x}" y1="${py}" x2="${end.x}" y2="${py}"
+html += `<line data-guide-id="${escHtml(g.id)}" x1="${origin.x}" y1="${py}" x2="${end.x}" y2="${py}"
         stroke="transparent" stroke-width="${hitW}" style="cursor:${g.locked ? 'default' : 'ns-resize'};pointer-events:stroke"/>`;
 html += `<line x1="${origin.x}" y1="${py}" x2="${end.x}" y2="${py}"
         stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="${opacity}" pointer-events="none"/>`;
 html += renderGuideSvgLabel(g, origin.x - 2, py, 'end');
 } else {
 const px = toSvg(g.position, 0).x;
-html += `<line data-guide-id="${g.id}" x1="${px}" y1="${origin.y}" x2="${px}" y2="${end.y}"
+html += `<line data-guide-id="${escHtml(g.id)}" x1="${px}" y1="${origin.y}" x2="${px}" y2="${end.y}"
         stroke="transparent" stroke-width="${hitW}" style="cursor:${g.locked ? 'default' : 'ew-resize'};pointer-events:stroke"/>`;
 html += `<line x1="${px}" y1="${origin.y}" x2="${px}" y2="${end.y}"
         stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="${opacity}" pointer-events="none"/>`;
@@ -346,7 +346,7 @@ return html;
 function renderGuideSvgLabel(guide, x, y, anchor) {
 const isSelected = state.selectedGuideId === guide.id;
 const isDragging = state._guideDrag && state._guideDrag.guideId === guide.id;
-const color = guide.color || GUIDE_COLORS.custom;
+const color = escHtml(guide.color || GUIDE_COLORS.custom);
 const fs = Math.max(8, Math.min(11, scale(2.5)));
 const opacity = (isSelected || isDragging) ? 0.95 : 0.8;
 const name = guide.name || '';
@@ -372,7 +372,7 @@ html += `<rect x="${bx}" y="${by}" width="${boxW}" height="${boxH}" rx="3" ry="3
 const tx = bx + padH;
 if (hasName) {
 html += `<text x="${tx}" y="${by + padV + fs * 0.85}" font-size="${fs}" fill="${color}"
-      font-weight="700" opacity="1" pointer-events="none" font-family="system-ui">${name}</text>`;
+      font-weight="700" opacity="1" pointer-events="none" font-family="system-ui">${escHtml(name)}</text>`;
 html += `<text x="${tx}" y="${by + padV + lineH + fs * 0.85}" font-size="${fs * 0.9}" fill="#555"
       font-weight="500" opacity="0.9" pointer-events="none" font-family="system-ui">${distLabel}</text>`;
 } else {
@@ -390,7 +390,7 @@ const px = toSvg(g.position, 0).x;
 const origin = toSvg(0, 0);
 const end = toSvg(0, state.wall.height);
 html += `<line x1="${px}" y1="${origin.y}" x2="${px}" y2="${end.y}"
-      stroke="${g.color || GUIDE_COLORS.custom}" stroke-width="2.5" stroke-dasharray="none" opacity="0.9" pointer-events="none"/>`;
+      stroke="${escHtml(g.color || GUIDE_COLORS.custom)}" stroke-width="2.5" stroke-dasharray="none" opacity="0.9" pointer-events="none"/>`;
 }
 if (snapY) {
 const g = snapY.guide;
@@ -398,7 +398,7 @@ const py = toSvg(0, g.position).y;
 const origin = toSvg(0, 0);
 const end = toSvg(state.wall.width, 0);
 html += `<line x1="${origin.x}" y1="${py}" x2="${end.x}" y2="${py}"
-      stroke="${g.color || GUIDE_COLORS.custom}" stroke-width="2.5" stroke-dasharray="none" opacity="0.9" pointer-events="none"/>`;
+      stroke="${escHtml(g.color || GUIDE_COLORS.custom)}" stroke-width="2.5" stroke-dasharray="none" opacity="0.9" pointer-events="none"/>`;
 }
 if (snapX || snapY) {
 const parts = [];
@@ -658,7 +658,7 @@ return;
 }
 container.innerHTML = state.guides.map(g => {
 const isSelected = state.selectedGuideId === g.id;
-const color = g.color || GUIDE_COLORS.custom;
+const color = escHtml(g.color || GUIDE_COLORS.custom);
 const dist = getGuideDistances(g);
 let distHtml;
 if (g.orientation === 'vertical') {
@@ -669,16 +669,16 @@ distHtml = `<span class="guide-dist-label">Boden:</span> ${WandUnits.formatLengt
 distHtml = `<span class="guide-dist-label">Oben:</span> ${WandUnits.formatLength(dist.fromTopCm)} &nbsp;·&nbsp; <span class="guide-dist-label">Boden:</span> ${WandUnits.formatLength(dist.fromBottomCm)}`;
 }
 return `
-      <div class="guide-item ${isSelected ? 'selected' : ''}" onclick="selectGuide('${g.id}')">
+      <div class="guide-item ${isSelected ? 'selected' : ''}" onclick="selectGuide(${jsArg(g.id)})">
         <div class="guide-color-bar" style="background:${color}"></div>
         <div class="guide-item-body">
-          <div class="guide-item-name">${g.name || (g.orientation === 'horizontal' ? 'H-Linie' : 'V-Linie')}</div>
+          <div class="guide-item-name">${escHtml(g.name) || (g.orientation === 'horizontal' ? 'H-Linie' : 'V-Linie')}</div>
           <div class="guide-item-pos">${distHtml}</div>
         </div>
         <label class="guide-toggle" title="Sichtbarkeit">
-          <input type="checkbox" ${g.visible ? 'checked' : ''} onchange="event.stopPropagation(); toggleGuideVisibility('${g.id}')">
+          <input type="checkbox" ${g.visible ? 'checked' : ''} onchange="event.stopPropagation(); toggleGuideVisibility(${jsArg(g.id)})">
         </label>
-        <button class="constraint-delete" onclick="event.stopPropagation(); deleteGuide('${g.id}')" title="Löschen">×</button>
+        <button class="constraint-delete" onclick="event.stopPropagation(); deleteGuide(${jsArg(g.id)})" title="Löschen">×</button>
       </div>`;
 }).join('');
 }
@@ -698,16 +698,16 @@ const snapLabel = SNAP_POINT_LABELS[l.snapPoint] || l.snapPoint;
 return `
       <div class="guide-lock-item">
         <div class="guide-lock-body">
-          <span class="guide-lock-frame">${frame.name}</span>
+          <span class="guide-lock-frame">${escHtml(frame.name)}</span>
           <span class="guide-lock-arrow">→</span>
-          <span class="guide-lock-snap">${snapLabel}</span>
+          <span class="guide-lock-snap">${escHtml(snapLabel)}</span>
           <span class="guide-lock-arrow">→</span>
-          <span class="guide-lock-guide">${guide.name || formatGuidePosition(guide)}</span>
+          <span class="guide-lock-guide">${escHtml(guide.name) || formatGuidePosition(guide)}</span>
         </div>
         <label class="guide-toggle" title="Aktiv">
-          <input type="checkbox" ${l.enabled ? 'checked' : ''} onchange="toggleGuideLockEnabled('${l.id}')">
+          <input type="checkbox" ${l.enabled ? 'checked' : ''} onchange="toggleGuideLockEnabled(${jsArg(l.id)})">
         </label>
-        <button class="constraint-delete" onclick="deleteGuideLock('${l.id}')" title="Löschen">×</button>
+        <button class="constraint-delete" onclick="deleteGuideLock(${jsArg(l.id)})" title="Löschen">×</button>
       </div>`;
 }).join('');
 }

@@ -8,7 +8,7 @@ if (restoreFocus) {
 const openerId = WandImagePool._contextMenuOpenerAssetId;
 let target = null;
 if (openerId) {
-target = document.querySelector(`.image-asset-card[data-asset-id="${openerId}"]`);
+target = document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(openerId)}"]`);
 }
 if (!target) {
 target = document.getElementById('image-strip');

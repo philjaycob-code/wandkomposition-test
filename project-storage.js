@@ -258,6 +258,49 @@ if (count > 0 && window.render) render();
 }
 return true;
 };
+const _CF_ID = /^[A-Za-z0-9][\w.:-]{0,99}$/;
+const _CF_IS_ID = /^(id|frame[A-D]|motif|\w*Ids?)$/;
+const _CF_IS_COLOR = /^(color|\w+Color|\w*[hH]ex)$/;
+const _CF_IS_WORD = /^(type|kind|shape|orientation|edge|snapPoint|unitSystem|source|model|method|direction|inputMode|solver|profile|country|cables|mountPreset|mimeType)$/;
+const _CF_IS_NUMBER = /^(x|y|w|c|width|height|value|position|priority|rating|shortSide|longSide|from(Top|Left)|aspectRatio|sizeBytes|schemaVersion|dataVersion|next\w+Id|mountOffset\w*|\w+(Cm|Px|Mm|Kg|PerM|Percent))$/;
+const _CF_IMAGE = /^data:image\/[a-z0-9.+-]+(;[\w=.-]+)*;base64,[A-Za-z0-9+/=\s]*$/i;
+const _cfIdOk = v => _CF_ID.test(v) && !(v in {});              // not "constructor" and the like
+WandProjects.isImageDataUrl = v => typeof v === 'string' && _CF_IMAGE.test(v);
+WandProjects.cleanFile = function(file) {
+if (!file || typeof file !== 'object') return file;
+const taken = new Set(), renamed = new Map();
+const eachId = (v, fn) => (Array.isArray(v) ? v.map(q => eachId(q, fn)) : typeof v === 'string' && v ? fn(v) : typeof v === 'number' || v === null ? v : v === '' ? '' : null);
+(function collect(o) {
+for (const k of Object.keys(o)) {
+if (_CF_IS_ID.test(k)) eachId(o[k], v => { if (_cfIdOk(v)) taken.add(v); return v; });
+else if (o[k] && typeof o[k] === 'object') collect(o[k]);
+}
+})(file);
+const plainId = v => {
+if (_cfIdOk(v)) return v;
+if (!renamed.has(v)) {
+let n = renamed.size + 1;
+while (taken.has(`neu-${n}`)) n++;
+taken.add(`neu-${n}`); renamed.set(v, `neu-${n}`);
+}
+return renamed.get(v);
+};
+(function clean(o) {
+for (const k of Object.keys(o)) {
+const v = o[k];
+if (k === '__proto__' || k === 'constructor' || k === 'prototype') { delete o[k]; continue; }
+if (_CF_IS_NUMBER.test(k)) { if (v !== null && typeof v !== 'number') { const n = parseFloat(v); if (typeof v === 'string' && Number.isFinite(n)) o[k] = n; else delete o[k]; } }
+else if (_CF_IS_ID.test(k)) o[k] = eachId(v, plainId);
+else if (v && typeof v === 'object') clean(v);
+else if (typeof v !== 'string') continue;
+else if (_CF_IS_COLOR.test(k)) { if (!/^#[0-9a-f]{3,8}$/i.test(v)) o[k] = null; }
+else if (/[dD]ataUrl$/.test(k)) { if (!WandProjects.isImageDataUrl(v)) o[k] = null; }
+else if (/\w(At)$/.test(k) || k === 'at') { if (!/^[\dTZ:. +-]{1,40}$/.test(v)) o[k] = null; }
+else if (_CF_IS_WORD.test(k) && !(k === 'model' && 'brand' in o)) { if (!/^[\w./+-]{0,60}$/.test(v) || v in {}) o[k] = null; }      // a frame type's model is free text
+}
+})(file);
+return file;
+};
 WandProjects.validateProjectData = function(project) {
 if (!project) return { valid: false, reason: 'Keine Projektdaten.' };
 if (!project.id) return { valid: false, reason: 'Fehlende Projekt-ID.' };
@@ -475,6 +518,7 @@ up() {},
 });
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;
+WandProjects.cleanFile(project);
 const d = project.state;
 if (!d) return project;
 const from = Number.isFinite(project.schemaVersion) ? project.schemaVersion : 1;
@@ -670,7 +714,7 @@ if (f.mounts.length === 0) f.mounts = null;
 f.mounts = null;
 }
 if (f.imageDataUrl && typeof f.imageDataUrl === 'string') {
-if (!f.imageDataUrl.startsWith('data:image/')) {
+if (!WandProjects.isImageDataUrl(f.imageDataUrl)) {
 warnings.push(`"${f.name}": Ungültige Bild-URL entfernt.`);
 f.imageDataUrl = null;
 }
@@ -681,7 +725,7 @@ if (f.imageId && (typeof f.imageId !== 'string' || !f.imageId.startsWith('img_')
 f.imageId = null;
 }
 if (f.thumbnailDataUrl && typeof f.thumbnailDataUrl === 'string') {
-if (!f.thumbnailDataUrl.startsWith('data:image/')) f.thumbnailDataUrl = null;
+if (!WandProjects.isImageDataUrl(f.thumbnailDataUrl)) f.thumbnailDataUrl = null;
 } else {
 f.thumbnailDataUrl = null;
 }
@@ -690,6 +734,7 @@ return true;
 });
 d.constraints = d.constraints.filter(c => {
 if (!c || !c.id || !c.type) { warnings.push('Regel ohne ID/Typ entfernt.'); return false; }
+if (typeof CT !== 'undefined' && !Object.hasOwn(CT, c.type)) { warnings.push('Regel mit unbekanntem Typ entfernt.'); return false; }      // the solver has no axis for it
 if (!c.frameA || !validFrameIds.has(c.frameA)) {
 warnings.push(`Regel "${c.userLabel || c.type}": Bild A nicht gefunden, entfernt.`);
 return false;
@@ -732,8 +777,22 @@ g.position = _safeNum(g.position, 0, maxPos, maxPos / 2);
 g.visible  = g.visible !== false;
 g.locked   = !!g.locked;
 g.type     = _safeStr(g.type, 'custom');
-if (!g.color || typeof g.color !== 'string') g.color = null; // let renderer pick from type
+if (!g.color || typeof g.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(g.color)) g.color = null; // let renderer pick from type
 validGuideIds.add(g.id);
+return true;
+});
+if (d.groups !== undefined) d.groups = (Array.isArray(d.groups) ? d.groups : []).filter(g => {
+if (!g || typeof g !== 'object' || !g.id || !Array.isArray(g.frameIds)) return false;
+g.frameIds = [...new Set(g.frameIds)].filter(id => validFrameIds.has(id));
+g.name   = _safeStr(g.name, 'Gruppe');
+g.color  = /^#[0-9a-fA-F]{6}$/.test(g.color || '') ? g.color : '#4361ee';
+g.locked = !!g.locked;
+return g.frameIds.length >= 2;                                   // as cleanupInvalidGroups does
+});
+if (d.imageAssets !== undefined) d.imageAssets = (Array.isArray(d.imageAssets) ? d.imageAssets : []).filter(a => {
+if (!a || typeof a !== 'object' || !a.id) return false;
+a.fileName    = _safeStr(a.fileName, '');
+a.displayName = _safeStr(a.displayName, a.fileName);
 return true;
 });
 d.guideLocks = (d.guideLocks || []).filter(l => {
@@ -1128,13 +1187,13 @@ html += `<div class="pm-item${isCurrent ? ' pm-item-current' : ''}" data-project
       ${thumbHtml}
       <div class="pm-item-info">
         <div class="pm-item-name">${_escHtml(entry.name || 'Unbenannt')}${isCurrent ? ' <span class="pm-current-badge">Aktuell</span>' : ''}</div>
-        <div class="pm-item-meta">${updatedStr} · ${entry.frameCount === 1 ? '1 Bild' : `${entry.frameCount || 0} Bilder`}</div>
+        <div class="pm-item-meta">${updatedStr} · ${entry.frameCount === 1 ? '1 Bild' : `${Number(entry.frameCount) || 0} Bilder`}</div>
       </div>
       <div class="pm-item-actions">
-        ${!isCurrent ? `<button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmOpen('${entry.id}')">Öffnen</button>` : ''}
-        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate('${entry.id}')">Duplizieren</button>
-        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmRename('${entry.id}')">Umbenennen</button>
-        <button class="btn btn-small btn-danger pm-btn" onclick="WandProjects._pmDelete('${entry.id}')">Löschen</button>
+        ${!isCurrent ? `<button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmOpen(${jsArg(entry.id)})">Öffnen</button>` : ''}
+        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate(${jsArg(entry.id)})">Duplizieren</button>
+        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmRename(${jsArg(entry.id)})">Umbenennen</button>
+        <button class="btn btn-small btn-danger pm-btn" onclick="WandProjects._pmDelete(${jsArg(entry.id)})">Löschen</button>
       </div>
     </div>`;
 }
@@ -1224,7 +1283,7 @@ if (!file) return;
 const reader = new FileReader();
 reader.onload = function(ev) {
 try {
-const project = JSON.parse(ev.target.result);
+const project = WandProjects.cleanFile(JSON.parse(ev.target.result));
 const v = WandProjects.validateProjectData(project);
 if (!v.valid) {
 alert('Ungültige Projektdatei: ' + v.reason);
@@ -1292,7 +1351,7 @@ if (!file) return;
 try {
 WandProjects._showToast('Backup wird geladen…');
 const text = await file.text();
-const backup = JSON.parse(text);
+const backup = WandProjects.cleanFile(JSON.parse(text));      // project AND pictures: their ids belong together
 if (backup._format !== 'wandkomposition-backup') {
 alert('Keine gültige Backup-Datei. Verwende "Projekt importieren" für normale Projektdateien.');
 return;

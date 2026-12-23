@@ -277,9 +277,9 @@ const isSel = state.selectedGroupId === g.id;
 const bounds = getGroupBounds(g.id);
 const sizeStr = bounds ? WandUnits.formatDimensions(bounds.width, bounds.height) : '';
 const lockIcon = g.locked ? ' ' + WandIcons.svg('lock', 12) : '';
-html += `<div class="group-item${isSel ? ' group-item-selected' : ''}" data-group-id="${g.id}">`;
-html += `  <div class="group-item-header" onclick="selectGroup('${g.id}')">`;
-html += `    <span class="group-item-color" style="background:${g.color}"></span>`;
+html += `<div class="group-item${isSel ? ' group-item-selected' : ''}" data-group-id="${escHtml(g.id)}">`;
+html += `  <div class="group-item-header" onclick="selectGroup(${jsArg(g.id)})">`;
+html += `    <span class="group-item-color" style="background:${escHtml(g.color)}"></span>`;
 html += `    <span class="group-item-name">${escHtml(g.name)}${lockIcon}</span>`;
 html += `    <span class="group-item-count">${g.frameIds.length} Bilder</span>`;
 html += `  </div>`;
@@ -287,10 +287,10 @@ if (isSel) {
 html += `<div class="group-item-details">`;
 html += `  <div class="group-item-size">${sizeStr}</div>`;
 html += `  <div class="group-item-actions">`;
-html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); toggleGroupLocked('${g.id}')">${g.locked ? 'Entsperren' : 'Sperren'}</button>`;
-html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); duplicateGroup('${g.id}')">Duplizieren</button>`;
-html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); ungroupById('${g.id}')">Auflösen</button>`;
-html += `    <button class="btn btn-tiny btn-danger-subtle" onclick="event.stopPropagation(); deleteGroupWithFrames('${g.id}')">Löschen</button>`;
+html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); toggleGroupLocked(${jsArg(g.id)})">${g.locked ? 'Entsperren' : 'Sperren'}</button>`;
+html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); duplicateGroup(${jsArg(g.id)})">Duplizieren</button>`;
+html += `    <button class="btn btn-tiny" onclick="event.stopPropagation(); ungroupById(${jsArg(g.id)})">Auflösen</button>`;
+html += `    <button class="btn btn-tiny btn-danger-subtle" onclick="event.stopPropagation(); deleteGroupWithFrames(${jsArg(g.id)})">Löschen</button>`;
 html += `  </div>`;
 html += `</div>`;
 }
@@ -317,7 +317,7 @@ const pad = 4; // cm padding around group
 const p = toSvg(bounds.x - pad, bounds.y - pad);
 const w = scale(bounds.width + pad * 2);
 const h = scale(bounds.height + pad * 2);
-const color   = isSel ? '#4361ee' : (g.color || '#888');
+const color   = isSel ? '#4361ee' : escHtml(g.color || '#888');
 const sw      = isSel ? 1.5 : 1;
 const opacity = isSel ? 0.7 : 0.45;
 const dash    = isSel ? '6 3' : '4 4';

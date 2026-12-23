@@ -278,8 +278,8 @@ throw new Error('Ungültiges Backup-Format.');
 }
 const db = await _ensureDb();
 const idMap = {}; // old imageId → new imageId (in case of conflicts)
-for (const img of (backup.images || [])) {
-if (!img.dataUrl) continue;
+for (const img of (Array.isArray(backup.images) ? backup.images : [])) {
+if (!img || !WandProjects.isImageDataUrl(img.dataUrl)) continue;      // a picture, nothing else
 const blob = dataUrlToBlob(img.dataUrl);
 const newId = img.id || _generateImageId();
 idMap[img.id] = newId;
@@ -287,7 +287,7 @@ const record = {
 id:        newId,
 projectId: backup.project?.id || '',
 fileName:  img.fileName || 'imported.png',
-mimeType:  img.mimeType || blob.type || 'image/png',
+mimeType:  blob.type || 'image/png',
 sizeBytes: blob.size,
 widthPx:   img.widthPx || null,
 heightPx:  img.heightPx || null,

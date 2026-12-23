@@ -76,14 +76,14 @@ const activeId = (active && active.classList && active.classList.contains('image
 let idx = activeId ? ids.indexOf(activeId) : -1;
 if (idx < 0) idx = (delta > 0) ? -1 : 0;
 const next = (idx + delta + ids.length) % ids.length;
-const card = document.querySelector(`.image-asset-card[data-asset-id="${ids[next]}"]`);
+const card = document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(ids[next])}"]`);
 if (card && typeof card.focus === 'function') card.focus({ preventScroll: false });
 };
 WandImagePool._focusVisibleCardAtEdge = function(edge /* 'first' | 'last' */) {
 const ids = WandImagePool.getVisibleAssetIds();
 if (ids.length === 0) return;
 const id = (edge === 'last') ? ids[ids.length - 1] : ids[0];
-const card = document.querySelector(`.image-asset-card[data-asset-id="${id}"]`);
+const card = document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(id)}"]`);
 if (card && typeof card.focus === 'function') card.focus({ preventScroll: false });
 };
 WandImagePool._renderSelectionSummary = function() {

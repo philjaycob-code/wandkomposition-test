@@ -632,7 +632,7 @@ list.addEventListener('click', e => {
 const b = e.target.closest('[data-colour]'), li = e.target.closest('.zone-item');
 if (!b || !li || !updateZoneField(li.dataset.zoneId, 'colour', b.dataset.colour)) return;
 _commitZones();
-list.querySelector(`[data-zone-id="${li.dataset.zoneId}"] [data-colour="${b.dataset.colour}"]`)?.focus();
+list.querySelector(`[data-zone-id="${CSS.escape(li.dataset.zoneId)}"] [data-colour="${b.dataset.colour}"]`)?.focus();
 });
 list.addEventListener('focusin', e => {
 const li = e.target.closest('.zone-item');

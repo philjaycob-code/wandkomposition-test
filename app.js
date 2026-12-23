@@ -4,6 +4,8 @@ if (typeof s !== 'string') return '';
 return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+function jsArg(v) { return escHtml(JSON.stringify(String(v))); }
+function attrUrl(u) { return typeof u === 'string' && !u.includes('"') ? u : ''; }
 (function() {
 const MAX_VISIBLE_ERRORS = 3;
 let errorCount = 0;
@@ -508,7 +510,7 @@ const r = WandSolver.solveKiwi(state, { movedFrameIds: moved, orderFrom });
 state.ui._lastSolvedPos = r.pos;
 const violations = r.rejected.map(id => {
 const c = state.constraints.find(x => x.id === id);
-const label = c ? (c.userLabel || describeConstraint(c)) : id;
+const label = c ? (escHtml(c.userLabel) || describeConstraint(c)) : escHtml(id);      // goes into the page as it is
 return `${label}: widerspricht anderen harten Regeln`;
 });
 return { pos: r.pos, violations, rejected: r.rejected, engine: 'kiwi' };
@@ -589,7 +591,7 @@ expected = c.value;
 if (expected !== null && actual !== null) {
 const dev = actual - expected;
 if (Math.abs(dev) > 0.05) {
-const label = c.userLabel || describeConstraint(c);
+const label = escHtml(c.userLabel) || describeConstraint(c);
 violations.push(`${label}: ${dev > 0 ? '+' : ''}${WandUnits.formatLength(dev)}`);
 }
 }
@@ -886,7 +888,7 @@ const k = (svg.getScreenCTM && svg.getScreenCTM()) ? svg.getScreenCTM().a || 1 :
 for (const g of gapEls) {
 let r = box(g);
 if (frames.some(f => hits(r, f.r))) {
-const pair = [g.dataset.gapA, g.dataset.gapB].map(id => svg.querySelector(`[data-frame-id="${id}"]`)).filter(Boolean).map(box);      // with the selection ring
+const pair = [g.dataset.gapA, g.dataset.gapB].map(id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`)).filter(Boolean).map(box);      // with the selection ring
 const dx = g.dataset.gapDir === 'v' ? Math.max(...pair.map(q => q.right)) + 6 - r.left : 0, dy = g.dataset.gapDir === 'v' ? 0 : Math.max(...pair.map(q => q.bottom)) + 6 - r.top;
 g.setAttribute('transform', `translate(${dx / k} ${dy / k})`);
 g.classList.add('gap-label-moved');
@@ -930,7 +932,7 @@ clipShape = `<ellipse cx="${fx.x + fw/2}" cy="${fx.y + fh/2}" rx="${fw/2}" ry="$
 } else {
 clipShape = `<rect x="${fx.x}" y="${fx.y}" width="${fw}" height="${fh}"/>`;
 }
-return `<clipPath id="clip-${f.id}">${clipShape}</clipPath>`;
+return `<clipPath id="clip-${escHtml(f.id)}">${clipShape}</clipPath>`;
 }).join('')}
     ${[1,2,3].map(p => {
 const col = p===1?'#2196F3':p===2?'#FF9800':'#4CAF50';
@@ -1013,13 +1015,13 @@ const { x, y } = toSvg(f.x, f.y);
 const w = scale(f.width), h = scale(f.height);
 const isSel = state.selectedFrameIds.has(f.id);
 const asSeen = !!window.WandHome && WandHome.calm() && frameHasImage(f);
-const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : isSel ? '#4361ee' : f.color;
+const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : isSel ? '#4361ee' : escHtml(f.color);
 const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
 const dropOn = window.WandPoolDrag && WandPoolDrag.over === f.id;          // job 9: a picture held over it by finger
-let html = `<g data-frame-id="${f.id}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : dropOn ? ' class="frame-drop-hover"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
+let html = `<g data-frame-id="${escHtml(f.id)}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : dropOn ? ' class="frame-drop-hover"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
@@ -1043,9 +1045,9 @@ const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {
 if (look && !isCirc) {                                                   // the picture inside moulding and passepartout
 html += outlineSvg(`fill="${look.mat ? '#f6f3ec' : '#26262a'}"`);
-html += `<image href="${imageUrl}" x="${x + inset}" y="${y + inset}" width="${Math.max(1, w - 2 * inset)}" height="${Math.max(1, h - 2 * inset)}" preserveAspectRatio="xMidYMid slice"/>`;
-} else html += `<image href="${imageUrl}" x="${x}" y="${y}" width="${w}" height="${h}"
-      clip-path="url(#clip-${f.id})" preserveAspectRatio="xMidYMid slice"/>`;
+html += `<image href="${attrUrl(imageUrl)}" x="${x + inset}" y="${y + inset}" width="${Math.max(1, w - 2 * inset)}" height="${Math.max(1, h - 2 * inset)}" preserveAspectRatio="xMidYMid slice"/>`;
+} else html += `<image href="${attrUrl(imageUrl)}" x="${x}" y="${y}" width="${w}" height="${h}"
+      clip-path="url(#clip-${escHtml(f.id)})" preserveAspectRatio="xMidYMid slice"/>`;
 html += outlineSvg('fill="none"') + selRing();
 } else {
 html += outlineSvg(`fill="${hexToRgba(f.color, 0.15)}"`) + selRing();
@@ -1115,7 +1117,7 @@ html += `<text x="${iconX}" y="${iconY + 0.5}" text-anchor="middle" dominant-bas
 }
 }
 if (window.WandHome && WandHome.on() && getEditMode() !== 'zones') {
-html += `<rect class="frame-key" data-key-for="${f.id}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
+html += `<rect class="frame-key" data-key-for="${escHtml(f.id)}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
       aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }
 if (window.WandSelect) html += WandSelect.badge(f.id, x + w, y, w, h);          // choosing several on a phone (home-select.js)
@@ -1279,7 +1281,7 @@ lines += `<line x1="${p1.x}" y1="${p1.y - tickLen}" x2="${p1.x}" y2="${p1.y + ti
 lines += `<line x1="${p2.x}" y1="${p2.y - tickLen}" x2="${p2.x}" y2="${p2.y + tickLen}" stroke="${color}" stroke-width="1"/>`;
 const mx = (p1.x + p2.x) / 2;
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
-labels += `<g class="gap-label-click" data-gap-dir="h" data-gap-a="${g.leftId}" data-gap-b="${g.rightId}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
+labels += `<g class="gap-label-click" data-gap-dir="h" data-gap-a="${escHtml(g.leftId)}" data-gap-b="${escHtml(g.rightId)}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
 labels += `<rect x="${mx - rw/2}" y="${my - fs - 3}" width="${rw}" height="${rh}" fill="rgba(255,255,255,0.85)" rx="3" stroke="transparent" stroke-width="1"/>`;
 labels += `<text x="${mx}" y="${my - 2}" text-anchor="middle" dominant-baseline="auto" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${g.gap < 0.05 ? '0' : WandUnits.screenLength(g.gap)}</text>`;
 labels += `</g>`;
@@ -1293,7 +1295,7 @@ lines += `<line x1="${p1.x - tickLen}" y1="${p1.y}" x2="${p1.x + tickLen}" y2="$
 lines += `<line x1="${p2.x - tickLen}" y1="${p2.y}" x2="${p2.x + tickLen}" y2="${p2.y}" stroke="${color}" stroke-width="1"/>`;
 const my = (p1.y + p2.y) / 2;
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
-labels += `<g class="gap-label-click" data-gap-dir="v" data-gap-a="${g.topId}" data-gap-b="${g.botId}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
+labels += `<g class="gap-label-click" data-gap-dir="v" data-gap-a="${escHtml(g.topId)}" data-gap-b="${escHtml(g.botId)}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
 labels += `<rect x="${mx + 3}" y="${my - rh/2}" width="${rw}" height="${rh}" fill="rgba(255,255,255,0.85)" rx="3" stroke="transparent" stroke-width="1"/>`;
 labels += `<text x="${mx + 3 + rw/2}" y="${my}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="${color}" font-weight="600" pointer-events="none">${g.gap < 0.05 ? '0' : WandUnits.screenLength(g.gap)}</text>`;
 labels += `</g>`;
@@ -1606,7 +1608,7 @@ render(); return;
 const pl = state.pendingLabelDrag;
 if (pl && !state.drag && Math.hypot(e.clientX - pl.clientX, e.clientY - pl.clientY) >= DRAG_THRESHOLD_PX) {
 state.pendingLabelDrag = null;
-const el = svg.querySelector(`[data-frame-id="${pl.frameId}"]`);
+const el = svg.querySelector(`[data-frame-id="${CSS.escape(pl.frameId)}"]`);
 if (el) onSvgMouseDown({ target: el, button: 0, detail: 1, clientX: pl.clientX, clientY: pl.clientY,
 shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, preventDefault() {} });
 }
@@ -1970,7 +1972,7 @@ list.innerHTML = '<span class="text-muted">Keine Typen definiert</span>';
 return;
 }
 list.innerHTML = state.frameTypes.map(t => `
-      <div class="type-item ${t.id === editingTypeId ? 'selected' : ''}" onclick="openTypeEditor('${t.id}')">
+      <div class="type-item ${t.id === editingTypeId ? 'selected' : ''}" onclick="openTypeEditor(${jsArg(t.id)})">
         <div class="type-item-name">${escHtml(t.name)}</div>
         <div class="type-item-dims">${WandUnits.formatDimensions(t.shortSide, t.longSide)}</div>
       </div>
@@ -1983,16 +1985,16 @@ const dims = WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHe
 const icon = WandFrameTypes.shapeIconSvg(t.shape || 'rectangle', 12);
 const editable = t.source !== 'system';
 const onClick = editable
-? `openTypeEditor('${t.id}')`
-: `openSystemTypePreview('${t.id}')`;
+? `openTypeEditor(${jsArg(t.id)})`
+: `openSystemTypePreview(${jsArg(t.id)})`;
 return `
-      <div class="type-item ${t.id === editingTypeId ? 'selected' : ''}" data-ft-id="${t.id}" data-ft-source="${t.source}" onclick="${onClick}">
+      <div class="type-item ${t.id === editingTypeId ? 'selected' : ''}" data-ft-id="${escHtml(t.id)}" data-ft-source="${t.source}" onclick="${onClick}">
         <div class="type-item-icon">${icon}</div>
         <div class="type-item-name">${escHtml(t.name)}</div>
         <div class="type-item-dims">${dims}</div>
         <div class="type-item-actions">
-          <button class="btn btn-tiny" title="In Projekt kopieren" onclick="event.stopPropagation();copyFrameTypeToProject('${t.id}')">⊕</button>
-          ${t.source === 'project' ? `<button class="btn btn-tiny" title="In Meine Library speichern" onclick="event.stopPropagation();saveFrameTypeToUserLibrary('${t.id}')">${WandIcons.svg('star', 14)}</button>` : ''}
+          <button class="btn btn-tiny" title="In Projekt kopieren" onclick="event.stopPropagation();copyFrameTypeToProject(${jsArg(t.id)})">⊕</button>
+          ${t.source === 'project' ? `<button class="btn btn-tiny" title="In Meine Library speichern" onclick="event.stopPropagation();saveFrameTypeToUserLibrary(${jsArg(t.id)})">${WandIcons.svg('star', 14)}</button>` : ''}
         </div>
       </div>`;
 };
@@ -2300,12 +2302,12 @@ if (!sel) return;
 let opts = '<option value="">– Kein Typ –</option>';
 if (window.WandFrameTypes) {
 const grouped = WandFrameTypes.findFrameTypesGroupedBySource(state);
-const optFor = (t) => `<option value="${t.id}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
+const optFor = (t) => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
 if (grouped.project.length) opts += `<optgroup label="Projekt">${grouped.project.map(optFor).join('')}</optgroup>`;
 if (grouped.user.length)    opts += `<optgroup label="Meine Library">${grouped.user.map(optFor).join('')}</optgroup>`;
 if (grouped.system.length)  opts += `<optgroup label="System">${grouped.system.map(optFor).join('')}</optgroup>`;
 } else {
-opts += state.frameTypes.map(t => `<option value="${t.id}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.shortSide, t.longSide)})</option>`).join('');
+opts += state.frameTypes.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.shortSide, t.longSide)})</option>`).join('');
 }
 sel.innerHTML = opts;
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
@@ -2376,8 +2378,8 @@ list.innerHTML = state.frames.map(f => {
 const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 const orientSymbol = WandIcons.svg(f.orientation === 'landscape' ? 'landscape' : 'portrait', 12);
 return `
-      <div class="frame-item ${state.selectedFrameIds.has(f.id) ? 'selected' : ''}" onclick="selectFrame('${f.id}')">
-        <div class="frame-color-dot" style="background:${f.color}"></div>
+      <div class="frame-item ${state.selectedFrameIds.has(f.id) ? 'selected' : ''}" onclick="selectFrame(${jsArg(f.id)})">
+        <div class="frame-color-dot" style="background:${escHtml(f.color)}"></div>
         <span class="frame-item-name">${escHtml(f.name)}</span>
         <div class="frame-item-meta">
           <span>${WandUnits.formatDimensions(f.width, f.height)}</span>
@@ -3203,7 +3205,7 @@ sel.disabled = anyLocked;
 let opts = '<option value="">– Kein Typ –</option>';
 if (window.WandFrameTypes) {
 const grouped = WandFrameTypes.findFrameTypesGroupedBySource(state);
-const optFor = (t) => `<option value="${t.id}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
+const optFor = (t) => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
 if (grouped.project.length) opts += `<optgroup label="Projekt">${grouped.project.map(optFor).join('')}</optgroup>`;
 if (grouped.user.length)    opts += `<optgroup label="Meine Library">${grouped.user.map(optFor).join('')}</optgroup>`;
 if (grouped.system.length)  opts += `<optgroup label="System">${grouped.system.map(optFor).join('')}</optgroup>`;
@@ -3735,14 +3737,14 @@ const f = frames[0];
 const disabled = f.locked ? ' disabled' : '';
 html += '<div class="align-section-label">Ausrichten</div>';
 html += '<div class="align-single-actions">';
-html += `<button class="align-single-btn"${disabled} onclick="centerFrameOnWallOnce('${f.id}')" title="Horizontal auf Wandmitte">${_alignIcons.centerH}<span>Horizontal auf Wandmitte</span></button>`;
-html += `<button class="align-single-btn"${disabled} onclick="centerFrameOnWallVerticalOnce('${f.id}')" title="Vertikal auf Wandmitte">${_alignIcons.centerV}<span>Vertikal auf Wandmitte</span></button>`;
+html += `<button class="align-single-btn"${disabled} onclick="centerFrameOnWallOnce(${jsArg(f.id)})" title="Horizontal auf Wandmitte">${_alignIcons.centerH}<span>Horizontal auf Wandmitte</span></button>`;
+html += `<button class="align-single-btn"${disabled} onclick="centerFrameOnWallVerticalOnce(${jsArg(f.id)})" title="Vertikal auf Wandmitte">${_alignIcons.centerV}<span>Vertikal auf Wandmitte</span></button>`;
 const szGuides = (state.guides || []).filter(g => g.type === 'safe-zone');
 if (szGuides.length > 0) {
-html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'left')" title="An Randabstand links">${WandIcons.svg('align-left', 16)} An Randabstand links</button>`;
-html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'right')" title="An Randabstand rechts">${WandIcons.svg('align-right', 16)} An Randabstand rechts</button>`;
-html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'top')" title="An Randabstand oben">${WandIcons.svg('align-top', 16)} An Randabstand oben</button>`;
-html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone('${f.id}', 'bottom')" title="An Randabstand unten">${WandIcons.svg('align-bottom', 16)} An Randabstand unten</button>`;
+html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone(${jsArg(f.id)}, 'left')" title="An Randabstand links">${WandIcons.svg('align-left', 16)} An Randabstand links</button>`;
+html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone(${jsArg(f.id)}, 'right')" title="An Randabstand rechts">${WandIcons.svg('align-right', 16)} An Randabstand rechts</button>`;
+html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone(${jsArg(f.id)}, 'top')" title="An Randabstand oben">${WandIcons.svg('align-top', 16)} An Randabstand oben</button>`;
+html += `<button class="align-single-btn"${disabled} onclick="alignFrameToSafeZone(${jsArg(f.id)}, 'bottom')" title="An Randabstand unten">${WandIcons.svg('align-bottom', 16)} An Randabstand unten</button>`;
 }
 html += '</div>';
 }
@@ -3782,7 +3784,7 @@ html += `<button class="align-btn align-btn-gap" onclick="createGapRuleFromSelec
 } else if (gapStatus.reason === 'duplicateDistanceRule') {
 html += `<button class="align-btn align-btn-gap" disabled style="opacity:0.35;cursor:not-allowed" title="Zwischen diesen Bildern ist bereits ein Abstand fixiert">${_alignIcons.gap} Abstand bereits fixiert</button>`;
 } else {
-html += `<button class="align-btn align-btn-gap" disabled style="opacity:0.35;cursor:not-allowed" title="${gapStatus.message}">${_alignIcons.gap} Abstand fixieren</button>`;
+html += `<button class="align-btn align-btn-gap" disabled style="opacity:0.35;cursor:not-allowed" title="${escHtml(gapStatus.message)}">${_alignIcons.gap} Abstand fixieren</button>`;
 }
 } else {
 html += `<button class="align-btn align-btn-gap" disabled title="Nur für genau 2 Bilder. Für 3+ Bilder: Gruppe erstellen." style="opacity:0.35;cursor:not-allowed">${_alignIcons.gap} Abstand fixieren</button>`;
@@ -3841,7 +3843,7 @@ html += '</div>';
 }
 if (!f.locked) {
 const lockBtnLabel = f.staircaseLineLocked ? 'Fixierung lösen' : 'An Sicherheitslinie fixieren';
-html += `<button class="align-single-btn" onclick="toggleFrameStaircaseLock('${f.id}')" title="Fixiert die kritische untere Ecke dauerhaft an der Sicherheitslinie. Das Bild bewegt sich nur noch horizontal.">${WandIcons.svg('fixed', 16)} ${lockBtnLabel}</button>`;
+html += `<button class="align-single-btn" onclick="toggleFrameStaircaseLock(${jsArg(f.id)})" title="Fixiert die kritische untere Ecke dauerhaft an der Sicherheitslinie. Das Bild bewegt sich nur noch horizontal.">${WandIcons.svg('fixed', 16)} ${lockBtnLabel}</button>`;
 }
 } else {
 const status = getSelectedFramesStaircaseStatus(frames);
@@ -3916,7 +3918,7 @@ let html = '';
 html += `<span class="fc-sel-label">${n} ${n === 1 ? 'Bild' : 'Bilder'}</span>`;
 if (n === 1) {
 const f = frames[0];
-html += `<button class="fc-btn" onclick="centerFrameOnWallOnce('${f.id}')" title="Bild auf Wandmitte verschieben">Auf Wandmitte</button>`;
+html += `<button class="fc-btn" onclick="centerFrameOnWallOnce(${jsArg(f.id)})" title="Bild auf Wandmitte verschieben">Auf Wandmitte</button>`;
 }
 if (n >= 2) {
 const activeGroup = state.selectedGroupId ? getGroupById(state.selectedGroupId) : null;
@@ -3983,7 +3985,7 @@ function buildConstraintTypeOptions() {}
 function updateConstraintForm() {}
 function populateFrameSelects() {}
 function describeConstraint(c) {
-const def = CT[c.type]; if (!def) return c.type;
+const def = CT[c.type]; if (!def) return escHtml(c.type);
 const fa = getFrame(c.frameA), fb = c.frameB ? getFrame(c.frameB) : null;
 let desc = `${def.label.split('(')[0].trim()}`;
 if (fa) desc += `: ${escHtml(fa.name)}`;
@@ -4002,8 +4004,8 @@ return `
           <div class="constraint-item-type">${hr.title}</div>
           <div class="constraint-item-desc">${hr.frames}${hr.detail}</div>
         </div>
-        <label class="constraint-toggle"><input type="checkbox" ${c.enabled ? 'checked' : ''} onchange="toggleConstraint('${c.id}', this.checked)"></label>
-        <button class="constraint-delete" onclick="deleteConstraint('${c.id}')">×</button>
+        <label class="constraint-toggle"><input type="checkbox" ${c.enabled ? 'checked' : ''} onchange="toggleConstraint(${jsArg(c.id)}, this.checked)"></label>
+        <button class="constraint-delete" onclick="deleteConstraint(${jsArg(c.id)})">×</button>
       </div>`;
 }).join('');
 }
@@ -4090,7 +4092,7 @@ if (isStaircaseWall()) {
 const status = getSelectedFramesStaircaseStatus(state.frames);
 for (const v of status.violations) {
 const icon = WandIcons.svg('warning', 14);
-allWarnings.push(`<div class="violation-item staircase-violation">${icon} ${v.message}</div>`);
+allWarnings.push(`<div class="violation-item staircase-violation">${icon} ${escHtml(v.message)}</div>`);
 }
 }
 if (window.WandChecks) {

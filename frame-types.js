@@ -198,7 +198,7 @@ const raw = localStorage.getItem(USER_LIB_LSKEY);
 if (!raw) return { version: USER_LIB_VERSION, types: [] };
 const parsed = JSON.parse(raw);
 if (!parsed || !Array.isArray(parsed.types)) return { version: USER_LIB_VERSION, types: [] };
-return parsed;
+return window.WandProjects && WandProjects.cleanFile ? WandProjects.cleanFile(parsed) : parsed;      // a type may come from an imported project
 } catch (e) {
 console.warn('[WandFrameTypes] User library read failed:', e);
 return { version: USER_LIB_VERSION, types: [] };

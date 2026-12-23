@@ -46,7 +46,7 @@ WandImagePool.setSelectedAssets([id]);
 WandImagePool.renderStrip();
 }
 WandImagePool._contextMenuOpenerAssetId = id;
-const r = (document.querySelector(`.image-asset-card[data-asset-id="${id}"]`) || focusedCard).getBoundingClientRect();
+const r = (document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(id)}"]`) || focusedCard).getBoundingClientRect();
 WandImagePool._openContextMenu(id, r.left + 8, r.bottom + 4);
 return;
 }
