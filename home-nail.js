@@ -2,16 +2,16 @@ window.WandNail = window.WandNail || {};
 WandNail._edit = null;         // id of the picture whose measured figure is being changed
 WandNail._typed = {};          // figures of a picture's points typed so far: { frameId: { "0.y": 8 } }
 const _NAIL_MARK = '<svg class="nail-mark" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></svg>';
-WandNail.kind = function (f) {
-if (window.WandRail && WandRail.isRail(state)) return 'rail';
-const st = WandHardware.frameStatus(f);
+WandNail.kind = function (f, s = state) {
+if (window.WandRail && WandRail.isRail(s)) return 'rail';
+const st = WandHardware.frameStatus(f, s);
 if (st === 'standing' || st === 'measured') return st;
 if (st === 'edge-only') return 'none';
-if (getFrameDrillMounts(f).length > 1) return 'two';
+if (getFrameDrillMounts(f, s).length > 1) return 'two';
 return st === 'invalid' ? 'outside' : f.hardware && f.hardware.type === 'wire' ? 'wire' : 'ask';      // a wire is measured pulled up, also after a turn
 };
-WandNail.later = f => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f));
-WandNail.points = f => (WandNail.kind(f) !== 'measured' || WandNail.later(f) ? [] : getFrameDrillMounts(f).map(m => ({ left: f.x + m.x, floor: state.wall.height - f.y - m.y, drop: m.y })));
+WandNail.later = (f, s = state) => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f, s));
+WandNail.points = (f, s = state) => (WandNail.kind(f, s) !== 'measured' || WandNail.later(f, s) ? [] : getFrameDrillMounts(f, s).map(m => ({ left: f.x + m.x, floor: s.wall.height - f.y - m.y, drop: m.y })));
 WandNail.measure = function (f, cm) {
 if (!f || !(cm > 0 && cm < f.height)) return false;
 const m = getFrameDrillMounts(f)[0], middle = !m || Math.abs(m.x - f.width / 2) < 0.05, wire = !!f.hardware && f.hardware.type === 'wire';

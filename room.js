@@ -230,7 +230,7 @@ for (const z of WandZones.list(d)) {
 if (!WandZones.kindOf(z).cables || z.cables === 'none' || !(level || z.cables === 'both')) continue;
 const h = Math.max(WandZones.CABLE_LANE_CM, z.height), mid = d.wall.height - (z.y + z.height / 2);
 const r = WandZones.clipToWall({ x: 0, y: me.height - mid - h / 2, width: me.width, height: h }, me);
-if (r && r.height > 0) out.push({ why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
+if (r && r.height > 0) out.push({ reason: 'cable', zoneId: z.id, dir: 'waagrecht', why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
 }
 }
 return out;

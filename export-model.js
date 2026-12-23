@@ -177,12 +177,7 @@ onWarn('Keine Bilder ausgewählt – alle Bilder werden exportiert.');
 }
 const wallW = appState.wall.width;
 const wallH = appState.wall.height;
-const room = (() => {
-const id = window.WandRoom ? WandRoom.idOf(appState) : null, root = id ? WandRoom.root(appState) : null;
-if (!id || !WandRoom.row(root, id)) return null;
-const n = WandRoom.neighbours(root, id), w = WandWalls.list(root).find(q => q.id === id), side = q => q ? { letter: WandRoom.letter(root, q.wallId), angle: q.angle } : null;
-return { letter: WandRoom.letter(root, id), name: w.name, left: side(n.left), right: side(n.right) };
-})();
+const room = WandExport.roomOf(appState);
 const no = WandExport.fillIn() ? new Map([...appState.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
 const label = f => (no && WandExport.autoName(f.name) ? `Nummer ${no.get(f.id)}` : f.name);
 const frames = framesToExport.map(f => {
@@ -258,6 +253,12 @@ generatedAt: new Date().toISOString(),
 };
 Object.defineProperty(model, 'source', { value: appState });
 return model;
+};
+WandExport.roomOf = function (s) {
+const id = window.WandRoom ? WandRoom.idOf(s) : null, root = id ? WandRoom.root(s) : null;
+if (!id || !WandRoom.row(root, id)) return null;
+const n = WandRoom.neighbours(root, id), w = WandWalls.list(root).find(q => q.id === id), side = q => q ? { letter: WandRoom.letter(root, q.wallId), angle: q.angle } : null;
+return { letter: WandRoom.letter(root, id), name: w.name, left: side(n.left), right: side(n.right) };
 };
 WandExport.sides = function (model) {
 const r = model && model.room, L = r && r.left, R = r && r.right, corner = q => `Ecke ${q.letter}`;
