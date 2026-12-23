@@ -1256,6 +1256,7 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode button { min-height: 44px; font-size: 16px; }
   html[data-app="home"] #hang-mode button.is-main { min-height: 48px; font-size: 18px; }
   html[data-app="home"] #hang-mode .hm-choices { grid-template-columns: repeat(3, 1fr); }
+  html[data-app="home"] #hang-mode .hm-choices:has(> button:nth-child(2):last-child) { grid-template-columns: repeat(2, 1fr); }
   html[data-app="home"] #hang-mode .hm-choices button { min-height: 54px; font-size: 16px; padding: 6px; }
   html[data-app="home"] #hang-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 20px; }
   html[data-app="home"] #hang-mode .hm-links.is-fastener { order: 1; }
