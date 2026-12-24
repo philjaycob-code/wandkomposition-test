@@ -942,8 +942,8 @@ return `<marker id="arr-${p}" markerWidth="6" markerHeight="6" refX="3" refY="3"
 }).join('')}
   </defs>`;
 if (window.WandRoomUI) html += WandRoomUI.behind();
-html += `<rect x="${origin.x+4}" y="${origin.y+4}" width="${wPx}" height="${hPx}" fill="rgba(0,0,0,0.12)" rx="2"/>`;
-html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}" stroke="#444" stroke-width="2" rx="2"/>`;
+html += `<rect x="${origin.x+4}" y="${origin.y+4}" width="${wPx}" height="${hPx}" fill="rgba(0,0,0,0.12)" rx="2" class="wall-shade"/>`;
+html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}" stroke="#444" stroke-width="2" rx="2" class="wall-board"/>`;
 html += renderCanvasGrid();
 if (window.WandShape) html += WandShape.svg();
 html += renderStaircaseLine();

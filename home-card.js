@@ -79,7 +79,10 @@ if (id && list.some(([s]) => s === id)) WandCard.sub[tab] = id;
 const now = WandCard.sub[tab];
 for (const b of pane.querySelectorAll('[data-sub]')) {
 b.setAttribute('aria-pressed', String(b.dataset.sub === now));
-if (b.dataset.sub === now && id && b.offsetParent) { const row = b.parentElement, over = b.offsetLeft + b.offsetWidth - row.clientWidth + 12; row.scrollLeft = b.offsetLeft - 12 < row.scrollLeft ? Math.max(0, b.offsetLeft - 12) : Math.max(row.scrollLeft, over); }
+if (b.dataset.sub === now && id && b.offsetParent) {
+const row = b.parentElement, left = b.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft, over = left + b.offsetWidth - row.clientWidth + 28;      // 28: the faded edge
+row.scrollLeft = left - 12 < row.scrollLeft ? Math.max(0, left - 12) : Math.max(row.scrollLeft, over);
+}
 }
 if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldError(i, null, '.hc-figures');
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', !s.dataset.sec.split(' ').includes(now));
@@ -183,7 +186,8 @@ const el = document.getElementById(id);
 const typing = el === document.activeElement && el._wandShown && el.value !== el._wandShown.text;
 if (!typing) WandUnits.setInputValue(el, d.get(f));
 el.disabled = f.locked && (id === 'hc-centre' || id === 'hc-left');
-for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled;
+const size = id === 'hc-width' || id === 'hc-height', to = dir => (window.WandFull && WandFull.stepTo ? WandFull.stepTo(id, dir, f) : d.get(f) + dir);
+for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled || (size && (to(Number(b.dataset.step)) < 1 || to(Number(b.dataset.step)) > 500));
 }
 };
 WandCard.acrossTo = function (f, side) {

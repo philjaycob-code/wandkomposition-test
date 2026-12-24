@@ -148,8 +148,11 @@ for (const e of document.querySelectorAll('.app-header, #home-dock, #view-switch
 WandFull.step = function (id, dir) {
 const f = WandCard.frame();
 if (!f) return;
+WandCard.setFigure(id, WandFull.stepTo(id, dir, f));
+};
+WandFull.stepTo = function (id, dir, f) {
 const u = /in|"|″/.test(WandUnits.unitLabel()) ? 1.27 : 1, v = WandCard.FIELDS[id].get(f) / u;
-WandCard.setFigure(id, (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u);
+return (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u;
 };
 WandFull.enter = function (el, from) { if (WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
 WandFull.leave = function (el, vel) {
@@ -253,7 +256,9 @@ else if (q.left > innerWidth / 2) right = Math.min(right, q.left - 4);
 }
 const x = Math.round(Math.max(4, Math.min(right - w, r.left + r.width / 2 - w / 2)));
 const others = [...document.querySelectorAll('#wall-svg [data-frame-id]')].filter(e => e !== g).map(box);
-const cover = y => others.reduce((s, o) => s + Math.max(0, Math.min(o.right, x + w) - Math.max(o.left, x)) * Math.max(0, Math.min(o.bottom, y + h) - Math.max(o.top, y)), 0);
+const figures = [...document.querySelectorAll('#wall-svg .focus-figure')].map(e => e.getBoundingClientRect());
+const under = (list, y) => list.reduce((s, o) => s + Math.max(0, Math.min(o.right, x + w) - Math.max(o.left, x)) * Math.max(0, Math.min(o.bottom, y + h) - Math.max(o.top, y)), 0);
+const cover = y => under(others, y) + 8 * under(figures, y);
 const fits = y => y >= top && y + h <= bottom, above = r.top - GAP - h, below = r.bottom + GAP;
 const ways = [above, below].filter(fits).sort((a, b) => cover(a) - cover(b));
 const y = Math.round(ways.length ? ways[0] : Math.max(top, Math.min(bottom - h, above)));
