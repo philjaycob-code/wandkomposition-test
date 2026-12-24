@@ -1,0 +1,150 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Entwurf: Dein Raum mit Schloss</title>
+<style>
+@font-face{font-family:Onest;font-weight:100 900;src:url(fonts/onest-latin-wght-normal.woff2) format('woff2')}
+:root{--shell:#eceef2;--ink:#0c0c0f;--mute:#5d606b;--blue:#2b2bff;--yel:#ffc93c;--chip:#f1f2f5;--line:#e3e5ea;--m:16px}
+*{box-sizing:border-box;margin:0}html,body{height:100dvh;overflow:hidden}
+body{background:var(--shell);color:var(--ink);font:400 16px/1.35 Onest,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:grid;grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:"head" "room" "pill" "tray" "bar"}
+button{font:inherit;color:inherit;border:0;background:none;border-radius:12px;min-height:44px;padding:0;font-weight:500;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+:focus{outline:none}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+header{grid-area:head;display:flex;align-items:center;gap:8px;height:52px;padding:4px max(var(--m),env(safe-area-inset-right)) 4px max(var(--m),env(safe-area-inset-left));margin-top:env(safe-area-inset-top)}
+.sp{flex:1}.ic{width:44px;display:grid;place-items:center}
+#name{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:-.02em}#name i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #0004}
+#name svg{width:18px;height:18px}.raum #name{font-size:20px;cursor:default}.raum #name i,.raum #name svg{display:none}
+.solid{background:var(--ink);color:#fff;padding:0 18px}
+#room{grid-area:room;position:relative;overflow:hidden;touch-action:none;min-height:0}
+#wall{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 0 0 1.6px #2a2a2c}
+#wall.an,#wall.an+#ov{transition:transform .46s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.t{position:absolute;padding:0;min-height:0;border-radius:0;display:block}
+.pic{background:#fff center/cover;border:2.4px solid #242428;transition:opacity .3s}.sofa{background:#b28a61;border-radius:3px;transition:opacity .3s}
+.raum .pic,.raum .sofa{opacity:.22}
+.k-fenster{background:linear-gradient(90deg,#0000 calc(50% - 1px),#8f97a3 0,#8f97a3 calc(50% + 1px),#0000 0),#dcebf5;border:2.4px solid #8f97a3}
+.k-tuer{background:radial-gradient(circle at 88% 52%,#55565e 0 2.2px,#0000 2.6px),#e4ded1;border:2px solid #8f8a7e;border-bottom:0}
+.k-dose,.k-schalter{background:#fff;border:1.2px solid #55565e;border-radius:1.6px}.k-dose{background:radial-gradient(circle,#55565e 0 1.5px,#fff 1.9px)}.k-schalter{background:linear-gradient(#0000 46%,#55565e 0,#55565e 54%,#0000 0),#fff}
+.k-nische{background:#0000001a;box-shadow:inset 3px 4px 6px #0003}
+.sel{z-index:2}.sel::after{content:"";position:absolute;inset:calc(-3px*var(--u));border:calc(2.5px*var(--u)) solid var(--blue);border-radius:calc(4px*var(--u))}
+.raum:not(.offen) .sel.b::after{border-style:dashed}
+.offen .b{cursor:grab}
+#ov{position:absolute;inset:0;pointer-events:none}#ov i{position:absolute;background:#1a1acc}#ov b{position:absolute;transform:translate(-50%,-50%);font-weight:500;font-size:15px;line-height:20px;background:#fff;border-radius:7px;padding:2px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ov.weg{opacity:0}
+#pill{grid-area:pill;display:flex;align-items:center;gap:8px;padding:8px max(var(--m),env(safe-area-inset-right)) 10px max(var(--m),env(safe-area-inset-left))}
+#lock{display:flex;align-items:center;gap:8px;background:#fff;padding:0 16px 0 12px}.offen #lock{background:var(--yel)}body:not(.raum) #lock{display:none}
+#lock .bow{transition:transform .28s cubic-bezier(.2,.8,.2,1);transform-origin:16px 11px}.offen #lock .bow{transform:translateY(-1px) rotate(28deg)}
+.nein{animation:nein .32s}@keyframes nein{25%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
+.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:#ffffffc7}.seg button{min-width:62px;padding:0 10px;min-height:44px;border-radius:9px;color:var(--mute)}.seg [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px #0c0c0f1f,0 1px 2px #0c0c0f1f}
+#tray{grid-area:tray;background:#fff;height:176px;padding:8px max(var(--m),env(safe-area-inset-right)) 8px max(var(--m),env(safe-area-inset-left));overflow:hidden auto}
+.hd{display:flex;align-items:center;min-height:44px;gap:10px}.hd b{font-weight:500;font-size:20px;letter-spacing:-.02em;white-space:nowrap}.hd span{color:var(--mute);min-width:0}.hd .ic{margin:0 -10px 0 auto}.hd .weg2{margin-left:auto;text-decoration:underline;text-underline-offset:4px;padding:0 4px}.hd .weg2+.ic{margin-left:0}
+.fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:4px}.fg label,.fg div{display:grid;gap:4px;font-size:14px;color:var(--mute);white-space:nowrap}.fg b{font-weight:500;font-size:20px;line-height:48px;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=text]{width:100%;min-width:0;border:0;border-radius:12px;background:var(--chip);color:var(--ink);padding:0 10px;font:500 18px Onest,system-ui;height:48px;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+.ln{font-size:15px;line-height:20px;color:var(--mute);margin-top:8px}
+.sc{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px calc(-1*var(--m)) 0;padding:3px var(--m)}.sc::-webkit-scrollbar{display:none}.sc button{background:var(--chip);min-height:48px;padding:0 14px;flex:none;display:flex;align-items:center;gap:8px}.sc [aria-pressed=true]{background:var(--ink);color:#fff}
+.add button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:62px;min-width:72px;padding:0 8px;font-size:14px;line-height:17px}
+.rw{display:flex;align-items:center;gap:12px;margin-top:4px}.rw span{width:66px;color:var(--mute);flex:none}.rw .sc{margin:0;padding:3px;min-width:0}.rw .sc button{min-height:44px}
+.sc.add{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:0;overflow:visible;margin:4px -4px 0;padding:0}.sc.add button{background:none;min-width:0;padding:0;font-size:13px;gap:6px}.sc.add svg{box-sizing:content-box;padding:11px 14px;background:var(--chip);border-radius:12px}
+.co button{width:48px;min-height:48px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.co [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+nav{grid-area:bar;background:#fff;border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 4px max(6px,env(safe-area-inset-bottom));color:var(--mute)}
+nav button{display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;line-height:16px;min-height:58px;border-radius:0;position:relative}nav [aria-pressed=true]{color:var(--ink)}nav [aria-pressed=true]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--ink)}
+body:not(.raum) nav{color:var(--ink)}
+#say{position:absolute;left:50%;top:8px;transform:translate(-50%,-70px);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;line-height:20px;transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:9;width:max-content;max-width:calc(100% - 32px);pointer-events:none}#say.da{transform:translate(-50%,0)}
+@media (min-width:700px),(orientation:landscape){body{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) clamp(290px,40vw,400px);grid-template-areas:"head head" "room tray" "pill tray" "pill bar"}#tray{height:auto;border-radius:16px 0 0 0;padding-top:12px}.fg{grid-template-columns:repeat(2,minmax(0,1fr))}.sc{flex-wrap:wrap}}
+@media (min-width:700px) and (min-height:900px) and (orientation:portrait){body{grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr);grid-template-areas:"head" "room" "pill" "tray" "bar"}#tray{height:190px;border-radius:0}.fg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:359px),(max-height:600px){.sc.add button{font-size:12px}:root{--m:12px}#tray{height:166px}.rw{margin-top:0}nav button{font-size:12px;min-height:50px}.seg button{min-width:54px}.fg{gap:6px}input[type=text]{padding:0 8px;font-size:17px}}
+@media (orientation:landscape){#tray{height:auto}}
+@media (max-height:430px){.fg{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sc{flex-wrap:nowrap}.add button{min-height:56px}nav button{min-height:46px;gap:1px}.rw{margin-top:0}header{height:46px;padding-top:0;padding-bottom:0}.fg b{line-height:30px}.fg label,.fg div{gap:0}#tray{padding-top:4px}.ln{margin-top:4px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<header><button id="name" data-a="raum"></button><span class="sp"></span><button class="ic" data-a="undo" id="undo" aria-label="Rückgängig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/></svg></button><button id="done" data-a="done"></button></header>
+<div id="room"><div id="wall"></div><div id="ov"></div><div id="say" role="status"></div></div>
+<div id="pill"><button id="lock" data-a="lock"></button><span class="sp"></span><div class="seg" role="group" aria-label="Ansicht" id="seg"></div></div>
+<section id="tray" aria-label="Einstellungen"></section><nav id="bar" aria-label="Werkzeuge"></nav>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),E=(d)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={dose:E('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M10.4 12h.01M13.6 12h.01"/>'),schalter:E('<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8.5" y="7.5" width="7" height="9" rx="1"/><path d="M8.5 12h7"/>'),fenster:E('<path d="M5 4h14v15H5zM12 4v15M3.5 19h17"/>'),tuer:E('<path d="M6 20V4h12v16M4 20h16M14.8 12.5h.01"/>'),nische:E('<path d="M4 4h16v16H4zM8 8h8v8H8zM4 4l4 4M20 4l-4 4"/>'),
+masse:E('<path d="M3 9h18v7H3zM7 9v3M11 9v4M15 9v3M19 9v0"/>'),form:E('<path d="M4 20V11l9-7h7v16z"/>'),farbe:E('<path d="M12 3.5s6 6.4 6 10.500a6 6 0 0 1-12 0C6 9.900 12 3.500 12 3.500z"/>'),wand:E('<path d="M3 5l6 2v11l-6 2zM21 5l-6 2v11l6 2zM9 7h6M9 18h6"/>'),
+bild:E('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-5 4 4 3-3 6 5"/>'),rahmen:E('<path d="M4 4h16v16H4zM8 8h8v8H8z"/>'),poster:E('<path d="M6 3h12v18H6zM6 6h12"/>'),moebel:E('<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM5 17v2M19 17v2"/>'),
+x:E('<path d="M6 6l12 12M18 6 6 18"/>'),lock:E('<rect x="5" y="11" width="14" height="9" rx="2"/><path class="bow" d="M8 11V8a4 4 0 0 1 8 0v3"/>'),plus:E('<path d="M12 5v14M5 12h14"/>')};
+const K={fenster:{n:'Fenster',w:100,h:110,b:95},tuer:{n:'Tür',w:90,h:205,b:0},dose:{n:'Steckdose',w:8,h:8,b:30},schalter:{n:'Schalter',w:8,h:8,b:101},nische:{n:'Nische',w:60,h:80,b:100}};
+const PIC=['motifs/caillebotte-paris.jpg','motifs/atkins-hirschzunge.jpg','motifs/hiroshige-feuerwerk.jpg'];
+let S={W:430,H:242,col:'#fdfbf4',form:'Gerade',mat:'',b:[{id:1,k:'fenster',x:22,y:42,w:92,h:104},{id:2,k:'tuer',x:326,y:37,w:86,h:205},{id:3,k:'dose',x:8,y:204,w:8,h:8},{id:4,k:'schalter',x:310,y:133,w:8,h:8}],p:[[134,48,50,70],[196,42,40,40],[196,92,40,50],[248,58,50,60]]},nid=5;
+let raum=false,offen=false,tab='ein',sel=0,view='ganz',psel=-1,hist=[],V={s:1,x:0,y:0},drag=null;
+const snap=()=>hist.push(JSON.stringify(S)),cur=()=>S.b.find(z=>z.id===sel),bot=z=>S.H-z.y-z.h,F=v=>String(Math.round(v*10)/10).replace('.',','),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+/** Name, mit Nummer nur wenn es mehrere davon gibt */
+const nm=z=>{const L=S.b.filter(q=>q.k===z.k);return K[z.k].n+(L.length>1?' '+(L.indexOf(z)+1):'')};
+let st;function say(t){const e=$('#say');e.textContent=t;e.classList.add('da');clearTimeout(st);st=setTimeout(()=>e.classList.remove('da'),2600)}
+function fit(){const r=$('#room'),w=r.clientWidth,h=r.clientHeight,z=raum?cur():null;let s=Math.min((w-32)/S.W,(h-24)/S.H),x=(w-S.W*s)/2,y=(h-S.H*s)/2;
+ if(view==='fokus'&&(z||psel>=0)){const q=z||{x:S.p[psel][0],y:S.p[psel][1],w:S.p[psel][2],h:S.p[psel][3]},g=Math.max(s*1.5,Math.min(w*.4/q.w,h*.42/q.h,s*3.4));s=g;x=w/2-(q.x+q.w/2)*s;y=h/2-(q.y+q.h/2)*s;x=S.W*s<w-32?(w-S.W*s)/2:cl(x,w-16-S.W*s,16);y=S.H*s<h-24?(h-S.H*s)/2:cl(y,h-12-S.H*s,12)}
+ return{s,x,y}}
+const at=(e,z)=>{e.style.cssText+=`;left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px`};
+function wall(an){const W=$('#wall');W.style.width=S.W+'px';W.style.height=S.H+'px';W.style.background=S.col;
+ W.style.clipPath=S.form==='Dachschräge'?`polygon(0 0,70% 0,100% 45%,100% 100%,0 100%)`:'';
+ W.innerHTML=S.b.map(z=>`<button class="t b k-${z.k}${raum&&z.id===sel?' sel':''}" data-b="${z.id}" aria-label="${nm(z)}${raum?'':', in Dein Raum öffnen'}" style="left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px"></button>`).join('')+`<div class="t sofa" style="left:150px;top:${S.H-76}px;width:150px;height:76px"></div>`+S.p.map((q,i)=>`<button class="t pic${!raum&&psel===i?' sel':''}" data-p="${i}" ${raum?'tabindex="-1" aria-hidden="true"':''} aria-label="Bild ${i+1}" style="left:${q[0]}px;top:${q[1]}px;width:${q[2]}px;height:${q[3]}px;background-image:url(${PIC[i%3]})"></button>`).join('');
+ move(an)}
+function move(an){const W=$('#wall'),o=$('#ov');V=fit();W.classList.toggle('an',!!an);W.style.setProperty('--u',1/V.s);W.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;dims();if(an&&!matchMedia('(prefers-reduced-motion:reduce)').matches){o.classList.add('weg');clearTimeout(move.t);move.t=setTimeout(()=>o.classList.remove('weg'),380)}}
+/** Masslinien: im Raum beim gewählten Ding. Die Zahlen stehen unten; an der Wand nur, solange man zieht. */
+function dims(){const o=$('#ov'),z=raum?cur():null;if(!z){o.innerHTML='';return}const s=V.s,X=v=>V.x+v*s,Y=v=>V.y+v*s,r=$('#room'),cx=X(z.x+z.w/2),cy=Y(z.y+z.h/2);let h='';
+ if(z.x>0)h+=`<i style="left:${X(0)}px;top:${cy}px;width:${z.x*s}px;height:1.5px"></i>`;if(bot(z)>0)h+=`<i style="left:${cx}px;top:${Y(z.y+z.h)}px;width:1.5px;height:${bot(z)*s}px"></i>`;
+ if(drag&&drag.on){const B=(x,y,t)=>`<b style="left:${cl(x,34,r.clientWidth-34)}px;top:${cl(y,14,r.clientHeight-14)}px">${t}</b>`;let lx=X(z.x/2),ly=cy;if(z.x*s<76)ly=cy-Math.max(26,z.h*s/2+18);let bx=cx,by=Y(z.y+z.h+bot(z)/2);if(bot(z)*s<34){bx=cx+z.w*s/2+44;by=Y(S.H)-14}h+=B(lx,ly,F(z.x)+' cm');if(z.k!=='tuer')h+=B(bx,by,F(bot(z))+' cm')}
+ o.innerHTML=h}
+const R=(l,v,k)=>offen?`<label>${l}<input type="text" inputmode="decimal" data-f="${k}" value="${F(v)}" autocomplete="off"></label>`:`<div>${l}<b>${F(v)}</b></div>`;
+function tray(){const T=$('#tray'),z=cur();let h='';
+ if(!raum)h=psel>=0?`<div class="hd"><b>Bild ${psel+1}</b><button class="ic" data-a="pzu" aria-label="Auswahl aufheben">${I.x}</button></div><p class="ln">Hier stehen die Einstellungen des Bildes wie im Entwurf der neuen Wand.</p>`:`<div class="hd"><b>Wand A</b></div><p class="ln">Tippe auf Fenster, Tür, Steckdose oder Schalter: «Dein Raum» öffnet sich dort. Bilder verschiebst du direkt.</p>`;
+ else if(tab==='ein'&&z)h=`<div class="hd"><b>${nm(z)}</b>${offen?`<button class="weg2" data-a="del">Entfernen</button>`:''}<button class="ic" data-a="zu" aria-label="Auswahl aufheben">${I.x}</button></div><div class="fg">${R('Von links',z.x,'x')}${z.k==='tuer'?'':R('Ab Boden',bot(z),'b')}${R('Breite',z.w,'w')}${R('Höhe',z.h,'h')}</div>`;
+ else if(tab==='ein')h=`<div class="hd"><b>Einbauen</b></div><div class="sc add">${Object.keys(K).map(k=>`<button data-a="add:${k}">${I[k]}${K[k].n}</button>`).join('')}</div>`;
+ else if(tab==='masse')h=`<div class="hd"><b>Masse</b><span>in cm</span></div><div class="fg"><label>Breite<input type="text" inputmode="decimal" data-f="W" value="${F(S.W)}"></label><label>Höhe<input type="text" inputmode="decimal" data-f="H" value="${F(S.H)}"></label></div>`;
+ else if(tab==='form')h=[['Form','form',['Gerade','Dachschräge']],['Material','mat',['Massiv','Gipskarton']]].map(([t,k,o])=>`<div class="rw"><span>${t}</span><div class="sc">${o.map(f=>`<button data-a="${k}:${f}" aria-pressed="${S[k]===f}">${f}</button>`).join('')}</div></div>`).join('')+(S.mat?'':'<p class="ln">Material noch offen. Gefragt wird es beim Aufhängen.</p>');
+ else if(tab==='farbe')h=`<div class="hd"><b>Farbe</b></div><div class="sc co">${[['#fdfbf4','Weiss'],['#cfe0d4','Salbei'],['#d9c7ae','Sand'],['#b9cbe0','Blau'],['#e3b9a6','Terrakotta'],['#4a5560','Schiefer']].map(([c,n])=>`<button data-a="col:${c}" aria-label="${n}" aria-pressed="${S.col===c}" style="background:${c}"></button>`).join('')}</div>`;
+ else h=`<div class="hd"><b>Wand anfügen</b></div><div class="sc"><button data-a="note">Links von A</button><button data-a="note">Rechts von A</button></div>`;
+ T.innerHTML=h}
+function chrome(){document.body.classList.toggle('raum',raum);document.body.classList.toggle('offen',raum&&offen);
+ $('#name').innerHTML=raum?'Dein Raum':`<i style="background:${S.col}"></i>Wand A${E('<path d="m7 10 5 5 5-5"/>')}`;$('#name').disabled=raum;
+ const d=$('#done');d.className=raum?'solid':'ic';d.innerHTML=raum?'Fertig':E('<path d="M4 7h16M4 12h16M4 17h16"/>');d.dataset.a=raum?'done':'note';raum?d.removeAttribute('aria-label'):d.setAttribute('aria-label','Mehr');
+ $('#undo').disabled=!hist.length;$('#undo').style.opacity=hist.length?1:.3;
+ const lk=offen?'Sperren':'Entsperren';if($('#lock').dataset.t!==lk){if(!$('#lock svg'))$('#lock').innerHTML=I.lock+'<span></span>';$('#lock span').textContent=lk;$('#lock').dataset.t=lk}
+ $('#seg').innerHTML=[['ganz','Ganz'],['fokus','Fokus'],...(raum?[]:[['3d','3D']])].map(([k,n])=>`<button data-a="v:${k}" aria-pressed="${view===k}">${n}</button>`).join('');
+ $('#bar').innerHTML=(raum?[['ein','fenster','Einbauen'],['masse','masse','Masse'],['form','form','Bauart'],['farbe','farbe','Farbe'],['wand','wand','Wände']]:[['note','bild','Bilder'],['note','rahmen','Rahmen'],['note','poster','Poster'],['note','moebel','Möbel']]).map(([k,i,n])=>`<button data-a="${raum?'tab:'+k:'note'}" ${raum?`aria-pressed="${tab===k}"`:''}>${I[i]}${n}</button>`).join('')}
+function all(an){chrome();tray();wall(an)}
+function open(id){raum=true;offen=false;psel=-1;sel=id||0;tab='ein';view=id?view==='3d'?'ganz':view:'ganz';all(true)}
+function shut(){raum=offen=false;sel=0;view='ganz';all(true)}
+function nope(){const l=$('#lock');l.classList.remove('nein');void l.offsetWidth;l.classList.add('nein');say('Gesperrt. Zum Verschieben zuerst entsperren.')}
+/** Bilder bleiben immer stehen. Liegt nachher eines auf dem Eingebauten, sagt die App es. */
+const ovl=z=>S.p.map((q,i)=>q[0]<z.x+z.w&&q[0]+q[2]>z.x&&q[1]<z.y+z.h&&q[1]+q[3]>z.y?i+1:0).filter(Boolean);
+function after(z){const o=ovl(z);if(o.length)say(`${o.length>1?'Bilder':'Bild'} ${o.join(', ').replace(/, (\d+)$/,' und $1')} ${o.length>1?'liegen':'liegt'} jetzt vor: ${nm(z)}.`)}
+function clampZ(z){z.w=cl(z.w,2,S.W);z.h=cl(z.h,2,S.H);z.x=cl(z.x,0,S.W-z.w);z.y=z.k==='tuer'?S.H-z.h:cl(z.y,0,S.H-z.h)}
+function act(a){clearTimeout(st);$('#say').classList.remove('da');const[c,v]=a.split(/:(.*)/);const z=cur();
+ if(c==='raum'){if(!raum)open()}else if(c==='done')shut();
+ else if(c==='lock'){offen=!offen;all()}
+ else if(c==='v'){if(v==='3d')return say('3D funktioniert wie im Entwurf der neuen Wand.');if(v==='fokus'&&!z&&psel<0)return say(raum?'Tippe zuerst etwas Eingebautes an.':'Tippe zuerst ein Bild an.');view=v;chrome();move(true)}
+ else if(c==='tab'){tab=v;sel=0;view='ganz';all(true)}
+ else if(c==='zu'){sel=0;view='ganz';all(true)}else if(c==='pzu'){psel=-1;view='ganz';all(true)}
+ else if(c==='add'){snap();const k=K[v],n={id:nid++,k:v,w:k.w,h:Math.min(k.h,S.H),x:0,y:0};n.y=S.H-k.b-n.h;let best=null;for(let x=0;x<=S.W-n.w;x+=2){const hit=S.b.some(q=>q.x<x+n.w+4&&q.x+q.w+4>x&&q.y<n.y+n.h&&q.y+q.h>n.y)?1e4:0,pi=S.p.some(q=>q[0]<x+n.w&&q[0]+q[2]>x&&q[1]<n.y+n.h&&q[1]+q[3]>n.y)?1e3:0,d=hit+pi+Math.abs(x+n.w/2-S.W/2);if(best===null||d<best){best=d;n.x=x}}clampZ(n);S.b.push(n);sel=n.id;offen=true;all();after(n)}
+ else if(c==='del'){snap();const t=nm(z);S.b=S.b.filter(q=>q!==z);sel=0;view='ganz';all(true);say(`${t} entfernt.`)}
+ else if(c==='undo'){if(hist.length){S=JSON.parse(hist.pop());if(!cur())sel=0;if(!sel&&psel<0)view='ganz';all(true)}}
+ else if(c==='col'){snap();S.col=v;all()}else if(c==='form'||c==='mat'){snap();S[c]=v;all()}
+ else say('Funktioniert wie im Entwurf der neuen Wand.')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const a=b.dataset.a;act(a);if(!document.activeElement||document.activeElement===document.body){const n=document.querySelector(`[data-a="${CSS.escape(a)}"]`);if(n)n.focus({preventScroll:true})}}
+ else if(e.detail===0){const t=e.target.closest('[data-b],[data-p]');if(t)pick(t.dataset.b?{b:+t.dataset.b}:{p:+t.dataset.p},true)}});
+function field(f){const k=f.dataset.f,v=parseFloat(f.value.replace(',','.')),z=cur();if(!isFinite(v)||v<0||('wWhH'.includes(k)&&v<=0)){say('Bitte eine Zahl in cm eingeben.');tray();return}
+ const was=JSON.stringify(S);if(k==='W'||k==='H'){const n=cl(v,50,1200),d=k==='H'?n-S.H:0;S[k]=n;S.b.forEach(q=>{q.y+=d;clampZ(q)});S.p.forEach(q=>{q[0]=cl(q[0],0,Math.max(0,S.W-q[2]));q[1]=cl(q[1],0,Math.max(0,S.H-q[3]))})}else if(z){if(k==='b')z.y=S.H-v-z.h;else if(k==='h'){const b=bot(z);z.h=Math.min(v,S.H);z.y=S.H-b-z.h}else z[k]=v;clampZ(z)}
+ if(was!==JSON.stringify(S)){hist.push(was);all(true);if(z)after(z)}else tray()}
+document.addEventListener('change',e=>{if(e.target.dataset.f)field(e.target)});
+document.addEventListener('focusin',e=>{if(e.target.dataset.f)e.target.select()});
+document.addEventListener('keydown',e=>{if(e.target.dataset.f){if(e.key==='Enter')e.target.blur();return}
+ if(e.key==='Escape'){if(raum&&sel)act('zu');else if(raum)shut();else if(psel>=0)act('pzu');return}
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],z=cur();if(!d||!raum||!z||!e.target.closest('[data-b]'))return;e.preventDefault();if(!offen)return nope();snap();const n=e.shiftKey?10:1;z.x+=d[0]*n;z.y+=d[1]*n;clampZ(z);all();const f=document.querySelector(`[data-b="${sel}"]`);if(f)f.focus()});
+/** Was liegt unter dem Finger? Bilder zuerst (nur im Planer), dann Kleines mit grosser Fläche, dann Grosses. */
+function hit(x,y){if(!raum){for(let i=S.p.length-1;i>=0;i--){const q=S.p[i];if(x>=q[0]&&x<=q[0]+q[2]&&y>=q[1]&&y<=q[1]+q[3])return{p:i}}if(x>=150&&x<=300&&y>=S.H-76)return{sofa:1}}
+ const pad=z=>Math.max(0,(44/V.s-Math.min(z.w,z.h))/2),L=S.b.filter(z=>{const p=pad(z);return x>=z.x-p&&x<=z.x+z.w+p&&y>=z.y-p&&y<=z.y+z.h+p}).map(z=>({z,d:Math.hypot(x-z.x-z.w/2,y-z.y-z.h/2),a:z.w*z.h}));
+ const s=raum&&L.find(q=>q.z.id===sel);if(s&&s.a<400)return{b:sel};L.sort((a,b)=>(a.a<400)===(b.a<400)?a.a<400?a.d-b.d:a.a-b.a:a.a<400?-1:1);return L[0]?{b:L[0].z.id}:{}}
+function pick(h,key){if(h.b){if(!raum)open(h.b);else if(sel!==h.b||tab!=='ein'){sel=h.b;tab='ein';all(view==='fokus')}}else if(h.p>=0){psel=h.p;all(view==='fokus')}else if(h.sofa)say('Möbel wählst und verschiebst du wie bisher.');else if(raum&&sel)act('zu');else if(psel>=0)act('pzu');if(key&&h.b){const f=document.querySelector(`[data-b="${h.b}"]`);if(f)f.focus()}}
+const rm=$('#room');
+rm.addEventListener('pointerdown',e=>{if(e.button||drag)return;const r=rm.getBoundingClientRect(),x=(e.clientX-r.left-V.x)/V.s,y=(e.clientY-r.top-V.y)/V.s;drag={id:e.pointerId,cx:e.clientX,cy:e.clientY,h:hit(x,y),on:false};try{rm.setPointerCapture(e.pointerId)}catch(_){}});
+rm.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.cx,dy=e.clientY-drag.cy,h=drag.h;if(!drag.on&&!drag.no){if(Math.hypot(dx,dy)<8)return;
+  if(raum&&h.b){if(!offen){drag.no=true;if(sel!==h.b)pick(h);nope();return}if(sel!==h.b)pick(h);snap();drag.on=true;const z=cur();drag.o=[z.x,z.y]}else if(!raum&&h.p>=0){if(psel!==h.p)pick(h);snap();drag.on=true;drag.o=S.p[h.p].slice(0,2)}else{drag.no=true;return}}
+ if(!drag.on)return;const nx=drag.o[0]+dx/V.s,ny=drag.o[1]+dy/V.s;let e1;if(raum){const z=cur();z.x=Math.round(nx);z.y=Math.round(ny);clampZ(z);e1=document.querySelector(`[data-b="${z.id}"]`);at(e1,z);dims();const q=(k,v)=>{const f=document.querySelector(`[data-f="${k}"]`);if(f)f.value=F(v)};q('x',z.x);q('b',bot(z))}else{const q=S.p[h.p];q[0]=cl(Math.round(nx),0,S.W-q[2]);q[1]=cl(Math.round(ny),0,S.H-q[3]);e1=document.querySelector(`[data-p="${h.p}"]`);e1.style.left=q[0]+'px';e1.style.top=q[1]+'px'}});
+const up=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.on){if(e.type==='pointercancel'){S=JSON.parse(hist.pop());all();return}const z=cur();all(view==='fokus');if(raum&&z)after(z)}else if(!d.no&&e.type==='pointerup')pick(d.h)};
+rm.addEventListener('pointerup',up);rm.addEventListener('pointercancel',up);
+rm.addEventListener('contextmenu',e=>e.preventDefault());
+new ResizeObserver(()=>move(false)).observe(rm);all();
+</script></body></html>
