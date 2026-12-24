@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Nokkou · Schriften im Vergleich (Entwurf)</title><style>
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(fonts/onest-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 900;font-display:swap;src:url(fonts/bodoni-moda-latin-opsz-italic.woff2) format('woff2')}
+:root{--papier:#f4f2ee;--karte:#fff;--tinte:#1a1a18;--leise:#5d5b55;--linie:#dedad1;--rand:max(20px,env(safe-area-inset-left))}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--papier);color:var(--tinte);font:400 17px/1.5 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:28px var(--rand) 64px}
+h1{font-size:clamp(34px,6vw,56px);font-weight:500;letter-spacing:-.045em;line-height:1.02;margin:0 0 16px;text-wrap:balance}
+h1 i{font-family:'Bodoni Moda',serif;font-weight:500;letter-spacing:-.03em}
+h2{font-size:clamp(26px,4vw,36px);font-weight:500;letter-spacing:-.035em;line-height:1.1;margin:0 0 8px}
+h3{font-size:17px;font-weight:500;margin:0 0 4px}
+p{margin:0;max-width:62ch}
+.vor{color:var(--leise);font-size:18px}
+.sprung{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.sprung a,.los a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--karte);box-shadow:inset 0 0 0 1px var(--linie);color:inherit;text-decoration:none;font-weight:500;font-size:16px}
+.los a.erst{background:var(--tinte);color:#fff;box-shadow:none}
+a:focus-visible{outline:3px solid #f04e2e;outline-offset:3px}
+section{margin-top:56px;padding-top:32px;border-top:1px solid var(--linie);scroll-margin-top:12px}
+.kopf{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:start}
+.buchst{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:500;color:#fff}
+.regel{font-size:19px;line-height:1.4;margin-top:4px}
+.reihe{display:flex;gap:14px;margin:24px calc(-1*var(--rand)) 0;padding:0 var(--rand) 12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.reihe figure{flex:none;width:min(72vw,300px);margin:0;scroll-snap-align:center}
+.reihe img,.quer img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px #0000001a,0 10px 30px #0000001f}
+figcaption{font-size:15px;color:var(--leise);padding:10px 2px 0}
+.quer{margin:20px 0 0}
+.quer img{border-radius:10px}
+.waage{display:grid;gap:20px;margin-top:28px}
+.waage ul{margin:0;padding-left:20px}
+.waage li{margin-top:6px;max-width:56ch}
+.los{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.gleich{display:grid;gap:24px;align-items:start}
+.gleich ul{margin:12px 0 0;padding-left:20px}
+.gleich li{margin-top:6px}
+.gleich img{display:block;width:min(100%,300px);border-radius:14px;box-shadow:0 0 0 1px #0000001a,0 10px 30px #0000001f}
+.klein{font-size:15px;color:var(--leise);margin-top:40px}
+@media(min-width:760px){
+ .reihe{overflow:visible;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+ .reihe figure{width:auto}
+ .waage{grid-template-columns:1fr 1fr;gap:40px}
+ .gleich{grid-template-columns:1fr auto;gap:48px}
+}
+
+@font-face{font-family:'Hanken Grotesk';font-weight:100 900;font-display:swap;src:url(entwurf-schrift/hanken.ttf)}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(entwurf-schrift/figtree.ttf)}
+@font-face{font-family:'Instrument Sans';font-weight:400 700;font-display:swap;src:url(entwurf-schrift/instrument.ttf)}
+@font-face{font-family:Newsreader;font-style:italic;font-weight:200 800;font-display:swap;src:url(entwurf-schrift/newsreader-i.ttf)}
+@font-face{font-family:Fraunces;font-style:italic;font-weight:100 900;font-display:swap;src:url(entwurf-schrift/fraunces-i.ttf)}
+.reihe{display:grid;gap:22px;margin-top:24px}
+@media(min-width:700px){.reihe{grid-template-columns:1fr 1fr}}
+@media(min-width:1100px){.reihe.drei{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1500px){.reihe.vier{grid-template-columns:repeat(4,1fr)}}
+.probe h3{font-size:16px;font-weight:500;margin:0 0 4px}.probe>p{margin:0 0 12px;font-size:14px;color:#4d5851}
+.tel{background:#d7d6d2;border-radius:22px;padding:12px;color:#141a16;font-size:14px;line-height:1.45;box-shadow:0 0 0 1px #c6c4bc}
+.tel *{font-family:inherit}
+.kopfz{display:flex;justify-content:space-between;align-items:center;background:#fcfbf8;border-radius:14px;padding:10px 14px;font-weight:500;font-size:15px}
+.kopfz span:last-child{font-weight:400;color:#4d5851;font-size:13px}
+.wandp{height:120px;margin:12px 0;background:#f5f3ee;border-radius:8px;position:relative}
+.wandp i{position:absolute;border:5px solid #141a16;background:#fcfbf8}
+.wandp b{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#12472f;color:#f3eee1;border-radius:9px;padding:2px 9px;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+.blatt{background:#fcfbf8;border-radius:14px;padding:16px}
+.blatt h4{margin:0 0 2px;font-size:18px;font-weight:500;letter-spacing:-.02em}
+.blatt .kl{font-size:12.5px;color:#4d5851;margin:0 0 14px}
+.zahl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1efe9;border-radius:12px;padding:6px}
+.zahl span{white-space:nowrap;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.zahl u{text-decoration:none;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#fcfbf8;box-shadow:0 0 0 1px #c6c4bc;font-size:22px}
+.tab{width:100%;border-collapse:collapse;margin:14px 0;font-variant-numeric:tabular-nums;font-size:13px}
+.tab td{padding:5px 0;border-top:1px solid #e2e0d9}.tab td:last-child{text-align:right}
+.haupt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#12472f;color:#f3eee1;font-weight:500;font-size:16px}
+.wort{border-radius:14px;padding:26px 22px}
+.wort p{margin:0;font-size:34px;line-height:1.1;letter-spacing:-.03em;font-family:Onest,system-ui,sans-serif;font-weight:500}
+.wort p i{font-weight:500;letter-spacing:-.01em}
+.wort small{display:block;margin-top:14px;font-family:Onest,system-ui,sans-serif;font-size:15px}
+.wort small i{font-size:17px}
+</style></head><body><main>
+<h1>Schriften im <i>Vergleich</i></h1>
+<p class="vor">Derselbe Bildschirm der App in vier Schriften, in den Farben «Tanne und Papier». Darunter das kursive Wort in drei Schriften. Der Schriftzug des Logos ist gezeichnet und ändert sich nicht. Gezeichnet am 24.12.2026, nur in Chromium geprüft.</p>
+<section aria-labelledby="t1"><h2 id="t1">Schrift der App</h2><p class="regel">Achte auf die Zahlen, den kleinen grauen Text und den Knopf.</p>
+<div class="reihe vier"><div class="probe"><h3>Heute</h3><p>Weich und freundlich, breite Buchstaben, klare Ziffern.</p><div class="tel" style="font-family:'Onest',system-ui,sans-serif">
+<div class="kopfz"><span>Wand A</span><span>430 × 250 cm</span></div>
+<div class="wandp"><b>111,5 cm</b><i style="left:16%;top:38px;width:54px;height:66px"></i><i style="left:44%;top:30px;width:74px;height:54px"></i><i style="left:74%;top:44px;width:44px;height:60px"></i></div>
+<div class="blatt"><h4>Breite</h4><p class="kl">Aussenmass mit Rahmen. Grösse angenommen, bitte nachmessen.</p>
+<div class="zahl"><u>−</u><span>60,5 cm</span><u>+</u></div>
+<table class="tab"><tr><td>Ab Boden</td><td>145,0 cm</td></tr><tr><td>Ab links</td><td>111,5 cm</td></tr><tr><td>Bis rechts</td><td>258,0 cm</td></tr><tr><td>Passepartout</td><td>8 cm</td></tr></table>
+<div class="haupt">Für alle übernehmen</div></div></div></div><div class="probe"><h3>Hanken Grotesk</h3><p>Onest am ähnlichsten, etwas trockener und klassischer.</p><div class="tel" style="font-family:'Hanken Grotesk',system-ui,sans-serif">
+<div class="kopfz"><span>Wand A</span><span>430 × 250 cm</span></div>
+<div class="wandp"><b>111,5 cm</b><i style="left:16%;top:38px;width:54px;height:66px"></i><i style="left:44%;top:30px;width:74px;height:54px"></i><i style="left:74%;top:44px;width:44px;height:60px"></i></div>
+<div class="blatt"><h4>Breite</h4><p class="kl">Aussenmass mit Rahmen. Grösse angenommen, bitte nachmessen.</p>
+<div class="zahl"><u>−</u><span>60,5 cm</span><u>+</u></div>
+<table class="tab"><tr><td>Ab Boden</td><td>145,0 cm</td></tr><tr><td>Ab links</td><td>111,5 cm</td></tr><tr><td>Bis rechts</td><td>258,0 cm</td></tr><tr><td>Passepartout</td><td>8 cm</td></tr></table>
+<div class="haupt">Für alle übernehmen</div></div></div></div><div class="probe"><h3>Figtree</h3><p>Runder und lockerer, wirkt eher nett als edel.</p><div class="tel" style="font-family:'Figtree',system-ui,sans-serif">
+<div class="kopfz"><span>Wand A</span><span>430 × 250 cm</span></div>
+<div class="wandp"><b>111,5 cm</b><i style="left:16%;top:38px;width:54px;height:66px"></i><i style="left:44%;top:30px;width:74px;height:54px"></i><i style="left:74%;top:44px;width:44px;height:60px"></i></div>
+<div class="blatt"><h4>Breite</h4><p class="kl">Aussenmass mit Rahmen. Grösse angenommen, bitte nachmessen.</p>
+<div class="zahl"><u>−</u><span>60,5 cm</span><u>+</u></div>
+<table class="tab"><tr><td>Ab Boden</td><td>145,0 cm</td></tr><tr><td>Ab links</td><td>111,5 cm</td></tr><tr><td>Bis rechts</td><td>258,0 cm</td></tr><tr><td>Passepartout</td><td>8 cm</td></tr></table>
+<div class="haupt">Für alle übernehmen</div></div></div></div><div class="probe"><h3>Instrument Sans</h3><p>Schmaler, mehr Magazin. Der deutlichste Unterschied.</p><div class="tel" style="font-family:'Instrument Sans',system-ui,sans-serif">
+<div class="kopfz"><span>Wand A</span><span>430 × 250 cm</span></div>
+<div class="wandp"><b>111,5 cm</b><i style="left:16%;top:38px;width:54px;height:66px"></i><i style="left:44%;top:30px;width:74px;height:54px"></i><i style="left:74%;top:44px;width:44px;height:60px"></i></div>
+<div class="blatt"><h4>Breite</h4><p class="kl">Aussenmass mit Rahmen. Grösse angenommen, bitte nachmessen.</p>
+<div class="zahl"><u>−</u><span>60,5 cm</span><u>+</u></div>
+<table class="tab"><tr><td>Ab Boden</td><td>145,0 cm</td></tr><tr><td>Ab links</td><td>111,5 cm</td></tr><tr><td>Bis rechts</td><td>258,0 cm</td></tr><tr><td>Passepartout</td><td>8 cm</td></tr></table>
+<div class="haupt">Für alle übernehmen</div></div></div></div></div></section>
+<section aria-labelledby="t2"><h2 id="t2">Das kursive Wort</h2><p class="regel">Es steht im Kopf der App, auf der Startseite und am Schluss von «Aufhängen».</p>
+<div class="reihe drei"><div class="probe"><h3>Heute: Bodoni Moda</h3><p>Mode und Luxus, kühl, sehr feine Striche.</p><div class="wort" style="background:#faf7f0;color:#12472f"><p>Deine Wand, <i style="font-family:'Bodoni Moda',serif;font-style:italic">aufgehängt</i></p><small>Planer für <i style="font-family:'Bodoni Moda',serif;font-style:italic">Zuhause</i></small></div>
+<div class="wort" style="background:#12472f;color:#f3eee1;margin-top:10px"><p>Alles <i style="font-family:'Bodoni Moda',serif;font-style:italic;color:#f08bb4">hängt</i></p><small>Planer für <i style="font-family:'Bodoni Moda',serif;font-style:italic">Zuhause</i></small></div></div><div class="probe"><h3>Newsreader</h3><p>Ruhig, warm, wie ein gutes Buch. Kräftigere Striche.</p><div class="wort" style="background:#faf7f0;color:#12472f"><p>Deine Wand, <i style="font-family:'Newsreader',serif;font-style:italic">aufgehängt</i></p><small>Planer für <i style="font-family:'Newsreader',serif;font-style:italic">Zuhause</i></small></div>
+<div class="wort" style="background:#12472f;color:#f3eee1;margin-top:10px"><p>Alles <i style="font-family:'Newsreader',serif;font-style:italic;color:#f08bb4">hängt</i></p><small>Planer für <i style="font-family:'Newsreader',serif;font-style:italic">Zuhause</i></small></div></div><div class="probe"><h3>Fraunces</h3><p>Weich und eigenwillig, wie ein Wohnmagazin.</p><div class="wort" style="background:#faf7f0;color:#12472f"><p>Deine Wand, <i style="font-family:'Fraunces',serif;font-style:italic">aufgehängt</i></p><small>Planer für <i style="font-family:'Fraunces',serif;font-style:italic">Zuhause</i></small></div>
+<div class="wort" style="background:#12472f;color:#f3eee1;margin-top:10px"><p>Alles <i style="font-family:'Fraunces',serif;font-style:italic;color:#f08bb4">hängt</i></p><small>Planer für <i style="font-family:'Fraunces',serif;font-style:italic">Zuhause</i></small></div></div></div></section>
+<p class="klein">Alle fünf Alternativen sind frei (Lizenz OFL) und liegen nur auf dieser Entwurfsseite. Ein Wechsel der App-Schrift heisst: alle Abstände neu messen, die Vergleichsbilder der Tests neu machen und die Schriften im PDF neu bauen.</p>
+</main></body></html>
