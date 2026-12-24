@@ -243,7 +243,7 @@ out += _zoneGripsSvg(z, p, w, h, sel, editing);
 return out + '</g>';
 }
 function renderZoneDimsSvg() {
-if (getEditMode() !== 'zones') return '';
+if (getEditMode() !== 'zones' || (window.WandFocus && WandHome.on() && WandHome.calm())) return '';      // Zuhause: home-focus.js
 const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selectedZoneId));
 if (!z) return '';
 const W = state.wall.width, H = state.wall.height;

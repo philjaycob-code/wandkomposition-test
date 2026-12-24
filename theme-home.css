@@ -74,8 +74,10 @@ html[data-app="home"] .wall3d-bar { left: 14px; bottom: 14px; transform: none; m
 html[data-app="home"] .room-shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html[data-app="home"] .room-shape > span { grid-column: 1 / -1; }
 html[data-app="home"] .room-shape-kind { padding: 8px 2px; }
-@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) { html[data-app="home"] .canvas-area:not(.is-3d) .wall-view { bottom: 80px; } }      /* an upright iPad: above the black bar */
-html[data-app="home"] #full-ui #btn-wall-3d { background: var(--quiet); }
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 1250px) { html[data-app="home"] .canvas-area:not(.is-3d) .wall-view { bottom: 80px; } }      /* an iPad: above the black bar */
+html[data-app="home"] #full-ui :is(#btn-wall-3d, #btn-focus) { background: var(--quiet); }
+html[data-app="home"] #btn-focus[hidden] { display: none; }
+html[data-app="home"] body[data-home-chosen="on"] #full-ui #btn-home-select { display: none !important; }      /* one is chosen: "Fokus" takes this place */
 html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
 html[data-app="home"] body:not([data-home-figures="on"]) .header-secondary .toolbar-menu { display: none; }      /* what is shown besides: only while the figures are on */
 html[data-app="home"] .header-secondary .toolbar-menu { display: flex; flex-direction: column; position: static; padding: 0 0 6px; border: 0; box-shadow: none; }
@@ -938,7 +940,7 @@ html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: norma
 html[data-app="home"] .fc-touch-zone { display: none; }
 @media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
   html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
-  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-wall-3d, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-wall-3d, #btn-focus, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] #btn-home-upload.home-card { min-height: 134px; }      /* in Zuhause it is the red card, not a small button */
   html[data-app="home"] :is(#btn-view-2d, #btn-view-3d) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
@@ -1316,3 +1318,4 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 14px; }
   html[data-app="home"] #hang-mode p { font-size: 14px; margin: 2px 0; }
 }
+@media (max-width: 359px) { html[data-app="home"] #full-ui #btn-focus { padding: 0 8px; } }      /* clear of "Wand A" */

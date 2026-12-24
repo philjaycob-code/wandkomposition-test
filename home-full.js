@@ -27,6 +27,7 @@ return { pxPerCm: fit.pxPerCm, zoom: s / fit.pxPerCm, panX: i.left + W / 2 - (bo
 const _wfSame = (a, b) => !!a && !!b && ['zoom', 'panX', 'panY'].every(k => Math.abs(a[k] - b[k]) < 0.5) && Math.abs(a.pxPerCm - b.pxPerCm) < 0.001;
 WandFull.where = function () {
 if (window.Wand3D && Wand3D.active) return Wand3D.view && !Wand3D.view.isHome() ? 'free' : WandFull._near3d ? 'near' : 'whole';
+if (window.WandFocus && WandFocus.on) return 'focus';
 return state.view.userAdjusted === false ? 'whole' : _wfSame(state.view, WandFull._near) ? 'near' : 'free';
 };
 WandFull.go = function (to, jump) {
@@ -75,7 +76,7 @@ const dy = d > 0.5 && d < 40 ? d : 0;
 if (dx || dy) pill.setAttribute('transform', `translate(${Math.round(dx / k * 2) / 2} ${Math.round(dy / k * 2) / 2})`);
 };
 WandFull.afterFinger = function () {
-if (!WandFull.active && window.WandHome && WandHome.on() && WandHome.small()) WandFull.holdWall(); else WandFull.keepWall();
+if (!WandFull.active && !(window.WandFocus && WandFocus.on) && window.WandHome && WandHome.on() && WandHome.small()) WandFull.holdWall(); else WandFull.keepWall();
 };
 WandFull.open = function (auto) {
 if (!window.WandHome || !WandHome.on() || WandFull.active) return;
@@ -188,6 +189,8 @@ const phone = matchMedia(WandFull.PHONE), place = () => {
 const b = document.getElementById('btn-wall-3d');
 if (!b) return;
 if (phone.matches) document.getElementById('btn-full').before(b); else document.getElementById('wall-view').append(b);
+const f = document.getElementById('btn-focus');                         // home-focus.js: always beside it
+if (f) b.before(f);
 };
 phone.addEventListener('change', place); place();
 if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons

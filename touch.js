@@ -72,11 +72,12 @@ if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y
 } else if (mode === 'mouse') {
 if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); }
 fire('mouseup', plan, t);
-if (!moved && e.type !== 'touchcancel') fire('click', start.target, t);
+if (!moved && e.type !== 'touchcancel') { fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
 } else if (mode === 'wait' && e.type !== 'touchcancel') {
 fire('mousedown', plan, t); fire('mouseup', plan, t); fire('click', plan, t);
 const now = performance.now();
-if (now - lastTap < WandTouch.DOUBLE_MS) { fitViewAnimated(); lastTap = 0; } else lastTap = now;
+if (window.WandFocus && WandFocus.tapped()) lastTap = 0;                       // twice on a piece of furniture
+else if (now - lastTap < WandTouch.DOUBLE_MS) { fitViewAnimated(); lastTap = 0; } else lastTap = now;
 }
 mode = null; start = null;
 });

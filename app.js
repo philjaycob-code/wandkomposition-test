@@ -882,8 +882,8 @@ if (had) svg.querySelector(`:is(.frame-key, .zone-key)[data-key-for="${CSS.escap
 }
 function _declutterLabels() {
 const box = el => el.getBoundingClientRect(), hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-const gapEls = [...svg.querySelectorAll('.gap-label-click')], dims = [...svg.querySelectorAll('.dim-label')];
-if (!gapEls.length && !dims.length) return;
+const gapEls = [...svg.querySelectorAll('.gap-label-click:not(.focus-figure)')], own = [...svg.querySelectorAll('.focus-figures line, .focus-figure')], dims = [...svg.querySelectorAll('.dim-label')];
+if (!gapEls.length && !dims.length && !own.length) return;
 const frames = [...svg.querySelectorAll('[data-frame-id]')].map(g => ({ id: g.dataset.frameId, r: (g.querySelector('rect, ellipse') || g).getBoundingClientRect() }));
 const k = (svg.getScreenCTM && svg.getScreenCTM()) ? svg.getScreenCTM().a || 1 : 1, placed = [];
 for (const g of gapEls) {
@@ -910,7 +910,7 @@ if (tries.some(([x, y]) => at(x, y))) continue;
 at(x0, y0);
 d.setAttribute('visibility', 'hidden');
 }
-const shown = [...gaps, ...dims.filter(d => d.getAttribute('visibility') !== 'hidden').map(box)];
+const shown = [...gaps, ...own.map(box), ...dims.filter(d => d.getAttribute('visibility') !== 'hidden').map(box)];
 for (const t of svg.querySelectorAll('.frame-name, .frame-size')) if (shown.some(m => hits(box(t), m))) t.setAttribute('visibility', 'hidden');
 }
 function _renderWall() {
@@ -961,20 +961,21 @@ for (const f of state.frames) if (!dragIds || !dragIds.has(f.id)) html += render
 if (dragIds) for (const f of state.frames) if (dragIds.has(f.id)) html += renderFrame(f);
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
-html += renderGaps(calm ? state.selectedFrameIds : null);
+const focus = calm && window.WandFocus ? WandFocus.svg() : '';              // home-focus.js: the figures of the one chosen thing
+if (!focus) html += renderGaps(calm ? state.selectedFrameIds : null);
 html += renderSnapGuides();
-html += renderLoupe();                                    // H11: placing exactly with a finger
 if (window.renderSmartSpacingSuggestions) html += renderSmartSpacingSuggestions();
 html += renderMarquee();
 html += renderGroupOverlays();
 if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
-html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
+if (!(window.WandFocus && WandFocus.on)) html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
 ? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, '', WandHome.small() ? origin.x : null)      // the stair shows itself
 : `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
+html += focus;
 svg.innerHTML = html;
 svg.onmousedown = onSvgMouseDown;
 for (const g of svg.querySelectorAll('[data-frame-id]')) g.onmousedown = _frameAnswers;
@@ -984,6 +985,7 @@ if (window.WandMeasure) WandMeasure.draw();
 if (state.drag && window.WandCard) WandCard.figures();
 if (window.WandFull) WandFull.update();
 if (window.WandRoomUI) WandRoomUI.update();
+if (window.WandFocus) WandFocus.sync();
 }
 var _holeSeen = new Map(), _holeAt = new Map(), _holeCtx = null, _HOLE_POP_MS = 320, _HOLE_MANY = 8;      // var: render() may run before this line
 function _holeScan() {
@@ -1092,7 +1094,8 @@ const age = pops[mounts.indexOf(m)];
 if (age !== undefined) html += `<circle class="hole-pop" cx="${drill.x}" cy="${drill.y}" r="${r * 3}" fill="none" stroke="#e63946" stroke-width="2" style="animation-delay:-${Math.round(age)}ms" pointer-events="none"/>`;
 }
 }
-if (state.showDimensions && !calm && w > 40) {
+const own = !!(window.WandFocus && WandHome.calm() && WandFocus.thing());      // Zuhause: the card says its size, the wall says where it is
+if (state.showDimensions && !calm && !own && w > 40) {
 const ls = Math.max(7, scale(2.2)), gap = 8;                        // clear of the border and of the selection ring (4 px)
 html += `<text class="dim-label" x="${x+w/2}" y="${y-gap}" data-alt-y="${y+h+gap+ls}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.screenLength(f.width)}</text>`;
 if (h > 25) {
@@ -1303,49 +1306,7 @@ labels += `</g>`;
 }
 return `<g class="frame-gaps" font-family="system-ui" style="user-select:none"><g pointer-events="none">${lines}</g>${labels}</g>`;
 }
-function _loupeSpeed(pt) {
-const d = state.drag;
-if (!d || !(window.WandHome && WandHome.on()) || !(window.matchMedia && matchMedia('(pointer: coarse)').matches) || d.others.length) { if (d) d._loupe = null; return; }
-const now = performance.now(), last = d._lp;
-d._lp = { x: pt.x, y: pt.y, t: now };
-if (!last || now - last.t > 400) { d._slow = 0; return; }
-const v = Math.hypot(pt.x - last.x, pt.y - last.y) / Math.max(1, now - last.t);
-d._slow = v < 0.12 ? (d._slow || 0) + 1 : 0;
-d._loupe = d._slow >= 2 ? { x: pt.x, y: pt.y } : null;
-}
 function _frameAnswers() {}
-const _LOUPE_OFF = 96;
-function _loupeAt(L, R) {
-const box = document.getElementById('svg-wrapper'), vw = (box && box.clientWidth) || 9999, vh = (box && box.clientHeight) || 9999;
-const top = R + 4, bottom = vh - R - 36, x = Math.max(R + 4, Math.min(vw - R - 4, L.x));    // 36: the figures' pill under the circle
-if (L.y - _LOUPE_OFF >= top) return { x, y: L.y - _LOUPE_OFF };
-if (L.y + _LOUPE_OFF <= bottom) return { x, y: L.y + _LOUPE_OFF };
-const left = L.x - _LOUPE_OFF >= R + 4;
-return { x: left ? L.x - _LOUPE_OFF : Math.min(vw - R - 4, L.x + _LOUPE_OFF), y: Math.max(top, Math.min(bottom, L.y)) };
-}
-function renderLoupe() {
-const d = state.drag, L = d && d.active && d._loupe, f = L && getFrame(d.frameId);
-if (!f) return '';
-const k = state.view.pxPerCm * state.view.zoom, m = 5, R = 56, { x: cx, y: cy } = _loupeAt(L, R);
-const p = toWall(L.x, L.y), right = p.x > f.x + f.width / 2, low = p.y > f.y + f.height / 2;
-const corner = { x: right ? f.x + f.width : f.x, y: low ? f.y + f.height : f.y }, z = k * m;       // px per cm in the loupe
-const X = x => cx + (x - corner.x) * z, Y = y => cy + (y - corner.y) * z, span = R / z;
-let grid = '';
-for (let x = Math.ceil(corner.x - span); x <= corner.x + span; x++) grid += `<line x1="${X(x)}" y1="${cy - R}" x2="${X(x)}" y2="${cy + R}" stroke="${x % 10 ? '#d6d8de' : '#9a9eab'}" stroke-width="1"/>`;
-for (let y = Math.ceil(corner.y - span); y <= corner.y + span; y++) grid += `<line x1="${cx - R}" y1="${Y(y)}" x2="${cx + R}" y2="${Y(y)}" stroke="${y % 10 ? '#d6d8de' : '#9a9eab'}" stroke-width="1"/>`;
-const ex = right ? -1 : 1, ey = low ? -1 : 1;
-const edges = `<path d="M${cx + ex * R} ${cy}H${cx}V${cy + ey * R}" fill="none" stroke="var(--ink, #0c0c0f)" stroke-width="3"/>`;
-const label = `${WandUnits.formatLength(corner.x, 1)} von links · ${WandUnits.formatLength(state.wall.height - corner.y, 1)} ab Boden`;
-return `<g class="drag-loupe" pointer-events="none"><defs><clipPath id="loupe-clip"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
-    <circle cx="${cx}" cy="${cy}" r="${R + 3}" fill="#fff" stroke="var(--ink, #0c0c0f)" stroke-width="2"/>
-    <g clip-path="url(#loupe-clip)">${grid}${edges}</g>
-    ${(() => {                                                // the figures as wide as they are, and on screen
-const lw = Math.ceil(label.length * 6.1 + 24), vw = (document.getElementById('svg-wrapper') || {}).clientWidth || 9999;
-const lx = Math.max(lw / 2 + 4, Math.min(vw - lw / 2 - 4, cx));
-return `<rect x="${lx - lw / 2}" y="${cy + R + 8}" width="${lw}" height="24" rx="12" fill="var(--ink, #0c0c0f)"/>
-    <text class="loupe-label" x="${lx}" y="${cy + R + 24}" text-anchor="middle" font-size="12" fill="#fff">${escHtml(label)}</text>`;
-})()}</g>`;
-}
 const _HEAVY_CM2 = 3000;
 function _isHeavy(f) { return !!f && f.width * f.height >= _HEAVY_CM2; }
 function _rubberBand(ox, oy) {
@@ -1626,7 +1587,6 @@ state.drag.active = true;
 state.drag.allStart = state.frames.map(fr => ({ id: fr.id, x: fr.x, y: fr.y }));
 document.getElementById('svg-wrapper')?.classList.add('is-dragging');
 }
-_loupeSpeed(pt);
 const s  = state.view.pxPerCm * state.view.zoom;
 const f  = getFrame(state.drag.frameId);
 if (!f) return;
@@ -3949,7 +3909,7 @@ html += `<button class="fc-btn fc-btn-icon" onclick="zoomOut()" title="Rauszoome
 html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="Reinzoomen (${_modKey}+)">${WandIcons.svg('zoom-in')}</button>`;
 html += '<span class="fc-sep"></span>';
 html += `<button class="fc-btn" onclick="fitViewAnimated()" title="Wand einpassen (${_modKey}1)">${WandWords.home ? 'Ganze Wand' : 'Fit'}</button>`;
-if (hasSel) {
+if (hasSel && !(window.WandFocus && WandFocus.thing())) {      // one thing: "Fokus" beside 3D does it (home-focus.js)
 html += `<button class="fc-btn" onclick="centerSelectionInView()" title="Die Auswahl heranholen (${_modKey}2)">Heranholen</button>`;      // owner: «Auswahl» wird «Heranholen»: not to be taken for "Auswählen"
 }
 el.innerHTML = html;
