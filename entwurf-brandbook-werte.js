@@ -56,7 +56,7 @@ window.NOKKOU_WERTE = {
       wo: ['die Schritte von «Aufhängen»', 'die Wasserwaage'],
       modi: ['heute', 'gruen'], kurz: { heute: 'Heute', gruen: 'Grün' },
       titel: { heute: 'Heute', gruen: 'Dunkelgrün' },
-      stand: { heute: 'gebaut', gruen: 'Vorschlag. So war es im gewählten Entwurf «Tanne und Papier» zu sehen, einzeln bestätigt ist es noch nicht.' },
+      stand: { heute: 'gebaut', gruen: 'Gewählt am 24.12.2026 («Ja, dunkelgrün»), noch nicht gebaut.' },
       grund: 'grund', text: 'text',
       farben: [
         { id: 'grund', name: 'Grund', heute: '#19191b', gruen: '#0b1711', art: 'grund', job: 'der ganze Bildschirm' },
@@ -244,7 +244,7 @@ window.NOKKOU_WERTE = {
     { wann: 'Mit «Dunkel nach dem Gerät»', was: 'Jede Farbe des Werkzeugs wird eine Rolle mit einem Paar für hell und dunkel, und zwar in den Farben «Tanne und Papier». Vorher bekommt «Aufhängen» eigene feste Werte, und es braucht einen Prüflauf im dunklen Modus.' },
     { wann: 'Mit «Bilder ziehen»', was: 'Die Regel «Auf der Wand»: heller Rand um Auswahlring und Bohrpunkt, die Schrift im leeren Rahmen wechselt mit der Wand.' },
     { wann: 'Mit dem neuen Start', was: 'Begrüssung mit Schriftzug und grünem Knopf. Die vier bunten Knöpfe und die Frage nach dem Material fallen weg, wie im freigegebenen Entwurf.' },
-    { wann: 'Mit «Aufhängen»', was: 'Der Schluss «Alles hängt» bekommt das Zeichen und den Satz in der kursiven Schrift, und das Bohrkreuz bekommt eine Form. Ob das ganze Aufhängen dunkelgrün wird, ist offen.' },
+    { wann: 'Mit «Aufhängen»', was: 'Der Schluss «Alles hängt» bekommt das Zeichen und den Satz in der kursiven Schrift, und das Bohrkreuz bekommt eine Form. Das ganze Aufhängen wird dunkelgrün. Am Schluss steht oben die Wand in ihrer echten Farbe, unten die Marke auf Dunkelgrün.' },
     { wann: 'Bildschirm für Bildschirm', was: 'Schrift, Ecken und Abstände ziehen um, wenn ein Auftrag den Bildschirm sowieso neu baut: Dein Raum, Ziehen an Ecken und Zahlen, die vier Orte, Poster.' },
     { wann: 'Mit der Startseite', was: 'Startseite, Partner-Seite und Preise bekommen die Farben des Zeichens und neue Bilder der App.' },
     { wann: 'Am Schluss', was: 'Ein Durchgang für den Rest, wenn «Alle Einstellungen» aufgelöst ist.' }

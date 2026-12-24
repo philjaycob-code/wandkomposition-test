@@ -3,11 +3,13 @@
 //   heute  wie gebaut: fast schwarzer Grund, der Schluss ist eine schlichte Überschrift
 //   gruen  der Ablauf bleibt wie heute, nur der Schluss wird dunkelgrün (Zeichen, ein Satz in der kursiven Schrift)
 //   rosa   der Ablauf bleibt wie heute, der Schluss wird hellrosa (so stand er im Bild der Richtung A)
+//   echt   gewählt am 24.12. abends: der Ablauf dunkelgrün wie «Tanne und Papier» (waagrecht gelb, senkrecht hellblau);
+//          am Schluss oben die Wand in ihrer echten Farbe auf neutralem Grund, unten die Marke auf Dunkelgrün
 //   ganz   der ganze Ablauf steht auf sehr dunklem Grün, die Masse in Rosa und Creme; der Schluss wie «gruen»
 // &ende=1 springt zum Schluss, &schritt=1 zum ersten Mass.
 (function () {
   var q = new URLSearchParams(location.search), v = q.get('probe');
-  if (!/^(heute|gruen|rosa|ganz)$/.test(v || '')) return;
+  if (!/^(heute|gruen|rosa|ganz|echt)$/.test(v || '')) return;
   var H = document.documentElement, $ = function (s) { return document.querySelector(s); };
   H.dataset.probe = v;
   var css = [
@@ -24,6 +26,15 @@
     /* ganz: der Ablauf auf sehr dunklem Grün */
     "html[data-probe=ganz]{--bg:#0a1710;--pan:#12472f;--wall:#10301f;--sofa:#1b5a3d;--ink:#f3eee1;--mute:#b9c9bf;--line:#24553e;--h:#f08bb4;--v:#f3eee1;--main:#f3eee1;--mt:#12472f}",
     "html[data-probe=ganz] .w{background:#f04e2e;color:#141414}",
+    /* echt: Ablauf in den Farben von «Tanne und Papier», Schluss mit echter Wand */
+    "html[data-probe=echt]{--bg:#0b1711;--pan:#173526;--wall:#1d3f2e;--sofa:#2a5540;--ink:#f3eee1;--mute:#b9c9bf;--line:#2f5a45;--h:#ffd66b;--v:#b4bdff;--main:#f3eee1;--mt:#12472f}",
+    "html[data-probe=echt] .w{background:#f04e2e;color:#141414}",
+    "html[data-ende][data-probe=echt]{--bg:#12472f;--pan:#ffffff1f;--wall:#f5f3ee;--sofa:#b9b4a8;--ink:#f3eee1;--mute:#c5d3c9;--line:#2c6248;--h:#f08bb4;--main:#f3eee1;--mt:#12472f;--satz:#f08bb4}",
+    "html[data-ende][data-probe=echt] body{background:#d7d6d2}",
+    "html[data-ende][data-probe=echt] #w>path{stroke:#9a958a}",
+    "html[data-ende][data-probe=echt] #p{background:#12472f;border-radius:22px 22px 0 0;box-shadow:0 -1px 0 #c8923e;margin:14px calc(-1*max(16px,env(safe-area-inset-right))) calc(-1*max(16px,env(safe-area-inset-bottom))) calc(-1*max(16px,env(safe-area-inset-left)));padding:10px max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}",
+    "html[data-ende][data-probe=echt] #p>.u{background:none}",
+    "@media(orientation:landscape) and (min-width:640px){html[data-ende][data-probe=echt] #p{border-radius:22px 0 0 0;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) calc(-1*max(16px,env(safe-area-inset-bottom))) 0;padding:14px max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) 22px}}",
     /* Schluss in Grün (gruen und ganz) und in Rosa */
     "html[data-ende]:is([data-probe=gruen],[data-probe=ganz]){--bg:#12472f;--pan:#ffffff1f;--wall:#1b5a3d;--sofa:#0d3523;--ink:#f3eee1;--mute:#c5d3c9;--line:#2c6248;--h:#f08bb4;--main:#f3eee1;--mt:#12472f;--satz:#f08bb4}",
     "html[data-ende][data-probe=rosa]{--bg:#f8d3df;--pan:#ffffff8c;--wall:#fff;--sofa:#12472f;--ink:#12472f;--mute:#44604f;--line:#e9b7c8;--h:#12472f;--main:#12472f;--mt:#fff;--satz:#12472f}",
@@ -41,7 +52,7 @@
 
   /* Umschalter */
   var bar = document.createElement('nav'); bar.id = 'pr'; bar.setAttribute('aria-label', 'Probe wählen');
-  [['heute', 'Heute'], ['gruen', 'Schluss grün'], ['rosa', 'Schluss rosa'], ['ganz', 'Ganz grün']].forEach(function (k) {
+  [['echt', 'Gewählt'], ['heute', 'Heute'], ['rosa', 'Schluss rosa'], ['ganz', 'Ganz grün']]   /* «Schluss grün» bleibt über ?probe=gruen erreichbar */.forEach(function (k) {
     var p = new URLSearchParams(location.search); p.set('probe', k[0]);
     var a = document.createElement('a'); a.href = '?' + p; a.textContent = k[1]; if (k[0] === v) a.setAttribute('aria-current', 'true'); bar.appendChild(a);
   });
