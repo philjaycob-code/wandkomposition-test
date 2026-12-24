@@ -3,8 +3,9 @@ WandFull.PHONE = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)'
 WandFull.SIDEWAYS = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
 WandFull.on = () => !!window.WandHome && WandHome.on() && matchMedia(WandFull.PHONE).matches;
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
+const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0), r.width, r.height); };
 const _wfSheets = all => [...document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-ready')]
-.filter(e => !e.dataset.leaving && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(r => r.height > 4 && (all || WandFull.sideways() || r.top > innerHeight * 0.3));
+.filter(e => !('leaving' in e.dataset) && e.checkVisibility()).map(_wfPlace).filter(r => r.height > 4 && (all || WandFull.sideways() || r.top > innerHeight * 0.3));
 WandFull.insets = function (sheet) {
 if (!WandFull.on()) return null;
 const w = document.getElementById('svg-wrapper').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), dock = document.getElementById('home-dock');
