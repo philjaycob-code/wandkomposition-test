@@ -87,6 +87,13 @@ body{--sel:var(--wi,#0c0c0f)}.c-poster{--sel:#c22f0d}.c-pics{--sel:var(--gr)}
 .land #head .id{align-self:center}.land #head .id button{border-radius:8px}
 .small.mid #head .id button{font-size:15px;padding:0 10px}
 .view .pic.on,.view .it.on{outline:0;box-shadow:0 0 0 calc(2.5px*var(--s,1)) var(--wc,#fdfbf4),0 0 0 calc(4.5px*var(--s,1)) var(--sel)}
+body.v2[class]{--desk:#fff;--di:#0c0c0f;--dm:#5d606b;--dl:#e3e5ea;--chip:#f1f2f5;--on:var(--ac);--of:var(--at);--nb:var(--sel);--ac:#17181b;--at:#fff}
+body.v2.c-poster{--ac:var(--red)}body.v2.c-pics{--ac:var(--gr)}body.v2.c-moebel{--ac:#ffc93c;--at:#0c0c0f}
+body.v2.c-frame,body.v2.c-moebel{--nb:#0c0c0f}
+#desk::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--ac)}body:not([class*=c-]) #desk::before{display:none}
+.v2 #bar button[aria-pressed=true]{background:var(--ac);color:var(--at)}
+.c-pics #pill #pics{background:var(--ac);color:var(--at)}
+#bar.p,#bar.i{border-top:1px solid var(--dl)}
 </style></head><body class="v2">
 <div id="room"><div id="wall" class="view"></div></div>
 <div id="desk"></div><div id="pill"><button data-a="tool:wall" class="wl"><i id="dot"></i><span><u>Wand </u>A</span></button><button data-a="tool:pics" id="pics">Bilder</button><span class="sp"></span><div class="v"><button data-a="d3" id="d3" class="ic">3D</button><button data-a="note:«Auswählen» funktioniert wie heute." class="ic" aria-label="Auswählen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></button><button data-a="note:«Gross» funktioniert wie heute." class="ic" aria-label="Gross"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
