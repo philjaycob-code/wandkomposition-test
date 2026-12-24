@@ -1242,6 +1242,7 @@ html[data-app="home"] #hang-mode .hm-foot.is-row { grid-template-columns: 1fr 2f
 html[data-app="home"] #hang-mode .hm-foot.is-row button { min-height: 62px; }
 html[data-app="home"] #hang-mode .hm-wall { fill: var(--hm-wall); }
 html[data-app="home"] #hang-mode .hm-zone { fill: var(--hm-zone); stroke: none; }
+html[data-app="home"] #hang-mode .hm-niche { fill: var(--ink); stroke: var(--hm-mute); }
 html[data-app="home"] #hang-mode .hm-outlet { fill: var(--yellow); stroke: none; }
 html[data-app="home"] #hang-mode .hm-no { fill: none; stroke: var(--red); stroke-dasharray: 6 5; }
 html[data-app="home"] #hang-mode .hm-svg path { fill: none; }

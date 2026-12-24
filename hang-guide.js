@@ -15,11 +15,18 @@ WandGuide._back = null;
 WandGuide.blocked = function (s = state) {
 if (!s.frames.length && !WandLedge.list(s).length) return 'An dieser Wand ist noch kein Bild geplant.';
 if (window.WandRail && WandRail.isRail(s)) return 'Die Bilder dieser Wand hängen an der Galerieschiene. Dafür braucht es keine einzelnen Löcher.';
-if (s.wall.type === 'staircase') return 'An einer Treppe geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';
-if (WandShape.slope(s.wall)) return 'Unter einer Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';
-if (WandZones.list(s).some(z => z.kind === 'niche')) return 'An einer Wand mit Nische geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';
+if (s.wall.type === 'staircase' && WandShape.slope(s.wall)) return 'An einer Treppe mit Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';      // neither the floor nor the wall's end can be reached
 return null;
 };
+WandGuide.slopeInWay = (height, side) => WandShape.ceilingY(state.wall, side === 'left' ? 0 : state.wall.width) > state.wall.height - height + 0.05;
+WandGuide.foot = function (left) {
+if (state.wall.type !== 'staircase') return null;
+const s = WandStairs.shape(state.wall);
+if (!s) return { x: left };
+const [x1, y1, x2, y2] = s.line, [low, high] = y1 >= y2 ? [x1, x2] : [x2, x1], up = Math.sign(high - low) || 1;
+return (left - low) * up > 0 || Math.max(y1, y2) < state.wall.height - 0.5 ? { x: Math.max(0, Math.min(state.wall.width, low - up * 12)) } : null;
+};
+WandGuide.niche = (left, height) => WandShape.niches(state.wall).find(z => left > z.x && left < z.x + z.width && state.wall.height - height > z.y && state.wall.height - height < z.y + z.height) || null;
 WandGuide.items = function () {
 const hook = (_wgM.get(state).fastener || {}).hookCm || 0;
 const pics = WandList.order().map((f, i) => ({ id: f.id, f, no: i + 1, name: `Bild ${i + 1}`, holes: WandHoles.of(f, state, hook) }));
@@ -79,7 +86,7 @@ if (G.later.place || !state.frames.length) return null;
 const { z, d } = WandGuide.place(), a = _wgM.get(state).answers;
 if (z && Math.abs(d) > WandGuide.CENTRE_CM) return G.returned ? { kind: 'off', z, d: -d } : null;
 if (z) return a && a.zoneId === z.id ? null : { kind: 'place', z };
-return a === 'none' || a === 'other' ? null : { kind: 'nothing' };
+return a === 'none' || a === 'other' || state.wall.type === 'staircase' ? null : { kind: 'nothing' };      // below them are the stairs
 }
 WandGuide.notes = function () {
 const out = [], m = _wgM.get(state), shift = _wgShift(), r = WandGuide.reference(), p = WandGuide.place();
@@ -99,9 +106,9 @@ else { const r = WandGuide.reference(); if (r) { G.later.cross.delete(r.item.id)
 };
 WandGuide.crossFigures = function () {
 const r = WandGuide.reference();
-return r && { right: state.wall.width - r.left, ceiling: state.wall.height - r.height - WandShape.ceilingY(state.wall, r.left) };
+return r && { right: WandGuide.slopeInWay(r.height, 'right') ? null : state.wall.width - r.left, ceiling: state.wall.type === 'staircase' ? null : state.wall.height - r.height - WandShape.ceilingY(state.wall, r.left) };
 };
-const _wgCrossDue = () => { const r = WandGuide.reference(); return !!r && r.kind === 'cross' && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
+const _wgCrossDue = () => { const r = WandGuide.reference(); return !!r && r.kind === 'cross' && !WandGuide.niche(r.left, r.height) && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
 WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;
@@ -201,7 +208,7 @@ WandGuide.crossLater = () => { G.later.cross.add(WandGuide.reference().item.id);
 WandGuide.crossForm = () => { G.sub = { kind: 'crossForm', item: WandGuide.reference().item, ...WandGuide.crossFigures() }; };
 WandGuide.crossMeasured = function (right, ceiling) {
 const p = WandGuide.crossFigures(), t = WandGuide.tol() + 1e-6, r = WandGuide.reference();
-const diffs = [['right', right - p.right], ['ceiling', ceiling - p.ceiling]].filter(([, d]) => Math.abs(d) > t);
+const diffs = [['right', right, p.right], ['ceiling', ceiling, p.ceiling]].filter(([, a, b]) => a != null && b != null && Math.abs(a - b) > t).map(([k, a, b]) => [k, a - b]);
 if (!diffs.length) { WandGuide.crossOk(); return; }
 G.sub = { kind: 'crossDiff', item: r.item, left: r.left, floor: r.height, diffs, at: 0, measured: { right, ceiling } };
 };
