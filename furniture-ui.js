@@ -115,6 +115,13 @@ const btn = document.getElementById('btn-furniture-library');
 if (!btn) return;
 btn.addEventListener('click', WandFurnitureUI.open);
 document.getElementById('btn-furniture-close').addEventListener('click', WandFurnitureUI.close);
+document.querySelector('#furniture-overlay .furniture-fixed').addEventListener('click', e => {      // Zuhause: windows, doors, outlets … from here too
+const b = e.target.closest('[data-add-zone]');
+if (!b) return;
+WandFurnitureUI.close();
+const z = addZone(b.dataset.addZone);
+showRuleToast(`„${z.label}“ ist an der Wand. Grösse und Platz sind in der Karte anpassbar.`);
+});
 document.getElementById('furniture-kind').addEventListener('change', e => { WandFurnitureUI._category = e.target.value; WandFurnitureUI._render(); });
 document.getElementById('furniture-list').addEventListener('click', e => { if (e.target.closest('#btn-stairs-add')) { WandFurnitureUI.close(); WandStairs.add(); } });
 document.getElementById('furniture-list').addEventListener('toggle', e => { WandFurnitureUI._ikea = e.target.open; }, true);

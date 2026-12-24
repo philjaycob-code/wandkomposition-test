@@ -30,7 +30,7 @@ follow(e.target);
 if (window.cancelCameraAnimation) cancelCameraAnimation();
 if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 if (e.touches.length > 1) {
-if (mode === 'mouse') { if (state.drag) cancelFrameDrag(); fire('mouseup', plan, e.touches[0]); }
+if (mode === 'mouse') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); fire('mouseup', plan, e.touches[0]); }
 mode = 'pinch'; last = pair(e);
 pinchFrom = { view: { ...state.view }, at: last };          // each step from here: a hold in between does not add up
 return;
@@ -70,7 +70,7 @@ if (mode === 'select') {
 WandSelect.draw(null);
 if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); else WandSelect.tap(start.target); }
 } else if (mode === 'mouse') {
-if (e.type === 'touchcancel' && state.drag) cancelFrameDrag();
+if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); }
 fire('mouseup', plan, t);
 if (!moved && e.type !== 'touchcancel') fire('click', start.target, t);
 } else if (mode === 'wait' && e.type !== 'touchcancel') {

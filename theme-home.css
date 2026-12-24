@@ -508,9 +508,12 @@ html[data-app="home"] #hc-exact[aria-expanded="true"]::after { transform: rotate
 html[data-app="home"] #hc-exact:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
 /* "Möbel": the card says what to do, so no banner over the wall; what is chosen is marked like a picture. */
 html[data-app="home"] .zone-mode-banner { display: none; }
-html[data-app="home"] .zone-look + .wall-zone[stroke]:not([stroke="none"]), html[data-app="home"] .zone-handle { stroke: var(--blue); }
-html[data-app="home"] .svg-wrapper.is-zone-mode { box-shadow: none; outline: 0; border-color: transparent; }
-html[data-app="home"] #btn-mode-zones[aria-pressed="true"] { background: var(--ink); }
+html[data-app="home"] #wall-svg .wall-zone, html[data-app="home"] .zone-handle { stroke: var(--blue); }
+html[data-app="home"] #wall-svg .zone-tap { cursor: pointer; }
+html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit) { cursor: move; }
+html[data-app="home"] #wall-svg :is(.zone-handle-nw, .zone-handle-se) { cursor: nwse-resize; }
+html[data-app="home"] #wall-svg :is(.zone-handle-ne, .zone-handle-sw) { cursor: nesw-resize; }
+html[data-app="home"] .furniture-fixed { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); }
 html[data-app="home"] .inspector-empty-zone .iez-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: var(--s4); }
 html[data-app="home"] .inspector-empty-zone .iez-swatch { display: none; }
 html[data-app="home"] .inspector-empty-zone > .hc-delete { width: 100%; margin-top: var(--s5); }
@@ -846,7 +849,7 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
    the look stays as it was (G3). */
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .canvas-toolbar { height: auto; min-height: 52px; }
-  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones, #btn-home-figures) { min-height: 44px; }
+  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-home-figures) { min-height: 44px; }
   html[data-app="home"] .home-wall-color input { height: 44px; width: 44px; }
   html[data-app="home"] .home-sheet-grab { height: 44px; width: 120px; margin-bottom: -14px; }
   html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
@@ -944,7 +947,7 @@ html[data-app="home"] .fc-touch-zone { display: none; }
   html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
   html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] #btn-home-upload.home-card { min-height: 134px; }      /* in Zuhause it is the red card, not a small button */
-  html[data-app="home"] :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] :is(#btn-view-2d, #btn-view-3d) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
   html[data-app="home"] .home-wall-color { min-height: 44px; }
   html[data-app="home"] .home-wall-color input { width: 44px; height: 44px; }
@@ -977,7 +980,7 @@ html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Dupl
 @media (pointer: coarse) and (min-width: 761px) and (max-width: 800px) {
   html[data-app="home"] { --panel-width: 300px; }      /* 768 upright: the wall's toolbar needs these 24 px (P1) */
   html[data-app="home"] .hc-chips:not(.is-two) { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1fr); }      /* each chip still 44 px wide */
-  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-mode-frames, #btn-mode-zones, #btn-view-menu) { padding-left: 8px; padding-right: 8px; }      /* 768 upright: the row fits whole (P1) */
+  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-view-menu) { padding-left: 8px; padding-right: 8px; }      /* 768 upright: the row fits whole (P1) */
 }
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */

@@ -89,7 +89,7 @@ out += `<g class="room-add" data-room-add="${side}" role="button" tabindex="0" a
 return out;
 }
 WandRoomUI.canAdd = function () {
-if (state.drag || (window.getEditMode && getEditMode() === 'zones')) return false;
+if (state.drag || (window.getEditMode && getEditMode() === 'zones' && !(window.WandHome && WandHome.on()))) return false;
 const row = WandRoom.row(state, state.activeWallId);
 return !(row && (row.closed || row.wallIds.length >= WandRoom.MAX_WALLS));
 };

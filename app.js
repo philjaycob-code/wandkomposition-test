@@ -1117,7 +1117,7 @@ html += `<circle cx="${iconX}" cy="${iconY}" r="6" fill="${vColor}" stroke="${vS
 html += `<text x="${iconX}" y="${iconY + 0.5}" text-anchor="middle" dominant-baseline="middle" font-size="8" fill="white" font-weight="bold" pointer-events="none">!</text>`;
 }
 }
-if (window.WandHome && WandHome.on() && getEditMode() !== 'zones') {
+if (window.WandHome && WandHome.on()) {
 html += `<rect class="frame-key" data-key-for="${escHtml(f.id)}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
       aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }

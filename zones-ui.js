@@ -39,12 +39,6 @@ text.hidden = false;
 text.textContent = WandZones.list(state).length
 ? 'Sperrzonen-Modus: Klicke eine Zone auf der Wand an, um sie zu verschieben oder ihre Grösse zu ändern.'
 : 'Sperrzonen-Modus: Lege links unter „Sperrzonen“ mit „+ Zone“ ein Fenster, eine Tür oder ein Möbel an.';
-if (window.WandHome && WandHome.on()) {
-text.textContent = WandZones.list(state).length ? 'Tippe ein Möbel, ein Fenster oder eine Tür an, um es zu verschieben oder seine Grösse zu ändern.' : 'Was gibt es an dieser Wand? Bilder und Bohrlöcher halten davon Abstand.';
-box.hidden = false;
-box.innerHTML = `<div class="zone-quick"><button type="button" class="btn btn-small btn-secondary" data-home="furniture">+ Möbel</button>${['window', 'door', 'outlet', 'switch', 'niche'].map(id =>
-`<button type="button" class="btn btn-small btn-secondary" data-add-zone="${id}">+ ${escHtml(WandZones.KINDS[id].label)}</button>`).join('')}</div>`;
-}
 return;
 }
 const k = WandZones.kindOf(z);
@@ -73,7 +67,8 @@ function _syncEditModeUI() {
 const zones = getEditMode() === 'zones';
 document.getElementById('btn-mode-frames')?.setAttribute('aria-pressed', String(!zones));
 document.getElementById('btn-mode-zones')?.setAttribute('aria-pressed', String(zones));
-document.getElementById('svg-wrapper')?.classList.toggle('is-zone-mode', zones);
+const home = !!(window.WandHome && WandHome.on());                     // Zuhause: nothing is locked, a tap on a picture chooses the picture
+document.getElementById('svg-wrapper')?.classList.toggle('is-zone-mode', zones && !home);
 if (window.WandHome) WandHome.update();
 const banner = document.getElementById('zone-mode-banner');
 if (banner) banner.hidden = !zones;
@@ -156,50 +151,9 @@ if (d < bestD) { bestD = d; best = z; }
 }
 return best;
 }
-function renderZonesSvg() {
-const zones = WandZones.list(state);
-if (!zones.length) return '';
-if (window.WandHome && WandHome.calm()) {
-const { cableHits } = (window.WandRail && WandRail.isRail(state)) ? { cableHits: [] }
-: WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05);
-const hit = new Set(cableHits.map(h => h.zoneId));
-return `<g class="wall-zones" pointer-events="none">${zones.filter(z => hit.has(z.id)).map(_cableLanesSvg).join('')}${WandHome.roomSvg(z => { const p = toSvg(z.x, z.y); return [p.x, p.y, scale(z.width), scale(z.height)]; })}</g>`;
-}
-const selId = state.ui && state.ui.selectedZoneId;
-const editing = getEditMode() === 'zones';
-let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>` + zones.map(_cableLanesSvg).join('');
-for (const z of zones) {
+function _zoneGripsSvg(z, p, w, h, sel, editing) {
 const k = WandZones.kindOf(z);
-const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
-const sel = z.id === selId;
-const seen = window.WandHome && WandHome.on() && ['furniture', 'window', 'door', 'outlet', 'switch', 'niche'].includes(z.kind);
-const r = z.clearanceCm > 0 && (sel || !seen) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
-if (r) {
-const q = toSvg(r.x, r.y);
-out += `<rect x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" ` +
-`stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
-}
-if (seen) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
-let fill = seen ? 'transparent' : hexToRgba(k.color, 0.16);
-if (k.blocks === 'drill' && !seen) {
-const pid = `zone-hatch-${escHtml(z.id)}`;
-out += `<defs><pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
-`<rect width="8" height="8" fill="${hexToRgba(k.color, 0.12)}"/>` +
-`<line x1="0" y1="0" x2="0" y2="8" stroke="${k.color}" stroke-width="2" opacity="0.55"/></pattern></defs>`;
-fill = `url(#${pid})`;
-}
-out += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" ` +
-`fill="${fill}" stroke="${seen && !sel ? 'none' : k.color}" stroke-width="${sel ? 2.5 : 1.2}"/>`;
-const fs = 11;
-const inside = h >= fs + 8 && w >= Math.min(140, z.label.length * fs * 0.6 + 8);
-const ty = inside ? p.y + fs + 3 : p.y - 4;
-if (!seen) out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
-`font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
-if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
-const q = toSvg(s.x, s.y);
-out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
-}
-if (editing && window.WandHome && WandHome.on()) out += `<rect class="zone-key" data-key-for="${escHtml(z.id)}" tabindex="0" role="button" aria-pressed="${sel}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="none" pointer-events="none" aria-label="${escHtml(`${z.label}, ${WandUnits.formatDimensions(z.width, z.height)}`)}"/>`;
+let out = '';
 const finger = editing && _zoneFinger();
 const A = finger ? { x: p.x + Math.min(0, (w - _ZONE_FINGER_PX) / 2), y: p.y + Math.min(0, (h - _ZONE_FINGER_PX) / 2), w: Math.max(w, _ZONE_FINGER_PX), h: Math.max(h, _ZONE_FINGER_PX) } : { x: p.x, y: p.y, w, h };
 if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-hit" data-zone-id="${escHtml(z.id)}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="transparent"/>`;
@@ -215,6 +169,76 @@ out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" d
 `x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" rx="${finger ? 3 : 0}" fill="#fff" stroke="${k.color}" stroke-width="1.5"${finger ? ' pointer-events="none"' : ''}/>`;
 }
 }
+return out;
+}
+function _zoneKeySvg(z, p, w, h, sel) {
+return `<rect class="zone-key" data-key-for="${escHtml(z.id)}" tabindex="0" role="button" aria-pressed="${sel}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="none" pointer-events="none" aria-label="${escHtml(`${z.label}, ${WandUnits.formatDimensions(z.width, z.height)}`)}"/>`;
+}
+const _ZONE_ORDER = ['niche', 'outlet', 'switch', 'window', 'door', 'furniture'];      // a niche is part of the wall: behind everything
+function _homeZonesSvg(zones) {
+const calm = WandHome.calm(), selId = getEditMode() === 'zones' ? state.ui.selectedZoneId : null;
+const seen = z => _ZONE_ORDER.includes(z.kind);
+const hits = !calm || (window.WandRail && WandRail.isRail(state)) ? []
+: WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05).cableHits.map(h => h.zoneId);
+let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hits.includes(z.id)).map(_cableLanesSvg).join('')}</g>`;
+const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind));
+let top = '';
+for (const z of shown) {
+const k = WandZones.kindOf(z), p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), sel = z.id === selId;
+const r = z.clearanceCm > 0 && (sel || !seen(z)) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
+if (r) {
+const q = toSvg(r.x, r.y);
+top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
+}
+if (seen(z)) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
+if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${k.color}" stroke-width="2.5"/>`;
+else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;
+if (!seen(z)) top += `<text x="${p.x + 4}" y="${h >= 19 ? p.y + 14 : p.y - 4}" font-size="11" font-family="system-ui" fill="${k.color}" font-weight="600" pointer-events="none">${escHtml(z.label)}</text>`;
+if (state.showDrillPoints && (!calm || sel)) for (const s of WandLedge.screws(z)) {
+const q = toSvg(s.x, s.y);
+top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+}
+top += _zoneKeySvg(z, p, w, h, sel) + (sel ? _zoneGripsSvg(z, p, w, h, true, true) : '');
+}
+return out + top + '</g>';
+}
+function renderZonesSvg() {
+const zones = WandZones.list(state);
+if (!zones.length) return '';
+if (window.WandHome && WandHome.on()) return _homeZonesSvg(zones);
+const selId = state.ui && state.ui.selectedZoneId;
+const editing = getEditMode() === 'zones';
+let out = `<g class="wall-zones"${editing ? '' : ' pointer-events="none"'}>` + zones.map(_cableLanesSvg).join('');
+for (const z of zones) {
+const k = WandZones.kindOf(z);
+const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
+const sel = z.id === selId;
+const r = z.clearanceCm > 0 ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
+if (r) {
+const q = toSvg(r.x, r.y);
+out += `<rect x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" ` +
+`stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
+}
+let fill = hexToRgba(k.color, 0.16);
+if (k.blocks === 'drill') {
+const pid = `zone-hatch-${escHtml(z.id)}`;
+out += `<defs><pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+`<rect width="8" height="8" fill="${hexToRgba(k.color, 0.12)}"/>` +
+`<line x1="0" y1="0" x2="0" y2="8" stroke="${k.color}" stroke-width="2" opacity="0.55"/></pattern></defs>`;
+fill = `url(#${pid})`;
+}
+out += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" ` +
+`fill="${fill}" stroke="${k.color}" stroke-width="${sel ? 2.5 : 1.2}"/>`;
+const fs = 11;
+const inside = h >= fs + 8 && w >= Math.min(140, z.label.length * fs * 0.6 + 8);
+const ty = inside ? p.y + fs + 3 : p.y - 4;
+out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
+`font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
+if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
+const q = toSvg(s.x, s.y);
+out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+}
+out += _zoneGripsSvg(z, p, w, h, sel, editing);
 }
 return out + '</g>';
 }
@@ -276,7 +300,34 @@ if (handle.includes('s')) bottom = Math.max(Math.min(H, _zoneSnap(bottom + dy, [
 left = _zoneRound(left); top = _zoneRound(top); right = _zoneRound(right); bottom = _zoneRound(bottom);
 return { x: left, y: top, width: _zoneRound(right - left), height: _zoneRound(bottom - top) };
 }
+function _zoneAt(pt) {
+const pad = _zoneFinger() ? _ZONE_FINGER_PX : 24, selId = getEditMode() === 'zones' ? state.ui.selectedZoneId : null;
+const all = WandZones.list(state).filter(z => _ZONE_ORDER.includes(z.kind) || !WandHome.calm() || z.id === selId).map(z => {
+const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), dx = Math.abs(pt.x - p.x - w / 2), dy = Math.abs(pt.y - p.y - h / 2);
+return { z, d: Math.hypot(dx, dy), inside: dx <= w / 2 && dy <= h / 2, near: dx <= Math.max(w, pad) / 2 && dy <= Math.max(h, pad) / 2 };
+});
+const first = list => (list.sort((a, b) => a.d - b.d)[0] || {}).z || null, small = q => q.z.kind === 'outlet' || q.z.kind === 'switch';
+return first(all.filter(q => small(q) && q.near)) || (all.find(q => q.inside && q.z.id === selId) || {}).z
+|| (all.filter(q => q.inside).sort((a, b) => _ZONE_ORDER.indexOf(b.z.kind) - _ZONE_ORDER.indexOf(a.z.kind))[0] || {}).z || first(all.filter(q => q.near));
+}
+function _homeZonePress(e) {
+if (e.button !== 0 || document.body.dataset.full !== undefined || (window.WandSelect && WandSelect.on)) return false;
+const grip = e.target.closest('[data-zone-handle]'), z = grip || e.target.closest('[data-frame-id]') ? null : _zoneAt(getSvgPoint(e));
+const sel = getEditMode() === 'zones' && WandZones.list(state).find(x => x.id === state.ui.selectedZoneId);
+if (sel && (grip || z === sel)) {
+e.preventDefault();
+const pt = getSvgPoint(e);
+state.zoneDrag = { id: sel.id, handle: grip ? grip.dataset.zoneHandle : null, start: toWall(pt.x, pt.y),
+orig: { x: sel.x, y: sel.y, width: sel.width, height: sel.height }, moved: false };
+return true;
+}
+if (z && !e.shiftKey && !e.altKey) { state.zonePress = { id: z.id, x: e.clientX, y: e.clientY }; return _zoneFinger(); }      // with a mouse a pull from here still draws the frame around pictures
+if (sel || getEditMode() === 'zones') setEditMode('frames');
+return false;
+}
 function onZoneSvgMouseDown(e) {
+state.zonePress = null;
+if (window.WandHome && WandHome.on()) return _homeZonePress(e);
 if (getEditMode() !== 'zones' || e.button !== 0) return false;
 e.preventDefault();
 const el = e.target.closest('[data-zone-id]');
@@ -293,6 +344,7 @@ start: toWall(pt.x, pt.y), orig: { x: z.x, y: z.y, width: z.width, height: z.hei
 return true;
 }
 function onZoneMouseMove(e) {
+if (state.zonePress && Math.hypot(e.clientX - state.zonePress.x, e.clientY - state.zonePress.y) >= 3) state.zonePress = null;
 const d = state.zoneDrag;
 if (!d) return false;
 const z = WandZones.list(state).find(x => x.id === d.id);
@@ -321,6 +373,13 @@ renderZoneInspector();
 return true;
 }
 function onZoneMouseUp() {
+if (state.zonePress) {
+const { id } = state.zonePress;
+state.zonePress = null; state.marquee = null;
+document.getElementById('svg-wrapper')?.classList.remove('is-marquee');
+selectZone(id);
+return true;
+}
 const d = state.zoneDrag;
 if (!d) return false;
 state.zoneDrag = null;
@@ -328,9 +387,19 @@ WandMagnet.clear();
 if (d.moved) _commitZones(); else renderZonesPanel();
 return true;
 }
+function cancelZoneDrag() {
+const d = state.zoneDrag, z = d && WandZones.list(state).find(x => x.id === d.id);
+if (!d) return;
+if (z) Object.assign(z, d.orig);
+if (window.WandLedge) WandLedge.follow(state);
+state.zoneDrag = null;
+WandMagnet.clear();
+render();
+}
 function _onZoneKeyDown(e) {
-if (getEditMode() !== 'zones') return;
-const t = e.target;
+const t = e.target, home = !!(window.WandHome && WandHome.on());
+if (home && t && t.closest && t.closest('.frame-key')) return;                       // a picture has the focus: its own keys
+if (getEditMode() !== 'zones' && !(home && t && t.closest && t.closest('.zone-key') && (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow')))) return;
 if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
 if (e.metaKey || e.ctrlKey) return;   // undo / redo etc. stay global
 const open = el => el && getComputedStyle(el).display !== 'none';
@@ -345,13 +414,7 @@ const z = WandZones.list(state).find(x => x.id === (state.ui && state.ui.selecte
 if (e.key === 'Escape') {
 e.preventDefault(); e.stopImmediatePropagation();
 if (state.zoneDrag) {
-const d = state.zoneDrag;
-const dz = WandZones.list(state).find(x => x.id === d.id);
-if (dz) Object.assign(dz, d.orig);
-if (window.WandLedge) WandLedge.follow(state);
-state.zoneDrag = null;
-WandMagnet.clear();
-render();
+cancelZoneDrag();
 return;
 }
 setEditMode('frames');
@@ -486,7 +549,10 @@ return placed;
 }
 function deleteZone(id) {
 state.wall.zones = WandZones.list(state).filter(z => z.id !== id);
-if (state.ui && state.ui.selectedZoneId === id) state.ui.selectedZoneId = null;
+if (state.ui && state.ui.selectedZoneId === id) {
+state.ui.selectedZoneId = null;
+if (window.WandHome && WandHome.on()) setEditMode('frames');
+}
 _commitZones();
 }
 function selectZone(id) {
@@ -607,8 +673,6 @@ sel.innerHTML = _zoneKindOptions('furniture');
 btn.addEventListener('click', () => addZone(sel.value));
 const box = document.getElementById('inspector-empty-zone');
 box?.addEventListener('click', e => {
-const b = e.target.closest('[data-add-zone]');
-if (b) { addZone(b.dataset.addZone); return; }
 const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
 if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
 _commitZones();

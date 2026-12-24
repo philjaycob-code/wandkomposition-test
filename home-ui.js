@@ -14,7 +14,7 @@ return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#fdfbf5';
 };
 WandHome._figures = false;
 WandHome.calm = function (f) {
-if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on())) || (window.getEditMode && getEditMode() === 'zones')) return false;
+if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()))) return false;
 return !(f && state.selectedFrameIds.has(f.id));
 };
 WandHome.roomSvg = function (map) {
@@ -339,6 +339,7 @@ document.querySelector(what === 'settings' ? '#btn-home-back' : '[data-home="set
 };
 (function initHome() {
 if (!WandHome.on()) return;
+document.getElementById('edit-mode-toggle')?.remove();      // no "Bilder / Möbel": a tap on the thing is enough (zones-ui.js)
 const body = document.querySelector('.app-body');
 const left = document.querySelector('.panel-left'), right = document.querySelector('.panel-right');
 const start = document.createElement('aside');
