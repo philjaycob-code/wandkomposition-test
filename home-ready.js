@@ -59,16 +59,12 @@ box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefaul
 box.querySelector('.btn-primary').focus({ preventScroll: true });
 };
 WandReady._place = function (box) {
-const area = document.querySelector('.canvas-area'), bar = area && area.querySelector('.canvas-toolbar');
+const area = document.querySelector('.canvas-area');
 if (!area) return;
 const r = area.getBoundingClientRect(), w = Math.min(420, r.width - 16);
-let top = Math.max(r.top, bar && bar.checkVisibility() ? bar.getBoundingClientRect().bottom : 0) + 8;
 Object.assign(box.style, { left: `${Math.round(r.left + (r.width - w) / 2)}px`, width: `${Math.round(w)}px` });
-if (WandHome.small()) {                                                            // home-full.js counts it as a sheet: the wall moves aside
-if (WandFull.sideways()) Object.assign(box.style, { left: `${innerWidth - 328}px`, width: '320px' });
-top = innerHeight - box.offsetHeight - 8;
-}
-box.style.top = `${Math.round(top)}px`;
+if (WandFull.sideways() && !WandFull.wide()) Object.assign(box.style, { left: `${innerWidth - 328}px`, width: '320px' });
+box.style.top = `${Math.round(innerHeight - box.offsetHeight - 8)}px`;               // home-full.js counts it as a sheet
 if (window.WandFull) WandFull.settle();
 };
 WandReady.close = function () { const box = document.getElementById('home-ready'); if (box) { box.remove(); if (window.WandFull) WandFull.settle(); } };

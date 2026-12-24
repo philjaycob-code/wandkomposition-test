@@ -156,7 +156,8 @@ WandInsight.card = () => WandInsight._open ? `<section id="insight-ask" aria-lab
 WandInsight.calm = function () {
 const b = document.body.dataset;
 if (window.WandSelect && WandSelect.on) return false;
-if (b.homeView === 'picture' || (b.homeSheet && b.homeSheet !== 'none')) return false;
+const column = window.WandFull && WandFull.wide() && b.homeSheet === 'pictures';                    // the computer's column at rest: the question stands under the pictures
+if (b.homeView === 'picture' || (b.homeSheet && b.homeSheet !== 'none' && !column)) return false;
 if (document.getElementById('home-first')) return false;
 return ![...document.querySelectorAll('.print-overlay, [role="dialog"]')].some(e => e.checkVisibility && e.checkVisibility());
 };

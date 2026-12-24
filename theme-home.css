@@ -16,10 +16,13 @@
 @font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400 900; font-display: swap; src: url(fonts/bodoni-moda-latin-opsz-italic.woff2) format('woff2'); }
 
 html[data-app="home"] {
-  --shell: #e7e9ee;
-  --ink: #0c0c0f;
-  --quiet: #f1f2f5;        /* fields and secondary buttons on white */
-  --blue: #2b2bff;
+  --shell: #ececef;        /* the ground of dialogs and the start */
+  --board: #d9d9dc;        /* around the wall: neutral, so the pictures lead */
+  --card: #fbfbfc;         /* header, bar, column, sheets */
+  --ink: #19191b;
+  --quiet: #f0f0f2;        /* fields and secondary buttons on white */
+  --blue: #3a3cf0;         /* the one accent: what is chosen, and the main button */
+  --pick: #ecedfe;         /* the ground of a chosen option */
   --red: #ff5a36;
   --yellow: #ffc93c;
 
@@ -27,13 +30,13 @@ html[data-app="home"] {
   --panel-bg: #fff;
   --header-bg: var(--ink);
   --accent: var(--blue);
-  --accent-hover: #1a1ad6;
-  --accent-bg: #eef0ff;
-  --surface-hover: #e4e6ec;
-  --border: #dcdfe6;
+  --accent-hover: #2a2bd0;
+  --accent-bg: var(--pick);
+  --surface-hover: #e4e4e8;
+  --border: #dedee2;
   --text: var(--ink);
-  --text-muted: #5d606b;   /* ≥ 5:1 on white, quiet and shell */
-  --secondary: #5d606b;
+  --text-muted: #5c5c63;   /* ≥ 5:1 on white, quiet and shell */
+  --secondary: #5c5c63;
   --radius: 10px;
   --header-h: 68px;
   --panel-width: 324px;
@@ -74,7 +77,6 @@ html[data-app="home"] .wall3d-bar { left: 14px; bottom: 14px; transform: none; m
 html[data-app="home"] .room-shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html[data-app="home"] .room-shape > span { grid-column: 1 / -1; }
 html[data-app="home"] .room-shape-kind { padding: 8px 2px; }
-@media (pointer: coarse) and (min-width: 761px) and (max-width: 1250px) { html[data-app="home"] .canvas-area:not(.is-3d) .wall-view { bottom: 80px; } }      /* an iPad: above the black bar */
 html[data-app="home"] #btn-focus[hidden] { display: none; }
 html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
 html[data-app="home"] body:not([data-home-figures="on"]) .header-secondary .toolbar-menu { display: none; }      /* what is shown besides: only while the figures are on */
@@ -100,7 +102,7 @@ html[data-app="home"] .lt-tab.lt-tab-active { background: var(--quiet); color: v
 html[data-app="home"] .btn { border-radius: 11px; font-size: 14px; font-weight: 500; padding: 10px 15px; }
 html[data-app="home"] .btn-small { font-size: 13px; padding: 8px 12px; border-radius: 10px; }
 html[data-app="home"] .btn-tiny { font-size: 13px; font-weight: 500; padding: 7px 11px; border-radius: 10px; }
-html[data-app="home"] .btn-primary { background: var(--ink); color: #fff; }
+html[data-app="home"] .btn-primary { background: var(--blue); color: #fff; }
 html[data-app="home"] .btn-primary:hover { background: #34343c; }
 html[data-app="home"] .btn-secondary { background: var(--quiet); color: var(--ink); }
 html[data-app="home"] .btn-secondary:hover { background: var(--surface-hover); }
@@ -114,10 +116,10 @@ html[data-app="home"] :is(.btn, .lt-tab, .seg-btn, .furniture-tab, .fc-btn, .fc-
 html[data-app="home"] .segmented-control { border: 0; border-radius: 11px; background: var(--quiet); padding: 3px; gap: 2px; }
 html[data-app="home"] .seg-btn { background: none; border: 0; border-radius: 8px; font-size: 13px; padding: 6px 12px; color: var(--text-muted); }
 html[data-app="home"] .seg-btn:hover { background: var(--surface-hover); }
-html[data-app="home"] .seg-btn.active { background: var(--ink); color: #fff; font-weight: 500; }
+html[data-app="home"] .seg-btn.active { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); font-weight: 500; }
 html[data-app="home"] .orient-toggle { border: 0; background: var(--quiet); padding: 3px; border-radius: 11px; }
 html[data-app="home"] .orient-btn { background: none; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; padding: 6px; }
-html[data-app="home"] .orient-btn.active { background: var(--ink); color: #fff; }
+html[data-app="home"] .orient-btn.active { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 
 /* ---- Fields ---- */
 html[data-app="home"] .form-grid { gap: 8px 12px; }
@@ -169,7 +171,7 @@ html[data-app="home"] .image-asset-name { position: absolute; width: 1px; height
 html[data-app="home"] :is(.image-asset-badge.badge-used, .image-asset-aspect) { display: none; }
 html[data-app="home"] .image-asset-meta { position: absolute; top: 5px; right: 5px; }
 html[data-app="home"] .image-asset-badge.badge-missing { background: #fff; color: #b3261e; border-radius: 7px; padding: 4px 8px; }
-html[data-app="home"] .image-asset-hang { background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 500; cursor: pointer; }
+html[data-app="home"] .image-asset-hang { background: var(--blue); color: #fff; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 500; cursor: pointer; }
 html[data-app="home"] .image-asset-hang:hover { background: #34343c; }
 html[data-app="home"] .image-asset-stars { margin: 0; gap: 0; }
 html[data-app="home"] .image-asset-star { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; color: #5d606b; }
@@ -193,7 +195,7 @@ html[data-app="home"] .furniture-palette { height: 42px; display: grid; align-it
 html[data-app="home"] .furniture-tabs { gap: 6px; margin-bottom: var(--s4); flex-shrink: 0; }
 html[data-app="home"] .furniture-tab { border: 0; background: var(--quiet); border-radius: 10px; font-size: 13px; padding: 8px 13px; min-height: 34px; }
 html[data-app="home"] .furniture-tab:hover { background: var(--surface-hover); }
-html[data-app="home"] .furniture-tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--ink); color: #fff; font-weight: 500; }
+html[data-app="home"] .furniture-tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); font-weight: 500; }
 html[data-app="home"] .motifs-bar { margin-bottom: var(--s4); }
 html[data-app="home"] .motif-grid { gap: var(--s6) var(--s4); }
 html[data-app="home"] .motif-card .btn { margin-top: auto; }
@@ -300,7 +302,7 @@ html[data-app="home"] .wand-pool-toast-action:hover { background: none; text-dec
 html[data-app="home"] .edit-mode-toggle { border: 0; background: var(--quiet); border-radius: 11px; padding: 3px; gap: 2px; }
 html[data-app="home"] .edit-mode-btn { background: none; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; padding: 6px 12px; color: var(--text-muted); }
 html[data-app="home"] .edit-mode-btn:hover { background: var(--surface-hover); color: var(--ink); }
-html[data-app="home"] .edit-mode-btn[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 500; }
+html[data-app="home"] .edit-mode-btn[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); font-weight: 500; }
 html[data-app="home"] .edit-mode-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"] .header-primary { box-shadow: -8px 0 8px -2px var(--shell); }
 html[data-app="home"] .type-group-header { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--text-muted) !important; }
@@ -326,8 +328,6 @@ html[data-app="home"] .panel.is-collapsed .panel-content { display: contents; }
 html[data-app="home"] :is(.panel-collapse-bar, .panel-rail, #btn-toggle-left-inline, #btn-toggle-right-inline) { display: none !important; }
 
 html[data-app="home"] .home-start { overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
-html[data-app="home"] .home-question { font-size: 44px; font-weight: 500; line-height: 0.98; letter-spacing: -0.055em; margin: 0 0 14px 2px; text-wrap: balance; }
-html[data-app="home"] .home-question i { font-family: 'Bodoni Moda', serif; letter-spacing: -0.03em; }
 html[data-app="home"] .home-card { position: relative; overflow: hidden; display: block; width: 100%; min-height: 134px; border: 0; border-radius: 20px; padding: 16px 18px; text-align: left; color: #fff; cursor: pointer; font-size: 13px; font-weight: 500; line-height: 1.4; }
 html[data-app="home"] .home-card b { display: block; font-size: 21px; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 2px; }
 html[data-app="home"] .home-card.is-red { background: var(--red); color: var(--ink); }
@@ -337,8 +337,6 @@ html[data-app="home"] .home-card:hover { filter: brightness(1.05); }
 html[data-app="home"] :is(.home-card, .home-idea, .home-link):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 html[data-app="home"] .home-card svg { position: absolute; right: -14px; bottom: -8px; width: 104px; fill: none; stroke: #fff; stroke-width: 3; }
 html[data-app="home"] .home-card.is-yellow svg { fill: var(--ink); stroke: none; width: 116px; right: -24px; bottom: 12px; }
-html[data-app="home"] .home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-html[data-app="home"] .home-pair .home-card { min-height: 150px; }
 html[data-app="home"] .home-pics img { position: absolute; bottom: 18px; right: 12px; height: 84px; border: 4px solid #fff; border-radius: 4px; transform: rotate(6deg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22); }
 html[data-app="home"] .home-pics img:nth-child(2) { right: 58px; bottom: 10px; height: 60px; transform: rotate(-5deg); }
 html[data-app="home"] .home-pics img:nth-child(3) { right: 118px; bottom: 26px; height: 62px; transform: rotate(4deg); }
@@ -364,7 +362,7 @@ html[data-app="home"] .studs-q { margin: var(--s2) 0 0; font-size: 13px; font-we
 html[data-app="home"] .studs-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 html[data-app="home"] .studs-opt { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--quiet); color: var(--ink); font: 500 13px/1.2 'Onest', sans-serif; cursor: pointer; display: grid; place-content: center; text-align: center; }
 html[data-app="home"] .studs-opt small { font-weight: 400; font-size: 12px; color: var(--text-muted); }
-html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--ink); color: #fff; } html[data-app="home"] .studs-opt[aria-pressed="true"] small { color: #d6d8df; }
+html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); } html[data-app="home"] .studs-opt[aria-pressed="true"] small { color: inherit; }
 html[data-app="home"] .studs-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"] .studs .studs-field, html[data-app="home"] .studs-card .studs-field { display: flex; align-items: center; gap: 8px; background: var(--quiet); border-radius: 10px; padding: 0 12px 0 0; color: var(--text-muted); font-size: 13px; }
 html[data-app="home"] .studs .studs-field input, html[data-app="home"] .studs-card .studs-field input { flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 9px 12px; font: 400 16px 'Onest', sans-serif; color: var(--ink); }
@@ -391,10 +389,6 @@ html[data-app="home"] .studs-hold li { display: grid; grid-template-columns: 24p
 html[data-app="home"] .studs-hold b { display: block; font-weight: 500; } html[data-app="home"] .studs-hold small { display: block; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
 html[data-app="home"] .studs-no { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-content: center; }
 html[data-app="home"] .nail-line b { font-weight: 500; }
-html[data-app="home"] .home-own { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; background: #fff; border-radius: 14px; padding: 10px 10px 10px 16px; }
-html[data-app="home"] .home-own b { font-size: 15px; font-weight: 500; letter-spacing: -0.03em; }
-html[data-app="home"] .home-own p { grid-column: 1; color: var(--text-muted); margin: 0; font-size: 13px; line-height: 1.4; }
-html[data-app="home"] .home-own .btn { grid-column: 2; grid-row: 1 / 3; }
 html[data-app="home"] .home-link { border: 0; background: none; padding: 8px 4px; font-size: 14px; font-weight: 500; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; color: var(--ink); border-radius: 6px; }
 html[data-app="home"] .home-back { padding: var(--s5) 18px var(--s3); align-self: flex-start; flex: none; }
 
@@ -536,63 +530,35 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
    by a quarter: the wall stays at the top and never moves; below it the
    cards, the picture card or the settings take turns.
    ============================================================ */
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+@media screen {
   html[data-app="home"] { --header-h: 60px; --panel-width: 100%; }
   html[data-app="home"] .app { height: 100dvh; }
   html[data-app="home"] .not-phone, html[data-app="home"] #hc-hint { display: none; }
-
   html[data-app="home"] .app-header { padding: 0 12px; gap: 6px; }
   html[data-app="home"] .header-left { align-items: center; }                     /* the sign alone: no line of text to stand on */
-  html[data-app="home"] .app-header h1 { font-size: 0; }
-  html[data-app="home"]:not([data-partner]) .app-header .app-name { width: 0; height: 0; }
-  html[data-app="home"] .app-header h1::before { width: 40px; height: 40px; margin: 0; vertical-align: middle; }
   html[data-app="home"] .header-actions { gap: 6px; overflow: visible; }
   html[data-app="home"] .header-actions > .header-sep { display: none; }
+  html[data-app="home"] .header-actions > #btn-undo .btn-label { display: none; }
   html[data-app="home"] .header-actions > .btn { min-width: 44px; height: 44px; padding: 0 10px; justify-content: center; align-items: center; }
   html[data-app="home"] .header-actions > .btn:not([style*="none"]) { display: inline-flex; }
   html[data-app="home"] .btn-icon { width: 18px; height: 18px; margin: 0; }
   html[data-app="home"] #btn-header-more { font-size: 0; }
   html[data-app="home"] #btn-header-more::before { content: "\2022\2022\2022"; font-size: 14px; letter-spacing: 1px; }
   html[data-app="home"] .header-primary { position: static; box-shadow: none; }
-  html[data-app="home"] #btn-export-open { font-size: 0; }
   html[data-app="home"] #btn-header-more .icon { display: none; }
   html[data-app="home"] .app-body { flex-direction: column; gap: 10px; padding: 0 10px 10px; min-height: 0; }
-  html[data-app="home"] .canvas-area { order: -2; flex: none; height: 44dvh; border-radius: 20px; }
-  html[data-app="home"] .edit-mode-btn { padding: 9px 10px; }
   html[data-app="home"] #floating-controls { display: none; }
-
   html[data-app="home"] .app-body > :is(.home-start, .panel) { width: 100%; flex: 1; min-height: 0; overflow-y: auto; }
   html[data-app="home"] .home-start { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 8px; padding: 2px; }
   html[data-app="home"] body:not([data-home-view="start"]) .home-start { display: none; }
-  html[data-app="home"] .home-start > :not(.home-card, .home-pair) { grid-column: 1 / -1; }
-  html[data-app="home"] .home-question { font-size: 29px; margin: 4px 0 2px 4px; }
-  html[data-app="home"] .home-pair { display: contents; }
-  html[data-app="home"] .home-card, html[data-app="home"] .home-pair .home-card { min-height: 104px; padding: 11px 12px; border-radius: 16px; font-size: 12px; }
-  html[data-app="home"] .home-card b { font-size: 17px; }
-  html[data-app="home"] .home-card > span:not(.home-pics) br { display: none; }
-  html[data-app="home"] .home-pics img { height: 46px; bottom: -6px; right: 4px; border-width: 3px; }
-  html[data-app="home"] .home-pics img:nth-child(2) { height: 34px; right: 34px; bottom: 2px; }
-  html[data-app="home"] .home-pics img:nth-child(3) { display: none; }
-  html[data-app="home"] .home-card svg { width: 62px; right: -8px; }
-  html[data-app="home"] .home-card.is-yellow svg { width: 72px; right: -16px; bottom: 8px; }
   html[data-app="home"] .home-link { min-height: 44px; }
-
-  html[data-app="home"] .home-ideas { position: relative; display: grid; align-content: start; height: 124px; padding: 0 12px 6px; gap: 2px; }
-  html[data-app="home"] .home-tabs { width: auto; gap: 16px; }
-  html[data-app="home"] .home-tabs button { font-size: 17px; min-height: 44px; padding: 8px 0 4px; }
-  html[data-app="home"] .bottom-image-strip { position: static; align-items: flex-start; gap: 8px; }
-  html[data-app="home"] .image-strip-scroll { flex: 0 1 auto; }
-  html[data-app="home"] #home-pool-filter { position: absolute; top: 2px; right: 8px; background-color: transparent; padding: 8px 4px; width: 118px; }
   html[data-app="home"] #image-strip-upload-btn { display: none; }      /* the red card right above does it */
-  html[data-app="home"] #image-strip-delete-btn { position: absolute; top: 2px; right: 10px; min-height: 40px; }      /* in the line of the tabs, instead of the filter; a second tap on the picture lets go */
-  html[data-app="home"] .image-strip-header:has(#image-strip-delete-btn) #home-pool-filter { display: none; }
-  html[data-app="home"] .home-photos { gap: 10px; padding: 8px 4px; }
-  html[data-app="home"] .home-idea { width: 96px; padding: 4px 4px 5px; }
-  html[data-app="home"] .home-idea .vc-look { height: 34px; }
-  html[data-app="home"] .home-idea.is-new { min-height: 66px; width: 76px; }
-  html[data-app="home"] body:not([data-home-view="start"]) .home-ideas { display: none; }
-
-
+  html[data-app="home"] .hc-color { width: 44px; height: 44px; }      /* a finger target (F4) */
+  html[data-app="home"] .hc-stage { display: none; }
+  html[data-app="home"] .panel-right > .home-back { position: absolute; right: 6px; top: 0; z-index: 2; }
+  html[data-app="home"] #frame-editor.has-card { padding-top: var(--s4); }
+}
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   /* Dialogs rise from the bottom and use the whole width. */
   html[data-app="home"] .print-overlay { align-items: flex-end; }
   html[data-app="home"] .print-content { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px 24px; }
@@ -618,28 +584,17 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] .print-content :is(select, input[type="text"], input[type="search"], input[type="number"]),
   html[data-app="home"] :is(input, select, textarea), html[data-app="home"] .panel :is(input[type="number"], input[type="text"], select, textarea),
   html[data-app="home"] .panel-right #frame-editor :is(input[type="number"], input[type="text"], select, textarea):not(#hc-name) { font-size: 16px; }
-  html[data-app="home"] .hc-color { width: 44px; height: 44px; }      /* a finger target (F4) */
-  html[data-app="home"] .hc-stage { display: none; }
-  html[data-app="home"] .panel-right > .home-back { position: absolute; right: 6px; top: 0; z-index: 2; }
   html[data-app="home"] .panel-right #frame-editor #hc-name { width: calc(100% - 70px); }
   html[data-app="home"] .home-tour { max-width: calc(100vw - 24px); }
 }
 
 /* Phone on its side: no room for the photos, the wall keeps the height. */
-@media (max-height: 500px) and (min-width: 761px) {
-  html[data-app="home"] { --header-h: 52px; }
-  html[data-app="home"] .home-ideas { display: none; }
-}
 html[data-app="home"] .home-back:focus-visible { outline-offset: -4px; outline-width: 2px; border-radius: 14px; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #hc-sub { padding-right: 70px; } }
+@media screen { html[data-app="home"] #hc-sub { padding-right: 70px; } }
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #zone-kind-select, html[data-app="home"] #datum-kind-select { font-size: 16px; } }
 html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6px; }
-@media (max-width: 340px) {                                            /* the smallest phones: tighter, the word stays */
-}
-@media (max-width: 360px) {                                            /* six header buttons and the sign: 44 high, a little narrower, all on screen */
-  html[data-app="home"] .app-header { padding: 0 8px; gap: 4px; }
-  html[data-app="home"] .header-actions { gap: 2px; }
-  html[data-app="home"] .header-actions > .btn { min-width: 40px; padding: 0 6px; }
+@media (max-width: 760px) and (orientation: portrait) {                 /* wall, idea, view, undo and menu on one line */
+  html[data-app="home"] #home-wall-pick i { display: none; }
 }
 
 /* ============================================================
@@ -652,61 +607,60 @@ html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6
 html[data-app="home"] :is(#home-dock, #home-sheet, #home-ask, #home-idea-pick, #home-wall-pick, #view-switch), html[data-app="home"] .home-rows { display: none; }
 html[data-app="home"] .look-tip { position: fixed; z-index: 75; left: 50%; top: calc(var(--header-h, 52px) + env(safe-area-inset-top, 0px) + 12px); translate: -50% 0; max-width: calc(100% - 32px); margin: 0; padding: 9px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; }
 html[data-app="home"] .look-tip[hidden] { display: none; }
-@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
-  html[data-app="home"] { --header-h: 48px; --bar-h: 58px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: #fff; --foot: #ecedf2; }
+@media screen {
+  html[data-app="home"] { --header-h: 52px; --bar-h: 62px; --seg-w: 48px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: var(--card); --foot: var(--card); }
 
   /* The wall: ceiling above, floor below, the side walls beside it (home-full.js says where) */
-  html[data-app="home"] .app-body > .canvas-area { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 0; box-shadow: none; background: #dfdad1; }
+  html[data-app="home"] .app-body > .canvas-area { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 0; box-shadow: none; background: var(--board); }
   html[data-app="home"] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
   html[data-app="home"] :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
-  html[data-app="home"] #wall-svg { transform-origin: 0 0; background: linear-gradient(to top, #dfdfdb, #ecece9 26px) 0 0 / 100% var(--room-top, 0) no-repeat, linear-gradient(#cfc6b8, #ddd5c9 30px, #e8e2d8 130px) 0 var(--room-floor, 100%) / 100% 100% no-repeat, #e6e4dd; }
+  html[data-app="home"] #wall-svg { transform-origin: 0 0; background: none; }
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map, #wall-svg [data-room-pill]) { display: none !important; }
   html[data-app="home"] :is(.home-ideas, .app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
   /* Where am I: wall, idea, undo, menu */
-  html[data-app="home"] .app-header { position: fixed; z-index: 80; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--header-h) + var(--edge-t)); min-height: 0; padding: var(--edge-t) calc(8px + var(--edge-r)) 0 calc(8px + var(--edge-l)); gap: 4px; background: #f3f3f1; }
+  html[data-app="home"] .app-header { position: fixed; z-index: 80; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--header-h) + var(--edge-t)); min-height: 0; padding: var(--edge-t) calc(8px + var(--edge-r)) 0 calc(8px + var(--edge-l)); gap: 0; background: var(--card); }
   html[data-app="home"] .app-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   html[data-app="home"] .app-header .header-left { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; }
-  html[data-app="home"] #home-wall-pick { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 600 16px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+  html[data-app="home"] #home-wall-pick { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 6px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
   html[data-app="home"] #home-wall-pick i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(12, 12, 15, 0.3); }
-  html[data-app="home"] #home-idea-pick { display: block; flex: 0 1 auto; min-width: 0; max-width: 190px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 500 16px/1.25 'Onest', sans-serif; letter-spacing: -0.02em; text-overflow: ellipsis; }
+  html[data-app="home"] #home-idea-pick { display: block; flex: 0 1 auto; min-width: 0; max-width: 190px; height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 10px; appearance: none; -webkit-appearance: none; background: none; color: var(--text-muted); font: 400 16px/1.25 'Onest', sans-serif; letter-spacing: -0.02em; text-overflow: ellipsis; }
   html[data-app="home"] .header-actions > .btn { background: none; border: 0; box-shadow: none; border-radius: 10px; }
   html[data-app="home"] .header-actions > .btn:disabled { color: #8b8e99; }
-  html[data-app="home"] .header-actions { gap: 0; }
+  html[data-app="home"] .header-actions { gap: 0; flex: none; }
 
   /* How do I look: one of three */
-  html[data-app="home"] #view-switch { position: fixed; z-index: 70; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b) + var(--over, 0px) + 6px); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+  html[data-app="home"] #view-switch { position: fixed; z-index: 82; top: calc(var(--edge-t) + 4px); right: calc(96px + var(--edge-r)); display: grid; justify-items: center; gap: 8px; pointer-events: none; }      /* in the header, before undo and menu */
   html[data-app="home"] #view-switch > * { pointer-events: auto; }
-  html[data-app="home"] #view-switch.is-covered { visibility: hidden; }
   html[data-app="home"] #view-switch button { min-height: 44px; border: 0; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #view-switch button:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
-  html[data-app="home"] .view-seg { position: relative; display: grid; grid-template-columns: repeat(3, 72px); padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 4px rgba(12, 12, 15, 0.2); }
-  html[data-app="home"] .view-seg button { position: relative; margin: 0; padding: 0; min-width: 0; height: 44px; border-radius: 11px; background: none; box-shadow: none; color: var(--text-muted) !important; }
-  html[data-app="home"] .view-seg button[aria-pressed="true"] { color: var(--ink) !important; font-weight: 600 !important; }
-  html[data-app="home"] .view-seg button:disabled { color: #8b8e99 !important; }
-  html[data-app="home"] .view-thumb { position: absolute; left: 3px; top: 3px; bottom: 3px; width: 72px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px rgba(12, 12, 15, 0.16), 0 1px 2px rgba(12, 12, 15, 0.16); transition: transform var(--feel-normal, 220ms) var(--feel-ease, ease), opacity var(--feel-fast, 120ms); }
+  html[data-app="home"] .view-seg { position: relative; display: grid; grid-template-columns: repeat(3, var(--seg-w)); }
+  html[data-app="home"] .view-seg button { position: relative; margin: 0; padding: 0; min-width: 0; height: 44px; border-radius: 10px; background: none; box-shadow: none; color: var(--text-muted) !important; font-weight: 400; }
+  html[data-app="home"] .view-seg button[aria-pressed="true"] { color: var(--ink) !important; font-weight: 500 !important; }
+  html[data-app="home"] .view-seg button:disabled { color: #8b8b92 !important; }
+  html[data-app="home"] .view-thumb { position: absolute; left: 7px; bottom: 5px; width: calc(var(--seg-w) - 14px); height: 2px; border-radius: 1px; background: var(--blue); transition: transform var(--feel-normal, 220ms) var(--feel-ease, ease), opacity var(--feel-fast, 120ms); }
   html[data-app="home"] #view-switch[data-now=""] .view-thumb { opacity: 0; }
-  html[data-app="home"] #view-switch[data-now="fokus"] .view-thumb { transform: translateX(72px); }
-  html[data-app="home"] #view-switch[data-now="3d"] .view-thumb { transform: translateX(144px); }
+  html[data-app="home"] #view-switch[data-now="fokus"] .view-thumb { transform: translateX(var(--seg-w)); }
+  html[data-app="home"] #view-switch[data-now="3d"] .view-thumb { transform: translateX(calc(2 * var(--seg-w))); }
   html[data-app="home"] .view-more { display: flex; gap: 8px; }
   html[data-app="home"] .view-more:not(:has(button:not([hidden]))) { display: none; }
-  html[data-app="home"] .view-more button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 13px; background: #fff; box-shadow: 0 1px 4px rgba(12, 12, 15, 0.2); }
+  html[data-app="home"] .view-more button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
   html[data-app="home"] .view-more button[hidden] { display: none; }
   html[data-app="home"] #view-switch #btn-look { background: var(--blue); color: #fff; }
   html[data-app="home"] #view-switch #btn-look[aria-pressed="true"] { background: var(--ink); }
   html[data-app="home"] body[data-look] :is(.view-seg, #btn-view-back) { display: none !important; }
 
   /* What can I do: the bar */
-  html[data-app="home"] #home-dock { display: block; position: fixed; z-index: 78; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(var(--bar-h) + var(--edge-b)); padding: 0 6px var(--edge-b); background: var(--foot); border-top: 1px solid #dfe1e7; }
+  html[data-app="home"] #home-dock { display: block; position: fixed; z-index: 78; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(var(--bar-h) + var(--edge-b)); padding: 0 6px var(--edge-b); background: var(--foot); }
   html[data-app="home"] #home-dock > div { display: none; height: 100%; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; background: none; border-radius: 0; }
   html[data-app="home"] body[data-home-bar="tools"] .home-tools, html[data-app="home"] body[data-home-bar="picture"] #home-dock > .hc-tabs, html[data-app="home"] body[data-home-bar="zone"] .zone-tabs { display: grid !important; grid-template-columns: none; }
-  html[data-app="home"] #home-dock button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; height: 100%; padding: 0; border: 0; border-radius: 0 0 10px 10px; background: none; color: var(--ink); font: 500 12.5px/1 'Onest', sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #home-dock button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; height: 100%; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 12.5px/1 'Onest', sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #home-dock button svg { width: 24px; height: 24px; flex: none; }
-  html[data-app="home"] #home-dock button:is([aria-expanded="true"], [aria-pressed="true"]), html[data-app="home"] body[data-home-settings] #home-dock button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  html[data-app="home"] #home-dock button:is([aria-expanded="true"], [aria-pressed="true"]), html[data-app="home"] body[data-home-settings] #home-dock button[aria-selected="true"] { background: none; color: var(--blue); font-weight: 500; }
   html[data-app="home"] #home-dock button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 
   /* Sheets: above the bar, their edge in ink */
-  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { position: fixed; z-index: 74; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); box-sizing: border-box; width: auto; height: auto; max-height: min(420px, 48dvh); margin: 0; border: 0; border-top: 4px solid var(--ink); border-radius: 0; box-shadow: none; background: var(--desk); overflow-y: auto; overscroll-behavior: contain; }
+  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { position: fixed; z-index: 74; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); box-sizing: border-box; width: auto; height: auto; max-height: min(420px, 48dvh); margin: 0; border: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.05); background: var(--desk); overflow-y: auto; overscroll-behavior: contain; }
   html[data-app="home"] body[data-home-view="start"]:not([data-home-sheet="none"]) #home-sheet { display: flex; }
   html[data-app="home"] #home-sheet { flex-direction: column; padding: 0 16px; overflow: hidden; }
   html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { max-height: calc(100dvh - var(--header-h) - var(--bar-h) - 24px); height: 74dvh; }
@@ -733,6 +687,10 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] .zone-grid > label:not(:has([data-f="left"], [data-f="bottom"], [data-f="clearance"])), html[data-app="home"] body[data-home-bar="zone"]:not([data-home-zone-tab="place"]) .zone-grid > label:has([data-f="left"], [data-f="bottom"], [data-f="clearance"]), html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] :is(.iez-furniture, .iez-niche) { display: none; }
   html[data-app="home"] .panel-right .hc-head { margin: 0; padding: 0; }
   html[data-app="home"] .panel-right #frame-editor.has-card { padding: 0; }
+  html[data-app="home"] body[data-home-bar="tools"] .panel-right #frame-editor { padding: 10px 0 0; }                 /* several chosen */
+  html[data-app="home"] body[data-home-bar="tools"] .panel-right #frame-editor .inspector-header { padding-right: 64px; }
+  html[data-app="home"] body[data-home-bar="tools"] .panel-right #frame-editor .inspector-header :is(h2, h3, #fe-title, .inspector-title) { font-size: 20px; }
+  html[data-app="home"] body[data-home-bar="tools"] .panel-right > .home-back { right: 16px; top: 4px; }
   html[data-app="home"] .panel-right .hc-title { min-height: 52px; gap: 2px; }
   html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
   html[data-app="home"] .panel-right #hc-sub { margin: -8px 0 10px; padding: 0; }
@@ -756,14 +714,14 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] .home-sheet-grab { flex: none; align-self: center; width: 80px; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }
   html[data-app="home"] .home-sheet-grab::before { content: ""; position: absolute; left: 22px; right: 22px; top: 8px; height: 5px; border-radius: 3px; background: #d5d7de; }
   html[data-app="home"] .home-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  html[data-app="home"] .home-sheet-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.04em; }
-  html[data-app="home"] .home-sheet-done { min-height: 44px; padding: 0 4px; font-weight: 600; }
+  html[data-app="home"] .home-sheet-title { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.04em; }
+  html[data-app="home"] :is(.home-sheet-done, .hc-done, .panel-right > .home-back) { min-height: 44px; padding: 0 4px; font-weight: 500; color: var(--blue); text-decoration: none; }
   html[data-app="home"] .home-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 14px; }
 
   html[data-app="home"] .hs-label, html[data-app="home"] .hs-note { margin: 6px 0 8px; font-size: 14px; color: var(--text-muted); }
   html[data-app="home"] .hs-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   html[data-app="home"] .hs-size { min-height: 48px; border: 0; border-radius: 13px; background: var(--quiet); font: 500 16px/1 'Onest', sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); cursor: pointer; touch-action: manipulation; }
-  html[data-app="home"] .hs-size[aria-expanded="true"] { background: var(--ink); color: #fff; }
+  html[data-app="home"] .hs-size[aria-expanded="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
   html[data-app="home"] .hs-own { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   html[data-app="home"] .hs-own label { display: grid; gap: 4px; font-size: 13px; color: var(--text-muted); }
   html[data-app="home"] .hs-own .btn { grid-column: 1 / -1; min-height: 48px; }
@@ -783,7 +741,11 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
 
   /* "•••": the start column, without the tools (they are in the dock). */
   html[data-app="home"] .hs-menu .home-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; overflow: visible; }
-  html[data-app="home"] .hs-menu .home-start > :is(.home-question, .home-card, .home-pair, .home-own) { display: none; }
+  html[data-app="home"] .home-brand { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding-left: 4px; font-size: 17px; font-weight: 500; letter-spacing: -0.04em; text-transform: lowercase; color: var(--ink); }
+  html[data-app="home"] .home-brand i { width: 24px; height: 24px; background: var(--brand-mark, url(brand/mark.svg)) center / contain no-repeat; }
+  html[data-app="home"] .hs-menu > .toolbar-menu { display: none; }
+  html[data-app="home"] .home-local { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+  html[data-app="home"] .home-local .icon { flex: none; margin-top: 2px; }
   html[data-app="home"] .hs-menu .home-rows { display: grid; gap: 0; background: var(--quiet); border-radius: 16px; padding: 0 14px; }
   html[data-app="home"] .home-row { display: grid; gap: 3px; text-align: left; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid #e2e4ea; background: none; font: 500 16px/1.2 'Onest', sans-serif; color: var(--ink); cursor: pointer; }
   html[data-app="home"] .home-row:last-child { border-bottom: 0; }
@@ -794,45 +756,77 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
 }
 
 
-/* A phone on its side: the bar in a column on the right, the switch in the middle of the header, sheets beside the bar. */
-@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+/* Wider than high: the bar in a column on the right, the switch in the middle of the header, sheets beside the bar. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
   html[data-app="home"] { --header-h: 44px; --bar-w: 80px; }
-  html[data-app="home"] #home-dock { left: auto; top: calc(var(--header-h) + var(--edge-t)); height: auto; width: calc(var(--bar-w) + var(--edge-r)); padding: 4px calc(4px + var(--edge-r)) 4px 4px; border-top: 0; border-left: 1px solid #dfe1e7; }
+  html[data-app="home"] #home-dock { left: auto; top: calc(var(--header-h) + var(--edge-t)); height: auto; width: calc(var(--bar-w) + var(--edge-r)); padding: 4px calc(4px + var(--edge-r)) 4px 4px; border-top: 0; border-left: 1px solid var(--border); }
   html[data-app="home"] #home-dock > div { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); }
   html[data-app="home"] #home-dock button { border-radius: 10px; font-size: 12px; letter-spacing: -0.02em; }
-  html[data-app="home"] #view-switch { z-index: 82; bottom: auto; top: var(--edge-t); left: 50%; right: auto; translate: -50% 0; justify-items: center; }
+  html[data-app="home"] #home-dock .hc-tabs [role="tab"].has-open::after { right: calc(50% - 20px); }      /* at the sign, not at the bar's edge */
+  html[data-app="home"] #view-switch { top: var(--edge-t); left: 50%; right: auto; translate: -50% 0; }
   html[data-app="home"] #home-idea-pick { max-width: 118px; }
-  html[data-app="home"] .view-seg { padding: 0; background: none; box-shadow: none; order: -1; }
-  html[data-app="home"] .view-thumb { left: 0; top: 3px; bottom: 3px; }
-  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { left: auto; right: calc(var(--bar-w) + var(--edge-r)); bottom: 0; width: min(320px, 46vw); max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
+  html[data-app="home"] { --seg-w: 64px; }
+  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { left: auto; right: calc(var(--bar-w) + var(--edge-r)); bottom: 0; border-radius: 14px 0 0 0; width: min(320px, 46vw); max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
   html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { height: auto; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
   html[data-app="home"] .home-sheet-grab { display: none; }
   html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
 }
-/* Computer, narrower than 1440 px: Speichern, Projekte, Rückgängig and Wiederholen as icons (their names stay as label
-   and tooltip), so every button of the header fits and none lies under "Export / Drucken". */
-@media (min-width: 761px) and (max-width: 1439px) {
-  html[data-app="home"] .header-actions > :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo) .btn-label { display: none; }
-  html[data-app="home"] .header-actions > :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo) { min-width: 44px; justify-content: center; }
+/* Upright phones: the idea takes what the three views leave free, its name is cut before it touches them. */
+@media (max-width: 760px) and (orientation: portrait) {
+  html[data-app="home"] .app-header .header-left { gap: 0; margin-right: calc(3 * var(--seg-w)); }
+  html[data-app="home"] #home-idea-pick { padding: 0 2px 0 4px; }
 }
-@media (min-width: 761px) and (max-width: 1179px) {
-  html[data-app="home"] #btn-header-more { font-size: 0; min-width: 44px; justify-content: center; }
-  html[data-app="home"] #btn-header-more::before { content: "\2022\2022\2022"; font-size: 14px; letter-spacing: 1px; }
-  html[data-app="home"] #btn-header-more .icon { display: none; }
-  html[data-app="home"] #project-name-display { max-width: 120px; }
+@media (max-width: 385px) and (orientation: portrait) {
+  html[data-app="home"] { --seg-w: 44px; }
+  html[data-app="home"] #view-switch button { font-size: 14px; }
 }
-@media (min-width: 761px) and (max-width: 959px) {
-  html[data-app="home"] .header-left { align-items: center; }                     /* the sign alone: no line of text to stand on */
-  html[data-app="home"] .app-header h1 { font-size: 0; }
-  html[data-app="home"]:not([data-partner]) .app-header .app-name { width: 0; height: 0; }
-  html[data-app="home"] .app-header h1::before { margin: 0; vertical-align: middle; }
+@media (max-width: 340px) and (orientation: portrait) {
+  html[data-app="home"] { --seg-w: 40px; }
+  html[data-app="home"] .app-header { padding-inline: 2px; }
+  html[data-app="home"] #home-wall-pick { padding: 0 2px 0 14px; font-size: 14px; }
+  html[data-app="home"] #home-idea-pick { padding: 0 0 0 4px; font-size: 15px; }
+  html[data-app="home"] .header-actions > .btn { width: 40px; min-width: 40px; }
+  html[data-app="home"] #view-switch { right: 82px; }
+  html[data-app="home"] #view-switch button { font-size: 13px; }
+}
+@media (max-width: 620px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] { --seg-w: 54px; } }
+/* Computer and iPad on its side: a column beside the bar that is always there, so the wall never moves for it (home-full.js WandFull.wide). */
+@media (min-width: 761px) and (orientation: landscape) and (min-height: 501px) {
+  html[data-app="home"] { --header-h: 52px; --bar-w: 80px; --col-w: 320px; }
+  html[data-app="home"] .app-body > .canvas-area { right: calc(var(--bar-w) + var(--col-w) + var(--edge-r)); }
+  html[data-app="home"] .app-header { padding-inline: 12px 12px; gap: 8px; border-bottom: 1px solid var(--border); }
+  html[data-app="home"] .header-actions { gap: 8px; }
+  html[data-app="home"] body[data-home-figures="on"] .hs-menu > .toolbar-menu { display: grid; position: static; gap: 0; margin-top: 8px; padding: 6px 14px; border: 0; border-radius: 16px; background: var(--quiet); box-shadow: none; }      /* what is shown besides the figures */
+  html[data-app="home"] body[data-home-figures="on"] .hs-menu .toggle-label { min-height: 44px; padding: 0; gap: 10px; font-size: 14px; }
+  html[data-app="home"] #hc-hint { display: block; }                       /* a mouse has the key for it */
+  html[data-app="home"] body[data-home-figures="on"] .canvas-with-rulers { box-sizing: border-box; padding-top: calc(var(--header-h) + var(--edge-t)); grid-template-columns: 22px 1fr; grid-template-rows: 22px 1fr; }
+  html[data-app="home"] body[data-home-figures="on"] :is(.ruler, .ruler-corner) { visibility: visible; }
+  html[data-app="home"] #view-switch { top: calc(var(--edge-t) + 4px); }
+  html[data-app="home"] #home-idea-pick { max-width: 190px; }
+  html[data-app="home"] #home-dock { padding-top: 8px; }
+  html[data-app="home"] #home-dock > div { grid-auto-rows: 68px; align-content: start; }
+  html[data-app="home"] .app-body::after { content: ""; position: fixed; z-index: 73; top: calc(var(--header-h) + var(--edge-t)); right: calc(var(--bar-w) + var(--edge-r)); bottom: 0; width: var(--col-w); box-sizing: border-box; background: var(--card); border-left: 1px solid var(--border); }
+  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { top: calc(var(--header-h) + var(--edge-t)); width: calc(var(--col-w) - 1px); max-height: none; border-radius: 0; box-shadow: none; }
+  html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { max-height: none; }
+  html[data-app="home"] #home-ask, html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { top: auto; max-height: 50dvh; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="pictures"] #home-ask:not(:empty) { display: grid; gap: 8px; z-index: 75; border-top: 1px solid var(--border); }
+  html[data-app="home"] #home-sheet { bottom: var(--ask-h, 0px); }
+  html[data-app="home"] body[data-home-sheet="pictures"] .home-sheet-done, html[data-app="home"] .home-sheet-grab { display: none; }
+  html[data-app="home"] .home-sheet-head { min-height: 52px; }
+  html[data-app="home"] body[data-home-select="on"] #home-select-bar { left: auto; right: 0; top: calc(var(--header-h) + var(--edge-t)) !important; bottom: 0; width: calc(var(--bar-w) + var(--col-w)); box-sizing: border-box; justify-content: flex-start; border-radius: 0; box-shadow: none; border-left: 1px solid var(--border); background: var(--card); z-index: 79; }
+  html[data-app="home"] #home-select-bar .hs-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-app="home"].is-hanging .app-body::after { display: none; }
+}
+@media (min-width: 1100px) and (orientation: landscape) and (pointer: fine) {
+  html[data-app="home"] .header-actions > #btn-export-open { display: inline-flex !important; order: 9; height: 36px; min-height: 36px; margin-left: 8px; padding: 0 16px; border-radius: 18px; background: var(--blue); color: #fff; font-size: 15px; }
+  html[data-app="home"] .home-row[data-home="click:btn-export-open"] { display: none; }
 }
 
 /* Phone, either way up: every button of the toolbar and the grabber of a sheet can be hit with a finger (44 px),
    the look stays as it was (G3). */
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+@media screen {
   html[data-app="home"] .home-sheet-grab { height: 44px; width: 120px; margin-bottom: -14px; }
   html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
 }
@@ -842,22 +836,12 @@ html[data-app="home"] :is(.home-sheet-grab, .home-sheet-head) { touch-action: no
 /* "Deine Bilder": the filter as one row of chips (owner, 21.12.2026: "A · Filter-Chips"); it scrolls sideways on narrow phones. */
 html[data-app="home"] .pool-chips { order: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding: 2px 0; }
 html[data-app="home"] .pool-chip { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--quiet); color: var(--ink); font: 500 14px/1 'Onest', sans-serif; white-space: nowrap; cursor: pointer; letter-spacing: 0.02em; }
-html[data-app="home"] .pool-chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .pool-chip[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .pool-chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"] .image-strip-header:has(#image-strip-delete-btn) .pool-chips { display: none; }
 html[data-app="home"] .hs-pool .image-strip-header { justify-content: flex-start; }
 html[data-app="home"] .hs-pool .image-strip-spacer { display: none; }
 /* 4a: iPad and narrow computer windows: the chips get their own line above the pictures, the pictures the width. */
-@media (min-width: 761px) and (max-width: 1180px), (min-width: 761px) and (pointer: coarse) {
-  html[data-app="home"] body[data-home-pool="open"] .home-ideas { height: auto; min-height: 142px; align-items: flex-start; padding-top: 8px; }
-  html[data-app="home"] body[data-home-pool="open"] .home-tabs { padding-top: 54px; }
-  html[data-app="home"] .home-pool-panel .bottom-image-strip { flex-wrap: wrap; row-gap: 4px; }
-  html[data-app="home"] .home-pool-panel .pool-chips { order: 0; flex: 1 0 100%; }
-  html[data-app="home"] .home-pool-panel .image-strip-scroll { flex: 1 1 0; }
-  html[data-app="home"] .home-pool-panel .image-strip-spacer { display: none; }
-  html[data-app="home"] .home-pool-panel .image-asset-card { width: 96px; }
-  html[data-app="home"] .home-pool-panel #image-strip-upload-btn { width: 88px; }
-}
 /* 4a: which frame a tap fills, above the pictures (the phone's sheet and the pool under the wall). */
 html[data-app="home"] .pool-fill { margin: 0 0 6px; font-size: 14px; color: var(--text-muted); }
 /* 4a: "Rückgängig" in a message is a finger's size on a touch screen. */
@@ -885,7 +869,7 @@ html[data-app="home"] .pool-stars svg { fill: currentColor; }
 
 /* F1: the picture card's head stays while the card scrolls; four tabs (wireframes 5, 6, 9) */
 html[data-app="home"] .only-phone { display: none; }
-html[data-app="home"] .hc-head { position: sticky; top: 0; z-index: 3; background: var(--surface, #fff); margin: 0 -2px; padding: 2px 2px 10px; }
+html[data-app="home"] .hc-head { position: sticky; top: 0; z-index: 3; background: var(--card); margin: 0 -2px; padding: 2px 2px 10px; }
 html[data-app="home"] .hc-title { display: flex; align-items: center; gap: 10px; }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { flex: 1 1 auto; width: auto !important; min-width: 0; margin: 0 0 0 -10px; }      /* over the phone's calc(100% - 70px) */
 html[data-app="home"] .hc-done { flex: none; min-height: 44px; padding: 0 4px; }
@@ -907,9 +891,9 @@ html[data-app="home"] .hc-look-row > span { display: block; margin-bottom: 6px; 
 html[data-app="home"] .hc-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(72px, 1.2fr); gap: 6px; }      /* "Eigene" whole (F4) */
 html[data-app="home"] .hc-chips.is-two { grid-template-columns: 1fr 1fr; }
 html[data-app="home"] .hc-chips button { min-height: 44px; border: 0; border-radius: 11px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .hc-look-own { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 3px; border-radius: 11px; background: var(--quiet); }
-html[data-app="home"] .hc-look-own.is-on { background: var(--ink); color: #fff; }
+html[data-app="home"] .hc-look-own.is-on { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { all: unset; width: 100%; min-width: 0; font-size: 13px; text-align: center; -moz-appearance: textfield; }
 html[data-app="home"] .hc-look-own input::-webkit-inner-spin-button { display: none; }
 html[data-app="home"] .hc-look-own input::placeholder { color: var(--ink); opacity: 1; }
@@ -920,39 +904,13 @@ html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
 html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }      /* a long label wraps inside its half, never past the card (alignment) */
 
-/* P1: iPad and other wide touch screens keep the computer layout, made for a finger (owner: "Computer-Ansicht, fingertauglich") */
+/* A wide touch screen: every small button of dialogs and links made for a finger (P1) */
 html[data-app="home"] .fc-touch-zone { display: none; }
-@media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
-  html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
-  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-wall-3d, #btn-focus, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
-  html[data-app="home"] #btn-home-upload.home-card { min-height: 134px; }      /* in Zuhause it is the red card, not a small button */
-  html[data-app="home"] :is(#btn-view-2d, #btn-view-3d) { min-height: 44px; min-width: 44px; }
+@media (pointer: coarse) {
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
-  html[data-app="home"] .hc-tabs [role="tab"] { min-height: 44px; }
-  html[data-app="home"] .hc-color { width: 44px; height: 44px; }
   html[data-app="home"] .tpl-item [data-action] { min-height: 44px; }
-  html[data-app="home"] #floating-controls :is(.fc-btn, button) { min-height: 44px; min-width: 44px; }
-  /* A finger moves the wall: no arrow and hand tool; "Auswählen" instead (home-select.js) */
-  html[data-app="home"] #floating-controls :is(#fc-tool-zone, #fc-tool-zone + .fc-divider) { display: none; }
-  html[data-app="home"] .fc-touch-zone { display: flex; }
-  html[data-app="home"] .fc-select-go { display: inline-flex; align-items: center; gap: 6px; }
-  html[data-app="home"] .fc-select-go { -webkit-tap-highlight-color: transparent; }
-  html[data-app="home"] body[data-home-select="on"] .fc-select-go { background: #fff; color: var(--ink); }
-  html[data-app="home"] body[data-home-select="on"] .app-body > .home-start { visibility: hidden; }      /* the bar takes the start column's place */
-  /* The choosing bar in the card's place, left of the wall */
-  html[data-app="home"] body[data-home-select="on"] #home-select-bar { left: 16px; right: auto; top: calc(var(--header-h, 64px) + 8px); bottom: auto; width: calc(var(--panel-width, 324px) - 4px); max-height: calc(100dvh - var(--header-h, 64px) - 24px); overflow-y: auto; box-sizing: border-box; }
-  html[data-app="home"] body[data-home-select="on"] #home-select-bar .hs-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-/* Narrow iPad (768, 820 upright): the toolbar's colour and Masse as their sign, so nothing is cut (P1) */
-@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
-  /* Fingers pinch and the wall moves under them: no − / +; the choice's own buttons live in the card (Lage) (P1) */
-  html[data-app="home"] #floating-controls :is(#fc-view-zone .fc-btn-icon, #fc-sel-zone, #fc-sel-divider) { display: none !important; }
 }
 html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Duplizieren, Löschen, Quer drehen: finger targets (P1) */
-@media (pointer: coarse) and (min-width: 761px) and (max-width: 800px) {
-  html[data-app="home"] { --panel-width: 300px; }      /* 768 upright: the wall's toolbar needs these 24 px (P1) */
-  html[data-app="home"] .hc-chips:not(.is-two) { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1fr); }      /* each chip still 44 px wide */
-}
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
 
@@ -977,10 +935,10 @@ html[data-app="home"] .first-page h2 { margin: 10px 0 0; font-size: 18px; font-w
 html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 html[data-app="home"] .first-seg button, html[data-app="home"] .first-starts button { min-height: 52px; border: 0; border-radius: 14px; font: 600 16px/1.1 'Onest', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 html[data-app="home"] .first-seg button { background: #f1f2f5; color: var(--ink); }
-html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .first-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 html[data-app="home"] .first-starts button { min-height: 60px; padding: 0 4px; }
-html[data-app="home"] .first-starts .is-ink { background: var(--ink); color: #fff; }
+html[data-app="home"] .first-starts .is-ink { background: var(--blue); color: #fff; }
 html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--ink); }
 html[data-app="home"] .first-starts .is-blue { background: var(--blue); color: #fff; }
 html[data-app="home"] .first-starts .is-yellow { background: var(--yellow); color: var(--ink); }
@@ -1048,25 +1006,21 @@ html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }
 
-/* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the top of the wall's area */
-html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it at the top of the wall's area */
+/* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the bottom of the wall's area */
+html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it */
   background: #fff; color: var(--ink); border-radius: 20px; padding: 18px 20px; box-shadow: 0 14px 34px rgba(12, 12, 15, 0.22); display: grid; gap: 10px; }
 html[data-app="home"] #home-ready h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 html[data-app="home"] #home-ready p { margin: 0; font-size: 15px; line-height: 1.4; }
 html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
 html[data-app="home"] .ready-acts .btn { min-height: 44px; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+@media screen {
   html[data-app="home"] .ready-acts:has([data-ready="hang"]) { flex-wrap: wrap; }      /* three buttons (not in Gratis): the main one on its own line */
   html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn { flex: 1 1 0; justify-content: center; }
   html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn-primary { flex: 0 0 100%; }
 }
 
-/* The way into the mode "Aufhängen": in the header from 1100 px, below that first in "Mehr"; a phone has it in its own menu */
-html[data-app="home"] #btn-hang-mode { order: 9; }
-@media (max-width: 1099px) { html[data-app="home"] #btn-hang-mode { display: none; } }
-@media (min-width: 1100px), (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #btn-hang-menu { display: none; } }
-@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #btn-hang-mode { display: none; } }
-@media (min-width: 1100px) and (max-width: 1599px) { html[data-app="home"][data-plan="free"] #project-name-display { max-width: 96px; } }      /* two lock signs and "Lokal" need the room */
+/* The way into the mode "Aufhängen" is a row of the menu (home-ui.js) */
+html[data-app="home"] :is(#btn-hang-mode, #btn-hang-menu) { display: none; }
 html[data-app="home"].is-hanging body > #insight-ask { display: none; }      /* the testers' question would lie over the mode */
 
 /* Small phones sideways: the four tabs and the wall's tools fit inside their bars */

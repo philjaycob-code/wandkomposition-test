@@ -26,9 +26,10 @@ if (wall) {
 const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
 el.style.setProperty('--toast-w', `${Math.max(280, r.width - 32)}px`);                      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('#view-switch, #wall-svg [data-room-pill]')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
-const floor = Math.min(r.bottom, ...row.map(q => q.top));
-const phone = window.WandFull && WandFull.on() ? r.top + WandFull.insets().top - 8 : 0;      // under the phone's header
+const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill]')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet
+const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
+const phone = room ? r.top + room.top - 8 : 0;
 const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
 const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
 const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);

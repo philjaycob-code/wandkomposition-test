@@ -22,14 +22,6 @@ const order = ['niche', 'outlet', 'switch', 'window', 'door', 'furniture'];     
 return WandZones.list(state).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
 .map(z => (z.kind === 'niche' ? WandShape.nicheSvg(...map(z)) : WandFurniture.frontSvg(z, ...map(z)))).join('');
 };
-WandHome.question = function () {
-const ART = { sofa: 'das Sofa', sideboard: 'das Sideboard', kommode: 'die Kommode', esstisch: 'den Esstisch',
-schreibtisch: 'den Schreibtisch', bett: 'das Bett', 'tv-bank': 'die TV-Bank', sessel: 'den Sessel', wandregal: 'das Wandregal', bilderleiste: 'die Bilderleiste' };
-if (WandZones.list(state).some(x => x.kind === 'furniture' && x.furniture && x.furniture.model === 'tv')) return ['neben', 'den Fernseher'];
-const z = WandZones.list(state).filter(x => x.kind === 'furniture' && x.furniture && ART[x.furniture.model])
-.sort((a, b) => b.width - a.width)[0];
-return z ? [z.furniture.model === 'bilderleiste' ? 'auf' : 'über', ART[z.furniture.model]] : ['an', 'die Wand'];
-};
 WandHome.fieldError = function (input, text, box) {
 const home = input.closest(box), old = home.parentElement.querySelector('.field-error');
 if (text || (old && old.dataset.for === input.id)) old?.remove();
@@ -56,42 +48,22 @@ return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie
       <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
 function _whStart() {
-if (WandHome.small()) return `${_whWall()}
+return `${_whWall()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour">Kurz ausprobieren<span>${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}</span></button>`}
     ${_whMenuRows()}
-    <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>`;
-const [word, what] = WandHome.question();
-const free = window.WandPlan && WandPlan.isFree();
-return `<h2 class="home-question">Was kommt <i>${word}</i> ${what}?</h2>
-    ${_whWall()}
-    ${_whSizes()}
-    ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
-    ${free ? `<button type="button" class="home-card is-red" data-home="motifs"><b>Motive</b><span>${WandMotifs.list().length} Werke <br>aus Museen</span>`
-: '<button type="button" class="home-card is-red" id="btn-home-upload" data-home="upload"><b>Deine Fotos</b><span>Auswählen, <br>sofort <br>an der Wand</span>'}
-      <span class="home-pics" aria-hidden="true">${['redon-strauss', 'hokusai-welle', 'vangogh-iris'].map(id => `<img src="motifs/thumb/${id}.jpg" alt="">`).join('')}</span></button>
-    <div class="home-pair">
-      <button type="button" class="home-card is-blue" data-home="templates"><b>Vorlagen</b><span>3 bis ${free ? 9 : 15} Bilder</span>
-        <svg viewBox="0 0 110 92" aria-hidden="true"><path d="M4 20h26v36H4zM38 4h34v52H38zM80 20h26v36H80zM14 64h40v26H14zM62 64h40v26H62z"/></svg></button>
-      <button type="button" class="home-card is-yellow" data-home="furniture"><b>Möbel</b><span>Echte Masse</span>
-        <svg viewBox="0 0 220 80" aria-hidden="true"><path d="M23 0h174a9 9 0 0 1 9 9v13h6a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8h-6v12h-5V70H19v10h-5V68H8a8 8 0 0 1-8-8V30a8 8 0 0 1 8-8h6V9a9 9 0 0 1 9-9z"/></svg></button>
-    </div>
-    ${free ? `<div class="home-own"><b>Deine Fotos</b><p>Auswählen, sofort an der Wand.</p>
-      <button type="button" class="btn btn-secondary" id="btn-home-upload" data-home="upload">Bilder wählen</button></div>`
-: `<div class="home-own"><b>Werke aus Museen</b><p>Monet, Hokusai, van Gogh</p>
-      <button type="button" class="btn btn-secondary" data-home="motifs">Ansehen</button></div>`}
-    ${window.WandInsight ? WandInsight.card() : ''}
-    ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour">Kurz ausprobieren<span>${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}</span></button>`}
-    <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>`;
+    <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>
+    ${WandPlan.isFree() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}
+    <p class="home-brand"><i aria-hidden="true"></i>${escHtml(WandBrand.name)}</p>`;
 }
 function _whAsk() {
-const open = WandHome.small() ? `${_whSizes()}${window.WandInsight ? WandInsight.card() : ''}` : '';
+const open = `${_whSizes()}${window.WandInsight ? WandInsight.card() : ''}`.trim();
 return open && `<h2 class="visually-hidden">Offene Fragen</h2>${open}`;
 }
 WandHome._sheet = null;       // 'frames' | 'pictures' | 'menu' while a sheet is open
 WandHome._big = false;        // the sheet pulled up
 WandHome.phone = () => matchMedia('(max-width: 760px)').matches;          // upright
-WandHome.small = () => matchMedia('(max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').matches;
+WandHome.small = () => WandHome.on();
 WandHome.SIZES = [[13, 18], [21, 30], [30, 40], [40, 50], [50, 70], [70, 100], [21, 29.7, 'A4']];
 WandHome.addFrame = function (w, h) {
 if (!WandPlan.allowFrames(1)) return null;
@@ -179,7 +151,7 @@ return `<div class="hs-acts"><button type="button" class="btn btn-secondary" dat
 return `<div class="hs-menu" id="hs-menu"></div>`;
 }
 const _WH_TITLE = { frames: 'Rahmen', pictures: 'Deine Bilder', menu: 'Mehr' };
-WandHome.tool = function (kind) {
+WandHome.tool = function (kind, quiet) {
 if (kind === 'templates') { WandHome.tool(null); WandTemplatesUI.open(); return; }
 if (kind === 'furniture') { WandHome.tool(null); WandFurnitureUI.open(); return; }
 const sheet = document.getElementById('home-sheet');
@@ -193,9 +165,10 @@ if (!kind && WandHome._sheet) WandFull.leave(sheet, WandFull._vel);
 if (kind && WandHome._settings) WandHome._settings = false;
 const pool = document.getElementById('image-strip'), start = document.getElementById('home-start');
 if (WandHome._sheet === 'pictures' && kind !== 'pictures') document.getElementById('home-pool-panel').append(pool);
-if (WandHome._sheet === 'menu' && kind !== 'menu') { document.querySelector('.app-body').insertBefore(start, document.querySelector('.panel-left')); start.removeAttribute('role'); }
+if (WandHome._sheet === 'menu' && kind !== 'menu') { document.querySelector('.app-body').insertBefore(start, document.querySelector('.panel-left')); start.removeAttribute('role'); document.getElementById('header-secondary').append(document.getElementById('view-menu')); }
 const was = WandHome._sheet;
 WandHome._sheet = kind || null;
+WandHome._atRest = !!(kind && quiet);                 // the computer's column showing the pictures by itself
 WandHome._ownSize = false;
 if (!kind) WandHome._big = false;
 if (kind && kind !== was) {
@@ -204,11 +177,12 @@ const body = sheet.querySelector('.home-sheet-body');
 body.innerHTML = _whSheet(kind); body.scrollTop = 0;
 if (kind === 'pictures') { document.getElementById('hs-pool').append(pool); if (!state.ui.imageStripExpanded) WandImagePool.toggleStrip(true); }
 WandHome._fillNote();
-if (kind === 'menu') { document.getElementById('hs-menu').append(start); start.setAttribute('role', 'region'); }      // a complementary landmark may not stand inside the sheet
+if (kind === 'menu') { document.getElementById('hs-menu').append(start, document.getElementById('view-menu')); start.setAttribute('role', 'region'); }      // a complementary landmark may not stand inside the sheet
 }
 WandHome.update();
 if (kind && !was) WandFull.enter(sheet);
-if (kind) sheet.querySelector('.home-sheet-done').focus({ preventScroll: true });
+if (quiet) return;
+if (kind) (sheet.querySelector('.home-sheet-done').checkVisibility() ? sheet.querySelector('.home-sheet-done') : sheet.querySelector('.home-sheet-body button'))?.focus({ preventScroll: true });
 else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[data-home="tool:${was}"]`)?.focus({ preventScroll: true });
 };
 WandHome.ideaName = function (v, i) {
@@ -223,7 +197,7 @@ return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === 
 }
 function _whMenuRows() {
 const row = (act, title, sub, extra = '') => `<button type="button" class="home-row" data-home="${act}"${extra}><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
-const redo = document.getElementById('btn-redo');
+const redo = document.getElementById('btn-redo'), room = window.WandRoom && window.WandRoomUI && WandRoom.row(state, state.activeWallId) && !(window.Wand3D && Wand3D.active);
 return `<div class="home-rows">
     ${row('hang', 'Jetzt aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
@@ -232,6 +206,7 @@ return `<div class="home-rows">
     <button type="button" class="home-row" id="btn-home-select" data-home="select"${state.frames.length ? '' : ' disabled'}><b>Mehrere auswählen</b><span>Ausrichten, verteilen, gleich gross</span></button>
     ${row('click:btn-redo', 'Wiederholen', '', redo && redo.disabled ? ' disabled' : '')}
     ${row('figures', WandHome._figures ? 'Masse ausblenden' : 'Masse anzeigen', 'Abstände und Bohrpunkte auf der Wand')}
+    ${room ? row('click:btn-room-view', WandRoomUI.whole() ? 'Diese Wand' : 'Ganzer Raum', WandRoomUI.whole() ? 'Nur die offene Wand zeigen' : 'Alle Wände nebeneinander zeigen') : ''}
     ${row('click:btn-load-example', 'Beispiel laden', '')}
     ${row('click:btn-clear', 'Alles löschen', 'Bilder, Regeln und Hilfslinien', ' data-danger')}</div>`;
 }
@@ -305,10 +280,15 @@ if (fig) fig.textContent = WandHome._figures ? 'Masse ausblenden' : 'Masse anzei
 if (window.WandCard) WandCard.update();
 if (window.WandList && document.getElementById('home-list')) WandList.update();
 if (window.WandFull) WandFull.bar();
+if (WandHome._sheet === 'pictures') {                 // the pictures stay in view on a computer: what hangs, and what waits, is said anew
+const key = [state.imageAssets.length, ...state.frames.map(f => f.imageAssetId || '').sort()].join('|');
+if (WandHome._poolKey !== key) { WandHome._poolKey = key; WandImagePool.renderStrip(); }
+}
+if (!WandHome._sheet && view === 'start' && window.WandFull && WandFull.wide() && !(window.WandSelect && WandSelect.on)) WandHome.tool('pictures', true);      // the column is never empty
 WandTour.check();
 };
 WandHome.act = function (what) {
-if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet === what.slice(5) ? null : what.slice(5));
+if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet !== what.slice(5) || WandFull.wide() ? what.slice(5) : null);
 else if (what === 'sheet-close') WandHome.tool(null);
 else if (what === 'sheet-size') { WandHome._big = !WandHome._big; WandHome.update(); }
 else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h); }
@@ -373,7 +353,7 @@ const b = document.createElement('button');
 b.type = 'button'; b.className = 'home-link home-back'; b.dataset.home = 'start'; b.textContent = label;
 return b;
 };
-const toCards = back('Zurück zu den Karten'); toCards.id = 'btn-home-back';
+const toCards = back('Fertig'); toCards.id = 'btn-home-back';
 left.prepend(toCards);
 right.prepend(back('Fertig'));
 document.querySelector('.canvas-toolbar').hidden = true;
@@ -460,7 +440,6 @@ if (!WandHome.small()) return;
 e.preventDefault(); e.stopImmediatePropagation();
 WandHome.tool(WandHome._sheet === 'menu' ? null : 'menu');
 }, true);
-matchMedia('(max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').addEventListener('change', e => { if (!e.matches && WandHome._sheet) WandHome.tool(null); WandHome.update(); });
 WandImagePool.renderStrip();                           // drawn before this file was there: now with its own header
 WandHome.update();
 })();

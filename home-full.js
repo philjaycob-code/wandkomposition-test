@@ -1,24 +1,29 @@
 window.WandFull = window.WandFull || {};
-WandFull.PHONE = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)';
-WandFull.SIDEWAYS = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
-WandFull.on = () => !!window.WandHome && WandHome.on() && matchMedia(WandFull.PHONE).matches;
+WandFull.SIDEWAYS = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape)';      // the bar on the right
+WandFull.on = () => !!window.WandHome && WandHome.on();
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
+WandFull.WIDE = '(min-width: 761px) and (orientation: landscape) and (min-height: 501px)';
+WandFull.wide = () => WandFull.on() && matchMedia(WandFull.WIDE).matches;
 const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0), r.width, r.height); };
 const _wfSheets = all => [...document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-ready')]
-.filter(e => !('leaving' in e.dataset) && e.checkVisibility()).map(_wfPlace).filter(r => r.height > 4 && (all || WandFull.sideways() || r.top > innerHeight * 0.3));
+.filter(e => !('leaving' in e.dataset) && e.checkVisibility()).map(_wfPlace).filter(r => r.height > 4 && r.left < document.getElementById('svg-wrapper').getBoundingClientRect().right - 1 && (all || WandFull.sideways() || r.top > innerHeight * 0.3));
 WandFull.insets = function (sheet) {
 if (!WandFull.on()) return null;
 const w = document.getElementById('svg-wrapper').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), dock = document.getElementById('home-dock');
-const b = dock.checkVisibility() ? dock.getBoundingClientRect() : { top: w.bottom - 58, left: w.right - 80 };
-const top = Math.round(h.bottom - w.top) + 8, side = WandFull.sideways(), over = _wfSheets();
-if (side) return { top, bottom: 14, left: 14, right: Math.round(w.right - Math.min(b.left, ...(sheet ? over.map(r => r.left) : []))) + 14 };
-return { top, bottom: Math.round(w.bottom - Math.min(b.top, ...(sheet ? over.map(r => r.top) : []))) + 60, left: 14, right: 14 };
+const b = dock.checkVisibility() ? dock.getBoundingClientRect() : { top: w.bottom - 62, left: WandFull.wide() ? w.right : w.right - 80 };
+const top = Math.max(0, Math.round(h.bottom - w.top)) + 8, side = WandFull.sideways(), over = _wfSheets();
+if (side) return { top, bottom: 14, left: 14, right: Math.round(Math.max(0, w.right - Math.min(b.left, ...(sheet ? over.map(r => r.left) : [])))) + 14 };
+return { top, bottom: Math.round(w.bottom - Math.min(b.top, ...(sheet ? over.map(r => r.top) : []))) + 14, left: 14, right: 14 };
 };
 WandFull.fit = function (box) {
 const w = document.getElementById('svg-wrapper'), W = w.clientWidth, H = w.clientHeight, i = WandFull.insets(), side = WandFull.sideways();
 let s = Math.min((W - i.left - i.right) / box.width, (H - i.top - i.bottom) / box.height), left = i.left, right = i.right, end = H - 8;
-for (const r of _wfSheets()) if (side && r.height > 90) right = Math.max(right, W - r.left + 10); else end = Math.min(end, r.top - w.getBoundingClientRect().top - (side ? 10 : 62));      // the switch stands on the sheet
-s = Math.min(s, (W - left - right) / box.width, Math.max(60, end - i.top) / box.height);
+const sheets = _wfSheets(), top = w.getBoundingClientRect().top;
+if (sheets.length) {
+const up = Math.min(end, ...sheets.map(r => r.top - top - 10)), aside = Math.max(right, ...sheets.map(r => W - r.left + 10));
+const above = Math.min(s, Math.max(60, up - i.top) / box.height), beside = side ? Math.min(s, (W - left - aside) / box.width) : 0;
+if (beside > above) { right = aside; s = beside; } else { end = up; s = above; }
+}
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
 const roomH = H - i.top - i.bottom, y = i.top + Math.max(0, (roomH - box.height * s) / 2);
 return { pxPerCm: s, zoom: 1, panX: left + (W - left - right - box.width * s) / 2 - box.x * s, panY: Math.max(i.top, Math.min(y, end - box.height * s)) - box.y * s, userAdjusted: false };
@@ -67,16 +72,7 @@ Object.assign(v, was);
 WandFull.glideTo(end, speed);
 } else WandFeel.glide(document.getElementById('wall-svg'), {}, { show: _wfLook });
 };
-WandFull.over = function () {
-const sw = document.getElementById('view-switch'), dock = document.getElementById('home-dock');
-if (!sw || !dock || !WandFull.on()) return;
-const d = dock.getBoundingClientRect(), list = _wfSheets(true), up = WandFull.sideways() ? 0 : Math.max(0, Math.round(d.top - Math.min(d.top, ...list.map(r => r.top))));
-if (sw._up === up) return;
-sw._up = up;
-WandFeel.change([sw], () => { sw.style.setProperty('--over', `${up}px`); sw.classList.toggle('is-covered', up > innerHeight * 0.6); });
-};
 WandFull.settle = function () {
-WandFull.over();
 if (!WandFull.on() || !document.getElementById('svg-wrapper').clientWidth) return;
 if (WandFull._down) { WandFull._late = true; return; }
 if (window.WandFocus && WandFocus.on) { WandFocus.sync(); return; }
@@ -113,6 +109,12 @@ const by = q => Math.hypot(q.x + q.width / 2 - c.x, q.y + q.height / 2 - c.y), f
 const f = first(state.frames), z = !f && first(WandZones.list(state).filter(q => WandFocus._WORD[q.kind]));
 return f ? { frame: f.id } : z ? { zone: z.id } : null;
 };
+WandFull.near = function (frames) {
+const w = document.getElementById('svg-wrapper'), i = WandFull.insets(true), x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y));
+const bw = Math.max(...frames.map(f => f.x + f.width)) - x, bh = Math.max(...frames.map(f => f.y + f.height)) - y, W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom;
+const s = Math.max(computeFitView().pxPerCm, Math.min(W / (bw * 1.15), H / (bh * 1.15)));
+WandFull.glideTo({ pxPerCm: s, zoom: 1, panX: i.left + W / 2 - (x + bw / 2) * s, panY: i.top + H / 2 - (y + bh / 2) * s, userAdjusted: true });
+};
 WandFull.look = async function (to) {
 const in3d = window.Wand3D && Wand3D.active;
 if (to === '3d') {
@@ -122,6 +124,8 @@ if (in3d) { if (Wand3D.view) Wand3D.view.goHome(null, _cameraAnimationEnabled())
 } else {
 if (in3d) await Wand3D.setViewMode('2d');
 if (to === 'fokus') {
+const many = getEditMode() === 'zones' ? [] : getSelectedFrames();
+if (many.length > 1) { WandFull.near(many); WandFull.update(); return; }      // several: the wall comes up to them, no figures
 if (!WandFocus.thing()) {
 const n = WandFull._nearest();
 if (!n) return;
@@ -147,9 +151,9 @@ if (!f) return;
 const u = /in|"|″/.test(WandUnits.unitLabel()) ? 1.27 : 1, v = WandCard.FIELDS[id].get(f) / u;
 WandCard.setFigure(id, (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u);
 };
-WandFull.enter = function (el, from) { if (WandFull.on() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
+WandFull.enter = function (el, from) { if (WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
 WandFull.leave = function (el, vel) {
-if (!WandFull.on() || !WandFeel.gliding() || !el || !el.checkVisibility()) return;
+if (!WandFull.on() || WandFull.wide() || !WandFeel.gliding() || !el || !el.checkVisibility()) return;
 const copy = el.cloneNode(true), at = WandFeel.seen(el).y, was = el.querySelectorAll('input, select, textarea'), r = el.getBoundingClientRect();
 copy.querySelectorAll('input, select, textarea').forEach((f, i) => { f.value = was[i].value; f.removeAttribute('name'); });
 const box = document.createElement('div');
@@ -196,7 +200,7 @@ el.addEventListener('click', e => { if (el._swiped) { e.stopPropagation(); e.pre
 };
 WandFull.settings = function (open, vel) {
 const el = document.querySelector('.app-body > .panel-right'), was = document.body.dataset.homeSettings === 'open';
-open = !!open;
+open = !!open || (WandFull.wide() && ['picture', 'zone'].includes(document.body.dataset.homeBar));      // the column has room for them
 if (open === was) return;
 const before = el.checkVisibility() ? el.getBoundingClientRect() : null, seen = WandFeel.seen(el).y;
 if (!open && before) WandFull.leave(el, vel);
@@ -220,13 +224,14 @@ document.body.dataset.homeBar = kind;
 if (was === 'tools' && t) WandFull.enter(document.querySelector('.app-body > .panel-right'));
 if (WandHome.view() !== 'start') WandFull.bare(false);
 if (!t && document.body.dataset.homeSettings) WandFull.settings(false);
+if (t && WandFull.wide()) WandFull.settings(true);
 if (dock.dataset.kind !== kind) {
 dock.dataset.kind = kind;
 if (WandFull.on() && WandFeel.gliding()) dock.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });
 }
 const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
-for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(b.dataset.home === `tool:${WandHome._sheet}`));
+for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
 WandFull.update = function () {
 const sw = document.getElementById('view-switch');
@@ -252,22 +257,21 @@ ui.id = 'view-switch'; ui.className = 'view-switch';
 ui.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button></div>
     <div class="view-seg" role="group" aria-label="Ansicht der Wand"><i class="view-thumb" aria-hidden="true"></i><button type="button" id="btn-view-whole" aria-pressed="true">Ganz</button></div>`;
 document.querySelector('.app-body').after(ui);
-const phone = matchMedia(WandFull.PHONE), place = () => {
-const seg = ui.querySelector('.view-seg'), corner = document.getElementById('wall-view'), d3 = document.getElementById('btn-wall-3d'), f = document.getElementById('btn-focus');
+const place = () => {
+const seg = ui.querySelector('.view-seg'), d3 = document.getElementById('btn-wall-3d'), f = document.getElementById('btn-focus');
 if (!d3) return;
-(phone.matches ? seg : corner).append(...[f, d3].filter(Boolean));
-if (!phone.matches) for (const b of [f, d3]) if (b) { b.removeAttribute('aria-pressed'); b.disabled = false; }
+seg.append(...[f, d3].filter(Boolean));
 delete ui.dataset.now;
-const tabs = document.querySelector('.hc-tabs'), head = document.querySelector('.hc-head'), dock = document.getElementById('home-dock'), acts = document.querySelector('.hc-acts'), title = document.querySelector('.hc-title');
-if (tabs) { if (phone.matches) dock.append(tabs); else head.append(tabs); }
-if (acts) { if (phone.matches) title.insertBefore(acts, title.querySelector('.hc-done')); else document.getElementById('hc-exact').before(acts); }
-if (!phone.matches) { delete document.body.dataset.homeSettings; delete document.body.dataset.homeBare; }
+const tabs = document.querySelector('.hc-tabs'), dock = document.getElementById('home-dock'), acts = document.querySelector('.hc-acts'), title = document.querySelector('.hc-title');
+if (tabs) dock.append(tabs);
+if (acts) title.insertBefore(acts, title.querySelector('.hc-done'));
 if (window.Wand3D) Wand3D._syncUI();
 if (window.WandCard && document.getElementById('home-card')) { WandCard.showTab(WandCard.tab); WandCard.update(); }
 WandFull.update();
 };
 WandFull._place = place;
-phone.addEventListener('change', () => { place(); requestAnimationFrame(() => fitView()); }); place();
+for (const q of [WandFull.SIDEWAYS, WandFull.WIDE]) matchMedia(q).addEventListener('change', () => { if (!WandFull.wide() && WandHome._atRest) WandHome.tool(null, true); WandHome.update(); requestAnimationFrame(() => fitView()); });      // the screen was turned, the window reshaped
+place();
 if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons
 document.getElementById('btn-view-whole').addEventListener('click', () => WandFull.look('ganz'));
 document.getElementById('btn-view-back').addEventListener('click', () => WandFull.look('3d'));
@@ -279,7 +283,10 @@ if (WandFull._late) { WandFull._late = false; wait = setTimeout(WandFull.settle,
 };
 addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 if (window.ResizeObserver) addEventListener('load', () => {
-const ro = new ResizeObserver(() => WandFull.settle());
+const ask = document.getElementById('home-ask');
+let high = 0;
+const room = () => { const h = ask.offsetHeight; if (h !== high) { high = h; document.body.style.setProperty('--ask-h', `${h}px`); } };
+const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.settle(); });      // in the column the questions stand under the pictures
 for (const e of document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-dock')) ro.observe(e);
 });
 WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .iez-title', v => {
