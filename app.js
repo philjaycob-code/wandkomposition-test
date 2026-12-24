@@ -1357,7 +1357,7 @@ const x = on ? give(ox) : 0, y = on ? give(oy) : 0;
 d._over = x || y ? { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : null;
 }
 function _snapSignal() {
-const d = state.drag;
+const d = state.drag || state.zoneDrag;
 if (!d || !(window.WandHome && WandHome.on())) return;
 const was = d._snap || { x: null, y: null }, now = state.snapGuides;
 const fresh = (now.x !== null && now.x !== was.x) || (now.y !== null && now.y !== was.y);
@@ -1366,14 +1366,15 @@ if (!fresh) return;
 d._snapAt = performance.now();
 if (window.WandFeel) WandFeel.tick();
 clearTimeout(_snapSignal._t);
-_snapSignal._t = setTimeout(() => { if (state.drag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
+_snapSignal._t = setTimeout(() => { if (state.drag || state.zoneDrag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
 }
 const _SNAP_FLASH_MS = 200;
 function renderSnapGuides() {
 const { x, y } = state.snapGuides;
 if (x === null && y === null) return '';
 const o = toSvg(0, 0), end = toSvg(state.wall.width, state.wall.height);
-const flash = !!(state.drag && state.drag._snapAt && performance.now() - state.drag._snapAt < _SNAP_FLASH_MS);
+const drag = state.drag || state.zoneDrag;
+const flash = !!(drag && drag._snapAt && performance.now() - drag._snapAt < _SNAP_FLASH_MS);
 let html = `<g pointer-events="none"${flash ? ' class="snap-flash"' : ''}>`;
 if (x !== null) {
 const px = toSvg(x, 0).x;
@@ -1396,7 +1397,7 @@ return `<rect x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1
     fill="rgba(67,97,238,0.07)" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" pointer-events="none"/>`;
 }
 function computeSnap(rawX, rawY, draggingFrame) {
-const THRESH = snapToleranceCm();   // screen pixels → cm at the current zoom
+const THRESH = WandMagnet.tol();    // screen pixels → cm at the current zoom
 const w = draggingFrame.width, h = draggingFrame.height;
 const xTargets = [], yTargets = [];
 for (const f of state.frames) {
@@ -1407,6 +1408,10 @@ yTargets.push(e.top, e.centerY, e.bottom);
 }
 xTargets.push(0, state.wall.width / 2, state.wall.width);
 yTargets.push(0, state.wall.height / 2, state.wall.height);
+for (const z of WandMagnet.things()) {
+xTargets.push(z.x, z.x + z.width / 2, z.x + z.width);
+yTargets.push(z.y, z.y + z.height / 2, z.y + z.height);
+}
 if (window.WandRoomUI) yTargets.push(...WandRoomUI.snapHeights());
 const framePtsX = [
 { val: rawX,       offset: 0    },   // left edge
@@ -1633,7 +1638,6 @@ let finalX, finalY;
 if (snapOn) {
 const snapped = computeSnap(rawX, rawY, f);
 state.snapGuides = { x: snapped.guideX, y: snapped.guideY };
-_snapSignal();
 finalX = snapped.x;
 finalY = snapped.y;
 } else {
@@ -1704,6 +1708,17 @@ centerX: finalX + f.width / 2, centerY: finalY + f.height / 2,
 };
 }
 const result = findSmartSpacingSuggestionsForBox(movingBox, excludeIds);
+if (WandMagnet.on()) {
+const g = state.snapGuides;
+if (result.bestH && g.x !== null) {
+const c = WandMagnet.choose(rawX, finalX, finalX + result.bestH.snapX - movingBox.left);
+if (c === 'line') result.bestH = null; else if (c === 'gap') g.x = null;
+}
+if (result.bestV && g.y !== null) {
+const c = WandMagnet.choose(rawY, finalY, finalY + result.bestV.snapY - movingBox.top);
+if (c === 'line') result.bestV = null; else if (c === 'gap') g.y = null;
+}
+}
 const snap = applySmartSpacingSnap(finalX, finalY, result.bestH, result.bestV, f.width, f.height);
 if (result.bestH || result.bestV) {
 if (state.drag.others.length > 0) {
@@ -1767,6 +1782,8 @@ if (window.WandShape) WandShape.snap(of2);
 const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
 state.drag.requestedX = f.x; state.drag.requestedY = f.y;   // before the solver may pull it back
 applyAndCommit(allMoved);
+WandMagnet.settle(f.x - state.drag.requestedX, f.y - state.drag.requestedY);
+if (snapOn) _snapSignal();
 render(); updateFrameEditor(); updateDrillTable(); updateViolations();
 updateConstraintList(); renderSelectionActionBar();
 });

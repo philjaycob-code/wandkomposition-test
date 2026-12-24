@@ -302,7 +302,18 @@ const w = toWall(pt.x, pt.y);
 const dx = w.x - d.start.x, dy = w.y - d.start.y;
 if (!d.moved && Math.hypot(scale(dx), scale(dy)) < 3) return true;   // click, not drag
 d.moved = true;
-Object.assign(z, zoneDragRect(d.orig, d.handle, dx, dy, state.wall, _ZONE_SNAP_PX / scale(1)));
+if (WandMagnet.on() && !d.handle) {
+const r = zoneDragRect(d.orig, null, dx, dy, state.wall);
+const on = (state.ui && state.ui._ledge) || {};                      // pictures on a ledge go with it: they must not pull it
+if (isSnapEnabled() && !e.altKey) {
+const p = WandMagnet.pullZone(z, r.x, r.y, Object.keys(on).filter(id => on[id].ledge === z.id), d.orig);
+r.x = _zoneRound(p.x); r.y = _zoneRound(p.y);
+state.snapGuides = { x: p.guideX, y: p.guideY };
+state.smartSpacing.currentSuggestions = p.suggestions;
+_snapSignal();
+} else WandMagnet.clear();
+Object.assign(z, r);
+} else Object.assign(z, zoneDragRect(d.orig, d.handle, dx, dy, state.wall, _ZONE_SNAP_PX / scale(1)));
 if (window.WandLedge) WandLedge.follow(state);
 render();
 renderZonesPanel();   // the panel's numbers follow too
@@ -313,6 +324,7 @@ function onZoneMouseUp() {
 const d = state.zoneDrag;
 if (!d) return false;
 state.zoneDrag = null;
+WandMagnet.clear();
 if (d.moved) _commitZones(); else renderZonesPanel();
 return true;
 }
@@ -338,6 +350,7 @@ const dz = WandZones.list(state).find(x => x.id === d.id);
 if (dz) Object.assign(dz, d.orig);
 if (window.WandLedge) WandLedge.follow(state);
 state.zoneDrag = null;
+WandMagnet.clear();
 render();
 return;
 }

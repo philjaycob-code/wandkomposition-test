@@ -1,0 +1,83 @@
+window.WandMagnet = window.WandMagnet || {};
+WandMagnet.MAX_CM = 4;
+WandMagnet.on = () => !!(window.WandHome && WandHome.on());
+WandMagnet.tol = function () { const t = snapToleranceCm(); return WandMagnet.on() ? Math.min(t, WandMagnet.MAX_CM) : t; };
+WandMagnet.things = () => (WandMagnet.on() && window.WandZones ? WandZones.list(state) : []);
+WandMagnet.choose = function (raw, line, gap) {
+if (Math.abs(line - gap) < 0.05) return 'both';
+return Math.abs(gap - raw) < Math.abs(line - raw) ? 'gap' : 'line';
+};
+function _wmLine(v, size, lines, tol, max) {
+let best = null;
+for (const at of lines) for (const off of [0, size / 2, size]) {
+const pos = at - off, d = Math.abs(pos - v);
+if (d <= tol && pos >= -0.01 && pos + size <= max + 0.01 && (!best || d < best.d - 1e-9)) best = { pos, guide: at, d };
+}
+return best;
+}
+WandMagnet.halfway = function (box, others) {
+if (!WandMagnet.on()) return [];
+const tol = WandMagnet.tol(), out = [];
+for (const [direction, s, e, lo, hi] of [['horizontal', 'left', 'right', 'top', 'bottom'], ['vertical', 'top', 'bottom', 'left', 'right']]) {
+const beside = others.filter(o => o[lo] < box[hi] && o[hi] > box[lo]);
+const a = beside.filter(o => o[e] <= box[s] + tol).sort((p, q) => q[e] - p[e])[0];
+const b = beside.filter(o => o[s] >= box[e] - tol).sort((p, q) => p[s] - q[s])[0];
+if (!a || !b) continue;
+const size = box[e] - box[s], gap = (b[s] - a[e] - size) / 2, at = a[e] + gap, d = Math.abs(at - box[s]);
+if (gap < 1 || gap > 100 || d > tol) continue;
+const mid = o => (Math.max(box[lo], o[lo]) + Math.min(box[hi], o[hi])) / 2, flat = direction === 'horizontal';
+const me = { ...box, [s]: at, [e]: at + size };
+out.push({
+id: `ss_half_${direction}`, direction, gapCm: gap, matchedGapCm: gap, deltaCm: d,
+sourcePair: { frameAId: box.id, frameBId: b.id }, targetPair: { frameAId: a.id, frameBId: box.id },
+snapX: flat ? at : null, snapY: flat ? null : at,
+sourceGap: flat ? { direction, gapCm: gap, leftBox: me, rightBox: b, midY: mid(b) } : { direction, gapCm: gap, topBox: me, bottomBox: b, midX: mid(b) },
+targetGapLine: flat ? { x1: a[e], y1: mid(a), x2: at, y2: mid(a) } : { x1: mid(a), y1: a[e], x2: mid(a), y2: at },
+});
+}
+return out;
+};
+WandMagnet.pullZone = function (z, x, y, carried, orig) {
+const tol = WandMagnet.tol(), W = state.wall.width, H = state.wall.height, w = z.width, h = z.height;
+const skip = new Set([z.id, ...carried]);
+const others = [...state.frames, ...WandMagnet.things()].filter(o => !skip.has(o.id));
+const out = { x, y, guideX: null, guideY: null, suggestions: [] };
+const near = snapToleranceCm();                                        // the wall catches from as far as it always did
+const wall = (v, size, max) => (Math.abs(max - size - v) <= near ? { pos: max - size, guide: max } : Math.abs(v) <= near ? { pos: 0, guide: 0 } : null);
+const wx = wall(x, w, W), wy = wall(y, h, H);
+const lx = wx || _wmLine(x, w, [W / 2, ...others.flatMap(o => [o.x, o.x + o.width / 2, o.x + o.width])], tol, W);
+const ly = wy || _wmLine(y, h, [H / 2, ...others.flatMap(o => [o.y, o.y + o.height / 2, o.y + o.height])], tol, H);
+if (lx) { out.x = lx.pos; out.guideX = lx.guide; }
+if (ly) { out.y = ly.pos; out.guideY = ly.guide; }
+if (wx && Math.abs(orig.x - wx.pos) < 0.05) out.guideX = null;           // it stood there already: nothing to announce
+if (wy && Math.abs(orig.y - wy.pos) < 0.05) out.guideY = null;
+ensureSmartSpacingState();
+if (!isSmartSpacingEnabled()) return out;
+const box = { id: z.id, left: out.x, top: out.y, right: out.x + w, bottom: out.y + h, width: w, height: h };
+const gap = findSmartSpacingSuggestionsForBox(box, skip);
+if (gap.bestH && !wx && gap.bestH.snapX >= 0 && gap.bestH.snapX + w <= W) {
+const c = lx ? WandMagnet.choose(x, lx.pos, gap.bestH.snapX) : 'gap';
+if (c === 'gap') { out.x = gap.bestH.snapX; out.guideX = null; }
+if (c !== 'line') out.suggestions.push(gap.bestH);
+}
+if (gap.bestV && !wy && gap.bestV.snapY >= 0 && gap.bestV.snapY + h <= H) {
+const c = ly ? WandMagnet.choose(y, ly.pos, gap.bestV.snapY) : 'gap';
+if (c === 'gap') { out.y = gap.bestV.snapY; out.guideY = null; }
+if (c !== 'line') out.suggestions.push(gap.bestV);
+}
+return out;
+};
+WandMagnet.settle = function (dx, dy) {
+if (!WandMagnet.on()) return;
+const sp = state.smartSpacing, off = { horizontal: Math.abs(dx) > 0.05, vertical: Math.abs(dy) > 0.05 };
+if (off.horizontal) state.snapGuides.x = null;
+if (off.vertical) state.snapGuides.y = null;
+if (!sp || !(off.horizontal || off.vertical)) return;
+sp.currentSuggestions = (sp.currentSuggestions || []).filter(s => !off[s.direction]);
+const a = sp.activeSnap;
+if (a) sp.activeSnap = { snappedH: off.horizontal ? null : a.snappedH, snappedV: off.vertical ? null : a.snappedV };
+};
+WandMagnet.clear = function () {
+state.snapGuides = { x: null, y: null };
+if (window.clearSmartSpacingFull) clearSmartSpacingFull();
+};

@@ -59,6 +59,12 @@ return boxRight.left - boxLeft.right;
 function getVerticalGap(boxTop, boxBottom) {
 return boxBottom.top - boxTop.bottom;
 }
+function _ssBetween(boxes, a, b, vertical) {
+if (!WandMagnet.on()) return false;
+const [s, e, lo, hi] = vertical ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
+const from = Math.max(a[lo], b[lo]), to = Math.min(a[hi], b[hi]);
+return boxes.some(c => c !== a && c !== b && c[e] > a[e] && c[s] < b[s] && c[lo] < to && c[hi] > from);
+}
 function collectExistingHorizontalGaps(frames, excludeIds) {
 const MIN_OVERLAP = 0.20;
 const boxes = frames.filter(f => !excludeIds.has(f.id)).map(getFrameBox);
@@ -69,6 +75,7 @@ const a = boxes[i], b = boxes[j];
 if (verticalOverlapRatio(a, b) < MIN_OVERLAP) continue;
 const [left, right] = a.right <= b.left ? [a, b] : b.right <= a.left ? [b, a] : [null, null];
 if (!left || !right) continue;
+if (_ssBetween(boxes, left, right, false)) continue;
 const gap = getHorizontalGap(left, right);
 if (gap < (state.smartSpacing?.minGapCm ?? 1) || gap > (state.smartSpacing?.maxGapCm ?? 100)) continue;
 gaps.push({
@@ -92,6 +99,7 @@ const a = boxes[i], b = boxes[j];
 if (horizontalOverlapRatio(a, b) < MIN_OVERLAP) continue;
 const [top, bot] = a.bottom <= b.top ? [a, b] : b.bottom <= a.top ? [b, a] : [null, null];
 if (!top || !bot) continue;
+if (_ssBetween(boxes, top, bot, true)) continue;
 const gap = getVerticalGap(top, bot);
 if (gap < (state.smartSpacing?.minGapCm ?? 1) || gap > (state.smartSpacing?.maxGapCm ?? 100)) continue;
 gaps.push({
@@ -121,7 +129,7 @@ return Math.round(avg * 10) / 10;
 });
 }
 function findHorizontalSpacingSuggestions(movingBox, otherFrames, existingHGaps) {
-const tol = state.smartSpacing?.snapToleranceCm ?? (window.snapToleranceCm ? snapToleranceCm() : 1.0);
+const tol = state.smartSpacing?.snapToleranceCm ?? WandMagnet.tol();
 const uniqueGapValues = deduplicateGapValues(existingHGaps);
 const suggestions = [];
 const otherBoxes = otherFrames.map(getFrameBox);
@@ -186,7 +194,7 @@ x2: other.left, y2: (Math.max(movingBox.top, other.top) + Math.min(movingBox.bot
 return suggestions;
 }
 function findVerticalSpacingSuggestions(movingBox, otherFrames, existingVGaps) {
-const tol = state.smartSpacing?.snapToleranceCm ?? (window.snapToleranceCm ? snapToleranceCm() : 1.0);
+const tol = state.smartSpacing?.snapToleranceCm ?? WandMagnet.tol();
 const uniqueGapValues = deduplicateGapValues(existingVGaps);
 const suggestions = [];
 const otherBoxes = otherFrames.map(getFrameBox);
@@ -262,18 +270,18 @@ return filtered.reduce((best, s) => s.deltaCm < best.deltaCm ? s : best);
 function findSmartSpacingSuggestionsForBox(movingBox, excludeIds) {
 ensureSmartSpacingState();
 if (!state.smartSpacing.active) return { suggestions: [], bestH: null, bestV: null };
-if (state.frames.length < 2) return { suggestions: [], bestH: null, bestV: null };
-const otherFrames = state.frames.filter(f => !excludeIds.has(f.id));
+const all = [...state.frames, ...WandMagnet.things()];                 // Zuhause: the furniture too (magnet.js)
+if (all.length < 2) return { suggestions: [], bestH: null, bestV: null };
+const otherFrames = all.filter(f => !excludeIds.has(f.id));
 if (otherFrames.length < 1) return { suggestions: [], bestH: null, bestV: null };
-const hGaps = collectExistingHorizontalGaps(state.frames, excludeIds);
-const vGaps = collectExistingVerticalGaps(state.frames, excludeIds);
-if (!hGaps.length && !vGaps.length) return { suggestions: [], bestH: null, bestV: null };
+const hGaps = collectExistingHorizontalGaps(all, excludeIds);
+const vGaps = collectExistingVerticalGaps(all, excludeIds);
 const hSuggestions = hGaps.length ? findHorizontalSpacingSuggestions(movingBox, otherFrames, hGaps) : [];
 const vSuggestions = vGaps.length ? findVerticalSpacingSuggestions(movingBox, otherFrames, vGaps) : [];
-const all = [...hSuggestions, ...vSuggestions];
-const bestH = chooseBestSmartSpacingSuggestion(all, 'horizontal');
-const bestV = chooseBestSmartSpacingSuggestion(all, 'vertical');
-return { suggestions: all, bestH, bestV };
+const found = [...hSuggestions, ...vSuggestions, ...WandMagnet.halfway(movingBox, otherFrames.map(getFrameBox))];
+const bestH = chooseBestSmartSpacingSuggestion(found, 'horizontal');
+const bestV = chooseBestSmartSpacingSuggestion(found, 'vertical');
+return { suggestions: found, bestH, bestV };
 }
 function applySmartSpacingSnap(proposedX, proposedY, bestH, bestV, movingWidth, movingHeight) {
 let x = proposedX, y = proposedY;
@@ -292,7 +300,7 @@ function renderSmartSpacingSuggestions() {
 ensureSmartSpacingState();
 const suggestions = state.smartSpacing.currentSuggestions;
 if (!suggestions || !suggestions.length) return '';
-if (!state.drag) return '';
+if (!state.drag && !state.zoneDrag) return '';
 const COLOR = '#e639d5';
 const OPACITY = '0.85';
 let html = `<g class="smart-spacing-hints" pointer-events="none" font-family="system-ui">`;
@@ -356,6 +364,7 @@ return html;
 }
 function showSmartSpacingFixAction(suggestion) {
 if (!suggestion) return;
+if (!getFrame(suggestion.targetPair.frameAId) || !getFrame(suggestion.targetPair.frameBId)) return;   // a distance to furniture cannot be kept as a rule
 const bar = document.getElementById('selection-action-bar');
 if (!bar) return;
 const existing = bar.innerHTML;
