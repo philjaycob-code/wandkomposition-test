@@ -119,6 +119,9 @@ WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhänger
 WandCard.tab = 'rahmen';
 WandCard.showTab = function (id) {
 if (!WandCard.TABS.some(([t]) => t === id)) return;
+if (WandCard.tab !== id) {                                   // another tab begins at its top ("Genauer einstellen" had scrolled the sheet)
+for (let e = document.getElementById(`hc-pane-${id}`); e && e !== document.body; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0;      // whichever box scrolls: the pane, the card, the sheet
+}
 WandCard.tab = id;
 for (const [t] of WandCard.TABS) {
 const b = document.getElementById(`hc-tab-${t}`), p = document.getElementById(`hc-pane-${t}`);
