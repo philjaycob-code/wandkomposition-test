@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nokkou · Drei Richtungen (Entwurf)</title>
+<style>
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(fonts/onest-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 900;font-display:swap;src:url(fonts/bodoni-moda-latin-opsz-italic.woff2) format('woff2')}
+:root{--papier:#f4f2ee;--karte:#fff;--tinte:#1a1a18;--leise:#5d5b55;--linie:#dedad1;--rand:max(20px,env(safe-area-inset-left))}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--papier);color:var(--tinte);font:400 17px/1.5 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:28px var(--rand) 64px}
+h1{font-size:clamp(34px,6vw,56px);font-weight:500;letter-spacing:-.045em;line-height:1.02;margin:0 0 16px;text-wrap:balance}
+h1 i{font-family:'Bodoni Moda',serif;font-weight:500;letter-spacing:-.03em}
+h2{font-size:clamp(26px,4vw,36px);font-weight:500;letter-spacing:-.035em;line-height:1.1;margin:0 0 8px}
+h3{font-size:17px;font-weight:500;margin:0 0 4px}
+p{margin:0;max-width:62ch}
+.vor{color:var(--leise);font-size:18px}
+.sprung{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.sprung a,.los a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--karte);box-shadow:inset 0 0 0 1px var(--linie);color:inherit;text-decoration:none;font-weight:500;font-size:16px}
+.los a.erst{background:var(--tinte);color:#fff;box-shadow:none}
+a:focus-visible{outline:3px solid #f04e2e;outline-offset:3px}
+section{margin-top:56px;padding-top:32px;border-top:1px solid var(--linie);scroll-margin-top:12px}
+.kopf{display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:start}
+.buchst{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:500;color:#fff}
+.regel{font-size:19px;line-height:1.4;margin-top:4px}
+.reihe{display:flex;gap:14px;margin:24px calc(-1*var(--rand)) 0;padding:0 var(--rand) 12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.reihe figure{flex:none;width:min(72vw,300px);margin:0;scroll-snap-align:center}
+.reihe img,.quer img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px #0000001a,0 10px 30px #0000001f}
+figcaption{font-size:15px;color:var(--leise);padding:10px 2px 0}
+.quer{margin:20px 0 0}
+.quer img{border-radius:10px}
+.waage{display:grid;gap:20px;margin-top:28px}
+.waage ul{margin:0;padding-left:20px}
+.waage li{margin-top:6px;max-width:56ch}
+.los{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.gleich{display:grid;gap:24px;align-items:start}
+.gleich ul{margin:12px 0 0;padding-left:20px}
+.gleich li{margin-top:6px}
+.gleich img{display:block;width:min(100%,300px);border-radius:14px;box-shadow:0 0 0 1px #0000001a,0 10px 30px #0000001f}
+.klein{font-size:15px;color:var(--leise);margin-top:40px}
+@media(min-width:760px){
+ .reihe{overflow:visible;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+ .reihe figure{width:auto}
+ .waage{grid-template-columns:1fr 1fr;gap:40px}
+ .gleich{grid-template-columns:1fr auto;gap:48px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Drei Richtungen für <i>Nokkou</i></h1>
+<p class="vor">Dieselben Bildschirme, dreimal anders. Name, Zeichen, Schriften, die helle Wand und das blaue «Dein Raum» sind in allen drei gleich. Gezeichnet am 24.12.2026, nur in Chromium geprüft.</p>
+<ul class="sprung">
+<li><a href="#a">A · Zwei Welten</a></li>
+<li><a href="#b">B · Ganz Nokkou</a></li>
+<li><a href="#c">C · Atelier</a></li>
+<li><a href="#gleich">Was gleich bleibt</a></li>
+</ul>
+
+<section id="a" aria-labelledby="ta">
+<div class="kopf"><div class="buchst" style="background:#3a3cf0" aria-hidden="true">A</div><div><h2 id="ta">Zwei Welten</h2><p class="regel">Das Werkzeug bleibt grau mit einem Blau. Die Farben der Marke zeigen sich nur, wenn Nokkou dich begrüsst oder wenn etwas fertig ist.</p></div></div>
+<div class="reihe" tabindex="0" role="group" aria-label="Vier Bildschirme der Richtung A, seitwärts wischen">
+<figure><img src="entwurf-richtungen/a1.jpg" width="780" height="1526" loading="lazy" alt="Startseite in Weiss mit grünem Knopf und rosa Wand"><figcaption>Startseite</figcaption></figure>
+<figure><img src="entwurf-richtungen/a2.jpg" width="780" height="1526" loading="lazy" alt="App hell: graue Fläche, blaue Masse"><figcaption>App, hell</figcaption></figure>
+<figure><img src="entwurf-richtungen/a3.jpg" width="780" height="1526" loading="lazy" alt="App dunkel: dunkelgraue Fläche, blaue Masse"><figcaption>App, dunkel</figcaption></figure>
+<figure><img src="entwurf-richtungen/a4.jpg" width="780" height="1526" loading="lazy" alt="Blatt in Rosa mit dem Satz Alles hängt"><figcaption>Schluss «Alles hängt»</figcaption></figure>
+</div>
+<figure class="quer"><img src="entwurf-richtungen/aq.jpg" width="2360" height="1520" loading="lazy" alt="App am Computer in Richtung A"><figcaption>Am Computer</figcaption></figure>
+<div class="waage">
+<div><h3>Dafür spricht</h3><ul><li>Neben deinen Bildern steht keine Farbe. Sie wirken so echt wie möglich.</li><li>Am nächsten am Studio-Look, den du schon gewählt hast. Am wenigsten Umbau.</li></ul></div>
+<div><h3>Dagegen spricht</h3><ul><li>Beim Arbeiten sieht die App aus wie viele andere Werkzeuge.</li><li>Es bleiben zwei Farbwelten, die beide gepflegt werden müssen.</li></ul></div>
+</div>
+<div class="los"><a class="erst" href="entwurf-vier-orte.html?r=a">App ausprobieren</a><a href="entwurf-startseite.html?r=a">Startseite</a><a href="entwurf-vier-orte.html?r=a&amp;moment=1">Schluss</a><a href="entwurf-kleben.html?r=a">Kleben</a></div>
+</section>
+
+<section id="b" aria-labelledby="tb">
+<div class="kopf"><div class="buchst" style="background:#12472f" aria-hidden="true">B</div><div><h2 id="tb">Ganz Nokkou</h2><p class="regel">Die Farben des Logos tragen auch das Werkzeug: Grün als Rahmen, Rosa für das Gewählte, Rot für die Masslinien.</p></div></div>
+<div class="reihe" tabindex="0" role="group" aria-label="Vier Bildschirme der Richtung B, seitwärts wischen">
+<figure><img src="entwurf-richtungen/b1.jpg" width="780" height="1526" loading="lazy" alt="Startseite mit grünem Kopf und heller Schrift"><figcaption>Startseite</figcaption></figure>
+<figure><img src="entwurf-richtungen/b2.jpg" width="780" height="1526" loading="lazy" alt="App hell: grüne Leisten oben und unten, rosa Mass-Schilder"><figcaption>App, hell</figcaption></figure>
+<figure><img src="entwurf-richtungen/b3.jpg" width="780" height="1526" loading="lazy" alt="App dunkel: alles in tiefem Grün"><figcaption>App, dunkel</figcaption></figure>
+<figure><img src="entwurf-richtungen/b4.jpg" width="780" height="1526" loading="lazy" alt="Weisses Blatt mit grünem Satz Alles hängt"><figcaption>Schluss «Alles hängt»</figcaption></figure>
+</div>
+<figure class="quer"><img src="entwurf-richtungen/bq.jpg" width="2360" height="1520" loading="lazy" alt="App am Computer in Richtung B"><figcaption>Am Computer</figcaption></figure>
+<div class="waage">
+<div><h3>Dafür spricht</h3><ul><li>Man erkennt Nokkou auf jedem Bildschirm sofort.</li><li>Startseite, App und Werbung sehen aus wie aus einem Guss. Der dunkle Modus ist die «Bar» aus dem Marketing.</li></ul></div>
+<div><h3>Dagegen spricht</h3><ul><li>Grün und Rosa stehen neben deinen Bildern und färben, wie man sie sieht.</li><li>So viel Farbe kann beim langen Arbeiten ermüden. Profi-Werkzeuge sind darum fast immer grau.</li></ul></div>
+</div>
+<div class="los"><a class="erst" href="entwurf-vier-orte.html?r=b">App ausprobieren</a><a href="entwurf-startseite.html?r=b">Startseite</a><a href="entwurf-vier-orte.html?r=b&amp;moment=1">Schluss</a><a href="entwurf-kleben.html?r=b">Kleben</a><a href="entwurf-raum.html?r=b">Dein Raum</a></div>
+</section>
+
+<section id="c" aria-labelledby="tc">
+<div class="kopf"><div class="buchst" style="background:#1a1a18" aria-hidden="true">C</div><div><h2 id="tc">Atelier</h2><p class="regel">Papier und Tinte. Rot ist die einzige Farbe: für die Masslinien und für das, was gerade gilt.</p></div></div>
+<div class="reihe" tabindex="0" role="group" aria-label="Vier Bildschirme der Richtung C, seitwärts wischen">
+<figure><img src="entwurf-richtungen/c1.jpg" width="780" height="1526" loading="lazy" alt="Startseite auf Papierton mit schwarzem Knopf"><figcaption>Startseite</figcaption></figure>
+<figure><img src="entwurf-richtungen/c2.jpg" width="780" height="1526" loading="lazy" alt="App hell: warmes Papier, rote Masslinien mit Strichen am Ende"><figcaption>App, hell</figcaption></figure>
+<figure><img src="entwurf-richtungen/c3.jpg" width="780" height="1526" loading="lazy" alt="App dunkel: fast schwarz, rote Masslinien"><figcaption>App, dunkel</figcaption></figure>
+<figure><img src="entwurf-richtungen/c4.jpg" width="780" height="1526" loading="lazy" alt="Papierblatt mit rotem Strich und dem Satz Alles hängt"><figcaption>Schluss «Alles hängt»</figcaption></figure>
+</div>
+<figure class="quer"><img src="entwurf-richtungen/cq.jpg" width="2360" height="1520" loading="lazy" alt="App am Computer in Richtung C"><figcaption>Am Computer</figcaption></figure>
+<div class="waage">
+<div><h3>Dafür spricht</h3><ul><li>Wirkt wie ein Messwerkzeug: Masslinien mit Strichen am Ende, Schilder wie auf einem Plan, Ecken zum Anfassen.</li><li>Der Hauptknopf ist überall schwarz, auf der Startseite und in der App.</li></ul></div>
+<div><h3>Dagegen spricht</h3><ul><li>Grün und Rosa aus dem Logo kommen in der App nicht vor.</li><li>Rot heisst sonst oft «Fehler». Warnungen brauchen dann eine eigene Form, nicht nur eine Farbe.</li><li>Helles Papier, eine kursive Serifenschrift und ein Rotorange: So sehen heute viele Seiten aus, die eine KI gestaltet hat.</li></ul></div>
+</div>
+<div class="los"><a class="erst" href="entwurf-vier-orte.html?r=c">App ausprobieren</a><a href="entwurf-startseite.html?r=c">Startseite</a><a href="entwurf-vier-orte.html?r=c&amp;moment=1">Schluss</a><a href="entwurf-kleben.html?r=c">Kleben</a></div>
+</section>
+
+<section id="gleich" aria-labelledby="tg">
+<div class="gleich">
+<div><h2 id="tg">Was in allen drei gleich bleibt</h2>
+<ul>
+<li>Name, Zeichen und Schriftzug.</li>
+<li>Onest für alles, Bodoni Moda kursiv nur für einen grossen Satz.</li>
+<li>Die Wand bleibt hell, Rahmen sind eckig, Farbe gehört zuerst den Bildern.</li>
+<li>«Dein Raum» ist immer der blaue Bauplan.</li>
+<li>Hell oder dunkel folgt dem Gerät.</li>
+<li>Feste Stufen für Ecken, Schriftgrössen und Schatten kommen bei jeder Richtung dazu.</li>
+</ul>
+<p class="klein">Auf jeder Entwurfsseite wechselst du oben rechts zwischen A, B und C. «Alle» führt hierher zurück. Von der Startseite ist nur der Anfang neu gefärbt.</p></div>
+<img src="entwurf-richtungen/a5.jpg" width="780" height="1526" loading="lazy" alt="Dein Raum als blauer Bauplan">
+</div>
+</section>
+</main>
+</body>
+</html>

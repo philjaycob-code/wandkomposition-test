@@ -198,4 +198,4 @@ const up=()=>{clearTimeout(lang);if(!g)return;const q=g;g=null;if(mehr){if(q.id)
 $('#stage').addEventListener('pointerup',up);$('#stage').addEventListener('pointercancel',up);addEventListener('resize',()=>all(true));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ort)zuB();else if(mehr){mehr=null;all()}}});document.addEventListener('pointerdown',e=>{if(ort&&!e.target.closest('#blatt')){e.preventDefault();e.stopPropagation();zuB();const s=c=>{c.stopPropagation();c.preventDefault()};document.addEventListener('click',s,{capture:true,once:true});setTimeout(()=>document.removeEventListener('click',s,true),400)}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('#stage'))e.preventDefault()});document.addEventListener('click',e=>{const t=e.target.closest('[data-teil]');if(t&&e.detail===0)raumAuf(+t.dataset.teil)});$('#wf path').setAttribute('d',`M0 0H${W}V${H}H0Z`);ersteTeile();
 const q=new URLSearchParams(location.search);if(q.get('look'))document.documentElement.dataset.look=q.get('look');all(true);
-</script></body></html>
+</script><script src="entwurf-richtung.js"></script></body></html>
