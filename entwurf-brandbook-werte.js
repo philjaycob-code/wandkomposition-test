@@ -1,33 +1,33 @@
-// Nokkou: die Werte der Marke (Entwurf, 24.12.2026, Fassung 2 nach der Prüfung).
+// Nokkou: die Werte der Marke (Entwurf, 24.12.2026, Fassung 3: Farben «Tanne und Papier»).
 // Nur Daten. entwurf-brandbook.html zeichnet alles daraus.
 // Im Projekt stehen die Werte als CSS-Variablen (theme-home.css), von Hand gepflegt. Diese Datei zieht nicht ins Projekt um.
 // stand: 'gebaut' = so steht es im Code (fe147c8). Alles andere ist ein Vorschlag. neu: true = ein einzelner Wert, den es noch nicht gibt.
 // art: grund · text (4.5 zu 1) · gross (nur grosse Schrift, 3 zu 1) · linie (3 zu 1) · flaeche (trägt Schrift in der Farbe «mit») · schmuck (trägt nie eine Information)
 window.NOKKOU_WERTE = {
   stand: '24.12.2026',
-  fassung: 2,
+  fassung: 3,
   code: 'fe147c8',
 
   welten: [
     {
       id: 'werkzeug', name: 'Werkzeug', satz: 'Wo du an der Wand planst.',
-      regel: 'Neutrales Grau und ein Blau. Die Farbe gehört den Bildern.',
+      regel: 'Warmes Papier und das Tannengrün des Zeichens. Die Fläche um die Wand bleibt neutral, die Farbe gehört den Bildern.',
       wo: ['Bilder-Seite', 'Blätter und Leiste', 'Menüs, Projekte, Export', 'Hinweise und Fragen, auch «Der Pass ist bald erhältlich»'],
       modi: ['hell', 'dunkel'], kurz: { hell: 'Hell', dunkel: 'Dunkel' },
       titel: { hell: 'Helles Gerät', dunkel: 'Dunkles Gerät' },
-      stand: { hell: 'gebaut', dunkel: 'Vorschlag. Die App ist heute nur hell, Dunkel kommt mit «Dunkel nach dem Gerät».' },
+      stand: { hell: 'Gewählt am 24.12.2026, noch nicht gebaut. Gebaut ist heute Grau mit dem Blau #3a3cf0.', dunkel: 'Gewählt am 24.12.2026, noch nicht gebaut. Die App ist heute nur hell.' },
       grund: 'card', text: 'ink',
       farben: [
-        { id: 'shell', css: '--shell', name: 'Grund', hell: '#ececef', dunkel: '#1f1f20', art: 'grund', job: 'hinter Dialogen und beim Start' },
-        { id: 'board', css: '--board', name: 'Brett', hell: '#d9d9dc', dunkel: '#1a1a1b', art: 'grund', job: 'Fläche um die Wand' },
-        { id: 'card', css: '--card', name: 'Karte', hell: '#fbfbfc', dunkel: '#262627', art: 'grund', job: 'Kopf, Leiste, Blatt, Spalte' },
-        { id: 'quiet', css: '--quiet', name: 'Ruhig', hell: '#f0f0f2', dunkel: '#343436', art: 'grund', job: 'Felder und zweiter Knopf' },
-        { id: 'border', css: '--border', name: 'Trennlinie', hell: '#dedee2', dunkel: '#3b3b3e', art: 'schmuck', job: 'trennt Gruppen' },
-        { id: 'ink', css: '--ink', name: 'Tinte', hell: '#19191b', dunkel: '#f0f0f1', art: 'text', auf: 'card', job: 'alles, was man liest' },
-        { id: 'muted', css: '--text-muted', name: 'Leiser Text', hell: '#5c5c63', dunkel: '#a9a9ae', art: 'text', auf: 'quiet', job: 'Einheiten, Beschriftungen, Erklärungen' },
-        { id: 'blue', css: '--blue', name: 'Blau', hell: '#3a3cf0', dunkel: '#7a8cff', art: 'text', auf: 'card', job: 'das Gewählte, Links, Fokus' },
-        { id: 'fill', css: '--fill', neu: true, name: 'Blau als Fläche', hell: '#3a3cf0', dunkel: '#4f60f5', art: 'flaeche', mit: '#ffffff', job: 'der Hauptknopf. Heute dieselbe Variable wie Blau, im Dunkeln braucht sie einen eigenen Wert.' },
-        { id: 'pick', css: '--pick', name: 'Grund des Gewählten', hell: '#ecedfe', dunkel: '#23264a', art: 'flaeche', mitId: 'blue', job: 'gewählte Option' }
+        { id: 'shell', css: '--shell', name: 'Grund', hell: '#efede7', dunkel: '#181c19', art: 'grund', job: 'hinter Dialogen und beim Start' },
+        { id: 'board', css: '--board', name: 'Brett', hell: '#d7d6d2', dunkel: '#111211', art: 'grund', job: 'Fläche um die Wand' },
+        { id: 'card', css: '--card', name: 'Karte', hell: '#fcfbf8', dunkel: '#232925', art: 'grund', job: 'Kopf, Leiste, Blatt, Spalte' },
+        { id: 'quiet', css: '--quiet', name: 'Ruhig', hell: '#f1efe9', dunkel: '#313732', art: 'grund', job: 'Felder und zweiter Knopf' },
+        { id: 'border', css: '--border', name: 'Trennlinie', hell: '#c6c4bc', dunkel: '#454c46', art: 'schmuck', job: 'trennt Gruppen' },
+        { id: 'ink', css: '--ink', name: 'Tinte', hell: '#141a16', dunkel: '#f3eee1', art: 'text', auf: 'card', job: 'alles, was man liest' },
+        { id: 'muted', css: '--text-muted', name: 'Leiser Text', hell: '#4d5851', dunkel: '#b4bbb4', art: 'text', auf: 'quiet', job: 'Einheiten, Beschriftungen, Erklärungen' },
+        { id: 'blue', css: '--blue', name: 'Tannengrün', hell: '#12472f', dunkel: '#a3ccb5', art: 'text', auf: 'card', job: 'das Gewählte, Links, Fokus' },
+        { id: 'fill', css: '--fill', neu: true, name: 'Hauptknopf', hell: '#12472f', dunkel: '#f3eee1', art: 'flaeche', mit: { hell: '#f3eee1', dunkel: '#12472f' }, job: 'der Hauptknopf. Derselbe wie auf der Startseite. Im Dunkeln cremeweiss mit grüner Schrift.' },
+        { id: 'pick', css: '--pick', name: 'Grund des Gewählten', hell: '#e2eae3', dunkel: '#2b4034', art: 'flaeche', mitId: 'blue', job: 'gewählte Option' }
       ]
     },
     {
@@ -56,16 +56,16 @@ window.NOKKOU_WERTE = {
       wo: ['die Schritte von «Aufhängen»', 'die Wasserwaage'],
       modi: ['heute', 'gruen'], kurz: { heute: 'Heute', gruen: 'Grün' },
       titel: { heute: 'Heute', gruen: 'Dunkelgrün' },
-      stand: { heute: 'gebaut', gruen: 'Vorschlag, noch offen' },
+      stand: { heute: 'gebaut', gruen: 'Vorschlag. So war es im gewählten Entwurf «Tanne und Papier» zu sehen, einzeln bestätigt ist es noch nicht.' },
       grund: 'grund', text: 'text',
       farben: [
-        { id: 'grund', name: 'Grund', heute: '#19191b', gruen: '#0a1710', art: 'grund', job: 'der ganze Bildschirm' },
-        { id: 'tafel', name: 'Tafel', heute: '#1f2026', gruen: '#12472f', art: 'grund', job: 'Knöpfe und Karten' },
-        { id: 'wand', name: 'Wand', heute: '#26272e', gruen: '#10301f', art: 'grund', job: 'die Wand in der Zeichnung' },
+        { id: 'grund', name: 'Grund', heute: '#19191b', gruen: '#0b1711', art: 'grund', job: 'der ganze Bildschirm' },
+        { id: 'tafel', name: 'Tafel', heute: '#1f2026', gruen: '#173526', art: 'grund', job: 'Knöpfe und Karten' },
+        { id: 'wand', name: 'Wand', heute: '#26272e', gruen: '#1d3f2e', art: 'grund', job: 'die Wand in der Zeichnung' },
         { id: 'text', name: 'Schrift', heute: '#ffffff', gruen: '#f3eee1', art: 'text', auf: 'grund', job: 'Titel und Sätze' },
         { id: 'leise', name: 'Leiser Text', heute: '#b3b6c1', gruen: '#b9c9bf', art: 'text', auf: 'tafel', job: 'Schritte, Erklärungen' },
-        { id: 'waag', name: 'Waagrecht', heute: '#ffc93c', gruen: '#f08bb4', art: 'text', auf: 'grund', job: 'Zahl und Linie von der Seite' },
-        { id: 'senk', name: 'Senkrecht', heute: '#a5aaff', gruen: '#f3eee1', art: 'text', auf: 'grund', job: { heute: 'Zahl und Linie vom Boden', gruen: 'Zahl und Linie vom Boden. Sie hätte hier die Farbe der Schrift.' } },
+        { id: 'waag', name: 'Waagrecht', heute: '#ffc93c', gruen: '#ffd66b', art: 'text', auf: 'grund', job: 'Zahl und Linie von der Seite' },
+        { id: 'senk', name: 'Senkrecht', heute: '#a5aaff', gruen: '#b4bdff', art: 'text', auf: 'grund', job: { heute: 'Zahl und Linie vom Boden', gruen: 'Zahl und Linie vom Boden' } },
         { id: 'stopp', name: 'Stopp', heute: '#ff5a36', gruen: '#f04e2e', art: 'flaeche', mit: { heute: '#19191b', gruen: '#141414' }, job: '«Hier nicht bohren.»' },
         { id: 'haupt', name: 'Hauptknopf', heute: '#ffffff', gruen: '#f3eee1', art: 'flaeche', mit: { heute: '#19191b', gruen: '#12472f' }, job: '«Hängt», «Stimmt», «Fertig»' }
       ]
@@ -79,11 +79,11 @@ window.NOKKOU_WERTE = {
       stand: { hell: 'Vorschlag. Das Zeichen und seine Farben sind entschieden, die Seiten haben sie noch nicht.', dunkel: 'Vorschlag, für den Schluss von «Aufhängen»' },
       grund: 'grund', text: 'gruen',
       farben: [
-        { id: 'grund', name: 'Grund', hell: '#ffffff', dunkel: '#12472f', art: 'grund', job: 'die Seite' },
+        { id: 'grund', name: 'Grund', hell: '#faf7f0', dunkel: '#12472f', art: 'grund', job: 'die Seite' },
         { id: 'hellrosa', name: 'Hellrosa', hell: '#f8d3df', nur: 'hell', art: 'grund', job: 'ruhige Karte, Wand im Startbild' },
         { id: 'gruen', name: 'Text', hell: '#12472f', dunkel: '#f3eee1', art: 'text', auf: 'grund', job: 'Dunkelgrün; auf Grün cremeweiss' },
-        { id: 'leise', name: 'Leiser Text', hell: '#44604f', dunkel: '#c5d3c9', art: 'text', auf: { hell: 'hellrosa', dunkel: 'grund' }, job: 'Erklärungen' },
-        { id: 'knopf', name: 'Hauptknopf', hell: '#12472f', dunkel: '#f3eee1', art: 'flaeche', mit: { hell: '#ffffff', dunkel: '#12472f' }, job: 'eine Handlung je Bildschirm' },
+        { id: 'leise', name: 'Leiser Text', hell: '#4d5851', dunkel: '#c5d3c9', art: 'text', auf: { hell: 'hellrosa', dunkel: 'grund' }, job: 'Erklärungen' },
+        { id: 'knopf', name: 'Hauptknopf', hell: '#12472f', dunkel: '#f3eee1', art: 'flaeche', mit: { hell: '#f3eee1', dunkel: '#12472f' }, job: 'eine Handlung je Bildschirm. Derselbe Knopf wie im Werkzeug.' },
         { id: 'satz', name: 'Grosser Satz', hell: '#12472f', dunkel: '#f08bb4', art: 'gross', auf: { hell: 'hellrosa', dunkel: 'grund' }, job: 'der eine Satz mit dem kursiven Wort' },
         { id: 'rosa', name: 'Rosa', hell: '#f08bb4', dunkel: '#f08bb4', art: 'flaeche', mit: { hell: '#12472f', dunkel: '#12472f' }, job: 'laute Karte' },
         { id: 'rot', name: 'Rot', hell: '#f04e2e', dunkel: '#f04e2e', art: 'flaeche', mit: { hell: '#141414', dunkel: '#141414' }, job: 'laute Karte, nur mit fast schwarzer Schrift' },
@@ -94,8 +94,8 @@ window.NOKKOU_WERTE = {
 
   // Meldungen im Werkzeug. Zwei sind neutral, zwei haben eine Farbe.
   meldungen: [
-    { name: 'Rückmeldung', bild: 'check', aktion: 'Rückgängig', text: { hell: '#ffffff', dunkel: '#19191b' }, grund: { hell: '#19191b', dunkel: '#f0f0f1' }, satz: 'Bild gelöscht.', wann: 'nach jeder Handlung, die man zurücknehmen kann', stand: { hell: 'gebaut', dunkel: 'Vorschlag' } },
-    { name: 'Hinweis', bild: 'info', text: { hell: '#19191b', dunkel: '#f0f0f1' }, grund: { hell: '#f0f0f2', dunkel: '#343436' }, satz: 'Halte ein Bild gedrückt, dann kannst du es ziehen.', wann: 'erklärt etwas und bleibt stehen', stand: { hell: 'Vorschlag', dunkel: 'Vorschlag' } },
+    { name: 'Rückmeldung', bild: 'check', aktion: 'Rückgängig', text: { hell: '#fcfbf8', dunkel: '#141a16' }, grund: { hell: '#141a16', dunkel: '#f3eee1' }, satz: 'Bild gelöscht.', wann: 'nach jeder Handlung, die man zurücknehmen kann', stand: { hell: 'gebaut', dunkel: 'Vorschlag' } },
+    { name: 'Hinweis', bild: 'info', text: { hell: '#141a16', dunkel: '#f3eee1' }, grund: { hell: '#f1efe9', dunkel: '#313732' }, satz: 'Halte ein Bild gedrückt, dann kannst du es ziehen.', wann: 'erklärt etwas und bleibt stehen', stand: { hell: 'Vorschlag', dunkel: 'Vorschlag' } },
     { name: 'Achtung', bild: 'warning', text: { hell: '#7a4f00', dunkel: '#ffd98a' }, grund: { hell: '#fff0cc', dunkel: '#3a2b08' }, satz: 'Hier läuft oft ein Kabel. Prüfe die Stelle, bevor du bohrst.', wann: 'etwas ist offen oder braucht Vorsicht', stand: { hell: 'gebaut', dunkel: 'Vorschlag' } },
     { name: 'Fehler', bild: 'close', text: { hell: '#b3261e', dunkel: '#ffb3a8' }, grund: { hell: '#ffe9e4', dunkel: '#3b1512' }, satz: 'Das Bild konnte nicht gelesen werden. Wähle ein JPG oder PNG.', wann: 'etwas ist nicht gegangen', stand: { hell: 'Vorschlag', dunkel: 'Vorschlag' } }
   ],
@@ -109,11 +109,11 @@ window.NOKKOU_WERTE = {
 
   // Was auf der Wand liegt. Die Farbe der Wand wählt der Benutzer frei.
   wand: {
-    farben: [['Helle Wand', '#f5f3ee'], ['Schiefer', '#4a5560'], ['Blau', '#3a3cf0'], ['Schwarz', '#141414']],
+    farben: [['Helle Wand', '#f5f3ee'], ['Schiefer', '#4a5560'], ['Tannengrün', '#12472f'], ['Schwarz', '#141414']],
     regeln: [
       { t: 'Masslinie: dunkel mit hellem Rand.', st: 'gebaut' },
       { t: 'Zahl: immer in einem weissen Schild.', st: 'gebaut' },
-      { t: 'Auswahl: blauer Ring mit weissem Rand aussen. Heute verschwindet der Ring auf einer blauen Wand.', st: 'Vorschlag' },
+      { t: 'Auswahl: grüner Ring mit hellem Rand aussen. Ohne den Rand verschwindet er auf einer grünen oder schieferfarbenen Wand.', st: 'Vorschlag' },
       { t: 'Name und Grösse im leeren Rahmen: dunkel auf heller Wand, hell auf dunkler. Heute verschwinden sie auf einer dunklen Wand.', st: 'Vorschlag' },
       { t: 'Bohrpunkt: gemessen rot und durchgezogen, angenommen bernsteinfarben und gestrichelt.', st: 'gebaut' },
       { t: 'Bohrpunkt mit hellem Rand, damit er auch auf einer roten Wand zu sehen ist.', st: 'Vorschlag' }
@@ -178,8 +178,8 @@ window.NOKKOU_WERTE = {
     'Ein Farbtupfer ist rund, damit er nicht wie ein Kästchen zum Ankreuzen aussieht.'
   ],
   ringe: [
-    { name: 'Gewählt', css: 'inset 0 0 0 1.5px #3a3cf0', grund: '#ecedfe', job: 'die gewählte Option: Ring und hellblauer Grund', st: 'gebaut' },
-    { name: 'Fokus', umriss: '2px solid #3a3cf0', job: 'wo die Tastatur steht: Ring mit etwas Abstand', st: 'gebaut' }
+    { name: 'Gewählt', css: 'inset 0 0 0 1.5px #12472f', grund: '#e2eae3', job: 'die gewählte Option: Ring und hellgrüner Grund. Die Form ist gebaut, heute in Blau.', st: 'Vorschlag' },
+    { name: 'Fokus', umriss: '2px solid #12472f', job: 'wo die Tastatur steht: Ring mit etwas Abstand. Die Form ist gebaut, heute in Blau.', st: 'Vorschlag' }
   ],
   schatten: [
     { name: 'Liegt', css: '0 1px 2px #00000022', job: 'Karte auf dem Brett, die Wand' },
@@ -228,7 +228,7 @@ window.NOKKOU_WERTE = {
   preise: [['1 Monat', 'CHF 9', '#f08bb4', '#12472f'], ['2 Monate', 'CHF 15', '#f04e2e', '#141414'], ['3 Monate', 'CHF 19', '#12472f', '#f3eee1']],
 
   partner: {
-    darf: ['Name und Zeichen', 'die eine Farbe des Werkzeugs (heute Blau) und die Schrift darauf, geprüft auf Kontrast'],
+    darf: ['Name und Zeichen', 'die eine Farbe des Werkzeugs (bei uns Tannengrün) und die Schrift darauf, geprüft auf Kontrast'],
     bleibt: ['der Aufbau', 'Schrift und Stufen', 'Symbole', 'Bewegung', 'Sprache', 'die Farben für Achtung, Fehler, Stopp und Bohrpunkt', 'das Blau von «Dein Raum»'],
     offen: ['Wie der Schluss bei einem Partner aussieht. Vorschlag: sein Zeichen auf dunklem, neutralem Grund.', 'Heute darf ein Partner auch Rot und Gelb ersetzen. Beide warnen beim Aufhängen und im Bohrplan.']
   },
@@ -241,7 +241,7 @@ window.NOKKOU_WERTE = {
   ],
   weg: [
     { wann: 'Jetzt', was: 'Neue Regeln im Studio-Look schreiben Farben, Grössen und Ecken als Variablen, auch wenn ein Wert noch vorläufig ist. Dazu die zwei Tests. Am Bildschirm ändert sich nichts.' },
-    { wann: 'Mit «Dunkel nach dem Gerät»', was: 'Jede Farbe des Werkzeugs wird eine Rolle mit einem Paar für hell und dunkel. Vorher ein Prüflauf im dunklen Modus.' },
+    { wann: 'Mit «Dunkel nach dem Gerät»', was: 'Jede Farbe des Werkzeugs wird eine Rolle mit einem Paar für hell und dunkel, und zwar in den Farben «Tanne und Papier». Vorher bekommt «Aufhängen» eigene feste Werte, und es braucht einen Prüflauf im dunklen Modus.' },
     { wann: 'Mit «Bilder ziehen»', was: 'Die Regel «Auf der Wand»: heller Rand um Auswahlring und Bohrpunkt, die Schrift im leeren Rahmen wechselt mit der Wand.' },
     { wann: 'Mit dem neuen Start', was: 'Begrüssung mit Schriftzug und grünem Knopf. Die vier bunten Knöpfe und die Frage nach dem Material fallen weg, wie im freigegebenen Entwurf.' },
     { wann: 'Mit «Aufhängen»', was: 'Der Schluss «Alles hängt» bekommt das Zeichen und den Satz in der kursiven Schrift, und das Bohrkreuz bekommt eine Form. Ob das ganze Aufhängen dunkelgrün wird, ist offen.' },
@@ -259,13 +259,14 @@ window.NOKKOU_WERTE = {
     { was: 'Abstände', ist: 'die sieben Schritte stehen 116 Mal in der ersten Hälfte der Datei und 6 Mal in der zweiten', soll: 'überall die sieben Schritte', wo: 'theme-home.css' },
     { was: 'Farbwerte', ist: '55 verschiedene Werte im CSS, dazu rund 300 Zeilen mit Farben in den Skripten (Wand, PDF, 3D)', soll: 'Rollen mit einem Paar für hell und dunkel', wo: 'theme-home.css, app.js, export-plan.js und weitere' },
     { was: 'Rot', ist: 'fünf Töne: #ff5a36, #b3261e, #c22a12, #d6321f und #e63946', soll: 'Fehlerrot, Stopp und Bohrpunkt als drei benannte Rollen', wo: 'theme-home.css, app.js' },
-    { was: 'Blau', ist: 'fünf Töne: #3a3cf0, #2a2bd0, #2b3bff, #2b2bff und #4361ee', soll: 'eines je Modus, dazu ein dunkleres beim Überfahren', wo: 'theme-home.css, brand.js, app.js' },
-    { was: 'Hauptknopf beim Überfahren', ist: 'wird dunkelgrau (#34343c), ein Rest von früher', soll: 'dunkleres Blau (#2a2bd0)', wo: 'theme-home.css, Zeile 106' },
-    { was: 'Gewähltes', ist: 'teils Blau, teils Schwarz (Reiter im Blatt eines Bildes)', soll: 'Blau', wo: 'theme-home.css' },
+    { was: 'Grautöne', ist: 'kühl mit einem Stich ins Violette (#ececef, #d9d9dc, #5c5c63), Logo und Wand sind warm', soll: 'warmes Papier (#fcfbf8, #f1efe9), die Fläche um die Wand fast neutral (#d7d6d2)', wo: 'theme-home.css, Zeile 18 bis 28' },
+    { was: 'Blau', ist: 'fünf Töne: #3a3cf0, #2a2bd0, #2b3bff, #2b2bff und #4361ee', soll: 'keines mehr im Werkzeug: Tannengrün #12472f, im Dunkeln #a3ccb5. Blau bleibt nur «Dein Raum».', wo: 'theme-home.css, brand.js, app.js' },
+    { was: 'Hauptknopf beim Überfahren', ist: 'wird dunkelgrau (#34343c), ein Rest von früher', soll: 'dunkleres Grün (#0d3523)', wo: 'theme-home.css, Zeile 106' },
+    { was: 'Gewähltes', ist: 'teils Blau, teils Schwarz (Reiter im Blatt eines Bildes)', soll: 'Tannengrün', wo: 'theme-home.css' },
     { was: 'Auf dunkler Wand', ist: 'Name und Grösse leerer Rahmen verschwinden; auf einer blauen Wand verschwindet der Auswahlring', soll: 'heller Rand, Schrift wechselt mit der Wand', wo: 'app.js' },
     { was: 'Bohrkreuz', ist: 'zwei Formen: Kreis mit Kreuz an der Wand, hellblaues Schild mit Kreuz beim Aufhängen', soll: 'eine Form', wo: 'app.js, hang-mode.js' },
     { was: 'Erster Start', ist: 'noch die alte Seite, mit vier bunten Knöpfen und der Frage nach dem Material', soll: 'der freigegebene Entwurf: Begrüssung, dann die Wand', wo: 'home-first.js' },
-    { was: 'Druck', ist: 'das PDF druckt Blau #2b2bff und Schwarz #0c0c0f, der Bildschirm zeigt #3a3cf0 und #19191b', soll: 'in Zuhause dieselben Werte. Galerie und Profi-Planer bleiben, wie sie sind.', wo: 'brand.js, export-plan.js' },
+    { was: 'Druck', ist: 'das PDF druckt Blau #2b2bff und Schwarz #0c0c0f, der Bildschirm zeigt #3a3cf0 und #19191b', soll: 'in Zuhause überall #12472f und #141a16. Galerie und Profi-Planer bleiben, wie sie sind.', wo: 'brand.js, export-plan.js' },
     { was: 'Name im Menü', ist: 'in der Schrift Onest getippt', soll: 'der Schriftzug als Bild', wo: 'home-ui.js, Menü «Mehr»' },
     { was: 'Startseite', ist: 'Wand #f6d9d6, Sofa #2d6a4f, Boden #d9a441; Karten und Preise in Rot, Blau, Gelb', soll: 'Hellrosa #f8d3df, Dunkelgrün #12472f, Messing #c8923e; Karten und Preise in den Farben des Zeichens', wo: 'start.css, start.html' },
     { was: 'Partner-Seite', ist: 'Gelb, Rot, Blau', soll: 'die Farben des Zeichens', wo: 'partner.html' },
