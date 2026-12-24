@@ -64,7 +64,7 @@ out.push(o.id);
 return out;
 };
 WandCard._preview = function (colour, barCm, matCm) {
-const bar = Math.max(2, Math.min(16, barCm * 3)), mat = Math.min(22, matCm * 2.5);
+const bar = Math.max(2, Math.min(16, barCm * 3)), mat = Math.max(0, Math.min(22, matCm * 2.5, 28 - bar));
 return `<i class="hc-prev" aria-hidden="true" style="--col:${colour};--bar:${bar}px;--mat:${mat}px"><b><u><em></em></u></b></i>`;
 };
 WandCard.SUBS = {
@@ -77,7 +77,11 @@ const list = WandCard.SUBS[tab], pane = document.getElementById(`hc-pane-${tab}`
 if (!list || !pane) return;
 if (id && list.some(([s]) => s === id)) WandCard.sub[tab] = id;
 const now = WandCard.sub[tab];
-for (const b of pane.querySelectorAll('[data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === now));
+for (const b of pane.querySelectorAll('[data-sub]')) {
+b.setAttribute('aria-pressed', String(b.dataset.sub === now));
+if (b.dataset.sub === now && id && b.offsetParent) { const row = b.parentElement, over = b.offsetLeft + b.offsetWidth - row.clientWidth + 12; row.scrollLeft = b.offsetLeft - 12 < row.scrollLeft ? Math.max(0, b.offsetLeft - 12) : Math.max(row.scrollLeft, over); }
+}
+if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldError(i, null, '.hc-figures');
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', !s.dataset.sec.split(' ').includes(now));
 };
 WandCard._lookHtml = function (f) {
@@ -111,8 +115,8 @@ if (phone) WandFull.settings(!same);
 WandCard.reveal = function (el) {
 const p = el && el.closest && el.closest('.hc-pane');
 if (p) WandCard.showTab(p.id.replace('hc-pane-', ''));
-const sec = el && el.closest && el.closest('[data-sec]');
-if (p && sec) WandCard.showSub(p.id.replace('hc-pane-', ''), sec.dataset.sec.split(' ')[0]);
+const sec = el && el.closest && el.closest('[data-sec]'), size = el && el.closest && el.closest('#hc-size');
+if (p && (sec || size)) WandCard.showSub(p.id.replace('hc-pane-', ''), sec ? sec.dataset.sec.split(' ')[0] : 'breite');
 if (p && window.WandFull && WandFull.on()) WandFull.settings(true);
 return el;
 };
@@ -250,7 +254,7 @@ const slope = !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slop
 const st = document.getElementById('hc-stairs');
 if (st && st._html !== slope + stairs) st.innerHTML = st._html = slope + stairs;
 if (window.WandNail && WandNail.update) WandNail.update(f);
-if (other && document.querySelector('#hc-size .nail-box')) WandCard.showTab('rahmen');
+if (other && document.querySelector('#hc-size .nail-box')) { WandCard.showTab('rahmen'); WandCard.sub.rahmen = 'breite'; }
 document.getElementById('hc-tab-haengen').classList.toggle('has-open', !!document.querySelector('#hc-nail .nail-box.is-open'));
 for (const tab of Object.keys(WandCard.SUBS)) WandCard.showSub(tab);
 WandCard.figures();
@@ -342,7 +346,7 @@ e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementB
 });
 card.addEventListener('click', e => {
 const b = e.target.closest('[data-step]'), s = e.target.closest('[data-sub]');
-if (b) WandFull.step(b.dataset.for, Number(b.dataset.step));
+if (b) { WandHome.fieldError(document.getElementById(b.dataset.for), null, '.hc-figures'); WandFull.step(b.dataset.for, Number(b.dataset.step)); }
 if (s) WandCard.showSub(s.dataset.subOf, s.dataset.sub);
 });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar

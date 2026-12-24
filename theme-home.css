@@ -642,7 +642,7 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] #view-switch[data-now=""] .view-thumb { opacity: 0; }
   html[data-app="home"] #view-switch[data-now="fokus"] .view-thumb { transform: translateX(var(--seg-w)); }
   html[data-app="home"] #view-switch[data-now="3d"] .view-thumb { transform: translateX(calc(2 * var(--seg-w))); }
-  html[data-app="home"] .view-more { display: flex; gap: 8px; }
+  html[data-app="home"] .view-more { position: absolute; top: calc(100% + 12px); left: 50%; translate: -50% 0; display: flex; gap: 8px; width: max-content; }      /* "Von vorn" and "Umschauen" hang under the header: the three words keep their place, nothing lies over the wall's name */
   html[data-app="home"] .view-more:not(:has(button:not([hidden]))) { display: none; }
   html[data-app="home"] .view-more button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
   html[data-app="home"] .view-more button[hidden] { display: none; }
@@ -1271,10 +1271,17 @@ html[data-app="home"] #home-card .hc-row[data-sec] { margin: 0; }
   html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { justify-content: safe center; gap: 14px; }
   html[data-app="home"] .hc-step { grid-template-columns: 52px minmax(0, 1fr) 52px; }
   html[data-app="home"] .hc-pm { min-height: 52px; border-radius: 12px; }
+  html[data-app="home"] .hc-figures:not(:has(> .hc-step:not(.hc-off))) { display: none; }      /* no empty box, no second gap */
+  html[data-app="home"] .hc-subs { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 22px; scroll-behavior: smooth; }      /* a topic past the edge fades: there is more */
 }
-@media (max-width: 360px) and (orientation: portrait) {
-  html[data-app="home"] .hc-prev { width: 48px; height: 48px; }
-  html[data-app="home"] #home-card .hc-opt { min-width: 48px; }
+/* Narrow sheets (a phone under 389 px, every phone on its side: the sheet is 288 px inside): four tiles and "Eigene" fit without scrolling. */
+@media (max-width: 388px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (max-width: 760px) {
+  html[data-app="home"] .hc-prev { width: 46px; height: 46px; }
+  html[data-app="home"] #home-card .hc-opt { min-width: 46px; }
   html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { gap: 10px; }
-  html[data-app="home"] .hc-chips:not(.is-two) .hc-look-own { width: 56px; height: 48px; }
+  html[data-app="home"] .hc-chips:not(.is-two) .hc-look-own { width: 56px; height: 46px; }
+  html[data-app="home"] .hc-subs button { padding: 0 6px; }
+}
+@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (max-width: 760px) {
+  html[data-app="home"] .hc-chips:not(.is-two) { flex-wrap: wrap; overflow: visible; }      /* the sheet beside the wall is narrower than four tiles and "Eigene": the field takes a line of its own */
 }
