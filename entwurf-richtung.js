@@ -38,6 +38,7 @@
     "#mom img{display:block;width:44px;height:44px;border-radius:10px}#mom .satz{font:italic 500 46px/1 'Bodoni Moda',serif;letter-spacing:-.03em;margin:18px 0 10px}#mom p{margin:0;color:var(--soft);max-width:30ch}",
     "#mom .kn{display:flex;gap:10px;margin-top:22px}#mom button{flex:1;height:50px;border-radius:14px;background:var(--raise);font:500 16px Onest,sans-serif;color:var(--text)}#mom button.pri{background:var(--fill);color:var(--on)}",
     "html[data-r=a] #mom{background:#f8d3df;color:#12472f}html[data-r=a] #mom p{color:#2f5a45}html[data-r=a] #mom button{background:#fff8;color:#12472f}html[data-r=a] #mom button.pri{background:#12472f;color:#fff}",
+    "html[data-r=a]:not([data-look=hell]) #mom{background:#12472f;color:#f3eee1}html[data-r=a]:not([data-look=hell]) #mom .satz{color:#f08bb4}html[data-r=a]:not([data-look=hell]) #mom p{color:#c5d3c9}html[data-r=a]:not([data-look=hell]) #mom button{background:#ffffff1f;color:#f3eee1}html[data-r=a]:not([data-look=hell]) #mom button.pri{background:#f3eee1;color:#12472f}",
     "html[data-r=b] #mom{box-shadow:0 -1px 0 #c8923e,0 -20px 60px #0004}html[data-r=b] #mom .satz{color:var(--accent)}",
     "html[data-r=c] #mom .satz::before{content:'';display:block;width:44px;height:2px;background:#f04e2e;margin:0 0 16px}html[data-r=c] #mom img{display:none}",
     "@media(min-width:760px){#mom{left:auto;right:16px;bottom:16px;width:400px;border-radius:18px}}",

@@ -102,4 +102,5 @@ const pick=i=>{if(!fast||!tool||sofa===null||view==='check'||document.querySelec
 $('#w').onclick=e=>{const r=$('#w').getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(r);let b=null,d=1e9;P.forEach(([x,y,w,h],i)=>{const k=Math.hypot(Math.max(x-q.x,0,q.x-x-w),Math.max(y-q.y,0,q.y-y-h));if(k<d){d=k;b=i}});if(d<25)pick(b)};
 $('#w').onkeydown=e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}};
 draw();
-</script></body></html>
+</script>
+<script src="entwurf-schluss.js"></script></body></html>
