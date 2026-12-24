@@ -26,9 +26,10 @@ if (wall) {
 const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
 el.style.setProperty('--toast-w', `${Math.max(280, r.width - 32)}px`);                      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('#full-ui .full-small, #wall-svg [data-room-pill]')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const row = [...document.querySelectorAll('#view-switch, #wall-svg [data-room-pill]')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
 const floor = Math.min(r.bottom, ...row.map(q => q.top));
-const top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
+const phone = window.WandFull && WandFull.on() ? r.top + WandFull.insets().top - 8 : 0;      // under the phone's header
+const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
 const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
 const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);
 const free = y => !frames.some(f => f.left < x + w / 2 && x - w / 2 < f.right && f.top < y + h && y < f.bottom);

@@ -318,7 +318,7 @@ if (WandHangMode.on() || !window.WandHome || !WandHome.on() || !WandPlan.canHang
 if (window.WandReady) WandReady.close();
 if (window.WandTour && WandTour.running()) WandTour.stop();                 // its bubble would lie above the mode
 selectFrame(null);
-if (window.WandFull && WandFull.active) WandFull.close();
+if (window.WandFull) WandFull.bare(false);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Aufhängen');
 WandHangMode._behind = [...document.body.children].filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));

@@ -46,10 +46,10 @@ Object.assign(el.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y,
 };
 WandSelect.badge = function (id, x, y, w = 40, h = 40) {
 if (!WandSelect.on) return '';
-const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = Math.max(6, Math.min(10, Math.min(w, h) * 0.2));
-x -= r + 3; y += r + 3;
+const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = Math.max(4, Math.min(10, Math.max(6, Math.min(w, h) * 0.2), Math.min(w, h) / 2 - 1)), gap = Math.max(1, Math.min(3, w / 2 - r)), k = Math.min(1, r / 6);
+x -= r + gap; y += r + gap;
 return `<g class="select-tick" pointer-events="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--blue, #2b3bff)' : '#fff'}" stroke="${on ? '#fff' : '#5d606b'}" stroke-width="1.5"/>` +
-(on ? `<path d="M${x - 4.5} ${y}l3 3l6 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</g>';
+(on ? `<path d="M${x - 4.5 * k} ${y}l${3 * k} ${3 * k}l${6 * k} ${-6 * k}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</g>';
 };
 WandSelect.sameSize = function () {
 const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.includes(id)) || ids[0]);
@@ -110,9 +110,6 @@ WandSelect._place(); requestAnimationFrame(WandSelect._place);
 (function initSelect() {
 if (!window.WandHome || !WandHome.on()) return;
 const ic = (n, s = 20) => WandIcons.svg(n, s);
-const go = document.createElement('button');
-go.type = 'button'; go.id = 'btn-home-select'; go.className = 'home-select-go'; go.innerHTML = `${ic('check', 18)}<span>Auswählen</span>`; go.title = 'Auswählen';
-go.addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
 const fc = document.getElementById('floating-controls');
 if (fc) {
 const zone = document.createElement('div');
@@ -121,8 +118,6 @@ zone.innerHTML = `<button type="button" class="fc-btn fc-select-go" id="btn-home
 fc.prepend(zone);
 zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
 }
-const row = document.querySelector('.full-small');
-if (row) row.insertBefore(go, row.querySelector('#btn-wall-3d, #btn-full')); else document.querySelector('.canvas-area')?.append(go);
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>

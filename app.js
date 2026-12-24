@@ -877,7 +877,6 @@ const had = svg.contains(document.activeElement) ? document.activeElement.datase
 _holeScan();
 _renderWall();
 _declutterLabels();
-if (window.WandFull && WandFull.alignRow) WandFull.alignRow();          // the row under the wall on the pill's middle line
 if (had) svg.querySelector(`:is(.frame-key, .zone-key)[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 function _declutterLabels() {
@@ -1886,19 +1885,18 @@ Object.assign(state.view, before);
 animateViewTo(target);
 }
 function computeFitView() {
+const all = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+if (window.WandFull && WandFull.on()) return WandFull.fit(all);
 const wrapper = document.getElementById('svg-wrapper');
 const W = wrapper.clientWidth, H = wrapper.clientHeight;
 const small = W < 480, padX = small ? 14 : 60, padY = small ? 32 : 60;
-const side = !!(window.WandHome && WandHome.on() && WandHome.small && WandHome.small() && innerWidth > innerHeight);
-const pad = !side && !small && window.WandHome && WandHome.on() ? (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 72 : 56) : 0;
-const below = small && !side && window.WandHome && WandHome.on() && WandHome.phone && WandHome.phone() ? 64 : padY;
-const edge = (window.WandFull && WandFull.insets()) || { left: padX, right: padX, top: padY, bottom: side ? Math.max(padY, 72) : below + pad };   // home-full.js
+const pad = !small && window.WandHome && WandHome.on() ? (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 72 : 56) : 0;
+const edge = { left: padX, right: padX, top: padY, bottom: padY + pad };
 const roomW = W - edge.left - edge.right, roomH = H - edge.top - edge.bottom;
-const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+const box = all;
 let s = Math.min(roomW / box.width, roomH / box.height);
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
-const top = window.WandHome && WandHome.on() && WandHome.phone && WandHome.phone() && !(window.WandFull && WandFull.insets());
-return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - box.width * s) / 2 - box.x * s, panY: edge.top + (top ? 0 : (roomH - box.height * s) / 2) - box.y * s,
+return { pxPerCm: s, zoom: 1, panX: edge.left + (roomW - box.width * s) / 2 - box.x * s, panY: edge.top + (roomH - box.height * s) / 2 - box.y * s,
 userAdjusted: false };
 }
 let _wheelKind = null, _wheelAt = 0;

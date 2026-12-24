@@ -99,6 +99,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => {
 return {
 reduced,
 glide, hold, finish,
+stop(el) { drop(el); },
 seen,
 go(el, to, end, opts) { return glide(el, {}, { ...opts, to, end, going: true }); },
 change(els, act, opts) {
@@ -135,22 +136,6 @@ return reduced() ? null
 },
 flash(el) {
 return run(el, [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: ms(reduced() ? 'normal' : 'spring-ms'), easing: ease() });
-},
-rise(el) {
-return reduced()
-? run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms('normal'), easing: 'linear' })
-: run(el, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: ms('spring-ms'), easing: spring() });
-},
-sink(el, from, done) {
-const a = reduced()
-? run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: ms('fast'), easing: 'linear' })
-: run(el, [{ transform: `translateY(${from || 0}px)`, opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }], { duration: ms('normal'), easing: ease() });
-if (!a) { done(); return null; }
-a.addEventListener('finish', () => done());
-return a;
-},
-settle(el, from) {
-return run(el, [{ transform: `translateY(${from}px)` }, { transform: 'translateY(0)' }], { duration: ms('spring-ms'), easing: spring() });
 },
 ms,
 };

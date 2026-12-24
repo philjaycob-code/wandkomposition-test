@@ -18,6 +18,10 @@ _syncEditModeUI();
 if (changed) { render(); renderZonesPanel(); }
 }
 function renderZoneInspector() {
+_renderZoneInspector();
+if (window.WandFull) WandFull.bar();                                    // a phone's bar: Grösse, Lage (home-full.js)
+}
+function _renderZoneInspector() {
 const text = document.getElementById('inspector-empty-text');
 const box = document.getElementById('inspector-empty-zone');
 const actions = document.getElementById('inspector-empty-actions');
@@ -47,7 +51,7 @@ const W = state.wall.width, H = state.wall.height;
 text.hidden = true;
 box.hidden = false;
 const home = !!(window.WandHome && WandHome.on());
-box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}</div>
+box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
@@ -311,7 +315,7 @@ return first(all.filter(q => small(q) && q.near)) || (all.find(q => q.inside && 
 || (all.filter(q => q.inside).sort((a, b) => _ZONE_ORDER.indexOf(b.z.kind) - _ZONE_ORDER.indexOf(a.z.kind))[0] || {}).z || first(all.filter(q => q.near));
 }
 function _homeZonePress(e) {
-if (e.button !== 0 || document.body.dataset.full !== undefined || (window.WandSelect && WandSelect.on)) return false;
+if (e.button !== 0 || (window.WandSelect && WandSelect.on)) return false;
 const grip = e.target.closest('[data-zone-handle]'), z = grip || e.target.closest('[data-frame-id]') ? null : _zoneAt(getSvgPoint(e));
 const sel = getEditMode() === 'zones' && WandZones.list(state).find(x => x.id === state.ui.selectedZoneId);
 if (sel && (grip || z === sel)) {

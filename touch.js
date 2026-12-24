@@ -15,6 +15,8 @@ const pair = e => {
 const a = local(e.touches[0]), b = local(e.touches[1]);
 return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
 };
+const phone = () => !!window.WandFull && WandFull.on();
+let way = null, bare = null;                              // the finger's speed, the view it began with; what a tap found
 const pan = (dx, dy) => { state.view.panX += dx; state.view.panY += dy; state.view.userAdjusted = true; };
 const once = fn => e => { if (e._wandTouch) return; e._wandTouch = true; fn(e); };
 const follow = el => {
@@ -28,8 +30,10 @@ plan.addEventListener('touchstart', e => {
 e.preventDefault();                                   // no page zoom, no second, emulated click
 follow(e.target);
 if (window.cancelCameraAnimation) cancelCameraAnimation();
+if (phone()) WandFull.freeze();                       // a gliding wall stands still under the finger
 if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 if (e.touches.length > 1) {
+if (mode === 'pan' && phone()) WandFull.letGo({ x: 0, y: 0 });
 if (mode === 'mouse') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); fire('mouseup', plan, e.touches[0]); }
 mode = 'pinch'; last = pair(e);
 pinchFrom = { view: { ...state.view }, at: last };          // each step from here: a hold in between does not add up
@@ -38,6 +42,9 @@ return;
 const t = e.touches[0];
 start = { clientX: t.clientX, clientY: t.clientY, target: e.target };
 last = local(t); moved = false;
+way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
+way.track.add(t.clientX, t.clientY);
+bare = phone() && WandHome.view() === 'start' && !WandHome._sheet;
 if (window.WandSelect && WandSelect.on) { mode = 'select'; return; }          // home-select.js: a tap ticks, a drawn finger makes a rectangle
 mode = e.target.closest && e.target.closest(OBJECT) ? 'mouse' : 'wait';
 if (mode === 'mouse') fire('mousedown', e.target, t);
@@ -60,6 +67,7 @@ if (Math.hypot(t.clientX - start.clientX, t.clientY - start.clientY) > WandTouch
 if (mode === 'mouse') { if (moved) fire('mousemove', plan, t); return; }
 if (mode === 'select') { if (moved) WandSelect.draw({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); return; }
 if (mode === 'wait' && moved) mode = 'pan';
+if (mode === 'pan' && phone()) { way.track.add(t.clientX, t.clientY); WandFull.push(way.from, t.clientX - way.x, t.clientY - way.y); return; }
 if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; render(); }
 });
 const end = once(e => {
@@ -69,6 +77,8 @@ const t = e.changedTouches[0];
 if (mode === 'select') {
 WandSelect.draw(null);
 if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); else WandSelect.tap(start.target); }
+} else if (mode === 'pan' && phone()) {
+WandFull.letGo(e.type === 'touchcancel' ? { x: 0, y: 0 } : way.track.speed());
 } else if (mode === 'mouse') {
 if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); }
 fire('mouseup', plan, t);
@@ -77,7 +87,8 @@ if (!moved && e.type !== 'touchcancel') { fire('click', start.target, t); if (wi
 fire('mousedown', plan, t); fire('mouseup', plan, t); fire('click', plan, t);
 const now = performance.now();
 if (window.WandFocus && WandFocus.tapped()) lastTap = 0;                       // twice on a piece of furniture
-else if (now - lastTap < WandTouch.DOUBLE_MS) { fitViewAnimated(); lastTap = 0; } else lastTap = now;
+else if (now - lastTap < WandTouch.DOUBLE_MS) { if (phone()) { WandFull.bare(false); WandFull.look('ganz'); } else fitViewAnimated(); lastTap = 0; }
+else { lastTap = now; if (bare) WandFull.bare(); }                              // nothing chosen: the buttons go or come back
 }
 mode = null; start = null;
 });

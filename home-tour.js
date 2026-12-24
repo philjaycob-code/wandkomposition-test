@@ -6,7 +6,7 @@ done: (now, before) => now !== before && !state.drag },
 { text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('[data-home="furniture"]'), home: true,
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture').length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Wand A» und gib ihr eine Farbe.', target: () => document.getElementById('home-wall-color') || document.querySelector('#wall-svg [data-room-pill]'), home: true,
+{ text: 'Tipp auf «Wand A» und gib ihr eine Farbe.', target: () => document.getElementById('home-wall-color') || [...document.querySelectorAll('#home-wall-pick, #wall-svg [data-room-pill]')].find(e => e.checkVisibility()), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];

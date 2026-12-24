@@ -75,9 +75,7 @@ html[data-app="home"] .room-shape { grid-template-columns: repeat(3, minmax(0, 1
 html[data-app="home"] .room-shape > span { grid-column: 1 / -1; }
 html[data-app="home"] .room-shape-kind { padding: 8px 2px; }
 @media (pointer: coarse) and (min-width: 761px) and (max-width: 1250px) { html[data-app="home"] .canvas-area:not(.is-3d) .wall-view { bottom: 80px; } }      /* an iPad: above the black bar */
-html[data-app="home"] #full-ui :is(#btn-wall-3d, #btn-focus) { background: var(--quiet); }
 html[data-app="home"] #btn-focus[hidden] { display: none; }
-html[data-app="home"] body[data-home-chosen="on"] #full-ui #btn-home-select { display: none !important; }      /* one is chosen: "Fokus" takes this place */
 html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
 html[data-app="home"] body:not([data-home-figures="on"]) .header-secondary .toolbar-menu { display: none; }      /* what is shown besides: only while the figures are on */
 html[data-app="home"] .header-secondary .toolbar-menu { display: flex; flex-direction: column; position: static; padding: 0 0 6px; border: 0; box-shadow: none; }
@@ -441,7 +439,7 @@ html[data-app="home"] .list-no circle { fill: var(--ink); stroke: #fff; stroke-w
 html[data-app="home"] .list-nail { fill: none; stroke: #d6321f; stroke-width: 2; paint-order: stroke; }
 html[data-app="home"] body[data-home-list="on"] :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; } html[data-app="home"] body[data-home-list="on"] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
 html[data-app="home"] body[data-home-list="on"] :is(.home-start, .panel-left, .panel-right, .home-ideas) { display: none !important; }
-html[data-app="home"] body[data-home-list="on"] .home-list { display: block; flex: 1; min-height: 0; overflow-y: auto; background: #fff; border-radius: 20px; padding: var(--s4); }
+html[data-app="home"] body[data-home-list="on"] .home-list { display: block; padding: 4px 16px 12px; }
 html[data-app="home"] .home-list header { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); } html[data-app="home"] .home-list h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -0.035em; }
 html[data-app="home"] .home-list ol { list-style: none; margin: var(--s1) 0 0; padding: 0; } html[data-app="home"] .home-list li { border-top: 1px solid #e4e6ec; }
 html[data-app="home"] .list-item { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--s3); width: 100%; border: 0; background: none; padding: var(--s3) 0; font: inherit; font-size: 14px; line-height: 1.4; color: var(--ink); text-align: left; cursor: pointer; }
@@ -476,6 +474,7 @@ html[data-app="home"] .hc-figures label { background: var(--quiet); border-radiu
 html[data-app="home"] .hc-figures label:hover { border-color: #c9ccd5; }
 html[data-app="home"] .hc-figures label:focus-within { background: #fff; border-color: var(--blue); }
 html[data-app="home"] .hc-figures label > span:first-child { display: block; font-size: 12px; color: var(--text-muted); }
+html[data-app="home"] .hc-step { display: contents; }
 html[data-app="home"] .hc-value { display: flex; align-items: baseline; gap: 4px; font-size: 18px; letter-spacing: -0.02em; }
 html[data-app="home"] .panel-right #frame-editor .hc-value input { all: unset; width: 100%; min-width: 0; font-size: 18px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 html[data-app="home"] .hc-value input::-webkit-inner-spin-button { display: none; }
@@ -644,131 +643,120 @@ html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6
 }
 
 /* ============================================================
-   The wall on the whole phone screen (home-full.js). Upright: buttons above
-   and below. On its side: left and right, the wall keeps the full height.
+   Phone (home-full.js, home-ui.js): one wall over the whole screen, and
+   what lies on it: the header, the switch "Ganz, Fokus, 3D", the bar, and
+   one sheet above the bar. The wall stays; a sheet moves it only when it
+   would cover it. On its side: the bar in a column on the right, the
+   switch in the header, sheets beside the bar.
    ============================================================ */
-html[data-app="home"] #full-ui { display: none; }
+html[data-app="home"] :is(#home-dock, #home-sheet, #home-ask, #home-idea-pick, #home-wall-pick, #view-switch), html[data-app="home"] .home-rows { display: none; }
+html[data-app="home"] .look-tip { position: fixed; z-index: 75; left: 50%; top: calc(var(--header-h, 52px) + env(safe-area-inset-top, 0px) + 12px); translate: -50% 0; max-width: calc(100% - 32px); margin: 0; padding: 9px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; }
+html[data-app="home"] .look-tip[hidden] { display: none; }
 @media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
-  html[data-app="home"] #full-ui { display: block; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); }
-  html[data-app="home"] #full-ui [hidden] { display: none !important; }
-  html[data-app="home"] #full-ui button { font: 500 15px/1 'Onest', sans-serif; color: var(--ink); background: #fff; border: 0; border-radius: 13px; min-width: 46px; min-height: 46px; padding: 0 14px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
-  html[data-app="home"] #full-ui button:disabled { color: #8b8e99; }
-  html[data-app="home"] #full-ui button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  html[data-app="home"] .wall3d-bar { display: none; }
+  html[data-app="home"] { --header-h: 48px; --bar-h: 58px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: #fff; --foot: #ecedf2; }
 
-  html[data-app="home"] .full-small { position: absolute; z-index: 70; right: 10px; bottom: 10px; left: 10px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
-  html[data-app="home"] .full-small button { pointer-events: auto; }
-  html[data-app="home"] #full-ui #btn-full { background: var(--ink); color: #fff; }
-  html[data-app="home"] #full-ui #btn-look { background: var(--blue); color: #fff; margin-right: auto; }
-  html[data-app="home"] #full-ui #btn-look[aria-pressed="true"] { background: var(--ink); }
-  html[data-app="home"] body[data-look] #full-ui .full-small > :not(#btn-look) { display: none; }
-  html[data-app="home"] .look-tip { position: absolute; z-index: 75; left: 50%; top: 12px; translate: -50% 0; max-width: calc(100% - 32px); margin: 0; padding: 9px 14px; border-radius: 14px; background: var(--ink); color: #fff; font: 600 14px/1.3 'Onest', sans-serif; text-align: center; pointer-events: none; }
-  html[data-app="home"] .look-tip[hidden] { display: none; }
-  html[data-app="home"] #full-ui #btn-view-back { background: var(--quiet); margin-right: auto; }
-  html[data-app="home"] :is(.full-top, .full-bar, .full-picture) { display: none; }
+  /* The wall: ceiling above, floor below, the side walls beside it (home-full.js says where) */
+  html[data-app="home"] .app-body > .canvas-area { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 0; box-shadow: none; background: #dfdad1; }
+  html[data-app="home"] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
+  html[data-app="home"] :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
+  html[data-app="home"] #wall-svg { transform-origin: 0 0; background: linear-gradient(to top, #dfdfdb, #ecece9 26px) 0 0 / 100% var(--room-top, 0) no-repeat, linear-gradient(#cfc6b8, #ddd5c9 30px, #e8e2d8 130px) 0 var(--room-floor, 100%) / 100% 100% no-repeat, #e6e4dd; }
+  html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map, #wall-svg [data-room-pill]) { display: none !important; }
+  html[data-app="home"] :is(.home-ideas, .app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
-  html[data-app="home"] body[data-full] .canvas-area { position: fixed; inset: 0; z-index: 500; height: 100dvh; border-radius: 0; background: var(--shell); }
-  html[data-app="home"] body[data-full] :is(.full-small, .floating-controls, .home-tour, .zone-mode-banner) { display: none !important; }
-  html[data-app="home"] body[data-full] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
-  html[data-app="home"] body[data-full] .full-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; position: absolute; z-index: 70; top: calc(12px + var(--edge-t)); left: 12px; right: 12px; pointer-events: none; }
-  html[data-app="home"] body[data-full] .full-top button { pointer-events: auto; }
-  html[data-app="home"] .full-pair { display: flex; gap: 6px; }
-  html[data-app="home"] #full-ui #full-map { padding: 3px; min-height: 0; border-radius: 9px; box-shadow: 0 3px 14px rgba(12, 12, 15, 0.18); }
-  html[data-app="home"] #full-map svg { display: block; max-width: 104px; max-height: 64px; width: 104px; border-radius: 6px; }
+  /* Where am I: wall, idea, undo, menu */
+  html[data-app="home"] .app-header { position: fixed; z-index: 80; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--header-h) + var(--edge-t)); min-height: 0; padding: var(--edge-t) calc(8px + var(--edge-r)) 0 calc(8px + var(--edge-l)); gap: 4px; background: #f3f3f1; }
+  html[data-app="home"] .app-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] .app-header .header-left { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; }
+  html[data-app="home"] #home-wall-pick { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 600 16px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+  html[data-app="home"] #home-wall-pick i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(12, 12, 15, 0.3); }
+  html[data-app="home"] #home-idea-pick { display: block; flex: 0 1 auto; min-width: 0; max-width: 190px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 500 16px/1.25 'Onest', sans-serif; letter-spacing: -0.02em; text-overflow: ellipsis; }
+  html[data-app="home"] .header-actions > .btn { background: none; border: 0; box-shadow: none; border-radius: 10px; }
+  html[data-app="home"] .header-actions > .btn:disabled { color: #8b8e99; }
+  html[data-app="home"] .header-actions { gap: 0; }
 
-  html[data-app="home"] body[data-full] .full-bar:not([hidden]) { display: flex; gap: 8px; position: absolute; z-index: 70; left: 12px; right: 12px; bottom: calc(14px + var(--edge-b)); }
-  html[data-app="home"] #full-ui .full-bar button { min-height: 54px; }
-  html[data-app="home"] #full-ui #full-view { flex: 1; }
-  html[data-app="home"] .full-turn { display: none; }
-  html[data-app="home"] body[data-full] .full-turn:not([hidden]) { display: block; position: absolute; left: 0; right: 0; bottom: calc(88px + var(--edge-b)); text-align: center; font-size: 15px; color: var(--text-muted); pointer-events: none; }
-  html[data-app="home"] .full-mode { display: flex; background: #fff; border-radius: 13px; padding: 4px; }
-  html[data-app="home"] #full-ui .full-mode button { min-height: 46px; border-radius: 10px; }
-  html[data-app="home"] #full-ui .full-mode [aria-pressed="true"], html[data-app="home"] #full-ui #full-add { background: var(--ink); color: #fff; }
+  /* How do I look: one of three */
+  html[data-app="home"] #view-switch { position: fixed; z-index: 70; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b) + var(--over, 0px) + 6px); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+  html[data-app="home"] #view-switch > * { pointer-events: auto; }
+  html[data-app="home"] #view-switch.is-covered { visibility: hidden; }
+  html[data-app="home"] #view-switch button { min-height: 44px; border: 0; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #view-switch button:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+  html[data-app="home"] .view-seg { position: relative; display: grid; grid-template-columns: repeat(3, 72px); padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 4px rgba(12, 12, 15, 0.2); }
+  html[data-app="home"] .view-seg button { position: relative; margin: 0; padding: 0; min-width: 0; height: 44px; border-radius: 11px; background: none; box-shadow: none; color: var(--text-muted) !important; }
+  html[data-app="home"] .view-seg button[aria-pressed="true"] { color: var(--ink) !important; font-weight: 600 !important; }
+  html[data-app="home"] .view-seg button:disabled { color: #8b8e99 !important; }
+  html[data-app="home"] .view-thumb { position: absolute; left: 3px; top: 3px; bottom: 3px; width: 72px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px rgba(12, 12, 15, 0.16), 0 1px 2px rgba(12, 12, 15, 0.16); transition: transform var(--feel-normal, 220ms) var(--feel-ease, ease), opacity var(--feel-fast, 120ms); }
+  html[data-app="home"] #view-switch[data-now=""] .view-thumb { opacity: 0; }
+  html[data-app="home"] #view-switch[data-now="fokus"] .view-thumb { transform: translateX(72px); }
+  html[data-app="home"] #view-switch[data-now="3d"] .view-thumb { transform: translateX(144px); }
+  html[data-app="home"] .view-more { display: flex; gap: 8px; }
+  html[data-app="home"] .view-more:not(:has(button:not([hidden]))) { display: none; }
+  html[data-app="home"] .view-more button { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 13px; background: #fff; box-shadow: 0 1px 4px rgba(12, 12, 15, 0.2); }
+  html[data-app="home"] .view-more button[hidden] { display: none; }
+  html[data-app="home"] #view-switch #btn-look { background: var(--blue); color: #fff; }
+  html[data-app="home"] #view-switch #btn-look[aria-pressed="true"] { background: var(--ink); }
+  html[data-app="home"] body[data-look] :is(.view-seg, #btn-view-back) { display: none !important; }
 
-  html[data-app="home"] body[data-full] .full-picture:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; position: absolute; z-index: 70; left: 8px; right: 8px; bottom: calc(8px + var(--edge-b)); background: #fff; border-radius: 22px; padding: 10px; box-shadow: 0 10px 34px rgba(12, 12, 15, 0.2); }
-  html[data-app="home"] .full-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 8px; }
-  html[data-app="home"] .full-head b { font-size: 18px; font-weight: 500; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html[data-app="home"] #full-ui #full-done { background: var(--ink); color: #fff; flex: none; }
-  html[data-app="home"] .full-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  html[data-app="home"] .full-step { display: flex; align-items: center; justify-content: space-between; background: var(--quiet); border-radius: 14px; padding: 4px; }
-  html[data-app="home"] #full-ui .full-step button { font-size: 25px; font-weight: 400; min-height: 48px; min-width: 44px; padding: 0; border-radius: 11px; }
-  html[data-app="home"] .full-step span { text-align: center; min-width: 0; }
-  html[data-app="home"] .full-step b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.02em; }
-  html[data-app="home"] .full-step small { display: block; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
-  html[data-app="home"] .full-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  html[data-app="home"] #full-ui .full-acts button { background: var(--quiet); padding: 0 6px; font-size: 14px; }
-  html[data-app="home"] #full-ui #full-delete { color: #b3261e; }
-  html[data-app="home"] body[data-full] .project-toast { bottom: 226px; }
-}
-@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] body[data-full] .full-top { flex-direction: column; justify-content: flex-start; left: calc(10px + var(--edge-l)); right: auto; bottom: 10px; top: 10px; width: 64px; }
-  html[data-app="home"] #full-ui #full-close { width: 60px; padding: 0; } html[data-app="home"] #full-close span { display: none; }
-  html[data-app="home"] .full-pair { flex-direction: column; order: 2; } html[data-app="home"] #full-ui .full-pair button { width: 60px; }
-  html[data-app="home"] #full-map { order: 3; margin-top: auto; } html[data-app="home"] #full-map svg { width: 62px; }
-  html[data-app="home"] body[data-full] .full-bar:not([hidden]) { flex-direction: column; left: auto; right: calc(10px + var(--edge-r)); top: 10px; bottom: 10px; width: 64px; }
-  html[data-app="home"] .full-mode { flex-direction: column; } html[data-app="home"] #full-ui .full-mode button { min-width: 0; width: 56px; }
-  html[data-app="home"] #full-ui .full-bar > button:is(#full-view, #full-add) { flex: none; flex-direction: column; gap: 6px; padding: 9px 4px; min-height: 66px; font-size: 12px; text-align: center; white-space: normal; }
-  html[data-app="home"] #full-ui #full-add { margin-top: auto; }
-  html[data-app="home"] body[data-full] .full-picture:not([hidden]) { left: auto; right: calc(8px + var(--edge-r)); bottom: 8px; width: 226px; }
-  html[data-app="home"] body[data-full] .full-picture.is-left:not([hidden]) { right: auto; left: calc(82px + var(--edge-l)); }
-  html[data-app="home"] .full-steps { grid-template-columns: 1fr; }
-  html[data-app="home"] .full-acts span { display: none; }
-  html[data-app="home"] body[data-full] .project-toast { bottom: 16px; }
-}
-/* Narrow phones: one figure per row, no icons where the word says it. */
-@media (max-width: 380px) {
-  html[data-app="home"] .full-steps { grid-template-columns: 1fr; }
-  html[data-app="home"] :is(.full-acts .icon, #full-view .icon) { display: none; }
-}
+  /* What can I do: the bar */
+  html[data-app="home"] #home-dock { display: block; position: fixed; z-index: 78; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(var(--bar-h) + var(--edge-b)); padding: 0 6px var(--edge-b); background: var(--foot); border-top: 1px solid #dfe1e7; }
+  html[data-app="home"] #home-dock > div { display: none; height: 100%; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; background: none; border-radius: 0; }
+  html[data-app="home"] body[data-home-bar="tools"] .home-tools, html[data-app="home"] body[data-home-bar="picture"] #home-dock > .hc-tabs, html[data-app="home"] body[data-home-bar="zone"] .zone-tabs { display: grid !important; grid-template-columns: none; }
+  html[data-app="home"] #home-dock button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; height: 100%; padding: 0; border: 0; border-radius: 0 0 10px 10px; background: none; color: var(--ink); font: 500 12.5px/1 'Onest', sans-serif; letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #home-dock button svg { width: 24px; height: 24px; flex: none; }
+  html[data-app="home"] #home-dock button:is([aria-expanded="true"], [aria-pressed="true"]), html[data-app="home"] body[data-home-settings] #home-dock button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  html[data-app="home"] #home-dock button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 
-/* ============================================================
-   Phone shell (home-ui.js WandHome.tool): the wall takes the height, four
-   tools of equal weight below it, each opens one sheet; "•••" opens the
-   sheet with the wall, open questions and settings. Desktop: none of this.
-   ============================================================ */
-html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-app="home"] #home-ask, html[data-app="home"] #home-idea-pick, html[data-app="home"] .home-rows { display: none; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-redo) { display: none !important; }
-  html[data-app="home"] #home-idea-pick { display: block; flex: 1 1 auto; min-width: 0; max-width: 200px; height: 44px; margin-right: auto; padding: 0 10px; border: 0; border-radius: 13px; background: #fff; font: 500 16px/1 'Onest', sans-serif; color: var(--ink); text-overflow: ellipsis; }
-  html[data-app="home"] .app-header h1 { flex: none; }
-  html[data-app="home"] .app-header .header-actions { flex: none; }
-
-  /* The wall's area is as tall as the wall needs (home-ui.js fitArea), in every view: no white room
-     below the wall, and nothing that opens below it moves it. The tools take the rest. */
-  html[data-app="home"] .app-body > .canvas-area { flex: 0 1 auto; height: var(--home-wall-area, 44dvh); min-height: 200px; }
-  html[data-app="home"] .home-ideas, html[data-app="home"] .app-body > .home-start { display: none !important; }
-
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-dock { display: flex; }
-  html[data-app="home"] .home-ask #insight-ask { position: static; width: auto; box-shadow: none; padding: 14px 16px 16px; border-radius: 16px; font-size: 13px; }
-  html[data-app="home"] .home-ask #insight-ask h2 { font-size: 16px; }
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { display: grid; gap: 8px; flex: none; max-height: 34dvh; overflow-y: auto; }
-  html[data-app="home"] .home-dock { flex: 1 1 auto; min-height: 118px; max-height: 460px; box-sizing: border-box; flex-direction: column; gap: 6px; background: #fff; border-radius: 22px; padding: 10px 10px 6px; container: dock / size; }
-  html[data-app="home"] .home-tools { flex: 1; min-height: 76px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  html[data-app="home"] .home-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; border: 0; border-radius: 16px; font: 600 14px/1 'Onest', sans-serif; letter-spacing: -0.02em; cursor: pointer; touch-action: manipulation; }
-  html[data-app="home"] .home-tool small { display: none; font: 500 13px/1.25 'Onest', sans-serif; letter-spacing: -0.01em; opacity: 0.82; }
-  /* With room: four big tiles, two by two, each says what it is for (wireframe 2). */
-  @container dock (min-height: 250px) {
-    html[data-app="home"] .home-tools { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-    html[data-app="home"] .home-tool { align-items: flex-start; justify-content: flex-end; padding: 14px 16px; text-align: left; font-size: 20px; letter-spacing: -0.03em; }
-    html[data-app="home"] .home-tool svg { margin-bottom: auto; width: 30px; height: 30px; }
-    html[data-app="home"] .home-tool small { display: block; min-height: 2.5em; }      /* two lines held for every tile: the titles of a row stand on one line (alignment) */
-  }
-  html[data-app="home"] .home-tool.is-ink { background: var(--ink); color: #fff; }
-  html[data-app="home"] .home-tool.is-red { background: var(--red); color: var(--ink); }
-  html[data-app="home"] .home-tool.is-blue { background: var(--blue); color: #fff; }
-  html[data-app="home"] .home-tool.is-yellow { background: var(--yellow); color: var(--ink); }
-  html[data-app="home"] .home-tool:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  html[data-app="home"] .home-tool.is-blue:focus-visible { outline-color: var(--ink); }
-  html[data-app="home"] .home-dock-hint { flex: none; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--text-muted); }
-
+  /* Sheets: above the bar, their edge in ink */
+  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { position: fixed; z-index: 74; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); box-sizing: border-box; width: auto; height: auto; max-height: min(420px, 48dvh); margin: 0; border: 0; border-top: 4px solid var(--ink); border-radius: 0; box-shadow: none; background: var(--desk); overflow-y: auto; overscroll-behavior: contain; }
   html[data-app="home"] body[data-home-view="start"]:not([data-home-sheet="none"]) #home-sheet { display: flex; }
-  html[data-app="home"] .home-sheet { flex: 1 1 auto; flex-direction: column; min-height: 200px; background: #fff; border-radius: 22px; padding: 0 14px; box-sizing: border-box; }
-  html[data-app="home"] body[data-home-sheet-size="large"] .home-sheet { height: 74dvh; max-height: none; }
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet-size="large"] .full-small { display: none; }      /* the wall is small then: no button over it */
+  html[data-app="home"] #home-sheet { flex-direction: column; padding: 0 16px; overflow: hidden; }
+  html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { max-height: calc(100dvh - var(--header-h) - var(--bar-h) - 24px); height: 74dvh; }
+  html[data-app="home"] body[data-home-view="settings"] .app-body > .panel-left { max-height: calc(100dvh - var(--header-h) - var(--bar-h) - var(--edge-t) - var(--edge-b) - 24px); padding: 8px 16px 20px; }
+  html[data-app="home"] body[data-home-view="settings"] #btn-home-back { display: inline-flex !important; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { display: grid; gap: 8px; padding: 0 0 4px; max-height: 40dvh; }
+  html[data-app="home"] .home-ask #insight-ask { position: static; width: auto; box-shadow: none; padding: 14px 16px 16px; border-radius: 0; font-size: 13px; }
+  html[data-app="home"] .home-ask #insight-ask h2 { font-size: 16px; }
+  html[data-app="home"] .sheet-leaving { display: contents; }
+  html[data-app="home"] .sheet-leaving > * { pointer-events: none; z-index: 73 !important; }
+
+  /* A chosen thing: one line (name, size, copy, delete, close); the bar opens the figures */
+  html[data-app="home"] .app-body > .panel-right { padding: 0 16px 12px; }
+  html[data-app="home"] body:is([data-home-bar="picture"], [data-home-bar="zone"]):not([data-home-settings]) .app-body > .panel-right { padding-bottom: 0; }
+  html[data-app="home"] body[data-home-bar="picture"]:not([data-home-settings]) :is(#frame-editor > :not(#home-card), #home-card > :not(.hc-head, #hc-stairs, #hc-notes)) { display: none !important; }
+  html[data-app="home"] body[data-home-bar="zone"]:not([data-home-settings]) #inspector-empty-zone > :not(.iez-title, .hc-delete) { display: none !important; }
+  html[data-app="home"] body[data-home-bar="zone"] .panel-right > .home-back { display: inline-flex; align-items: center; justify-content: center; position: absolute; z-index: 4; top: 4px; right: 12px; min-height: 44px; min-width: 44px; padding: 0 4px; font-weight: 600; }
+  html[data-app="home"] body[data-home-bar="zone"] #frame-edit-hint { margin: 0; padding: 0; text-align: left; }
+  html[data-app="home"] body[data-home-bar="zone"] .iez-title { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding-right: 124px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em; }
+  html[data-app="home"] .iez-size.only-phone { display: inline; }
+  html[data-app="home"] .iez-size { color: var(--text-muted); font-size: 14px; font-weight: 400; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  html[data-app="home"] #inspector-empty-zone > .hc-delete { position: absolute; z-index: 4; top: 4px; right: 72px; width: 44px; min-height: 44px; margin: 0; padding: 0; justify-content: center; background: none; border: 0; font-size: 0; }
+  html[data-app="home"] #inspector-empty-zone > .hc-delete svg { width: 22px; height: 22px; margin: 0; }
+  html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] .zone-grid > label:not(:has([data-f="left"], [data-f="bottom"], [data-f="clearance"])), html[data-app="home"] body[data-home-bar="zone"]:not([data-home-zone-tab="place"]) .zone-grid > label:has([data-f="left"], [data-f="bottom"], [data-f="clearance"]), html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] :is(.iez-furniture, .iez-niche) { display: none; }
+  html[data-app="home"] .panel-right .hc-head { margin: 0; padding: 0; }
+  html[data-app="home"] .panel-right #frame-editor.has-card { padding: 0; }
+  html[data-app="home"] .panel-right .hc-title { min-height: 52px; gap: 2px; }
+  html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
+  html[data-app="home"] .panel-right #hc-sub { margin: -8px 0 10px; padding: 0; }
+  html[data-app="home"] .hc-title .hc-acts { display: flex; flex: none; gap: 0; margin: 0; }
+  html[data-app="home"] #home-card .hc-title .hc-acts .btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; background: none; border: 0; box-shadow: none; }
+  html[data-app="home"] .hc-title .hc-acts .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] .hc-title .hc-acts svg { width: 22px; height: 22px; margin: 0; }
+  html[data-app="home"] .panel-right .hc-title .hc-done { padding: 0 4px 0 8px; font-weight: 600; }
+  html[data-app="home"] :is(.hc-head, .iez-title) { touch-action: none; }
+  html[data-app="home"] body:not([data-home-settings]) #hc-sub { display: none; }
+  html[data-app="home"] .hc-figures:has(.hc-step) { grid-template-columns: minmax(0, 1fr); }
+  html[data-app="home"] .hc-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+  html[data-app="home"] .hc-pm.only-phone { display: block; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 500 24px/1 'Onest', sans-serif; cursor: pointer; touch-action: manipulation; }
+  html[data-app="home"] .hc-pm:disabled { color: #8b8e99; }
+  html[data-app="home"] .hc-pm:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* Nothing chosen and tapped beside: only the wall */
+  html[data-app="home"] :is(.app-header, #home-dock, #view-switch) { transition: opacity var(--feel-normal, 220ms), visibility 0s; }
+  html[data-app="home"] body[data-home-bare] :is(.app-header, #home-dock, #view-switch, #home-ask) { opacity: 0; visibility: hidden; transition: opacity var(--feel-normal, 220ms), visibility 0s var(--feel-normal, 220ms); }
+
   html[data-app="home"] .home-sheet-grab { flex: none; align-self: center; width: 80px; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }
   html[data-app="home"] .home-sheet-grab::before { content: ""; position: absolute; left: 22px; right: 22px; top: 8px; height: 5px; border-radius: 3px; background: #d5d7de; }
   html[data-app="home"] .home-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  html[data-app="home"] .home-sheet-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.04em; }
+  html[data-app="home"] .home-sheet-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.04em; }
   html[data-app="home"] .home-sheet-done { min-height: 44px; padding: 0 4px; font-weight: 600; }
   html[data-app="home"] .home-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 14px; }
 
@@ -806,21 +794,19 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
 }
 
 
-/* ============================================================
-   A phone on its side (no whole screen open): the same tools, the wall on
-   the left at full height, tools, sheets and cards in a column on the
-   right. Until the landscape step of the wireframes (12, 13).
-   ============================================================ */
+/* A phone on its side: the bar in a column on the right, the switch in the middle of the header, sheets beside the bar. */
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] .app-body { display: grid; grid-template-columns: minmax(0, 1fr) min(330px, 44vw); grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 0 8px 8px; }
-  html[data-app="home"] .app-body > .canvas-area { grid-column: 1; grid-row: 1 / -1; height: auto; min-height: 0; }
-  html[data-app="home"] .app-body > :not(.canvas-area) { grid-column: 2; }
-  html[data-app="home"] .app-body > #home-ask { grid-row: 1; }
-  html[data-app="home"] .app-body > :is(#home-dock, #home-sheet, .panel) { grid-row: 2; min-height: 0; max-height: none; height: auto; }
-  html[data-app="home"] body:not([data-home-view="start"]) .app-body > .panel { grid-row: 1 / -1; }
-  html[data-app="home"] .home-tool { min-height: 0; }
-  html[data-app="home"] .home-sheet { height: auto; }
-  html[data-app="home"] body[data-home-sheet-size="large"] .home-sheet { height: auto; }
+  html[data-app="home"] { --header-h: 44px; --bar-w: 80px; }
+  html[data-app="home"] #home-dock { left: auto; top: calc(var(--header-h) + var(--edge-t)); height: auto; width: calc(var(--bar-w) + var(--edge-r)); padding: 4px calc(4px + var(--edge-r)) 4px 4px; border-top: 0; border-left: 1px solid #dfe1e7; }
+  html[data-app="home"] #home-dock > div { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); }
+  html[data-app="home"] #home-dock button { border-radius: 10px; font-size: 12px; letter-spacing: -0.02em; }
+  html[data-app="home"] #view-switch { z-index: 82; bottom: auto; top: var(--edge-t); left: 50%; right: auto; translate: -50% 0; justify-items: center; }
+  html[data-app="home"] #home-idea-pick { max-width: 118px; }
+  html[data-app="home"] .view-seg { padding: 0; background: none; box-shadow: none; order: -1; }
+  html[data-app="home"] .view-thumb { left: 0; top: 3px; bottom: 3px; }
+  html[data-app="home"] :is(#home-sheet, .app-body > .panel, #home-ask, #home-list) { left: auto; right: calc(var(--bar-w) + var(--edge-r)); bottom: 0; width: min(320px, 46vw); max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
+  html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { height: auto; }
+  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
   html[data-app="home"] .home-sheet-grab { display: none; }
   html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
@@ -849,10 +835,6 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .home-sheet-grab { height: 44px; width: 120px; margin-bottom: -14px; }
   html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
-}
-/* Phone: the size under the wall opens "Dein Raum" with the room from above, so the small floor plan gives way to it. */
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] body:not([data-full]) #room-map { display: none; }
 }
 /* A sheet is pulled by its grabber and its title (home-ui.js): the browser does not scroll there. */
 html[data-app="home"] :is(.home-sheet-grab, .home-sheet-head) { touch-action: none; }
@@ -902,6 +884,7 @@ html[data-app="home"] .pool-stars { display: inline-flex; gap: 1px; }
 html[data-app="home"] .pool-stars svg { fill: currentColor; }
 
 /* F1: the picture card's head stays while the card scrolls; four tabs (wireframes 5, 6, 9) */
+html[data-app="home"] .only-phone { display: none; }
 html[data-app="home"] .hc-head { position: sticky; top: 0; z-index: 3; background: var(--surface, #fff); margin: 0 -2px; padding: 2px 2px 10px; }
 html[data-app="home"] .hc-title { display: flex; align-items: center; gap: 10px; }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { flex: 1 1 auto; width: auto !important; min-width: 0; margin: 0 0 0 -10px; }      /* over the phone's calc(100% - 70px) */
@@ -910,6 +893,7 @@ html[data-app="home"] .panel-right:has(#home-card:not([hidden])) > .home-back { 
 html[data-app="home"] .hc-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 10px; padding: 3px; border-radius: 13px; background: var(--quiet); }
 html[data-app="home"] .hc-tabs [role="tab"] { min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; padding: 0 4px; }
 html[data-app="home"] .hc-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: #fff; }
+html[data-app="home"] #home-card .hc-tabs svg { display: none; }      /* the signs belong to the phone's bar (#home-dock) */
 html[data-app="home"] .hc-tabs [role="tab"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 html[data-app="home"] .hc-pane[hidden] { display: none; }
 html[data-app="home"] .hc-pane { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
@@ -971,31 +955,6 @@ html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Dupl
 }
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
-
-/* Job 3 (owner: "die weissen backgroundkacheln weglassen damit mehr platz haben", "Weiss weg + Kacheln kleiner",
-   "Deine Ideen dort zeigen"): an upright phone's start shows the wall on the page itself, one slim row of the four
-   tools under it, and "Deine Ideen" in the rest of the height. Everything on the wall's edge lines (14 px in). */
-@media (max-width: 760px) and (min-height: 501px) {
-  html[data-app="home"] .app-body > .canvas-area { background: transparent; border-radius: 0; box-shadow: none; }
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] .app-body { flex: 0 1 auto; min-height: 0; }      /* a tall wall gives way, the row of tools stays on screen */
-  html[data-app="home"] .home-dock { flex: none; min-height: 0; max-height: none; background: none; border-radius: 0; padding: 0 14px; gap: 6px; container-type: normal; }      /* as tall as its one row */
-  html[data-app="home"] .home-tools { flex: none; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  html[data-app="home"] .home-tool { flex-direction: column; justify-content: center; min-height: 58px; padding: 6px 2px; gap: 4px; border-radius: 14px; font-size: 13px; }
-  html[data-app="home"] .home-tool svg { width: 20px; height: 20px; flex: none; margin: 0 !important; }
-  html[data-app="home"] .home-tool small { display: none !important; }
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"]:not([data-home-list="on"]) .home-ideas { display: grid !important; flex: 1 1 0; height: auto; min-height: 0; overflow-y: auto; align-content: start; padding: 4px 24px 10px; }
-  html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-idea-pick { visibility: hidden; }      /* the ideas are said once, below */
-  html[data-app="home"] .app-header { padding-left: 24px; padding-right: 24px; }      /* header, toolbar, wall, tiles, ideas: one pair of edge lines */
-  html[data-app="home"] #full-ui .full-small { right: 14px; left: 14px; }
-}
-@media (max-width: 419px) and (min-height: 501px) {
-  /* "Masse" stays a word (DECISIONS): the row gets its room from tighter spacing */
-}
-@media (max-width: 760px) and (min-height: 760px) {
-  html[data-app="home"] body[data-home-view="start"] .home-idea { width: 168px; }
-  html[data-app="home"] body[data-home-view="start"] .home-idea .vc-look { height: 96px; }
-  html[data-app="home"] body[data-home-view="start"] .home-idea.is-new { min-height: 134px; width: 120px; }
-}
 
 /* Job 3: the first start, the wall asked once (home-first.js, wireframe 1) */
 html[data-app="home"] #home-first { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--page, #e9e9ef); display: flex; justify-content: center; }
@@ -1318,4 +1277,3 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 14px; }
   html[data-app="home"] #hang-mode p { font-size: 14px; margin: 2px 0; }
 }
-@media (max-width: 359px) { html[data-app="home"] #full-ui #btn-focus { padding: 0 8px; } }      /* clear of "Wand A" */

@@ -86,9 +86,15 @@ if (!b || !p) continue;
 b.setAttribute('aria-selected', String(t === id)); b.tabIndex = t === id ? 0 : -1; p.hidden = t !== id;
 }
 };
+WandCard.tapTab = function (id) {
+const phone = window.WandFull && WandFull.on(), open = document.body.dataset.homeSettings === 'open', same = open && WandCard.tab === id;
+WandCard.showTab(id);
+if (phone) WandFull.settings(!same);
+};
 WandCard.reveal = function (el) {
 const p = el && el.closest && el.closest('.hc-pane');
 if (p) WandCard.showTab(p.id.replace('hc-pane-', ''));
+if (p && window.WandFull && WandFull.on()) WandFull.settings(true);
 return el;
 };
 WandCard.FIELDS = {
@@ -154,6 +160,7 @@ const el = document.getElementById(id);
 const typing = el === document.activeElement && el._wandShown && el.value !== el._wandShown.text;
 if (!typing) WandUnits.setInputValue(el, d.get(f));
 el.disabled = f.locked && (id === 'hc-centre' || id === 'hc-left');
+for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled;
 }
 };
 WandCard.acrossTo = function (f, side) {
@@ -235,11 +242,14 @@ const card = document.createElement('div');
 card.id = 'home-card'; card.hidden = true;
 let seen = null;
 try { seen = localStorage.getItem(WandCard.SEEN_KEY); } catch { /* private mode */ }
-const fields = ids => `<div class="hc-figures">${ids.map(id => [id, WandCard.FIELDS[id]]).map(([id, d]) =>
-`<label><span>${d.label}</span><span class="hc-value"><input type="number" step="0.1" id="${id}"><span data-unit></span></span></label>`).join('')}</div>`;
+const step = (id, d, dir) => `<button type="button" class="hc-pm only-phone" data-step="${dir}" data-for="${id}" aria-label="${d.label}: ${dir > 0 ? 'mehr' : 'weniger'}">${dir > 0 ? '+' : '−'}</button>`;
+const fields = ids => `<div class="hc-figures">${ids.map(id => [id, WandCard.FIELDS[id]]).map(([id, d]) => {
+const one = `<label><span>${d.label}</span><span class="hc-value"><input type="number" step="0.1" id="${id}"><span data-unit></span></span></label>`;
+return id === 'hc-centre' || id === 'hc-left' ? `<div class="hc-step">${step(id, d, -1)}${one}${step(id, d, 1)}</div>` : one;
+}).join('')}</div>`;
 card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" id="hc-name" aria-label="Name des Bildes" maxlength="80"><button type="button" class="home-link hc-done" data-home="start">Fertig</button></div>
       <div id="hc-sub"></div>
-      <div class="hc-tabs" role="tablist" aria-label="Bild einstellen">${WandCard.TABS.map(([id, t]) => `<button type="button" role="tab" id="hc-tab-${id}" data-hc-tab="${id}" aria-controls="hc-pane-${id}">${t}</button>`).join('')}</div></div>
+      <div class="hc-tabs" role="tablist" aria-label="Bild einstellen">${WandCard.TABS.map(([id, t]) => `<button type="button" role="tab" id="hc-tab-${id}" data-hc-tab="${id}" aria-controls="hc-pane-${id}">${WandIcons.svg({ bild: 'photo', rahmen: 'portrait', haengen: 'pictures', lage: 'move' }[id], 24)}<span>${t}</span></button>`).join('')}</div></div>
     <div id="hc-stairs"></div>
     <div id="hc-notes"></div>
     <div class="hc-pane" id="hc-pane-bild" role="tabpanel" aria-labelledby="hc-tab-bild">
@@ -264,7 +274,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}
     </div>
-    <div class="hc-row"><button type="button" class="btn btn-secondary" id="hc-copy">${WandIcons.svg('copy', 17)} Duplizieren</button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete">${WandIcons.svg('trash', 17)} Löschen</button></div>
+    <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren">${WandIcons.svg('copy', 17)}<span>Duplizieren</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>
     <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content"><span>Genauer einstellen<small>Rahmentyp, Format, Aufhängung, Gewicht</small></span></button>`;
 editor.insertBefore(card, single);
 document.getElementById('hc-notes').append(document.getElementById('fe-warnings'));
@@ -299,13 +309,14 @@ if (document.querySelector('#hc-nail .nail-box.is-open')) WandCard.showTab('haen
 });
 on('hc-swap', 'click', () => WandMotifs.open());
 on('hc-pool', 'click', () => { if (WandHome.small()) WandHome.tool('pictures'); else { WandImagePool.toggleStrip(true); WandHome.update(); document.querySelector('#image-strip .image-asset-card')?.focus(); } });
-card.querySelector('.hc-tabs').addEventListener('click', e => { const b = e.target.closest('[data-hc-tab]'); if (b) WandCard.showTab(b.dataset.hcTab); });
+card.querySelector('.hc-tabs').addEventListener('click', e => { const b = e.target.closest('[data-hc-tab]'); if (b) WandCard.tapTab(b.dataset.hcTab); });
 card.querySelector('.hc-tabs').addEventListener('keydown', e => {
 const i = WandCard.TABS.findIndex(([t]) => t === WandCard.tab), n = WandCard.TABS.length;
 const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
 if (to < 0) return;
 e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementById(`hc-tab-${WandCard.tab}`).focus();
 });
+document.getElementById('hc-pane-lage').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) WandFull.step(b.dataset.for, Number(b.dataset.step)); });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
 on('hc-across', 'click', e => { const b = e.target.closest('[data-across]'); if (b) WandCard.across(b.dataset.across); });
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places

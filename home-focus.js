@@ -50,7 +50,7 @@ const step = isStaircaseWall() && isXWithinStaircaseSegment(cx) ? Math.min(H, ge
 edge('u', p.y + p.height, step, cx, step < H - 0.05 ? 'Stufe' : 'Boden');
 return Object.values(best);
 };
-WandFocus.insets = () => (window.WandFull && WandFull.insets()) || { top: 4, bottom: WandHome.small() ? 60 : 72, left: 0, right: 0 };
+WandFocus.insets = () => (window.WandFull && WandFull.insets(true)) || { top: 4, bottom: WandHome.small() ? 60 : 72, left: 0, right: 0 };
 WandFocus.svg = function () {
 const t = WandFocus.thing(), wrap = document.getElementById('svg-wrapper');
 if (!t || !WandHome.calm()) return '';
@@ -100,7 +100,7 @@ WandFocus.sync();
 WandFocus.stop = function () {
 if (!WandFocus.on) return;
 WandFocus.on = false; WandFocus._key = '';
-if (window.Wand3D && Wand3D.active) Object.assign(state.view, computeFitView()); else fitViewAnimated();
+if (window.Wand3D && Wand3D.active) Object.assign(state.view, computeFitView()); else if (window.WandFull && WandFull.on()) WandFull.glideTo(computeFitView()); else fitViewAnimated();
 WandFocus.button();
 };
 WandFocus.toggle = () => (WandFocus.on ? WandFocus.stop() : WandFocus.start());
@@ -109,12 +109,12 @@ WandFocus.button();
 if (!WandFocus.on || (state.drag && state.drag.active) || (state.zoneDrag && state.zoneDrag.moved)) return;
 const t = WandFocus.thing();
 if (!t) { WandFocus.stop(); return; }
-const w = document.getElementById('svg-wrapper'), p = t.box, key = [t.id, p.x, p.y, p.width, p.height, w.clientWidth, w.clientHeight, document.body.dataset.full].join();
+const w = document.getElementById('svg-wrapper'), p = t.box, key = [t.id, p.x, p.y, p.width, p.height, w.clientWidth, w.clientHeight, ...Object.values(WandFocus.insets())].join();
 if (key === WandFocus._key) { if (state.view.userAdjusted === false) { WandFocus.on = false; WandFocus.button(); render(); } return; }
 WandFocus._key = key;
 if (!w.clientWidth) return;
 state.view.userAdjusted = true;
-animateViewTo(WandFocus.view(p));
+if (window.WandFull && WandFull.on()) WandFull.glideTo(WandFocus.view(p)); else animateViewTo(WandFocus.view(p));
 };
 WandFocus.tapped = function () {
 const t = WandFocus.thing(), now = performance.now(), last = WandFocus._tap;
@@ -127,9 +127,10 @@ return true;
 WandFocus.button = function () {
 const b = document.getElementById('btn-focus');
 if (!b) return;
-const text = WandFocus.on ? 'Ganz' : 'Fokus', hide = !WandFocus.thing();
-if (b.textContent !== text) { b.textContent = text; b.title = WandFocus.on ? 'Die ganze Wand zeigen' : 'Das Gewählte gross zeigen'; }
-if (b.hidden !== hide) { b.hidden = hide; document.body.dataset.homeChosen = hide ? 'off' : 'on'; }
+const phone = window.WandFull && WandFull.on(), text = WandFocus.on && !phone ? 'Ganz' : 'Fokus', chosen = !!WandFocus.thing(), hide = !chosen && !phone;      // on a phone: one of three in the switch (home-full.js)
+if (b.textContent !== text) { b.textContent = text; b.title = text === 'Ganz' ? 'Die ganze Wand zeigen' : 'Das Gewählte gross zeigen'; }
+if (b.hidden !== hide) b.hidden = hide;
+if (document.body.dataset.homeChosen !== (chosen ? 'on' : 'off')) document.body.dataset.homeChosen = chosen ? 'on' : 'off';
 };
 WandFocus._along = function () {
 WandFocus._raf = -1;                                                     // running: the move sent below starts no second one
@@ -150,8 +151,9 @@ WandFocus._raf = requestAnimationFrame(WandFocus._along);
 if (!window.WandHome || !WandHome.on()) return;
 const b = document.createElement('button');
 b.type = 'button'; b.id = 'btn-focus'; b.className = 'btn btn-secondary'; b.hidden = true;
-b.addEventListener('click', WandFocus.toggle);
+b.addEventListener('click', () => (window.WandFull && WandFull.on() ? WandFull.look('fokus') : WandFocus.toggle()));
 document.getElementById('btn-wall-3d').before(b);
+if (window.WandFull && WandFull._place) WandFull._place();
 document.addEventListener('mousemove', e => {
 WandFocus._move = { x: e.clientX, y: e.clientY, alt: e.altKey };
 if (WandFocus.on && !WandFocus._raf && (state.drag || state.zoneDrag)) WandFocus._raf = requestAnimationFrame(WandFocus._along);

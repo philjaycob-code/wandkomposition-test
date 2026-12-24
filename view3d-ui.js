@@ -118,7 +118,8 @@ const on = Wand3D.active;
 document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on));
 document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
 const one = document.getElementById('btn-wall-3d');                       // Zuhause: one button, it says where it leads
-if (one) { one.textContent = on ? '2D' : '3D'; one.title = on ? 'Plan: messen und bearbeiten' : 'Raum: die Wand in 3D ansehen'; }
+if (one && window.WandFull && WandFull.on()) { one.textContent = '3D'; one.title = 'Raum: die Wand in 3D ansehen'; }      // one of three in the switch
+else if (one) { one.textContent = on ? '2D' : '3D'; one.title = on ? 'Plan: messen und bearbeiten' : 'Raum: die Wand in 3D ansehen'; }
 document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
 if (window.WandFocus) WandFocus.sync();
 const host = document.getElementById('wall3d');
@@ -247,7 +248,7 @@ Promise.resolve(asked).then(a => Wand3D.lookStart(a === 'granted'), () => Wand3D
 };
 Wand3D.initLook = function () {
 if (!window.WandHome || !WandHome.on() || document.getElementById('btn-look')) return;
-const small = document.querySelector('#full-ui .full-small');
+const small = document.querySelector('#view-switch .view-more');
 if (!small) return;
 const b = document.createElement('button');
 b.type = 'button'; b.id = 'btn-look'; b.hidden = true; b.setAttribute('aria-pressed', 'false');

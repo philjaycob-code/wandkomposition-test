@@ -64,15 +64,11 @@ if (!area) return;
 const r = area.getBoundingClientRect(), w = Math.min(420, r.width - 16);
 let top = Math.max(r.top, bar && bar.checkVisibility() ? bar.getBoundingClientRect().bottom : 0) + 8;
 Object.assign(box.style, { left: `${Math.round(r.left + (r.width - w) / 2)}px`, width: `${Math.round(w)}px` });
-if (WandHome.small()) {
-const h = box.offsetHeight, right = innerWidth - r.right - 16, left = r.left - 16;
-if (innerHeight - r.bottom - 16 >= h) top = innerHeight - h - 8;                  // upright: at the screen's bottom edge, under the wall (the list of holes opens right under the wall)
-else if (Math.max(right, left) >= 240) {                                         // sideways: beside the wall, over the tiles
-const w2 = Math.min(420, Math.max(right, left)), x = right >= left ? r.right + 8 + (right - w2) / 2 : 8 + (left - w2) / 2;
-Object.assign(box.style, { left: `${Math.round(x)}px`, width: `${Math.round(w2)}px` });
-top = Math.max(8, Math.min(innerHeight - box.offsetHeight - 8, r.top));
-} else top = innerHeight - h - 8;                                                // no room beside it: the screen's bottom edge
+if (WandHome.small()) {                                                            // home-full.js counts it as a sheet: the wall moves aside
+if (WandFull.sideways()) Object.assign(box.style, { left: `${innerWidth - 328}px`, width: '320px' });
+top = innerHeight - box.offsetHeight - 8;
 }
 box.style.top = `${Math.round(top)}px`;
+if (window.WandFull) WandFull.settle();
 };
-WandReady.close = function () { document.getElementById('home-ready')?.remove(); };
+WandReady.close = function () { const box = document.getElementById('home-ready'); if (box) { box.remove(); if (window.WandFull) WandFull.settle(); } };

@@ -187,7 +187,9 @@ if (!sheet) return;
 const empty = WandHome._emptyChosen();
 if (kind !== 'pictures') WandHome._fillFor = null;
 else if (empty) WandHome._fillFor = empty.id;
+if (kind && window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
 if (kind && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);
+if (!kind && WandHome._sheet) WandFull.leave(sheet, WandFull._vel);
 if (kind && WandHome._settings) WandHome._settings = false;
 const pool = document.getElementById('image-strip'), start = document.getElementById('home-start');
 if (WandHome._sheet === 'pictures' && kind !== 'pictures') document.getElementById('home-pool-panel').append(pool);
@@ -205,7 +207,7 @@ WandHome._fillNote();
 if (kind === 'menu') { document.getElementById('hs-menu').append(start); start.setAttribute('role', 'region'); }      // a complementary landmark may not stand inside the sheet
 }
 WandHome.update();
-if (kind && kind !== was && window.WandFeel) WandFeel.rise(sheet);
+if (kind && !was) WandFull.enter(sheet);
 if (kind) sheet.querySelector('.home-sheet-done').focus({ preventScroll: true });
 else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[data-home="tool:${was}"]`)?.focus({ preventScroll: true });
 };
@@ -226,6 +228,8 @@ return `<div class="home-rows">
     ${row('hang', 'Jetzt aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
     ${row('click:btn-project-save', 'Speichern', '')}
+    ${row('click:btn-export-open', 'Export / Drucken', 'Masse, Bohrplan, Einkaufsliste')}
+    <button type="button" class="home-row" id="btn-home-select" data-home="select"${state.frames.length ? '' : ' disabled'}><b>Mehrere auswählen</b><span>Ausrichten, verteilen, gleich gross</span></button>
     ${row('click:btn-redo', 'Wiederholen', '', redo && redo.disabled ? ' disabled' : '')}
     ${row('figures', WandHome._figures ? 'Masse ausblenden' : 'Masse anzeigen', 'Abstände und Bohrpunkte auf der Wand')}
     ${row('click:btn-load-example', 'Beispiel laden', '')}
@@ -253,25 +257,23 @@ return `<button id="image-strip-upload-btn" class="home-idea is-new" type="butto
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
     ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;
 };
-WandHome.fitArea = function () {
-const root = document.documentElement, area = document.querySelector('.canvas-area'), wrap = document.getElementById('svg-wrapper');
-if (document.body.dataset.full) return;                      // on the whole screen the area is the screen: keep the value for after
-if (!WandHome.phone() || !area || !wrap || !wrap.clientWidth) { root.style.removeProperty('--home-wall-area'); return; }
-const box = (window.WandRoomUI && WandRoomUI.fitBox()) || { width: state.wall.width, height: state.wall.height };
-const chrome = area.getBoundingClientRect().height - wrap.clientHeight;          // toolbar, rulers
-const px = `${Math.ceil(chrome + 32 + (wrap.clientWidth - 28) * box.height / box.width + 64)}px`;     // computeFitView's edges; below: the size and "Gross"
-if (root.style.getPropertyValue('--home-wall-area') !== px) root.style.setProperty('--home-wall-area', px);
-};
 WandHome.update = function () {
-WandHome.fitArea();
 WandHome._fillNote();
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
 if (!WandHome.on() || !document.getElementById('home-start')) return;
-document.body.dataset.homeView = WandHome.view();
+const view = WandHome.view();
+if (document.body.dataset.homeView === 'picture' && view !== 'picture') WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
+document.body.dataset.homeView = view;
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
 document.body.dataset.homePool = state.ui && state.ui.imageStripExpanded ? 'open' : 'closed';
 document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
+const wall = document.getElementById('home-wall-pick');
+if (wall) {
+const name = `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`, t = wall.lastElementChild, c = WandHome.wallFill();
+if (t.textContent !== name) { t.textContent = name; wall.setAttribute('aria-label', `Dein Raum: ${name}`); }
+if (wall._color !== c) wall.firstElementChild.style.background = wall._color = c;
+}
 const pick = document.getElementById('home-idea-pick');
 if (pick) {
 const opts = _whIdeaPick();
@@ -302,6 +304,7 @@ const fig = document.getElementById('btn-home-figures');
 if (fig) fig.textContent = WandHome._figures ? 'Masse ausblenden' : 'Masse anzeigen';
 if (window.WandCard) WandCard.update();
 if (window.WandList && document.getElementById('home-list')) WandList.update();
+if (window.WandFull) WandFull.bar();
 WandTour.check();
 };
 WandHome.act = function (what) {
@@ -312,6 +315,9 @@ else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
 else if (what === 'motifs') WandMotifs.open();
+else if (what === 'room') WandRoomUI.openSheet({ mode: 'room' });
+else if (what === 'select') { if (WandHome._sheet) WandHome.tool(null); WandSelect.start(); }
+else if (what.startsWith('zone-tab:')) WandFull.zoneTab(what.slice(9));
 else if (what === 'templates') WandTemplatesUI.open();
 else if (what === 'furniture') WandFurnitureUI.open();
 else if (what === 'upload') WandImagePool.openFilePicker();
@@ -408,12 +414,11 @@ const idea = e.target.closest('.home-idea[data-variant-id]');
 if (idea && idea.dataset.variantId && idea.dataset.variantId !== state.activeVariantId) switchVariant(idea.dataset.variantId);
 });
 const dock = document.createElement('nav');
-dock.id = 'home-dock'; dock.className = 'home-dock'; dock.setAttribute('aria-label', 'Hinzufügen');
-const free = window.WandPlan && WandPlan.isFree();
-dock.innerHTML = '<div class="home-tools">' + [['frames', 'is-ink', 'frame-add', 'Rahmen', 'Leere Rahmen, später füllen'], ['pictures', 'is-red', 'pictures', 'Bilder', free ? 'Werke aus Museen' : 'Deine Fotos und Werke aus Museen'],
-['templates', 'is-blue', 'template', 'Vorlagen', `3 bis ${free ? 9 : 15} Bilder`], ['furniture', 'is-yellow', 'furniture', 'Möbel', 'Echte Masse']]
-.map(([k, c, i, t, sub]) => `<button type="button" class="home-tool ${c}" data-home="tool:${k}">${WandIcons.svg(i, 26)}<span>${t}</span><small>${sub}</small></button>`).join('') + '</div>'
-+ '<p class="home-dock-hint">Fang an mit dem, was du schon hast.</p>';
+dock.id = 'home-dock'; dock.className = 'home-dock'; dock.setAttribute('aria-label', 'Werkzeuge');
+dock.innerHTML = '<div class="home-tools">' + [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['furniture', 'furniture', 'Möbel'], ['templates', 'template', 'Vorlagen']]
+.map(([k, i, t]) => `<button type="button" class="home-tool" data-home="tool:${k}">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('') + '</div>'
++ '<div class="zone-tabs" role="group" aria-label="Möbel einstellen">' + [['size', 'ruler', 'Grösse'], ['place', 'move', 'Lage']]
+.map(([k, i, t]) => `<button type="button" data-zone-tab="${k}" data-home="zone-tab:${k}" aria-pressed="false">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('') + '</div>';
 const sheet = document.createElement('section');
 sheet.id = 'home-sheet'; sheet.className = 'home-sheet'; sheet.setAttribute('aria-labelledby', 'home-sheet-title');
 sheet.innerHTML = `<button type="button" class="home-sheet-grab" data-home="sheet-size"></button>
@@ -425,7 +430,10 @@ body.append(ask, sheet, dock);
 ask.addEventListener('submit', onStartSubmit);
 const pick = document.createElement('select');
 pick.id = 'home-idea-pick'; pick.className = 'home-idea-pick'; pick.setAttribute('aria-label', 'Idee');
-document.querySelector('.app-header h1').after(pick);
+const wallPick = document.createElement('button');
+wallPick.type = 'button'; wallPick.id = 'home-wall-pick'; wallPick.className = 'home-wall-pick'; wallPick.dataset.home = 'room';
+wallPick.innerHTML = '<i aria-hidden="true"></i><span></span>';
+document.querySelector('.app-header h1').after(wallPick, pick);
 const hang = document.createElement('button'), hang2 = document.createElement('button');
 hang.id = 'btn-hang-mode'; hang2.id = 'btn-hang-menu';
 for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Jetzt aufhängen'; }
@@ -447,41 +455,12 @@ for (const [i, v] of [[wI, w], [hI, h]]) if (!(v >= 5 && v <= 300)) { WandHome.f
 if (WandHome.addFrame(w, h)) { WandHome._ownSize = false; WandHome.update(); }
 });
 sheet.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._sheet) { e.stopPropagation(); WandHome.tool(null); } });
-let pull = null;
-sheet.addEventListener('pointerdown', e => {
-if (!e.target.closest('.home-sheet-grab, .home-sheet-head') || e.target.closest('.home-sheet-done')) return;
-pull = { y: e.clientY, t: performance.now(), dy: 0, moved: false, id: e.pointerId };
-});
-addEventListener('pointermove', e => {
-if (!pull || e.pointerId !== pull.id) return;
-const raw = e.clientY - pull.y;
-if (Math.abs(raw) > 6) pull.moved = true;
-if (!pull.moved) return;
-pull.dy = raw > 0 ? raw : Math.max(-14, raw * 0.2);             // up: a rubber band, at most 14 px
-pull.v = raw / Math.max(1, performance.now() - pull.t);
-sheet.style.transform = `translateY(${pull.dy}px)`;
-});
-const letGo = e => {
-if (!pull || (e && e.pointerId !== pull.id)) return;
-const p = pull; pull = null;
-sheet.style.transform = '';
-if (!p.moved) return;
-sheet._swiped = true; setTimeout(() => { sheet._swiped = false; }, 0);    // the click after it is not a tap on the grabber
-if (p.dy > 80 || (p.dy > 24 && p.v > 0.5)) {
-const gone = WandHome._sheet, close = () => { if (WandHome._sheet === gone) WandHome.tool(null); };      // another sheet opened meanwhile stays (job 26)
-if (window.WandFeel) WandFeel.sink(sheet, p.dy, close); else close();
-}
-else if (window.WandFeel) WandFeel.settle(sheet, p.dy);
-};
-addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
-sheet.addEventListener('click', e => { if (sheet._swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('btn-header-more')?.addEventListener('click', e => {
 if (!WandHome.small()) return;
 e.preventDefault(); e.stopImmediatePropagation();
 WandHome.tool(WandHome._sheet === 'menu' ? null : 'menu');
 }, true);
 matchMedia('(max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse)').addEventListener('change', e => { if (!e.matches && WandHome._sheet) WandHome.tool(null); WandHome.update(); });
-addEventListener('resize', () => requestAnimationFrame(() => WandHome.fitArea()));
 WandImagePool.renderStrip();                           // drawn before this file was there: now with its own header
 WandHome.update();
 })();
