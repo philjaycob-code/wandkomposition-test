@@ -25,17 +25,30 @@ WandCard.picture = function (f) {
 const l = WandCard.look(f), m = 2 * (l.bar + l.mat);
 return { width: Math.round((f.width - m) * 10) / 10, height: Math.round((f.height - m) * 10) / 10 };
 };
-WandCard.setLook = function (part, value, all) {
+WandCard.roomFor = function (f, id, cm) {
+const k = window.WandHang && WandHang.assumed(f) ? cm / (id === 'hc-width' ? f.width : f.height) : null;
+const w = id === 'hc-width' ? cm : k ? f.width * k : f.width, h = id === 'hc-height' ? cm : k ? f.height * k : f.height;
+const was = WandCard.picture(f), p = WandCard.picture({ ...f, width: w, height: h });
+const wOk = p.width >= 1 || p.width >= was.width, hOk = p.height >= 1 || p.height >= was.height;
+return k ? wOk && hOk : id === 'hc-width' ? wOk : hOk;
+};
+WandCard.setLook = function (part, value, all) { return WandCard.setLooks({ [part]: value }, all); };
+WandCard.setLooks = function (change, all, colour) {
 const f = WandCard.frame();
 if (!f) return false;
-if (part === 'bar' && !(value >= 0.5 && value <= 20)) return false;
-if (part === 'mat' && !(value >= 0 && value <= 30)) return false;
+if ('bar' in change && !(change.bar >= 0.5 && change.bar <= 20)) return false;
+if ('mat' in change && !(change.mat >= 0 && change.mat <= 30)) return false;
+const sized = 'bar' in change || 'mat' in change;
 const frames = (all ? state.frames : [f]).filter(x => !x.locked), moved = new Set(frames.map(x => x.id));
 for (const x of frames) {
 const was = { x: x.x, y: x.y, w: x.width, h: x.height }, open = !!window.WandHang && WandHang.assumed(x);
-const l = WandCard.look(x), p = WandCard.picture(x), next = { ...l, [part]: value };
-if (part !== 'round') {
-if (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM) continue;      // too small to say where the picture is
+const l = WandCard.look(x), p = WandCard.picture(x);
+const small = sized && (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM);      // too small to say where the picture is
+if (colour) x.mouldingHex = colour;
+if (small && !('round' in change)) continue;
+const next = small ? { ...l, round: change.round } : { ...l, ...change };
+if (next.bar === l.bar && next.mat === l.mat && !!next.round === !!l.round) continue;      // as it is: reckoning the frame anew from a rounded size would let it creep
+if (sized && !small && (next.bar !== l.bar || next.mat !== l.mat)) {      // corners alone change no size
 const cx = x.x + x.width / 2, cy = x.y + x.height / 2, m = 2 * (next.bar + next.mat);
 x.width = Math.round((p.width + m) * 10) / 10; x.height = Math.round((p.height + m) * 10) / 10;
 if (open) x.assumedSize = { width: x.width, height: x.height };             // another frame around it confirms no size
@@ -88,15 +101,18 @@ if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldE
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', !s.dataset.sec.split(' ').includes(now));
 };
 WandCard._lookHtml = function (f) {
-const l = WandCard.look(f), p = WandCard.picture(f), len = cm => WandUnits.screenLength(cm), u = WandUnits.fieldUnit(), colour = WandCard.moulding(f) || '#26262a';
+const tape = WandUnits.compact() && WandUnits.isImperial();
+const l = WandCard.look(f), p = WandCard.picture(f), len = cm => WandUnits.screenLength(cm), u = tape ? '' : WandUnits.fieldUnit(), colour = WandCard.moulding(f) || '#26262a';
 const chips = (part, label, list, now, name) => {
 const own = !list.includes(now);
 return `<div class="hc-look-row" data-sec="${part === 'bar' ? 'leiste' : 'mat'}" role="group" aria-label="${label}"><span>${label}</span><div class="hc-chips">${list.map(v => `<button type="button" class="hc-opt" data-look="${part}" data-value="${v}" aria-pressed="${!own && v === now}">${WandCard._preview(colour, part === 'bar' ? v : l.bar, part === 'mat' ? v : l.mat)}<span>${name(v)}</span></button>`).join('')}` +
-`<label class="hc-look-own${own ? ' is-on' : ''}"><span class="visually-hidden">${label} eigene</span><input type="number" step="0.1" min="0" inputmode="decimal" data-look-own="${part}" value="${own ? WandUnits.formatInputValue(now) : ''}" placeholder="Eigene"><span>${u}</span></label></div></div>`;
+`<label class="hc-look-own${own ? ' is-on' : ''}"><span class="visually-hidden">${label} eigene</span><input ${tape ? 'type="text" autocomplete="off"' : 'type="number" step="0.1" min="0"'} inputmode="decimal" data-look-own="${part}" value="${own ? escHtml(WandUnits.formatInputValue(now)) : ''}" placeholder="Eigene">${u ? `<span>${u}</span>` : ''}</label></div></div>`;
 };
 return chips('bar', 'Leiste', WandCard.BARS, l.bar, v => len(v)) +
 chips('mat', 'Passepartout', WandCard.MATS, l.mat, v => (v ? len(v) : 'Ohne')) +
-`<p class="hc-look-sum" data-sec="leiste mat"><b>Bild ${WandUnits.formatDimensions(p.width, p.height)} · aussen ${WandUnits.formatDimensions(f.width, f.height)}</b><span>Der Plan rechnet mit der Aussengrösse.</span></p>` +
+(p.width >= 1 && p.height >= 1
+? `<p class="hc-look-sum" data-sec="leiste mat"><b>Bild ${WandUnits.formatDimensions(p.width, p.height)} · aussen ${WandUnits.formatDimensions(f.width, f.height)}</b><span>Der Plan rechnet mit der Aussengrösse.</span></p>`
+: `<p class="hc-look-sum" data-sec="leiste mat"><b>Aussen ${WandUnits.formatDimensions(f.width, f.height)}</b><span>Leiste und Passepartout sind zusammen breiter als der Rahmen. Wähle bei Breite und Höhe ein grösseres Mass.</span></p>`) +
 `<div class="hc-look-row" data-sec="form" role="group" aria-label="Ecken"><span>Ecken</span><div class="hc-chips is-two">${[[false, 'Eckig'], [true, 'Rund']].map(([v, t]) => `<button type="button" data-look="round" data-value="${v}" aria-pressed="${l.round === v}">${t}</button>`).join('')}</div></div>`;
 };
 WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhänger'], ['lage', 'Lage']];
@@ -129,11 +145,18 @@ WandCard.FIELDS = {
 'hc-centre': { label: 'Bildmitte ab Boden', get: f => state.wall.height - f.y - f.height / 2 },
 'hc-left':   { label: 'Bildkante ab links', get: f => f.x },
 };
+WandCard.EDGE = 0.2;
+WandCard.range = function (id, f) {
+const W = state.wall.width, H = state.wall.height;
+if (id === 'hc-left') return [0, Math.max(0, W - f.width)];
+if (id === 'hc-centre') return [H - Math.max(0, H - f.height) - f.height / 2, H - f.height / 2];
+return [1, 500];
+};
 WandCard.setFigure = function (id, cm) {
 const f = WandCard.frame();
 if (!f || !Number.isFinite(cm)) return false;
 if (id === 'hc-width' || id === 'hc-height') {
-if (cm < 1 || cm > 500) return false;
+if (cm < 1 || cm > 500 || !WandCard.roomFor(f, id, cm)) return false;
 const k = window.WandHang && WandHang.assumed(f) ? cm / (id === 'hc-width' ? f.width : f.height) : null, set = (side, at, v) => { f[at] += (f[side] - v) / 2; f[side] = Math.round(v * 100) / 100; };
 if (k && Math.max(f.width, f.height) * k > 500) return false;
 if (id === 'hc-width' || k) set('width', 'x', id === 'hc-width' ? cm : f.width * k);
@@ -142,6 +165,9 @@ delete f.assumedSize;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 } else {
+const [lo, hi] = WandCard.range(id, f);
+if (cm < lo - WandCard.EDGE || cm > hi + WandCard.EDGE) return false;      // not off the wall
+cm = Math.max(lo, Math.min(hi, cm));
 const can = canNudgeSelection([f]);
 if (f.locked || !can.ok) { if (!f.locked) showSelectionBlockedToast(can); return false; }
 const dx = id === 'hc-left' ? cm - f.x : 0;
@@ -151,7 +177,7 @@ const moved = [f.id];
 for (const [cid, d] of Object.entries(computeDistanceClusterCoMovement(moved, dx, dy))) {
 const c = getFrame(cid);
 if (!c || c.locked || moved.includes(cid)) continue;
-c.x += d.dx; c.y += d.dy; moved.push(cid);
+c.x = Math.max(0, Math.min(state.wall.width - c.width, c.x + d.dx)); c.y = Math.max(0, Math.min(state.wall.height - c.height, c.y + d.dy)); moved.push(cid);
 }
 applyAndCommit(moved);
 }
@@ -187,7 +213,8 @@ const typing = el === document.activeElement && el._wandShown && el.value !== el
 if (!typing) WandUnits.setInputValue(el, d.get(f));
 el.disabled = f.locked && (id === 'hc-centre' || id === 'hc-left');
 const size = id === 'hc-width' || id === 'hc-height', to = dir => (window.WandFull && WandFull.stepTo ? WandFull.stepTo(id, dir, f) : d.get(f) + dir);
-for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled || (size && (to(Number(b.dataset.step)) < 1 || to(Number(b.dataset.step)) > 500));
+const dead = dir => (size ? to(dir) < 1 || to(dir) > 500 || !WandCard.roomFor(f, id, to(dir)) : (to(dir) - d.get(f)) * dir < 0.005);
+for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled || dead(Number(b.dataset.step));
 }
 };
 WandCard.acrossTo = function (f, side) {
@@ -317,7 +344,11 @@ const f = WandCard.frame();
 if (!f) return;
 const before = WandCard.FIELDS[id].get(f), cm = WandUnits.getInputValueOr(e.target, before);
 const size = id === 'hc-width' ? 'Breite' : id === 'hc-height' ? 'Höhe' : null;
-WandHome.fieldError(e.target, size && (cm < 1 || cm > 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.` : null, '.hc-figures');
+const [lo, hi] = WandCard.range(id, f), off = !size && cm !== before && (cm < lo - WandCard.EDGE || cm > hi + WandCard.EDGE), L = WandUnits.screenLength;
+WandHome.fieldError(e.target, size && (cm < 1 || cm > 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.`
+: size && cm !== before && !WandCard.roomFor(f, id, cm) ? 'So bleibt kein Platz für das Bild: Leiste und Passepartout sind zusammen breiter. Wähle ein grösseres Mass oder zuerst eine schmalere Leiste.'
+: off && id === 'hc-left' ? `Die Bildkante muss zwischen ${L(lo)} und ${L(hi)} ab links liegen, sonst hängt das Bild neben der Wand.`
+: off ? `Die Bildmitte muss zwischen ${L(lo)} und ${L(hi)} ab Boden liegen, sonst hängt das Bild nicht mehr ganz an der Wand.` : null, '.hc-figures');
 e.target._wandShown = null;                          // complete: written out again, also after Enter
 if (cm === before || !WandCard.setFigure(id, cm)) WandUnits.setInputValue(e.target, WandCard.FIELDS[id].get(f));
 });
@@ -373,10 +404,14 @@ on('hc-colors', 'click', e => { const b = e.target.closest('[data-color]'); if (
 on('hc-all', 'click', () => {                                            // colour, moulding, passepartout and corners for every picture
 const f = WandCard.frame();
 if (!f) return;
-const l = WandCard.look(f), colour = WandCard.moulding(f) || '#26262a';
-for (const x of state.frames) x.mouldingHex = colour.toLowerCase();
-WandCard.setLook('bar', l.bar, true); WandCard.setLook('mat', l.mat, true); WandCard.setLook('round', l.round, true);
-showRuleToast('Alle Bilder haben jetzt diesen Rahmen. Die Bilder behalten ihre Grösse.');
+const l = WandCard.look(f), colour = (WandCard.moulding(f) || '#26262a').toLowerCase();
+const change = { round: l.round };                                       // a type's own figures may lie outside what the card offers: that part is left as it is
+if (l.bar >= 0.5 && l.bar <= 20) change.bar = l.bar;
+if (l.mat >= 0 && l.mat <= 30) change.mat = l.mat;
+WandCard.setLooks(change, true, colour);                                 // one commit: one undo step; locked pictures are left out, colour included
+showRuleToast(state.frames.some(x => x.locked && x !== f)
+? 'Alle Bilder ausser den gesperrten haben jetzt diesen Rahmen. Die Bilder behalten ihre Grösse.'
+: 'Alle Bilder haben jetzt diesen Rahmen. Die Bilder behalten ihre Grösse.');
 });
 on('hc-look', 'click', e => {
 const b = e.target.closest('[data-look]'); if (!b) return;
@@ -384,10 +419,13 @@ WandCard.setLook(b.dataset.look, b.dataset.look === 'round' ? b.dataset.value ==
 document.querySelector(`#hc-look [data-look="${b.dataset.look}"][data-value="${b.dataset.value}"]`)?.focus();
 });
 on('hc-look', 'change', e => {
-const i = e.target.closest('[data-look-own]'); if (!i || i.value.trim() === '') return;
+const i = e.target.closest('[data-look-own]'); if (!i) return;
+if (i.value.trim() === '') { i.value = i.defaultValue; return; }      // emptied: the value in force again
 const part = i.dataset.lookOwn, cm = WandUnits.getInputValueOr(i, NaN);
 i.blur();
-if (!WandCard.setLook(part, cm)) { WandCard.update(); showRuleToast(part === 'bar' ? 'Eine Leiste ist 0,5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.'); }
+const ok = WandCard.setLook(part, cm);
+if (i.isConnected) i.value = i.defaultValue;      // not redrawn (refused, locked, too small, same value): the value in force again, or empty
+if (!ok) showRuleToast(part === 'bar' ? 'Eine Leiste ist 0,5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.');
 });
 on('hc-exact', 'click', () => {
 WandCard._exact = !WandCard._exact;

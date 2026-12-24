@@ -152,7 +152,10 @@ WandCard.setFigure(id, WandFull.stepTo(id, dir, f));
 };
 WandFull.stepTo = function (id, dir, f) {
 const u = /in|"|″/.test(WandUnits.unitLabel()) ? 1.27 : 1, v = WandCard.FIELDS[id].get(f) / u;
-return (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u;
+const to = (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u;
+if (id !== 'hc-centre' && id !== 'hc-left') return to;      // the size ends at 1 and 500 (WandCard.figures)
+const [lo, hi] = WandCard.range(id, f);                      // the last step ends at the edge of the wall
+return Math.max(lo, Math.min(hi, to));
 };
 WandFull.enter = function (el, from) { if (WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
 WandFull.leave = function (el, vel) {

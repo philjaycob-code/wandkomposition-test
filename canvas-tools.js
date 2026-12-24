@@ -105,14 +105,21 @@ el.innerHTML =
 `<button id="tool-pan" class="fc-tool-btn${panActive}" onclick="setCanvasTool('pan')" title="Canvas bewegen (H)">${_toolIcons.hand}</button>` +
 `</div>`;
 }
+const _SPACE_OWN_CONTROL = 'button, a[href], summary, [role="button"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="menuitem"]';
+let _spaceByPointer = false;
+document.addEventListener('pointerdown', () => { _spaceByPointer = true; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Tab') _spaceByPointer = false; }, true);
 function handleSpacePanKeyDown(e) {
-if (e.key !== ' ' || e.repeat) return;
+if (e.key !== ' ') return;
+if (e.repeat) { if (typeof state !== 'undefined' && state.ui && state.ui.spacePanActive) e.preventDefault(); return; }      // held: a repeat must not press the button in focus on release
 if (window.WandKeyboard && typeof WandKeyboard.eventIsFromEditableTarget === 'function') {
 if (WandKeyboard.eventIsFromEditableTarget(e)) return;
 } else {
 const tag = e.target && e.target.tagName;
 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
 }
+const ctl = e.target && e.target.closest && !e.target.closest('#wall-svg') && e.target.closest(_SPACE_OWN_CONTROL);
+if (ctl && (!_spaceByPointer || ctl.closest('[aria-modal="true"], dialog'))) return;
 e.preventDefault();
 ensureCanvasToolState();
 if (!state.ui.spacePanActive) {
