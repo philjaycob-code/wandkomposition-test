@@ -1290,7 +1290,7 @@ html[data-app="home"] #home-card .hc-row[data-sec] { margin: 0; }
 }
 
 /* ---- Studio look, step 2b: the small bar at the chosen picture ---- */
-html[data-app="home"] #home-task { position: fixed; z-index: 73; display: flex; padding: 2px; border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16); }
+html[data-app="home"] #home-task { position: fixed; z-index: 73; display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16); }
 html[data-app="home"] #home-task[hidden] { display: none; }
 html[data-app="home"] #home-task button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html[data-app="home"] #home-task button:hover { background: var(--quiet); }
