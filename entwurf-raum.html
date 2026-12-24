@@ -158,7 +158,7 @@ header{display:grid!important;grid-template-columns:1fr auto 1fr;gap:0;height:52
 .raum.farbe{--shell:#d7d6d2}.raum.farbe #room{background:#d7d6d2}.raum.farbe #task{visibility:hidden}.raum.farbe #ws path{stroke:#55585a}
 #pill{transition:background-color .32s}#room{transition:background-color .32s}
 .raum #tray{transition:height .28s cubic-bezier(.2,.8,.2,1),background-color .32s}
-.raum.farbe .sc.co{padding:5px 4px 4px}
+.raum.farbe .sc.co{display:grid;grid-template-columns:repeat(6,auto);justify-content:space-between;row-gap:12px;padding:5px 4px 4px}
 .wer{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.wer b{font-weight:500;font-size:15px}.raum .wer button{background:var(--chip);color:var(--di);font-size:14px;font-weight:400;padding:0 14px}.raum .wer button:disabled{background:none;color:var(--dm);padding:0;cursor:default}
 .eig{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px 12px;align-items:end}
 #sv{position:relative;height:104px;border-radius:12px;touch-action:none;cursor:crosshair;background:linear-gradient(#0000,#000),linear-gradient(90deg,#fff,hsl(var(--hh,140) 100% 50%));box-shadow:inset 0 0 0 1px #ffffff2e}
@@ -166,10 +166,11 @@ header{display:grid!important;grid-template-columns:1fr auto 1fr;gap:0;height:52
 .eig label{display:grid;gap:6px;font-size:13px;line-height:16px;color:var(--dm)}.raum .eig label:has(>input)::after{display:none}.raum .eig input[type=text]{padding:0 10px;cursor:text;font-size:16px}
 #hue{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red) 50%/calc(100% - 4px) 14px no-repeat;border-radius:12px;cursor:pointer;touch-action:pan-y}
 #hue::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:hsl(var(--hh,140) 100% 50%);border:3px solid #fff;box-shadow:0 0 0 1.5px #0009}#hue::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:hsl(var(--hh,140) 100% 50%);border:3px solid #fff;box-shadow:0 0 0 1.5px #0009}
-@media(orientation:portrait),(max-width:539px){.raum.farbe.eigen #tray{height:236px!important}}
+@media(orientation:portrait),(max-width:539px){.raum.farbe #tray{height:236px!important}}
 @media(min-width:540px) and (orientation:landscape){.raum .eig{grid-template-columns:minmax(0,1fr)}#sv{height:128px}.eig label{order:3}.raum.farbe .sc.co{padding:4px 0}}
-@media(max-width:959px) and (orientation:landscape){#sv{height:96px}.wer{flex-wrap:wrap;gap:0 12px}}
+@media(max-width:959px) and (orientation:landscape){#sv{height:96px}.wer{flex-wrap:wrap;gap:8px}.wer b{line-height:20px}.raum.farbe .sc.co{grid-template-columns:repeat(4,auto);row-gap:10px}.raum .sc.co button{width:44px;min-height:44px}}
 @media(min-width:700px) and (orientation:portrait){.eig{max-width:560px}.wer{max-width:380px}}
+@media(max-width:359px) and (orientation:portrait){.raum .co button{width:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){.raum #tray{transition:none}}
 </style></head>
 <body data-look="plan" class="raum">
@@ -218,7 +219,7 @@ const stufen=z=>{const n=z.n,h=z.h/n,t=tr.tief(z);let d='M0 '+z.h,e=0;const kan=
 const dachM=z=>Math.max(dach(z.x),dach(z.x+z.w)),re=z=>S.W-z.x-z.w,dek=z=>z.y-dachM(z);
 const snap=()=>hist.push(JSON.stringify(S)),cur=()=>S.b.find(z=>z.id===sel),bot=z=>S.H-z.y-z.h,F=v=>String(Math.round(v*10)/10).replace('.',','),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /** Name, mit Nummer nur wenn es mehrere davon gibt */
-const WF=[['#fdfbf4','Weiss'],['#cfe0d4','Salbei'],['#d9c7ae','Sand'],['#b9cbe0','Blau'],['#e3b9a6','Terrakotta'],['#4a5560','Schiefer']],fname=()=>(WF.find(f=>f[0]===S.col)||[0,'Eigene Farbe'])[1];
+const WF=[['#fdfbf4','Weiss'],['#cfc8bc','Greige'],['#d9c7ae','Sand'],['#dcbfbb','Altrosa'],['#cfe0d4','Salbei'],['#b9cbe0','Blau'],['#d0a95f','Ocker'],['#e3b9a6','Terrakotta'],['#8c8f6b','Olive'],['#2f5644','Tannengrün'],['#2f3f58','Nachtblau'],['#4a5560','Schiefer']],fname=()=>(WF.find(f=>f[0]===S.col)||[0,'Eigene Farbe'])[1];
 /** Eigene Farbe: Farbton, Sättigung, Helligkeit. hsv bleibt stehen, sonst verliert Grau seinen Farbton. */
 let hsv=[140,0,1];const zuHex=([h,s,v])=>'#'+[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')}).join('');
 const ausHex=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),v=Math.max(r,g,b),d=v-Math.min(r,g,b);let h=hsv[0];if(d)h=((v===r?(g-b)/d:v===g?2+(b-r)/d:4+(r-g)/d)*60+360)%360;return[h,v?d/v:0,v]};
