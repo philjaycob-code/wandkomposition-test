@@ -72,4 +72,4 @@ if(Math.hypot(x,y)<4){$('#tx').textContent='Handy aufrecht halten';return}const 
 const pick=i=>{if(!P[i][4]||sel!==null)return;sel=i;go(st[i]===3?'weg':'mass')};
 $('#w').onclick=e=>{const g=e.target.closest('[data-i]');if(g)pick(+g.dataset.i)};$('#w').onkeydown=e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}};
 const size=()=>{document.documentElement.style.setProperty('--pw',Math.round(Math.max(260,Math.min(380,innerWidth*.38)))+'px');look(true)};addEventListener('resize',size);draw(true);size();document.fonts.ready.then(size);
-</script><script src="entwurf-richtung.js"></script></body></html>
+</script><script src="entwurf-richtung.js"></script><script src="entwurf-farbe.js"></script></body></html>
