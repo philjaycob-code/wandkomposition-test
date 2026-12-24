@@ -122,7 +122,7 @@ fc.prepend(zone);
 zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? WandSelect.stop() : WandSelect.start()));
 }
 const row = document.querySelector('.full-small');
-if (row) row.insertBefore(go, document.getElementById('btn-full')); else document.querySelector('.canvas-area')?.append(go);
+if (row) row.insertBefore(go, row.querySelector('#btn-wall-3d, #btn-full')); else document.querySelector('.canvas-area')?.append(go);
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>

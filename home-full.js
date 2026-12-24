@@ -184,6 +184,12 @@ ui.innerHTML = `
       <div class="full-steps">${stepper('hc-centre', 'Mitte ab Boden')}${stepper('hc-left', 'Kante ab links')}</div>
       <div class="full-acts"><button type="button" id="full-swap">${ic('motif')}<span>Motiv</span></button><button type="button" id="full-copy">${ic('copy')}<span>Duplizieren</span></button><button type="button" id="full-delete">${ic('trash')}<span>Löschen</span></button></div></div>`;
 area.append(ui);
+const phone = matchMedia(WandFull.PHONE), place = () => {
+const b = document.getElementById('btn-wall-3d');
+if (!b) return;
+if (phone.matches) document.getElementById('btn-full').before(b); else document.getElementById('wall-view').append(b);
+};
+phone.addEventListener('change', place); place();
 if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons
 const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
 on('btn-full', () => WandFull.open());

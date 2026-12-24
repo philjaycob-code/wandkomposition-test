@@ -131,12 +131,11 @@ return out + rect(inA, inB, y, o.y + H * k);
 }
 WandRoomUI.pillSvg = function (cx, top, extra, left) {
 const w = state.wall, letter = WandRoom.letter(state, state.activeWallId) || 'A';
-let text = `Wand ${letter} · ${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(w.width, w.height) : `${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}`}${extra || ''}`, width = Math.round(text.length * 7.8 + 46);
-const room = (document.getElementById('svg-wrapper') || {}).clientWidth || 999;
-if (left != null && left + width > room - 118) { text = text.replace(/^Wand /, ''); width = Math.round(text.length * 7.8 + 46); }      // narrow: clear of "Gross"
+const size = WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(w.width, w.height) : `${WandUnits.formatValue(w.width, 0)} × ${WandUnits.formatLength(w.height, 0)}`;
+const text = `Wand ${letter}`, width = Math.round(text.length * 7.8 + 46);
 if (left != null) cx = left + width / 2;                                    // phone: from the wall's left edge, clear of "Gross"
 const h = window.matchMedia && matchMedia('(pointer: coarse)').matches ? 44 : 32, m = top + h / 2;
-return `<g class="room-pill" data-room-pill="1" role="button" tabindex="0" aria-label="${escHtml(`Dein Raum: ${text}`)}"><title>Dein Raum</title>
+return `<g class="room-pill" data-room-pill="1" role="button" tabindex="0" aria-label="${escHtml(`Dein Raum: ${text} · ${size}${extra || ''}`)}"><title>Dein Raum</title>
     <rect x="${_ruNum(cx - width / 2)}" y="${_ruNum(top)}" width="${width}" height="${h}" rx="${h / 2}"/>
     <text x="${_ruNum(cx - 8)}" y="${_ruNum(m + 4.5)}" text-anchor="middle">${escHtml(text)}</text>
     <path d="M${_ruNum(cx + width / 2 - 24)} ${_ruNum(m - 3)}l4.5 4.5 4.5-4.5"/></g>`;
@@ -465,10 +464,23 @@ box.innerHTML = `<div class="room-units" role="group" aria-label="Masse in"><spa
     <p class="room-hint">${row ? 'Wand antippen: dorthin wechseln.' : 'Mit einer Nebenwand siehst du Bilder über die Ecke.'}${add ? '' : row && row.closed ? ' Der Raum ist geschlossen.' : row ? ` Höchstens ${WandRoom.MAX_WALLS} Wände.` : ''}</p>
     ${window.WandShape ? `<div class="room-shape" role="group" aria-label="Form der Wand"><span>Form</span>${[['flat', 'Gerade', !state.wall.slope && !WandShape.niches(state.wall).length], ['slope', 'Dachschräge', !!state.wall.slope], ['niche', 'Nische', !!WandShape.niches(state.wall).length]].map(([v, t, on]) => `<button type="button" class="room-shape-kind" data-room-shape="${v}" aria-pressed="${on}">${WandShape.icon(v)}<span>${t}</span></button>`).join('')}</div>` : ''}
     <div class="room-size-row"><span>${escHtml(`${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(state.wall.width, state.wall.height) : `${WandUnits.formatValue(state.wall.width, 0)} × ${WandUnits.formatLength(state.wall.height, 0)}`}${kind ? `, ${kind}` : ''}`)}</span><button type="button" class="home-link" id="btn-room-measures">Masse ändern</button></div>
-    ${window.WandWalls && WandWalls.list(state).length > 1 ? `<div class="room-size-row"><span class="room-colour-now"><i style="background:${escHtml(Wand3D.wallColor())}"></i>Farbe von Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}</span><button type="button" class="home-link" id="btn-room-colour-all">Für alle Wände übernehmen</button></div>` : ''}`;
+    <div class="room-size-row room-colour"><label class="room-colour-now"><input type="color" id="home-wall-color" value="${escHtml(Wand3D.wallColor())}" aria-label="Farbe von Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}">Farbe</label><input type="text" id="home-wall-code" value="${escHtml(Wand3D.wallColor())}" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Farbcode"></div>
+    <p class="room-bad" id="room-colour-bad" role="alert" hidden>Ein Farbcode hat sechs Zeichen, zum Beispiel #cfe0d4.</p>
+    ${window.WandWalls && WandWalls.list(state).length > 1 ? '<button type="button" class="home-link" id="btn-room-colour-all">Für alle Wände übernehmen</button>' : ''}`;
 document.getElementById('room-overlay').style.display = 'flex';
 (document.querySelector('.room-add-side.is-marked') || document.getElementById('btn-room-measures')).focus();
 void near;
+};
+WandRoomUI._colour = function (field) {
+let v = field.value.trim().replace(/^#/, '').toLowerCase();
+if (/^[0-9a-f]{3}$/.test(v)) v = v.replace(/./g, '$&$&');
+const ok = /^[0-9a-f]{6}$/.test(v);
+document.getElementById('room-colour-bad').hidden = ok;
+if (!ok) return false;
+if (`#${v}` !== Wand3D.wallColor()) { Wand3D.setWallColor(`#${v}`); refreshUI(); }
+document.getElementById('home-wall-color').value = document.getElementById('home-wall-code').value = `#${v}`;
+document.querySelector('.room-top-map').innerHTML = WandRoomUI.mapSvg(220, 18);
+return true;
 };
 WandRoomUI.closeSheet = function () { document.getElementById('room-overlay').style.display = 'none'; WandRoomUI._sheet = null; };
 WandRoomUI._sheetChanged = function (from) {
@@ -527,7 +539,8 @@ if (!area || !bar || !window.WandRoom) return;
 const btn = document.createElement('button');
 btn.type = 'button'; btn.id = 'btn-room-view'; btn.className = 'btn btn-tiny room-view-btn'; btn.hidden = true;
 btn.innerHTML = `${WandIcons.svg('room', 16)}<span>Ganzer Raum</span>`;
-bar.append(btn);
+(document.getElementById('wall-view') || bar).prepend(btn);
+if (bar.contains(btn)) bar.append(btn);
 btn.addEventListener('click', () => WandRoomUI.setWhole(!WandRoomUI.whole()));
 const map = document.createElement('div');
 map.id = 'room-map'; map.className = 'room-map'; map.hidden = true;
@@ -537,9 +550,10 @@ ov.id = 'room-overlay'; ov.className = 'print-overlay'; ov.style.display = 'none
 ov.innerHTML = `<div class="print-content room-dialog" role="dialog" aria-labelledby="room-title"><div class="print-header"><h1 id="room-title"></h1><button type="button" id="btn-room-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 18)}</button></div><div id="room-body"></div></div>`;
 document.body.append(ov);
 document.getElementById('btn-room-close').addEventListener('click', WandRoomUI.closeSheet);
-ov.addEventListener('input', e => WandRoomUI._sheetChanged(e.target.id));
-ov.addEventListener('change', e => WandRoomUI._sheetChanged(e.target.id));
+ov.addEventListener('input', e => { if (!/^home-wall-co/.test(e.target.id)) WandRoomUI._sheetChanged(e.target.id); });
+ov.addEventListener('change', e => (/^home-wall-co/.test(e.target.id) ? WandRoomUI._colour(e.target) : WandRoomUI._sheetChanged(e.target.id)));
 ov.addEventListener('keydown', e => {
+if (e.key === 'Enter' && e.target.id === 'home-wall-code') { e.preventDefault(); WandRoomUI._colour(e.target); return; }
 if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); WandRoomUI.apply(); }
 if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.room-top-map [data-room-wall]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
 });

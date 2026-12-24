@@ -67,8 +67,21 @@ html[data-app="home"] .app-body { gap: 12px; padding: 0 16px 12px; }
 html[data-app="home"] .panel { border: 0; border-radius: 22px; }
 html[data-app="home"] .panel-section { padding: var(--s6) 18px; border-bottom-color: #eceef2; }
 html[data-app="home"] .canvas-area { border-radius: 22px; background: #fff; }
-html[data-app="home"] .canvas-toolbar { height: 52px; padding: 0 12px; border-bottom: 0; }
-html[data-app="home"] .canvas-toolbar > span[style*="width:1px"] { visibility: hidden; }
+html[data-app="home"] .canvas-toolbar { display: none; }      /* no second row: 3D sits at the wall, the colour in "Dein Raum", the figures in "Mehr" */
+html[data-app="home"] .wall-view { position: absolute; z-index: 70; right: 14px; bottom: 14px; display: flex; gap: 8px; }
+html[data-app="home"] .wall-view .btn { min-height: 44px; min-width: 52px; padding: 0 16px; justify-content: center; border-radius: 14px; background: var(--quiet); }
+html[data-app="home"] .wall3d-bar { left: 14px; bottom: 14px; transform: none; max-width: calc(100% - 98px); min-height: 44px; border-radius: 14px; }      /* one line with "2D", clear of it */
+html[data-app="home"] .room-shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-app="home"] .room-shape > span { grid-column: 1 / -1; }
+html[data-app="home"] .room-shape-kind { padding: 8px 2px; }
+@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) { html[data-app="home"] .canvas-area:not(.is-3d) .wall-view { bottom: 80px; } }      /* an upright iPad: above the black bar */
+html[data-app="home"] #full-ui #btn-wall-3d { background: var(--quiet); }
+html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
+html[data-app="home"] body:not([data-home-figures="on"]) .header-secondary .toolbar-menu { display: none; }      /* what is shown besides: only while the figures are on */
+html[data-app="home"] .header-secondary .toolbar-menu { display: flex; flex-direction: column; position: static; padding: 0 0 6px; border: 0; box-shadow: none; }
+html[data-app="home"] .header-secondary .toolbar-menu .toggle-label { min-height: 32px; padding: 4px 12px; }
+html[data-app="home"] .room-colour-now input { width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 12px; background: var(--quiet); cursor: pointer; }
+html[data-app="home"] #home-wall-code { width: 116px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 16px; }
 
 /* ---- Headings: sentence case, no shouting ---- */
 html[data-app="home"] .section-title { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; text-transform: none; color: var(--ink); margin-bottom: var(--s3); }
@@ -89,8 +102,8 @@ html[data-app="home"] .btn-small { font-size: 13px; padding: 8px 12px; border-ra
 html[data-app="home"] .btn-tiny { font-size: 13px; font-weight: 500; padding: 7px 11px; border-radius: 10px; }
 html[data-app="home"] .btn-primary { background: var(--ink); color: #fff; }
 html[data-app="home"] .btn-primary:hover { background: #34343c; }
-html[data-app="home"] .btn-secondary, html[data-app="home"] .canvas-toolbar .btn { background: var(--quiet); color: var(--ink); }
-html[data-app="home"] .btn-secondary:hover, html[data-app="home"] .canvas-toolbar .btn:hover { background: var(--surface-hover); }
+html[data-app="home"] .btn-secondary { background: var(--quiet); color: var(--ink); }
+html[data-app="home"] .btn-secondary:hover { background: var(--surface-hover); }
 html[data-app="home"] .app-header .btn-secondary { background: #fff; }
 html[data-app="home"] .app-header .header-secondary .btn-secondary { background: none; }
 html[data-app="home"] .app-header .btn-secondary:hover { background: #f6f7f9; }
@@ -384,8 +397,6 @@ html[data-app="home"] .home-own p { grid-column: 1; color: var(--text-muted); ma
 html[data-app="home"] .home-own .btn { grid-column: 2; grid-row: 1 / 3; }
 html[data-app="home"] .home-link { border: 0; background: none; padding: 8px 4px; font-size: 14px; font-weight: 500; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; color: var(--ink); border-radius: 6px; }
 html[data-app="home"] .home-back { padding: var(--s5) 18px var(--s3); align-self: flex-start; flex: none; }
-html[data-app="home"] .home-wall-color { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
-html[data-app="home"] .home-wall-color input { width: 34px; height: 34px; padding: 3px; border: 0; border-radius: 10px; background: var(--quiet); cursor: pointer; }
 
 html[data-app="home"] .home-ideas { display: flex; align-items: center; gap: 24px; padding: 2px 20px 14px; flex: none; height: 142px; }
 html[data-app="home"] .home-tabs { width: calc(var(--panel-width) - 16px); flex: none; display: flex; gap: 20px; }
@@ -438,7 +449,6 @@ html[data-app="home"] .list-body { display: grid; gap: var(--s1); } html[data-ap
 html[data-app="home"] body:not([data-home-figures="on"]) .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
 html[data-app="home"] body:not([data-home-figures="on"]) :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
 html[data-app="home"] body:not([data-home-figures="on"]) :is(#fc-helper-zone, #fc-helper-zone + .fc-divider, #btn-focus-mode) { display: none; }
-html[data-app="home"] .home-figures { background: var(--quiet); padding: 9px 14px; border-radius: 11px; }
 
 /* ============================================================
    Picture card (home-card.js): the daily things; the rest of the
@@ -547,11 +557,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] #btn-header-more .icon { display: none; }
   html[data-app="home"] .app-body { flex-direction: column; gap: 10px; padding: 0 10px 10px; min-height: 0; }
   html[data-app="home"] .canvas-area { order: -2; flex: none; height: 44dvh; border-radius: 20px; }
-  html[data-app="home"] .canvas-toolbar { height: 50px; padding: 0 8px; gap: 6px; }
-  html[data-app="home"] .canvas-toolbar > :is(#btn-canvas-view, .toolbar-menu-btn, span), html[data-app="home"] .canvas-toolbar > #btn-focus-mode { display: none !important; }
   html[data-app="home"] .edit-mode-btn { padding: 9px 10px; }
-  html[data-app="home"] .home-wall-color { font-size: 0; gap: 0; }
-  html[data-app="home"] .home-wall-color input { width: 40px; height: 38px; }
   html[data-app="home"] #floating-controls { display: none; }
 
   html[data-app="home"] .app-body > :is(.home-start, .panel) { width: 100%; flex: 1; min-height: 0; overflow-y: auto; }
@@ -627,15 +633,7 @@ html[data-app="home"] .home-back:focus-visible { outline-offset: -4px; outline-w
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #hc-sub { padding-right: 70px; } }
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #zone-kind-select, html[data-app="home"] #datum-kind-select { font-size: 16px; } }
 html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6px; }
-@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] .home-wall-color .icon { display: none; }
-  html[data-app="home"] .home-figures { font-size: 14px; padding: 10px 12px; gap: 6px; }      /* the word stays: an icon alone was not understood */
-}
 @media (max-width: 340px) {                                            /* the smallest phones: tighter, the word stays */
-  html[data-app="home"] .canvas-toolbar { gap: 3px; padding: 0 5px; }
-  html[data-app="home"] .canvas-toolbar .edit-mode-toggle .edit-mode-btn { padding: 9px 6px; }
-  html[data-app="home"] .canvas-toolbar .home-figures { padding: 10px 8px; }
-  html[data-app="home"] .home-figures .icon { display: none; }
 }
 @media (max-width: 360px) {                                            /* six header buttons and the sign: 44 high, a little narrower, all on screen */
   html[data-app="home"] .app-header { padding: 0 8px; gap: 4px; }
@@ -668,7 +666,7 @@ html[data-app="home"] #full-ui { display: none; }
   html[data-app="home"] :is(.full-top, .full-bar, .full-picture) { display: none; }
 
   html[data-app="home"] body[data-full] .canvas-area { position: fixed; inset: 0; z-index: 500; height: 100dvh; border-radius: 0; background: var(--shell); }
-  html[data-app="home"] body[data-full] :is(.canvas-toolbar, .full-small, .floating-controls, .home-tour, .zone-mode-banner) { display: none !important; }
+  html[data-app="home"] body[data-full] :is(.full-small, .floating-controls, .home-tour, .zone-mode-banner) { display: none !important; }
   html[data-app="home"] body[data-full] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
   html[data-app="home"] body[data-full] .full-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; position: absolute; z-index: 70; top: calc(12px + var(--edge-t)); left: 12px; right: 12px; pointer-events: none; }
   html[data-app="home"] body[data-full] .full-top button { pointer-events: auto; }
@@ -719,7 +717,6 @@ html[data-app="home"] #full-ui { display: none; }
 @media (max-width: 380px) {
   html[data-app="home"] .full-steps { grid-template-columns: 1fr; }
   html[data-app="home"] :is(.full-acts .icon, #full-view .icon) { display: none; }
-  html[data-app="home"] .canvas-toolbar { gap: 4px; padding: 0 6px; } html[data-app="home"] .canvas-toolbar .edit-mode-btn { padding: 9px 8px; }
 }
 
 /* ============================================================
@@ -848,13 +845,9 @@ html[data-app="home"] #home-dock, html[data-app="home"] #home-sheet, html[data-a
 /* Phone, either way up: every button of the toolbar and the grabber of a sheet can be hit with a finger (44 px),
    the look stays as it was (G3). */
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] .canvas-toolbar { height: auto; min-height: 52px; }
-  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-home-figures) { min-height: 44px; }
-  html[data-app="home"] .home-wall-color input { height: 44px; width: 44px; }
   html[data-app="home"] .home-sheet-grab { height: 44px; width: 120px; margin-bottom: -14px; }
   html[data-app="home"] .home-sheet-grab::before { left: 42px; right: 42px; top: 12px; }
 }
-@media (max-width: 340px) { html[data-app="home"] .home-wall-color input { width: 34px; } }      /* the smallest phones: the toolbar fits, the field keeps its 44 px height */
 /* Phone: the size under the wall opens "Dein Raum" with the room from above, so the small floor plan gives way to it. */
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] body:not([data-full]) #room-map { display: none; }
@@ -945,12 +938,10 @@ html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: norma
 html[data-app="home"] .fc-touch-zone { display: none; }
 @media (pointer: coarse) and (min-width: 761px) and (min-height: 501px) {
   html[data-app="home"] .app-body > .panel-right { overflow-y: auto; overscroll-behavior: contain; }      /* the whole card reachable above the ideas */
-  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-view-menu, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
+  html[data-app="home"] :is(#btn-project-save, #btn-project-manager, #btn-undo, #btn-redo, #btn-header-more, #btn-hang-mode, #btn-hang-menu, #btn-export-open, #btn-home-upload, #btn-home-figures, #btn-wall-3d, #home-tab-ideas, #home-tab-pool) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] #btn-home-upload.home-card { min-height: 134px; }      /* in Zuhause it is the red card, not a small button */
   html[data-app="home"] :is(#btn-view-2d, #btn-view-3d) { min-height: 44px; min-width: 44px; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
-  html[data-app="home"] .home-wall-color { min-height: 44px; }
-  html[data-app="home"] .home-wall-color input { width: 44px; height: 44px; }
   html[data-app="home"] .hc-tabs [role="tab"] { min-height: 44px; }
   html[data-app="home"] .hc-color { width: 44px; height: 44px; }
   html[data-app="home"] .tpl-item [data-action] { min-height: 44px; }
@@ -968,11 +959,6 @@ html[data-app="home"] .fc-touch-zone { display: none; }
 }
 /* Narrow iPad (768, 820 upright): the toolbar's colour and Masse as their sign, so nothing is cut (P1) */
 @media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
-  html[data-app="home"] .home-wall-color, html[data-app="home"] #btn-home-figures { font-size: 0; gap: 0; }
-  html[data-app="home"] .home-wall-color svg { display: none; }
-}
-@media (pointer: coarse) and (min-width: 761px) and (max-width: 900px) {
-  html[data-app="home"] .canvas-toolbar { gap: 6px; padding: 0 8px; }
   /* Fingers pinch and the wall moves under them: no − / +; the choice's own buttons live in the card (Lage) (P1) */
   html[data-app="home"] #floating-controls :is(#fc-view-zone .fc-btn-icon, #fc-sel-zone, #fc-sel-divider) { display: none !important; }
 }
@@ -980,7 +966,6 @@ html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Dupl
 @media (pointer: coarse) and (min-width: 761px) and (max-width: 800px) {
   html[data-app="home"] { --panel-width: 300px; }      /* 768 upright: the wall's toolbar needs these 24 px (P1) */
   html[data-app="home"] .hc-chips:not(.is-two) { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1fr); }      /* each chip still 44 px wide */
-  html[data-app="home"] .canvas-toolbar :is(#btn-view-2d, #btn-view-3d, #btn-view-menu) { padding-left: 8px; padding-right: 8px; }      /* 768 upright: the row fits whole (P1) */
 }
 html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
@@ -989,7 +974,7 @@ html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel
    "Deine Ideen dort zeigen"): an upright phone's start shows the wall on the page itself, one slim row of the four
    tools under it, and "Deine Ideen" in the rest of the height. Everything on the wall's edge lines (14 px in). */
 @media (max-width: 760px) and (min-height: 501px) {
-  html[data-app="home"] .app-body > .canvas-area, html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { background: transparent; border-radius: 0; box-shadow: none; }
+  html[data-app="home"] .app-body > .canvas-area { background: transparent; border-radius: 0; box-shadow: none; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] .app-body { flex: 0 1 auto; min-height: 0; }      /* a tall wall gives way, the row of tools stays on screen */
   html[data-app="home"] .home-dock { flex: none; min-height: 0; max-height: none; background: none; border-radius: 0; padding: 0 14px; gap: 6px; container-type: normal; }      /* as tall as its one row */
   html[data-app="home"] .home-tools { flex: none; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -999,14 +984,10 @@ html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"]:not([data-home-list="on"]) .home-ideas { display: grid !important; flex: 1 1 0; height: auto; min-height: 0; overflow-y: auto; align-content: start; padding: 4px 24px 10px; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-idea-pick { visibility: hidden; }      /* the ideas are said once, below */
   html[data-app="home"] .app-header { padding-left: 24px; padding-right: 24px; }      /* header, toolbar, wall, tiles, ideas: one pair of edge lines */
-  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { padding-left: 14px; padding-right: 14px; }
   html[data-app="home"] #full-ui .full-small { right: 14px; left: 14px; }
 }
 @media (max-width: 419px) and (min-height: 501px) {
   /* "Masse" stays a word (DECISIONS): the row gets its room from tighter spacing */
-  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 4px; }
-  html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 8px; padding-right: 8px; }
-  html[data-app="home"] #btn-home-figures .icon, html[data-app="home"] #btn-home-figures svg { display: none; }
 }
 @media (max-width: 760px) and (min-height: 760px) {
   html[data-app="home"] body[data-home-view="start"] .home-idea { width: 168px; }
@@ -1070,10 +1051,6 @@ html[data-app="home"] :is(.first-a, .first-b) { display: contents; }
   html[data-app="home"] .first-go { min-height: 48px; }
   html[data-app="home"] .first-later { align-self: center; }
 }
-@media (max-width: 340px) and (min-height: 501px) {
-  html[data-app="home"] .canvas-toolbar :is(.edit-mode-btn, #btn-home-figures) { padding-left: 5px; padding-right: 5px; }      /* 320: the row on the wall's edge lines, "Masse" a word */
-  html[data-app="home"] .app-body > .canvas-area .canvas-toolbar { gap: 3px; }
-}
 html[data-app="home"] body[data-home-select="on"] #home-ask { display: none !important; }      /* never over the bar (owner: "Frage nie über Knöpfen") */
 
 /* H2: the picture in the hand lifts off the wall (app.js renderFrame); the look only, place and figures stay exact. */
@@ -1135,12 +1112,10 @@ html[data-app="home"].is-hanging body > #insight-ask { display: none; }      /* 
 @media (max-width: 740px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .hc-tabs { grid-template-columns: repeat(4, auto); gap: 0; }
   html[data-app="home"] .hc-tabs [role="tab"] { font-size: 13px; padding: 0 8px; }
-  html[data-app="home"] #btn-home-figures { font-size: 0; gap: 0; }
 }
 @media (max-width: 600px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .hc-tabs [role="tab"] { padding: 0 6px; }
   html[data-app="home"] .panel-right #frame-editor { padding-left: 12px; padding-right: 12px; }
-  html[data-app="home"] .canvas-toolbar .edit-mode-btn { padding-left: 6px; padding-right: 6px; }
 }
 
 /* H8: the picture on its way from its card into the frame (home-ui.js _flyIn) */

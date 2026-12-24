@@ -21,7 +21,7 @@ return `<header><h2>Masse zum Aufhängen</h2><button type="button" class="home-l
     ${items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>'}`;
 };
 WandList.update = function () {
-const el = document.getElementById('home-list'), on = WandList.on() && WandHome.view() !== 'picture';
+const el = document.getElementById('home-list'), on = WandList.on() && WandHome.view() !== 'picture' && !WandHome._sheet;      // a sheet ("Mehr", "Bilder") takes the place while it is open: it was empty
 document.body.dataset.homeList = on ? 'on' : 'off';
 const html = on ? WandList.html() : '';
 if (el._html !== html) el.innerHTML = el._html = html;

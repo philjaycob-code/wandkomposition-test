@@ -298,9 +298,8 @@ const focus = el.contains(document.activeElement) && document.activeElement.data
 el.innerHTML = el._html = html;
 if (focus) el.querySelector(`[data-home="${focus}"]`)?.focus({ preventScroll: true });
 }
-const color = document.getElementById('home-wall-color');
-if (color) color.value = window.Wand3D ? Wand3D.wallColor() : '#f5f3ee';
-document.getElementById('btn-home-figures')?.setAttribute('aria-pressed', String(WandHome._figures));
+const fig = document.getElementById('btn-home-figures');
+if (fig) fig.textContent = WandHome._figures ? 'Masse ausblenden' : 'Masse anzeigen';
 if (window.WandCard) WandCard.update();
 if (window.WandList && document.getElementById('home-list')) WandList.update();
 WandTour.check();
@@ -322,6 +321,7 @@ else if (what === 'tour') WandTour.start();
 else if (what === 'hang') { if (WandHome._sheet) WandHome.tool(null); WandHangMode.enter(null); }
 else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width').select(); }
 else if (what === 'figures') {
+if (WandHome._sheet === 'menu') WandHome.tool(null);
 WandHome._figures = !WandHome._figures;
 if (window.WandList && WandList.on() && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);      // the list first, then a picture
 WandHome.update(); render();
@@ -370,14 +370,17 @@ return b;
 const toCards = back('Zurück zu den Karten'); toCards.id = 'btn-home-back';
 left.prepend(toCards);
 right.prepend(back('Fertig'));
-const color = document.createElement('label');
-color.className = 'home-wall-color';
-color.innerHTML = WandIcons.svg('roller', 17) + ' Wandfarbe <input type="color" id="home-wall-color" aria-label="Farbe dieser Wand">';
-const fig = document.createElement('button');
-fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'edit-mode-btn home-figures'; fig.dataset.home = 'figures';
-fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.setAttribute('aria-label', 'Masse'); fig.innerHTML = WandIcons.svg('ruler', 17) + ' Masse';
-document.querySelector('.canvas-toolbar').append(color, fig);
-color.querySelector('input').addEventListener('change', e => { Wand3D.setWallColor(e.target.value); refreshUI(); });
+document.querySelector('.canvas-toolbar').hidden = true;
+const more = document.getElementById('header-secondary'), fig = document.createElement('button');
+fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'btn btn-secondary'; fig.dataset.home = 'figures';
+fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.textContent = 'Masse anzeigen';
+more.prepend(fig, document.getElementById('view-menu'));
+const view = document.createElement('div'), space = document.createElement('button');
+view.id = 'wall-view'; view.className = 'wall-view';
+space.type = 'button'; space.id = 'btn-wall-3d'; space.className = 'btn btn-secondary'; space.textContent = '3D';
+space.addEventListener('click', () => Wand3D.setViewMode(Wand3D.active ? '2d' : '3d'));
+view.append(space);
+document.getElementById('svg-wrapper').append(view);
 const closeWall = () => { WandHome._wall = false; WandHome.update(); document.querySelector('[data-home="wall"]')?.focus({ preventScroll: true }); };
 const onStartSubmit = e => {
 e.preventDefault();

@@ -117,6 +117,8 @@ Wand3D._syncUI = function () {
 const on = Wand3D.active;
 document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on));
 document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
+const one = document.getElementById('btn-wall-3d');                       // Zuhause: one button, it says where it leads
+if (one) { one.textContent = on ? '2D' : '3D'; one.title = on ? 'Plan: messen und bearbeiten' : 'Raum: die Wand in 3D ansehen'; }
 document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
 const host = document.getElementById('wall3d');
 if (host) host.hidden = !on;
