@@ -233,7 +233,35 @@ const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
 for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
+WandFull.task = function () {
+const bar = document.getElementById('home-task');
+if (!bar) return;
+const f = window.WandCard && WandCard.frame(), g = f && !WandFull._down && !(window.Wand3D && Wand3D.active) && document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`);
+if (!g) { if (!bar.hidden) bar.hidden = true; return; }
+if (bar.hidden) bar.hidden = false;
+const fo = document.getElementById('ht-focus'), on = !!(window.WandFocus && WandFocus.on);
+if (fo.getAttribute('aria-pressed') !== String(on)) fo.setAttribute('aria-pressed', String(on));
+const box = e => (e.querySelector('rect, ellipse') || e).getBoundingClientRect(), r = box(g), w = bar.offsetWidth, h = bar.offsetHeight, GAP = 8;
+let top = document.querySelector('.app-header').getBoundingClientRect().bottom + 4, bottom = innerHeight - 4, right = innerWidth - 4;
+for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-dock, #view-switch .view-more')) {
+if (!e.checkVisibility()) continue;
+const q = e.getBoundingClientRect();
+if (!q.height || !q.width) continue;
+if (q.bottom <= top + 60 && q.width < innerWidth * 0.9) top = Math.max(top, q.bottom + 4);      // "Von vorn" under the header
+else if (q.width > innerWidth * 0.6) bottom = Math.min(bottom, q.top - 4);
+else if (q.left > innerWidth / 2) right = Math.min(right, q.left - 4);
+}
+const x = Math.round(Math.max(4, Math.min(right - w, r.left + r.width / 2 - w / 2)));
+const others = [...document.querySelectorAll('#wall-svg [data-frame-id]')].filter(e => e !== g).map(box);
+const cover = y => others.reduce((s, o) => s + Math.max(0, Math.min(o.right, x + w) - Math.max(o.left, x)) * Math.max(0, Math.min(o.bottom, y + h) - Math.max(o.top, y)), 0);
+const fits = y => y >= top && y + h <= bottom, above = r.top - GAP - h, below = r.bottom + GAP;
+const ways = [above, below].filter(fits).sort((a, b) => cover(a) - cover(b));
+const y = Math.round(ways.length ? ways[0] : Math.max(top, Math.min(bottom - h, above)));
+const at = `${x}px ${y}px`;
+if (bar._at !== at) { bar._at = at; bar.style.left = `${x}px`; bar.style.top = `${y}px`; }
+};
 WandFull.update = function () {
+WandFull.task();
 const sw = document.getElementById('view-switch');
 if (!sw || !WandFull.on() || !document.getElementById('btn-focus')) return;
 const in3d = !!(window.Wand3D && Wand3D.active), where = WandFull.where(), now = in3d ? '3d' : where === 'focus' ? 'fokus' : where === 'whole' ? 'ganz' : '';
@@ -257,6 +285,14 @@ ui.id = 'view-switch'; ui.className = 'view-switch';
 ui.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button></div>
     <div class="view-seg" role="group" aria-label="Ansicht der Wand"><i class="view-thumb" aria-hidden="true"></i><button type="button" id="btn-view-whole" aria-pressed="true">Ganz</button></div>`;
 document.querySelector('.app-body').after(ui);
+const task = document.createElement('div');
+task.id = 'home-task'; task.hidden = true; task.setAttribute('role', 'toolbar'); task.setAttribute('aria-label', 'Gewähltes Bild');
+task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button>`;
+ui.after(task);
+task.addEventListener('click', e => {
+if (e.target.closest('#ht-swap')) { WandCard.showTab('bild'); WandFull.settings(true); }
+if (e.target.closest('#ht-focus')) document.getElementById('btn-focus').click();
+});
 const place = () => {
 const seg = ui.querySelector('.view-seg'), d3 = document.getElementById('btn-wall-3d'), f = document.getElementById('btn-focus');
 if (!d3) return;
@@ -264,7 +300,8 @@ seg.append(...[f, d3].filter(Boolean));
 delete ui.dataset.now;
 const tabs = document.querySelector('.hc-tabs'), dock = document.getElementById('home-dock'), acts = document.querySelector('.hc-acts'), title = document.querySelector('.hc-title');
 if (tabs) dock.append(tabs);
-if (acts) title.insertBefore(acts, title.querySelector('.hc-done'));
+const task = document.getElementById('home-task');
+if (acts && task && !task.contains(document.getElementById('hc-copy'))) task.append(document.getElementById('hc-copy'), document.getElementById('hc-delete'));
 if (window.Wand3D) Wand3D._syncUI();
 if (window.WandCard && document.getElementById('home-card')) { WandCard.showTab(WandCard.tab); WandCard.update(); }
 WandFull.update();
@@ -276,9 +313,10 @@ if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Ums
 document.getElementById('btn-view-whole').addEventListener('click', () => WandFull.look('ganz'));
 document.getElementById('btn-view-back').addEventListener('click', () => WandFull.look('3d'));
 let wait = 0;
-addEventListener('pointerdown', () => { WandFull._down = true; clearTimeout(wait); }, true);
+addEventListener('pointerdown', e => { WandFull._down = true; clearTimeout(wait); if (e.target instanceof Node && wall.contains(e.target)) WandFull.task(); }, true);
 const up = e => {
 WandFull._down = false;
+requestAnimationFrame(WandFull.task);
 if (WandFull._late) { WandFull._late = false; wait = setTimeout(WandFull.settle, wall.contains(e.target) ? WandTouch.DOUBLE_MS + 20 : 0); }
 };
 addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
