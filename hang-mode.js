@@ -85,6 +85,12 @@ const _hmFoot = (...b) => { const list = b.filter(Boolean); return `<div class="
 const _hmFig = (cls, big, what) => `<div class="hm-fig ${cls}"><b>${big}</b><span>${what}</span></div>`;
 const _hmHead = (p, right) => `<div class="hm-item"><b>${_hmName(p)}</b><span>${right != null ? right : p.f ? `${_hmNum(WandUnits.isImperial() ? p.f.width / 2.54 : p.f.width)} × ${_hmNum(WandUnits.isImperial() ? p.f.height / 2.54 : p.f.height)} ${WandUnits.unitLabel()}` : p.z && !/^(Bilder)?leiste$/i.test(p.z.label || 'Leiste') ? escHtml(p.z.label) : ''}</span></div>`;
 const _hmEdges = p => { const q = p.f || p.z; return `Linke Kante ${_hmLen(q.x)} von links, Oberkante ${_hmLen(state.wall.height - q.y)} vom Boden`; };
+const _hmTop = function (top, r) {
+if (!r) return `${_hmLen(top)} vom Boden, nicht ab der Sockelleiste`;
+const d = top - r.height, by = _hmLen(Math.abs(d)), nm = _hmVon(r.item);
+return r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante${nm}` : `${by} ${d > 0 ? 'über' : 'unter'} der Oberkante${nm}`)
+: _hmEven(d) ? `gleich hoch wie das Kreuz${_hmOf(r.item)}` : `${by} ${d > 0 ? 'höher' : 'tiefer'} als das Kreuz${_hmOf(r.item)}`;
+};
 const _hmField = (id, label, cm) => `<label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}">`;
 const _hmForm = (act, html, button, back) => `<form data-hang-form="${act}" novalidate>${html}<p class="hm-error" role="alert"></p><div class="hm-foot${back ? ' is-row' : ''}">${back ? _hmBtn('cancel', 'Zurück') : ''}<button type="submit" class="is-main">${button}</button></div></form>`;
 const _hmAgain = function (s) {
@@ -166,10 +172,10 @@ hungRight: s => `${_hmHead(s.item)}<h1>Hängt ${_hmThe(s.item)} genau nach Plan?
 drill: s => `${_hmHead(s.item)}${s.item.z ? `<h1>${s.holes.length > 1 ? 'Löcher bei den Kreuzen.' : 'Loch beim Kreuz.'}</h1><p>Zieh danach das Klebeband ab und schraub ${_hmThe(s.item)} an.</p>` : '<h1>Loch beim Kreuz.</h1><p>Zieh danach das Klebeband ab und häng das Bild auf.</p>'}${s.unchecked ? '<p class="hm-caution">Dieses Kreuz ist nicht kontrolliert.</p>' : ''}
     <p class="hm-small">${_hmLen(s.holes[0].left)} von links, ${_hmLen(s.holes[0].floor)} vom Boden. ${s.item.z ? `Das Loch liegt ${_hmLen(s.holes[0].drop)} unter der Fläche, auf der die Bilder stehen` : `Der Aufhänger liegt ${_hmLen(s.holes[0].drop)} unter der Oberkante`}.</p>${_hmMore(s.holes, s.item.z).map(t => `<p class="hm-small">${t}</p>`).join('')}
     ${_hmFoot(_hmLevel(), _hmBtn('remark', 'Neu anzeichnen'), _hmBtn('hung', 'Hängt', true))}`,
-plain: s => `${_hmHead(s.item)}<h1>${s.how === 'standing' ? `${_hmName(s.item)} steht auf ${s.on && !s.on.alone ? _hmName(s.on) : 'der Leiste'}.` : `${_hmName(s.item)} hat keinen Aufhänger.`}</h1><p>${s.how === 'standing' ? 'Es braucht kein eigenes Loch.' : 'Es zählt die Bildkante.'} Linke Kante ${_hmLen(s.item.f.x)} von links.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', s.how === 'standing' ? 'Steht' : 'Hängt', true))}`,
+plain: s => `${_hmHead(s.item)}<h1>${s.how === 'standing' ? `${_hmName(s.item)} steht auf ${s.on && !s.on.alone ? _hmName(s.on) : 'der Leiste'}.` : `${_hmName(s.item)} hat keinen Aufhänger.`}</h1>${s.how === 'standing' ? `<p>Es braucht kein eigenes Loch. Linke Kante ${_hmLen(s.item.f.x)} von links.</p>`
+: `<p class="hm-say">Oberkante: ${_hmTop(state.wall.height - s.item.f.y, s.ref)}.</p><p class="hm-say">Linke Kante: ${_hmLen(s.item.f.x)} von links.</p><p>Es zählt die Bildkante.${s.ref && s.ref.kind === 'hung' && s.ref.item.z ? ` ${_hmLip(s.ref.item)}` : ''}</p>`}${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', s.how === 'standing' ? 'Steht' : 'Hängt', true))}`,
 ledge: s => {
-const z = s.item.z, top = state.wall.height - z.y, r = s.ref, d = r && top - r.height, nm = r && _hmVon(r.item);
-const high = !r ? `${_hmLen(top)} vom Boden, nicht ab der Sockelleiste` : r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante${nm}` : `${_hmLen(Math.abs(d))} ${d > 0 ? 'über' : 'unter'} der Oberkante${nm}`) : _hmEven(d) ? `gleich hoch wie das Kreuz${_hmOf(r.item)}` : `${_hmLen(Math.abs(d))} ${d > 0 ? 'höher' : 'tiefer'} als das Kreuz${_hmOf(r.item)}`;
+const z = s.item.z, high = _hmTop(state.wall.height - z.y, s.ref);
 return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} von links.</p><p>${_hmLip(s.item)}</p><p>Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
 },
 end: s => {

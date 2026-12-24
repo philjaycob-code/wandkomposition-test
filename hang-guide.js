@@ -139,7 +139,7 @@ return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.ba
 if (G.view === 'drill') {
 if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
 if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
-return item.holes.none ? { kind: 'plain', item, how: item.holes.none, on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
+return item.holes.none ? { kind: 'plain', item, how: item.holes.none, ref: WandGuide.reference(), on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
 return { kind: 'end', open, off, hung };
