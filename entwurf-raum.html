@@ -252,7 +252,7 @@ let unter='';
 const stufen=z=>{const n=z.n,h=z.h/n,t=tr.tief(z);let d='M0 '+z.h,e=0;const kan=[];for(let i=1;i<=n;i++){kan.push([e,z.h-h*i]);d+=`V${z.h-h*i}`;e+=tr.pod(z)&&i===z.pn?z.pl:t;d+=`H${e}`}d+=`V${z.h}Z`;
  let g='';if(z.lauf){let q=`M${kan[0][0]} ${kan[0][1]-90}`;if(tr.pod(z)&&z.pn>1)q+=`L${kan[z.pn-1][0]} ${kan[z.pn-1][1]-90}`;if(tr.pod(z)&&z.pn<n)q+=`L${kan[z.pn][0]-t} ${kan[z.pn-1][1]-90}`;q+=`L${kan[n-1][0]} ${kan[n-1][1]-90}`;g=`<path class="lf" d="${q}"/>`}
  const m=z.re?'':`transform="translate(${z.w} 0) scale(-1 1)"`,W=`<g ${m}><path d="${d}"/>${g}</g>`,cl0=wandPfad().replace(/([ML])(-?[\d.]+) (-?[\d.]+)/g,(_,c,a,b)=>`${c}${a-z.x} ${b-z.y}`);
- return(raum&&z.id===sel?`<svg class="geist" viewBox="0 0 ${z.w} ${z.h}">${W}</svg>`:'')+`<svg viewBox="0 0 ${z.w} ${z.h}" style='clip-path:path("${cl0}")'>${W}</svg>`};
+ return(raum&&z.id===sel?`<svg class="geist" viewBox="0 0 ${z.w} ${z.h}">${W}</svg>`:'')+`<svg viewBox="0 0 ${z.w} ${z.h}"><clipPath id="tw${z.id}"><path d="${cl0}"/></clipPath><g clip-path="url(#tw${z.id})">${W}</g></svg>`};
 const dachM=z=>Math.max(dach(z.x),dach(z.x+z.w)),re=z=>S.W-z.x-z.w,dek=z=>z.y-dachM(z);
 const snap=()=>hist.push(JSON.stringify(S)),cur=()=>S.b.find(z=>z.id===sel),bot=z=>S.H-z.y-z.h,F=v=>String(Math.round(v/(zoll?2.54:1)*10)/10).replace('.',','),EH=()=>zoll?' Zoll':' cm',FK=k=>k==='n'||k==='pn'?String(wert(k)):F(wert(k)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /** Name, mit Nummer nur wenn es mehrere davon gibt */
@@ -362,7 +362,7 @@ function chrome(){document.body.classList.toggle('raum',raum);document.body.clas
 function all(an){if(view==='fokus'&&!ziel())view='ganz';if(view==='fokus')an=true;chrome();tray();wall(an)}
 function open(id){stud=hilf=false;raum=true;offen=false;psel=-1;sel=id||0;tab='ein';view=id?view==='3d'?'ganz':view:'ganz';all(true)}
 if(!new URLSearchParams(location.search).get('drin')&&!new URLSearchParams(location.search).get('planer'))setTimeout(()=>{open();if(new URLSearchParams(location.search).get('raum')==='treppe')act('add:treppe');if(/^(farbe|eigene)$/.test(new URLSearchParams(location.search).get('raum'))){act('tab:farbe');if(new URLSearchParams(location.search).get('raum')==='eigene')act('s:1')}},0);
-let mb=[150,150,76];window.NR={dach:x=>dach(x),get:()=>({S,wand:wandPfad(),kel:keller(),teile:S.b.map(z=>({k:z.k,n:nm(z),id:z.id,x:z.x,y:z.y,w:z.w,h:z.h,v:z.k==='treppe'?tr.sicht(z):0,g:z.k==='treppe'?stufen(z):''}))}),auf:(p,m,id)=>{if(p)S.p=p;if(m)mb=m;hist=[];gr='bau';open(id)}};
+let mb=[150,150,76];window.NR={dach:x=>dach(x),hoch:q=>{let u=0;for(const z of S.b)if(z.k==='treppe'){const a=Math.max(q[0],z.x),e=Math.min(q[0]+q[2],z.x+z.w);if(e<=a)continue;let m=0;for(let x=a+.01;x<=e;x+=1)m=Math.max(m,tr.bei(z,x));m=Math.max(m,tr.bei(z,e-.01));u=Math.max(u,q[1]+q[3]-((z.ab?S.H+z.h:S.H)-m-(z.lauf?105:95)))}return u},get:()=>({S,wand:wandPfad(),kel:keller(),teile:S.b.map(z=>({k:z.k,n:nm(z),id:z.id,x:z.x,y:z.y,w:z.w,h:z.h,v:z.k==='treppe'?tr.sicht(z):0,g:z.k==='treppe'?stufen(z):''}))}),auf:(p,m,id)=>{if(p)S.p=p;if(m)mb=m;hist=[];gr='bau';open(id)}};
 function shut(){stud=hilf=false;raum=offen=false;sel=0;view='ganz';all(true);if(parent!==window&&parent.raumZu)parent.raumZu(NR.get());else if(!new URLSearchParams(location.search).get('planer'))location.href='entwurf-vier-orte.html'}
 function nope(){const l=$('#lock');l.classList.remove('nein');void l.offsetWidth;l.classList.add('nein');say('Gesperrt. Zum Ändern zuerst entsperren.')}
 /** Bilder bleiben immer stehen. Liegt nachher eines auf dem Eingebauten, sagt die App es. */
