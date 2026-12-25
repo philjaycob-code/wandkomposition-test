@@ -767,6 +767,11 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] .home-row[data-danger] b { color: var(--bad); }
   html[data-app="home"] .hs-menu .home-start > :is(.home-wall, .home-try) { background: var(--quiet); border-radius: 16px; padding: 12px 14px; min-height: 52px; box-sizing: border-box; }
   html[data-app="home"] .home-row span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
+  /* Hell / Dunkel / Wie das Gerät (step 4d): the form of .studs-seg, one row of three */
+  html[data-app="home"] .home-tone { display: grid; gap: var(--s2); }
+  html[data-app="home"] .home-tone > span { padding-left: 4px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+  html[data-app="home"] .home-tone .studs-seg { flex-wrap: nowrap; }
+  html[data-app="home"] .home-tone .studs-opt { flex: 1 1 auto; padding-inline: 6px; }
 }
 
 
@@ -1407,7 +1412,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --bad: #b3261e; --bad-bg: #ffe9e4; --warn-bg: #fff0cc; --warn-ink: #7a4b00; --ok: #1e6b32;
     --warning-text: #7a4f00; --surface-soft: initial; --border-soft: initial; }
   /* Light notes that keep their light ground (the script or the shared sheet writes it): the words on them stay dark (T2, N4). */
-  html[data-app="home"][data-tone="dark"] #export-calib-result { color: #141a16; }
+  html[data-app="home"][data-tone="dark"] #export-calib-result[style*="background"] { color: #141a16; }      /* only with its light ground: "Bitte gültige Messwerte eingeben." has none (re-audit of 4640050, F1) */
   html[data-app="home"][data-tone="dark"] #export-calib-overlay .print-content > p[style*="5f6670"] { color: var(--text-muted) !important; }
   html[data-app="home"][data-tone="dark"] .export-warning { --warning-text: #7a4f00; }
   html[data-app="home"][data-tone="dark"] #export-tiled-pagecount { color: var(--text-muted) !important; }

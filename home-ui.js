@@ -47,11 +47,26 @@ return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie
       <p id="home-sizes-how">Angenommen sind ${WandUnits.formatLength(long, 0)} für die längere Seite, mit Rahmen. ${n === 1 ? 'Miss nach, bevor du bohrst.' : 'Sind sie verschieden gross, tippe sie einzeln an.'}</p>
       <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
+function _whTone() {
+if (!window.WandTone || !WandTone.on()) return '';
+const now = WandTone.get();
+return `<div class="home-tone" role="group" aria-labelledby="home-tone-label"><span id="home-tone-label">Hell oder dunkel</span><div class="studs-seg">
+      <button type="button" class="studs-opt" data-home="tone-light" aria-pressed="${now === 'light'}">Hell</button>
+      <button type="button" class="studs-opt" data-home="tone-dark" aria-pressed="${now === 'dark'}">Dunkel</button>
+      <button type="button" class="studs-opt" data-home="tone-device" aria-pressed="${now === 'device'}">Wie das Gerät</button></div></div>`;
+}
+WandHome.toneMark = () => {
+if (!window.WandTone) return;
+const now = 'tone-' + WandTone.get(), el = document.getElementById('home-start');
+for (const b of document.querySelectorAll('.home-tone [data-home]')) b.setAttribute('aria-pressed', String(b.dataset.home === now));
+if (el && el._html != null) el._html = _whStart();          // the remembered text matches the page again
+};
 function _whStart() {
 return `${_whWall()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour">Kurz ausprobieren<span>${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}</span></button>`}
     ${_whMenuRows()}
+    ${_whTone()}
     <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>
     ${WandPlan.isFree() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}
     <p class="home-brand"><i aria-hidden="true"></i>${escHtml(WandBrand.name)}</p>`;
@@ -304,6 +319,7 @@ else if (what === 'upload') WandImagePool.openFilePicker();
 else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side'); }
 else if (what === 'idea') createVariant();
 else if (what === 'tour') WandTour.start();
+else if (what.startsWith('tone-')) { WandTone.set(what.slice(5)); WandHome.toneMark(); }      // the menu stays open: the change is seen at once
 else if (what === 'hang') { if (WandHome._sheet) WandHome.tool(null); WandHangMode.enter(null); }
 else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width').select(); }
 else if (what === 'figures') {

@@ -42,6 +42,7 @@ if (media) {
 const again = () => T.apply();
 if (media.addEventListener) media.addEventListener('change', again); else if (media.addListener) media.addListener(again);
 }
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { T.apply(); if (window.WandHome && WandHome.toneMark) WandHome.toneMark(); } });
 window.WandTone = T;
 T.apply();
 })();
