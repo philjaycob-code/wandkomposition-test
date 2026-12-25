@@ -149,8 +149,11 @@ WandHome.act('wall');
 WandRoomUI._ensure = function () {
 if (WandWalls.active(state)) return;
 WandWalls.ensure(state);
-const w = WandWalls.active(state), own = { wallId: w.id, wallKeys: [_ruKey(w)] };
-state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ ...own, ...d }); });      // same key order as getSnapshot: the step equals the state again after a step back
+WandRoomUI._stamp();
+};
+WandRoomUI._stamp = function () {
+const own = WandRoomUI.snapshotExtra();
+if (own.wallId) state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ ...own, ...d }); });      // same key order as getSnapshot: the step equals the state again after a step back
 };
 const _ruKey = w => `${w.id}|${w.createdAt}`;
 WandRoomUI._gone = new Map();
@@ -631,6 +634,7 @@ if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || /^
 const n = WandRoom.neighbours(state, state.activeWallId)[e.key === '[' ? 'left' : 'right'];
 if (n) { e.preventDefault(); WandRoomUI.open(n.wallId); }
 });
+WandRoomUI._stamp();                                      // the step app.js took before this file came
 WandRoomUI.update();
 if (window.WandHome && WandHome.on() && typeof render === 'function' && !document.querySelector('#wall-svg [data-room-pill]')) render();
 })();
