@@ -1,6 +1,8 @@
 window.WandStuds = {};
 WandStuds.STANDARD = [{ cm: 40.6, note: 'USA, 16 Zoll' }, { cm: 61, note: 'USA, 24 Zoll' }, { cm: 62.5, note: 'Schweiz, oft' }];
 WandStuds.on = () => document.documentElement.dataset.app === 'home';
+WandStuds.MATERIALS = [['solid', 'Massiv'], ['drywall', 'Gipskarton'], ['unknown', 'Weiss nicht']];
+WandStuds.materialWord = m => (m === 'solid' || m === 'drywall' ? WandStuds.MATERIALS.find(q => q[0] === m)[1] : null);
 const _snR = v => Math.round(v * 10) / 10;
 const _snNum = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
 WandStuds.sanitize = function (v) {
@@ -170,8 +172,8 @@ if (!WandStuds.on()) return '';
 if (WandStuds._help) return `<div class="studs studs-help"><p class="studs-q">So findest du einen Ständer</p><ol class="studs-steps">${WandStuds.HELP().map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ol>
     <p class="studs-note">Ein Magnet zeigt keine Leitungen. Prüf vor dem Bohren mit einem Ortungsgerät.</p><button type="button" class="btn btn-secondary studs-wide" data-studs="help:0">Verstanden</button></div>`;
 const st = WandStuds.of() || WandStuds.blank();
-let html = `<p class="studs-q">Woraus ist die Wand?</p>${_snSeg('material', st.material, [['solid', 'Beton, Ziegel'], ['drywall', 'Gipskarton'], ['unknown', 'Weiss nicht']], 'Woraus ist die Wand?')}`;
-if (st.material === 'unknown') html += `<p class="studs-q">Klopf an die Wand</p><ol class="studs-steps"><li><b>Klingt hohl und federt leicht</b><span>Wahrscheinlich Gipskarton</span></li><li><b>Klingt dumpf und bleibt hart</b><span>Wahrscheinlich Beton oder Ziegel</span></li></ol>
+let html = `<p class="studs-q">Woraus ist die Wand?</p>${_snSeg('material', st.material, WandStuds.MATERIALS, 'Woraus ist die Wand?')}${st.material === 'unknown' ? '' : '<p class="studs-note">Massiv ist Beton oder Ziegel, auch verputzt. Klingt es hohl, ist es Gipskarton.</p>'}`;
+if (st.material === 'unknown') html += `<p class="studs-q">Klopf an die Wand</p><ol class="studs-steps"><li><b>Klingt hohl und federt leicht</b><span>Wahrscheinlich Gipskarton</span></li><li><b>Klingt dumpf und bleibt hart</b><span>Wahrscheinlich massiv: Beton oder Ziegel</span></li></ol>
     ${_snSeg('knock', null, [['drywall', 'Hohl'], ['solid', 'Dumpf']], 'Wie klingt die Wand?')}<p class="studs-note">Klopf an mehreren Stellen. Bist du unsicher, frag die Verwaltung oder eine Fachperson.</p>`;
 if (st.material === 'drywall') {
 const rows = [...st.found].sort((a, b) => a.c - b.c), n = Math.min(rows.length + 1, 12);
@@ -200,7 +202,7 @@ return `<div class="studs">${html}</div>`;
 WandStuds.wallWord = function () {
 const st = WandStuds.of();
 if (!WandStuds.on() || !st || !['solid', 'drywall'].includes(st.material)) return '';
-return `<span class="home-wall-kind">${st.material === 'solid' ? 'Beton, Ziegel' : 'Gipskarton'}${st.guess ? ', wahrscheinlich' : ''}</span>`;
+return `<span class="home-wall-kind">${WandStuds.materialWord(st.material)}${st.guess ? ', wahrscheinlich' : ''}</span>`;
 };
 WandStuds.cardsHtml = function () {
 const st = WandStuds.of();

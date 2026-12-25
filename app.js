@@ -1423,6 +1423,7 @@ const wrapper = document.getElementById('svg-wrapper');
 if (wrapper) wrapper.classList.add('is-panning');
 }
 function onSvgMouseDown(e) {
+_groupTapId = null;                                       // every press starts clean: a release that never arrived must not count for this one
 if (e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]')) return;      // room-ui.js: a tap, never a drag
 if (e.target.closest('.gap-label-click')) {
 if (e.button === 0 && !isEffectivePanMode() && !(window.getEditMode && getEditMode() === 'zones')) {
@@ -1496,6 +1497,7 @@ if (clickedGroup && !e.shiftKey) {
 state.selectedGroupId = clickedGroup.id;
 state.selectedFrameIds = new Set(clickedGroup.frameIds);
 state.selectedFrameId = fid;
+_groupTapId = window.WandHome && WandHome.on() && !(window.WandSelect && WandSelect.on) ? fid : null;
 }
 if (state.selectedGroupId) {
 const groupMoveStatus = canMoveGroup(state.selectedGroupId);
@@ -1542,10 +1544,12 @@ if (!e.shiftKey && !e.altKey) {
 }
 }
 const DRAG_THRESHOLD_PX = 3;
+let _groupTapId = null;
 function cancelFrameDrag() {
 const d = state.drag;
 if (!d) return;
 if (window.WandRoomUI) WandRoomUI._drop = null;
+_groupTapId = null;                                       // Esc or a second finger: that was no tap
 state.drag = null;
 document.getElementById('svg-wrapper')?.classList.remove('is-dragging');
 if (d.active) {
@@ -1755,6 +1759,7 @@ render(); updateFrameEditor(); updateDrillTable(); updateViolations();
 updateConstraintList(); renderSelectionActionBar();
 });
 document.addEventListener('mouseup', () => {
+const groupTap = _groupTapId; _groupTapId = null;         // read once: the early returns below must not leave it for a later press
 state.pendingLabelDrag = null;
 if (window.onZoneMouseUp && onZoneMouseUp()) return;
 if (window.onGuideMouseUp && onGuideMouseUp()) return;
@@ -1801,6 +1806,7 @@ return;
 if (state.drag && !state.drag.active) {
 state.drag = null;
 }
+if (groupTap && !state.drag && getFrame(groupTap) && getGroupForFrame(groupTap)) selectFrameInsideGroup(groupTap);
 if (wrapper) wrapper.classList.remove('is-dragging');
 if (state.drag) {
 const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
@@ -4441,11 +4447,11 @@ if (window.WandHome && WandHome.on()) { if (!state.frames.length && !state.guide
 WandDialogs.confirm('Alle Bilder, Regeln und Hilfslinien dieser Wand löschen?\n\nMit „Rückgängig“ kommen sie zurück.', { ok: 'Alles löschen', danger: true }, _clearAll);
 };
 function _clearAll() {
-state.frames = []; state.constraints = []; state.frameTypes = [];
+state.frames = []; state.constraints = [];
 state.guides = []; state.guideLocks = []; state.selectedGuideId = null;
 state.nextGuideId = 1; state.nextGuideLockId = 1;
 state.groups = []; state.nextGroupId = 1; state.selectedGroupId = null;
-state.selectedFrameId = null; state.selectedFrameIds = new Set(); state.nextConstraintId = 1; state.nextTypeId = 1; state.violations = [];      // nextFrameId goes on: see restoreSnapshot
+state.selectedFrameId = null; state.selectedFrameIds = new Set(); state.nextConstraintId = 1; state.violations = [];      // nextFrameId and nextTypeId go on: see restoreSnapshot; a type id handed out twice would be adopted by pictures on other walls
 saveToHistory();
 closeTypeEditor(); render(); updateFrameList(); updateFrameEditor(); updateConstraintList(); updateFrameTypeList(); updateDrillTable(); updateViolations();
 if (window.renderGuidesPanel) renderGuidesPanel();

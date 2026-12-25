@@ -1,6 +1,6 @@
 window.WandFirst = window.WandFirst || {};
 WandFirst.KEY = 'wandkomposition.ui.firstStart';
-WandFirst.MATERIALS = [['solid', 'Beton'], ['drywall', 'Gips'], ['unknown', 'Weiss nicht']];
+WandFirst.MATERIALS = WandStuds.MATERIALS;      // the same words as in the wall box and in "Dein Raum" (studs.js)
 WandFirst.STARTS = [['frames', 'is-ink', 'Rahmen'], ['pictures', 'is-red', 'Bilder'], ['templates', 'is-blue', 'Vorlage'], ['furniture', 'is-yellow', 'Möbel']];
 WandFirst.due = function () {
 if (!(window.WandHome && WandHome.on())) return false;

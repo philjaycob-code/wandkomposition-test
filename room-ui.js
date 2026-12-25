@@ -479,7 +479,7 @@ title.textContent = 'Dein Raum';
 const near = WandRoom.neighbours(state, state.activeWallId), row = WandRoom.row(state, state.activeWallId), add = WandRoomUI.canAdd();
 const ends = row ? { left: row.wallIds[0], right: row.wallIds[row.wallIds.length - 1] } : { left: state.activeWallId, right: state.activeWallId };
 const side = s => (add && !(row && row.closed) ? `<button type="button" class="btn ${mark === s ? 'btn-primary is-marked' : 'btn-secondary'} room-add-side" data-room-add-side="${s}" aria-label="${escHtml(`Wand ${s === 'left' ? 'links' : 'rechts'} von Wand ${WandRoom.letter(state, ends[s]) || 'A'} anfügen`)}">anfügen</button>` : '<span></span>');
-const kind = window.WandStuds && state.wall.studs ? { solid: 'Beton, Ziegel', drywall: 'Gipskarton' }[state.wall.studs.material] : null;
+const kind = window.WandStuds && state.wall.studs ? WandStuds.materialWord(state.wall.studs.material) : null;
 const unit = WandUnits.getSystem();
 box.innerHTML = `<div class="room-units" role="group" aria-label="Masse in"><span>Masse in</span>${[['metric', 'cm'], ['imperial', 'Fuss und Zoll']].map(([v, t]) => `<button type="button" class="room-unit" data-room-unit="${v}" aria-pressed="${unit === v}">${t}</button>`).join('')}</div>
     <p class="room-hint room-from-above">von oben gesehen</p>

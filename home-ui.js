@@ -403,6 +403,13 @@ if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.clo
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
+const FIGURE = 'input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"]';
+let fresh = null, away = null;
+window.addEventListener('blur', () => { away = document.activeElement; });
+document.addEventListener('focusin', e => { const t = e.target, back = t === away; away = null; if (back) return; if (t.matches && t.matches(FIGURE) && !t.readOnly && !t.disabled) { fresh = t; t.select(); } });
+document.addEventListener('click', e => { const t = fresh; fresh = null; if (t && e.target === t && t === document.activeElement) t.select(); }, true);
+document.addEventListener('keydown', () => { fresh = null; }, true);
+document.addEventListener('change', e => { const t = e.target; if (t.matches && t.matches(FIGURE)) setTimeout(() => { if (t === document.activeElement && !t.disabled) t.select(); }, 0); }, true);
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-home]');
 if (b) { WandHome.act(b.dataset.home); return; }
