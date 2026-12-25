@@ -7,7 +7,7 @@ WandMotifs.inCategory = cat => WandMotifs.list().filter(m => !cat || cat === 'al
 WandMotifs.assetOf = function (id) {
 return (state.imageAssets || []).find(a => a && a.motifId === id) || null;
 };
-WandMotifs.ensureAsset = async function (id) {
+WandMotifs.ensureAsset = async function (id, onError = msg => WandImagePool._toast(msg)) {
 const m = WandMotifs.find(id);
 if (!m) return null;
 const have = WandMotifs.assetOf(id);
@@ -17,6 +17,7 @@ if (!res.ok) throw new Error(`motifs/${m.id}.jpg: ${res.status}`);
 const file = new File([await res.blob()], `${m.id}.jpg`, { type: 'image/jpeg' });
 return WandImagePool.addImageFromFile(file, {
 commitHistory: false, motifId: m.id, displayName: `${m.artist}: ${m.title}`,
+onError,
 });
 };
 WandMotifs.emptyFrames = function () {
@@ -53,12 +54,14 @@ return asset;
 WandMotifs.fillEmpty = async function (cat) {
 const plan = WandMotifs.match(WandMotifs.emptyFrames(), WandMotifs.inCategory(cat));
 const ready = [];
-for (const p of plan) ready.push({ ...p, asset: await WandMotifs.ensureAsset(p.motifId) });
+for (const p of plan) ready.push({ ...p, asset: await WandMotifs.ensureAsset(p.motifId, () => {}) });
 let n = 0;
 for (const p of ready) {
 if (p.asset && WandImagePool.applyAssetToFrame(p.asset.id, p.frameId, { commitHistory: false, silent: true })) n++;
 }
-if (ready.length) _moAfter();
+const failed = ready.filter(p => !p.asset).length;
+if (ready.length > failed) _moAfter();
+if (failed) WandImagePool._toast(WandImagePool.notStoredText(failed).trim());
 return n;
 };
 WandMotifs._cat = 'alle';
@@ -148,6 +151,6 @@ document.getElementById('btn-motifs-fill').addEventListener('click', () => _moRu
 const n = await WandMotifs.fillEmpty(WandMotifs._cat);
 if (!n) return;
 WandMotifs.close();
-showRuleToast(`${n} Rahmen mit Motiven gefüllt. Rückgängig nimmt alle wieder heraus.`);
+showRuleToast(`${n} Rahmen mit Motiven gefüllt. Rückgängig nimmt alle wieder heraus.` + WandImagePool.notStoredText(WandMotifs.emptyFrames().length));
 }));
 })();

@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 21;
+const SCHEMA_VERSION = 22;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -84,14 +84,14 @@ return used;
 };
 WandProjects.removeLooseImages = async function(which = () => true) {
 if (!window.WandLocalImages) return 0;
+let n = 0;
 try {
 const all = (await WandLocalImages.listAllImages()).filter(which), used = WandProjects.imagesInUse();      // asked last: nothing can slip in between
-let n = 0;
 for (const img of all) if (!used.has(img.id)) { await WandLocalImages.deleteImage(img.id); n++; }
 return n;
 } catch (err) {
 console.warn('[Bilder] Aufräumen nicht möglich:', err);
-return 0;
+return n;                                                // the rest goes the next time
 }
 };
 WandProjects.tidyImages = async function() {
@@ -522,6 +522,18 @@ name: 'wall-mounting',
 up(project) {
 const d = project.state, walls = [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(w => w && w.data && w.data.wall)];
 for (const w of walls) if (w && typeof w === 'object' && w.mounting === undefined) w.mounting = null;
+},
+});
+SCHEMA_MIGRATIONS.push({
+to: 22,
+name: 'furniture-cables-asked-anew',
+up(project) {
+const d = project.state;
+for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(x => x && x.data && x.data.wall)]) {
+for (const z of (w && Array.isArray(w.zones) ? w.zones : [])) {
+if (z && z.kind === 'furniture' && z.cables === 'none' && z.furniture && ['wandlampe', 'lavabo', 'heizkoerper'].includes(z.furniture.model)) z.cables = 'vertical';
+}
+}
 },
 });
 WandProjects.migrateProjectData = function(project) {
@@ -1002,16 +1014,19 @@ state.historyIndex = -1;
 if (window.saveToHistory) saveToHistory();
 state.project.isDirty = false;
 if (window.WandLocalImages) {
-const legacyCount = state.frames.filter(f => f.imageDataUrl && !f.imageId).length;
+const legacyCount = WandWalls.allFrames(state).filter(f => f && f.imageDataUrl && !f.imageId).length;
 if (legacyCount > 0) {
-WandLocalImages.migrateAllFrameImages(project.id)
+let notStored = 0;
+WandLocalImages.migrateAllFrameImages(project.id, () => { notStored++; })
 .then(count => {
-if (count > 0 && state.project.currentProjectId === project.id) {      // not another project opened meanwhile
+if (state.project.currentProjectId !== project.id) return;      // another project opened meanwhile
+if (count > 0) {
 console.log(`[Migration] Migrated ${count} legacy images to IndexedDB`);
 WandProjects.saveCurrentProject();
 if (window.render) render();
-WandProjects._showToast(`${count} Bild${count > 1 ? 'er' : ''} lokal optimiert.`);
+if (!notStored) WandProjects._showToast(`${count} Bild${count > 1 ? 'er' : ''} lokal optimiert.`);
 }
+if (notStored) WandProjects._showToast(`${WandLocalImages.STORE_FULL} Deine Bilder bleiben im Projekt.`);
 })
 .catch(err => {
 console.warn('[Migration] Legacy image migration failed:', err);
@@ -1124,6 +1139,7 @@ clearTimeout(WandProjects._toastTimer);
 WandProjects._toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 };
 WandProjects._handleStorageError = function(e) {
+if (WandProjects._quiet) throw e;                                 // the caller says it itself, once
 if (e && e.name === 'QuotaExceededError') {
 alert(
 'Das Projekt ist zu gross für den lokalen Browser-Speicher.\n\n' +
@@ -1360,6 +1376,7 @@ input.accept = '.json,.wandbackup.json';
 input.onchange = async function(e) {
 const file = e.target.files[0];
 if (!file) return;
+const stored = [];                                           // the pictures written so far
 try {
 WandProjects._showToast('Backup wird geladen…');
 const text = await file.text();
@@ -1373,7 +1390,7 @@ if (!v.valid) {
 alert('Ungültige Projektdaten im Backup: ' + v.reason);
 return;
 }
-const project = await WandLocalImages.importProjectBackup(backup);
+const project = await WandLocalImages.importProjectBackup(backup, stored);
 const migrated = WandProjects.migrateProjectData(project);
 const sanitizeResult = WandProjects.sanitizeProjectState(migrated.state);
 if (sanitizeResult.warnings.length > 0) {
@@ -1381,7 +1398,10 @@ console.warn('Backup-Bereinigung:', sanitizeResult.warnings);
 }
 migrated.id = WandProjects._generateId();
 migrated.updatedAt = new Date().toISOString();
-WandProjects.saveProject(migrated);
+WandProjects._quiet = true;
+try { WandProjects.saveProject(migrated); }
+catch (err) { localStorage.removeItem(_PK.PREFIX + migrated.id); throw err; }      // written, but no room for its line in the list
+finally { WandProjects._quiet = false; }
 const imgCount = (backup.images || []).length;
 WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
 WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?', { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
@@ -1390,7 +1410,9 @@ if (result !== 'cancel') WandProjects.openProject(migrated.id);
 WandProjects.renderProjectManagerList();
 } catch (err) {
 console.error('[Backup] Import failed:', err);
-alert('Backup-Import fehlgeschlagen: ' + err.message);
+if (stored.length) await WandProjects.removeLooseImages(img => stored.includes(img.id));      // no project names them
+if (err.message === WandLocalImages.STORE_FULL || err.name === 'QuotaExceededError') WandProjects._showToast(`Das Backup wurde nicht importiert. ${WandLocalImages.STORE_FULL}`);
+else alert('Backup-Import fehlgeschlagen: ' + err.message);
 }
 };
 input.click();

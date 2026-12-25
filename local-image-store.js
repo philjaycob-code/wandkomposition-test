@@ -36,6 +36,17 @@ function _ensureDb() {
 if (_db) return Promise.resolve(_db);
 return initImageStore();
 }
+const STORE_FULL = 'Der Speicher ist voll oder gesperrt.';
+function _write(db, requests) {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, 'readwrite');
+tx.oncomplete = () => resolve();
+tx.onerror = (e) => reject(e.target.error || tx.error);      // a request failed; the abort that follows changes nothing any more
+tx.onabort = () => reject(tx.error || new DOMException('Transaction aborted', 'AbortError'));
+try { requests(tx.objectStore(STORE_NAME)); }
+catch (e) { reject(e); tx.abort(); }                         // what was asked for before it is not written either
+});
+}
 function _generateImageId() {
 return 'img_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 }
@@ -61,19 +72,9 @@ blob:       file,               // File extends Blob
 createdAt:  now,
 updatedAt:  now,
 };
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
-const req = store.put(record);
-req.onsuccess = () => {
+await _write(db, store => store.put(record));
 const { blob, ...meta } = record;
-resolve(meta);
-};
-req.onerror = (e) => {
-console.error('[WandLocalImages] saveImageFile error:', e.target.error);
-reject(e.target.error);
-};
-});
+return meta;
 }
 async function saveImageBlob(projectId, blob, opts = {}) {
 const db = await _ensureDb();
@@ -91,19 +92,9 @@ blob,
 createdAt:  now,
 updatedAt:  now,
 };
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
-const req = store.put(record);
-req.onsuccess = () => {
+await _write(db, store => store.put(record));
 const { blob: _, ...meta } = record;
-resolve(meta);
-};
-req.onerror = (e) => {
-console.error('[WandLocalImages] saveImageBlob error:', e.target.error);
-reject(e.target.error);
-};
-});
+return meta;
 }
 async function getImageRecord(imageId) {
 if (!imageId) return null;
@@ -145,13 +136,7 @@ async function deleteImage(imageId) {
 if (!imageId) return;
 revokeImageObjectUrl(imageId);
 const db = await _ensureDb();
-return new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
-const req = store.delete(imageId);
-req.onsuccess = () => resolve();
-req.onerror = (e) => reject(e.target.error);
-});
+return _write(db, store => store.delete(imageId));
 }
 async function listImagesForProject(projectId) {
 const db = await _ensureDb();
@@ -213,10 +198,11 @@ const arr   = new Uint8Array(bytes.length);
 for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
 return new Blob([arr], { type: mime });
 }
-async function migrateFrameImage(frame, projectId) {
+async function migrateFrameImage(frame, projectId, notStored) {
 if (!frame.imageDataUrl || frame.imageId) return false;
+let blob = null;
 try {
-const blob = dataUrlToBlob(frame.imageDataUrl);
+blob = dataUrlToBlob(frame.imageDataUrl);
 const thumb = await _generateThumbnail(frame.imageDataUrl, 120);
 const meta = await saveImageBlob(projectId, blob, {
 fileName: (frame.name || 'image') + '.png',
@@ -228,6 +214,7 @@ frame.imageDataUrl     = null; // Remove the heavy base64 data
 return true;
 } catch (e) {
 console.error('[WandLocalImages] Migration failed for frame:', frame.id, e);
+if (blob && notStored) notStored();
 return false;
 }
 }
@@ -255,17 +242,18 @@ state.history = (state.history || []).map(inStep);
 if (window.mapVariantHistorySteps) mapVariantHistorySteps(inStep);
 return any;
 }
-async function migrateAllFrameImages(projectId) {
+async function migrateAllFrameImages(projectId, notStored) {
 if (!window.state || !state.frames) return 0;
-const todo = state.frames.filter(f => f.imageDataUrl && !f.imageId).map(f => ({ id: f.id, name: f.name, imageDataUrl: f.imageDataUrl }));
-const named = new Set();                                 // two frames with one picture share its file
+const todo = WandWalls.allFrames(state).filter(f => f && f.imageDataUrl && !f.imageId).map(f => ({ id: f.id, name: f.name, imageDataUrl: f.imageDataUrl }));
+const tried = new Set();                                 // two frames with one picture share its file
 let count = 0;
 for (const pic of todo) {
 const old = pic.imageDataUrl;
-if (named.has(old)) continue;
-const ok = await migrateFrameImage(pic, projectId);
+if (tried.has(old)) continue;
+tried.add(old);
+const ok = await migrateFrameImage(pic, projectId, notStored);
 if (!state.project || state.project.currentProjectId !== projectId) break;      // another project is open: this one migrates the next time
-if (ok) { named.add(old); if (_nameFileEverywhere(pic, old)) count++; }
+if (ok && _nameFileEverywhere(pic, old)) count++;
 }
 return count;
 }
@@ -300,17 +288,16 @@ images,
 exportedAt: new Date().toISOString(),
 };
 }
-async function importProjectBackup(backup) {
+async function importProjectBackup(backup, stored = []) {
 if (!backup || backup._format !== 'wandkomposition-backup') {
 throw new Error('Ungültiges Backup-Format.');
 }
-const db = await _ensureDb();
-const idMap = new Map();      // id in the file → id here
+const idMap = new Map(), records = [];      // id in the file → id here
 for (const img of (Array.isArray(backup.images) ? backup.images : [])) {
 if (!img || !img.id || idMap.has(img.id) || !WandProjects.isImageDataUrl(img.dataUrl)) continue;      // a picture, nothing else
 const blob = dataUrlToBlob(img.dataUrl);
 const newId = _generateImageId();
-const record = {
+records.push({
 id:        newId,
 projectId: backup.project?.id || '',
 fileName:  img.fileName || 'imported.png',
@@ -321,14 +308,16 @@ heightPx:  img.heightPx || null,
 blob,
 createdAt: img.createdAt || new Date().toISOString(),
 updatedAt: new Date().toISOString(),
-};
-await new Promise((resolve, reject) => {
-const tx = db.transaction(STORE_NAME, 'readwrite');
-const store = tx.objectStore(STORE_NAME);
-store.add(record).onsuccess = resolve;      // add, not put: never over another one
-tx.onerror = (e) => reject(e.target.error);
 });
 idMap.set(img.id, newId);
+}
+if (records.length) {
+try {
+await _write(await _ensureDb(), store => { for (const r of records) store.add(r); });      // add, not put: never over another one
+} catch (e) {
+throw new Error(STORE_FULL, { cause: e });
+}
+stored.push(...idMap.values());
 }
 const project = backup.project;
 for (const ref of _backupImageRefs(project)) {
@@ -436,6 +425,7 @@ if (url) count++;
 return count;
 }
 window.WandLocalImages = {
+STORE_FULL,
 initImageStore,
 saveImageFile,
 saveImageBlob,

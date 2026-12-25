@@ -115,7 +115,8 @@ width, height,
 clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
 ...own,
 ...((kind === 'window' || kind === 'door') ? { look: window.WandFurniture ? WandFurniture.sanitizeLook(kind, z.look) : null } : {}),   // schema 15
-...(WandZones.kindOf({ kind, ...own }).cables ? { cables: WandZones.cablesOf(z) } : {}),   // schema 14; kindOf, not KINDS: a lamp, a basin and a radiator have it from their model
+...(WandZones.kindOf({ kind, ...own }).cables ? { cables: WandZones.cablesOf(z) }   // schema 14; kindOf, not KINDS: a lamp, a basin and a radiator have it from their model
+: z.cables === 'both' ? { cables: 'both' } : {}),                                        // the careful answer waits here for the next lamp or outlet; no lane without kindOf(z).cables
 ...(kind === 'niche' ? { niche: { depthCm: _wzNum(z.niche && z.niche.depthCm, 1, 100, 20), pictures: !(z.niche && z.niche.pictures === false) } } : {}),   // schema 20
 });
 }
@@ -149,34 +150,33 @@ message: `${f.name} ragt ${d.toFixed(1)} cm in „${z.label}“${_wzClearanceNot
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
-for (const p of f.drillPoints || []) {
-const d = _wzInsideDepth(p.x, p.y, r);
-if (d > tol) {
-drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
+const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > tol);
+if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length,
 message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z)}.` });
-break;   // one hit per frame and zone is enough
 }
 }
 }
-}
-}
-const blocked = new Set(drillHits.map(h => h.frameIds[0] + '|' + h.zoneId));   // already an error: say it once
 if (input.wall) for (const f of input.frames || []) {
-for (const p of f.drillPoints || []) {
-const c = WandZones.nearCable(input.zones, input.wall, p.x, p.y, tol);
-if (!c || blocked.has(f.id + '|' + c.zone.id)) continue;
-cableHits.push({ frameIds: [f.id], zoneId: c.zone.id, residual: c.depth,
-message: WandZones.kindOf(c.zone).lanes === 'pipes'                 // basin, radiator: a careful hint, not a measure
-? `Bohrpunkt von ${f.name}: Hier können Leitungen zu „${c.zone.label}“ liegen (${c.dir}).`
-: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${c.zone.label}“ liegen (${c.dir}).` });
-break;
+for (const z of input.zones || []) {
+const kind = WandZones.kindOf(z), r = kind.blocks === 'drill' ? WandZones.expanded(z) : null;
+const near = (f.drillPoints || []).filter(p => !(r && _wzInsideDepth(p.x, p.y, r) > tol))      // this hole is an error here already: say it once
+.map(p => WandZones.nearCable([z], input.wall, p.x, p.y, tol)).filter(Boolean), c = near[0];
+if (c) cableHits.push({ frameIds: [f.id], zoneId: z.id, residual: c.depth, holes: near.length,
+message: kind.lanes === 'pipes'                                      // basin, radiator: a careful hint, not a measure
+? `Bohrpunkt von ${f.name}: Hier können Leitungen zu „${z.label}“ liegen (${c.dir}).`
+: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${z.label}“ liegen (${c.dir}).` });
 }
 }
 return { frameHits, drillHits, cableHits };
 };
+WandZones.once = function (hits) {
+const said = new Set(), key = h => JSON.stringify([h.frameIds, h.message]);
+return hits.filter(h => !said.has(key(h)) && said.add(key(h)));
+};
 WandZones.framesForCheck = function (frames, s) {          // s: the wall's state, when it is not the open one
+const rail = !!(window.WandRail && WandRail.isRail(s));
 return (frames || []).map(f => {
-const edgeOnly = window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
+const edgeOnly = rail ? true : window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
 const mounts = edgeOnly ? [] : (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
 return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height,
 drillPoints: mounts.filter(m => Number.isFinite(m.x) && Number.isFinite(m.y))

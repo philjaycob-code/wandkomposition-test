@@ -134,7 +134,7 @@ const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger'
 if (danger.length && G.sure !== item.id) return { kind: 'danger', item, findings: danger };
 const ref = WandGuide.reference(), line = _wgLaser() && _wgLineFits();
 if (ref && _wgLaser() && !line) return { kind: 'line', item: ref.item, ref };
-return { kind: 'figures', item, holes: h.holes, ref, line, changed: st.changed || (G.again.has(item.id) ? 'again' : false), warnings: h.holes.flatMap(q => q.findings).filter(q => q.level === 'warn'),
+return { kind: 'figures', item, holes: h.holes, ref, line, changed: st.changed || (G.again.has(item.id) ? 'again' : false), warnings: h.holes.flatMap(q => q.findings),      // the danger that was answered with "trotzdem zeigen" stays on the screen, too
 plumb: it.pics.find(p => p !== item && ['marked', 'checked'].includes(WandGuide.stateOf(p)) && Math.abs(m.marks[p.id].holes[0].left - h.holes[0].left) < 0.05) || null };
 }
 if (G.view === 'check') {

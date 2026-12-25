@@ -2520,10 +2520,11 @@ const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f || !e.target.files[0] || !WandPlan.allow('images')) return;
 const file = e.target.files[0];
 e.target.value = ''; // reset so same file can be re-uploaded
-if (window.WandImagePool && window.WandLocalImages) {
+const store = !!window.WandLocalImages && await WandLocalImages.initImageStore().then(() => true, () => false);
+if (window.WandImagePool && store) {
 try {
 const asset = await WandImagePool.addImageFromFile(file, {
-onError: (m) => alert(m),
+onError: (m) => showRuleToast(m),
 onWarn:  (m) => console.warn('[Upload]', m),
 });
 if (asset) {
@@ -2531,8 +2532,8 @@ WandImagePool.applyAssetToFrame(asset.id, f.id, { commitHistory: false });
 saveToHistory();
 render(); updateFrameEditor();
 if (window.WandImagePool) WandImagePool.renderStrip();
-return;
 }
+return;
 } catch (err) {
 console.warn('[Upload] image pool path failed, falling back:', err);
 }
@@ -2544,6 +2545,7 @@ const meta = await WandLocalImages.saveImageFile(projectId, file);
 await WandLocalImages.getImageObjectUrl(meta.id);
 const blob = await WandLocalImages.getImageBlob(meta.id);
 const thumb = blob ? await WandLocalImages.generateThumbnailFromBlob(blob) : null;
+f.imageAssetId     = null;
 f.imageId          = meta.id;
 f.thumbnailDataUrl = thumb;
 f.imageDataUrl     = null;
@@ -2556,8 +2558,10 @@ console.warn('[Upload] IndexedDB save failed, falling back to base64:', err);
 }
 const reader = new FileReader();
 reader.onload = (ev) => {
-f.imageDataUrl = ev.target.result;
-f.imageId      = null;
+f.imageDataUrl     = ev.target.result;
+f.imageAssetId     = null;                 // the picture before: it would be asked for first (getFrameImageUrl)
+f.imageId          = null;
+f.thumbnailDataUrl = null;
 saveToHistory();
 render(); updateFrameEditor();
 };
@@ -2827,24 +2831,25 @@ text: v.severity === 'error'
 });
 }
 if (window.WandShape && !(window.WandHome && WandHome.on()) && WandShape.over(f).cm) warnings.push({ severity: 'error', text: 'Rahmen ragt über die Schräge.' });
+const blockedAt = new Set(), cableAt = new Set();
 if (window.WandZones && WandZones.list(state).length) {
-const rail = window.WandRail && WandRail.isRail(state);
 const [own] = WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]);
 const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones: WandZones.list(state), frames: [own], wall: state.wall }, WandChecks.getToleranceCm(state));
 const label = h => WandZones.list(state).find(z => z.id === h.zoneId).label;
 const covers = h => WandZones.kindOf(WandZones.list(state).find(z => z.id === h.zoneId)).reach;
 for (const h of frameHits) warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
-if (!rail) {
 for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt zu nah an „${label(h)}“.` });
 for (const h of cableHits) warnings.push({ severity: 'warning', text: `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.` });
+for (const h of drillHits) blockedAt.add(h.zoneId);
+for (const h of cableHits) cableAt.add(h.zoneId);
 }
-}
-if (window.WandSafety && !warnings.some(w => /Bohrloch/.test(w.text))) {
+if (window.WandSafety) {
 for (const s of WandSafety.check(state, [f], false).findings) {
+if (s.zoneId && !s.wallId && (cableAt.has(s.zoneId) || (s.level === 'danger' && blockedAt.has(s.zoneId)))) continue;
 warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
 }
 }
-el.innerHTML = warnings.map(w => {
+el.innerHTML = warnings.filter((w, i) => warnings.findIndex(q => q.text === w.text) === i).map(w => {      // two things of one name: one sentence
 const cls = 'inspector-warning-chip' + (w.severity === 'error' ? ' warn-error' : '');
 return `<div class="${cls}">${escHtml(w.text)}</div>`;
 }).join('');
@@ -4125,7 +4130,7 @@ allWarnings.push(`<div class="violation-item staircase-violation">${icon} ${escH
 }
 if (window.WandChecks) {
 const cables = WandChecks.evaluate(state).implicit.find(c => c.check === 'cable-lanes');
-for (const f of (cables ? cables.failures : [])) {
+for (const f of WandZones.once(cables ? cables.failures : [])) {
 allWarnings.push(`<div class="violation-item cable-warning">${WandIcons.svg('warning', 14)} ${escHtml(f.message)} Vor dem Bohren mit einem Ortungsgerät prüfen.</div>`);
 }
 }
@@ -4195,7 +4200,7 @@ const detail = `${escHtml(x.quantity)}: Soll ${WandUnits.formatLength(x.target)}
 return { status: x.status, html: row(softFail ? 'soft' : x.status, x.frameIds, x.label, detail) };
 });
 const implicitRows = r.implicit.map(x => {
-const detail = x.failures.map(f => escHtml(f.message)).join('<br>');
+const detail = WandZones.once(x.failures).map(f => escHtml(f.message)).join('<br>');
 const ids = [...new Set(x.failures.flatMap(f => f.frameIds))];
 return { status: x.status, html: row(x.status, ids, x.label, detail) };
 });
@@ -4460,50 +4465,8 @@ closeTypeEditor(); render(); updateFrameList(); updateFrameEditor(); updateConst
 if (window.renderGuidesPanel) renderGuidesPanel();
 if (window.renderGuideLocksPanel) renderGuideLocksPanel();
 }
-document.getElementById('btn-print').onclick = () => { if (!WandPlan.allow('export')) return; buildPrintBody(); _setPrintTitle(`${WandBrand.title} – Bohrpositionen`); document.getElementById('btn-print-go').hidden = false; document.getElementById('print-overlay').style.display = 'flex'; };
 function _setPrintTitle(t) { const el = document.getElementById('print-title'); if (el) el.textContent = t; }
 document.getElementById('btn-print-close').onclick = () => { document.getElementById('print-overlay').style.display = 'none'; };
-function buildPrintBody() {
-const rows = state.frames.flatMap(f => {
-const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
-const orient = f.orientation === 'landscape' ? 'Querformat' : 'Hochformat';
-const mounts = getFrameDrillMounts(f);
-return mounts.map((m, i) => {
-const absX = f.x + m.x, absY = f.y + m.y;
-const label = mounts.length > 1 ? `${escHtml(f.name)} #${i+1}` : escHtml(f.name);
-const mountLabel = `${WandUnits.formatLength(m.x)}×${WandUnits.formatLength(m.y)}`;
-return `<tr>
-        <td>${label}</td>
-        <td>${ft ? escHtml(ft.name) : '–'}</td>
-        <td>${orient}</td>
-        <td>${WandUnits.formatDimensions(f.width, f.height)}</td>
-        <td>${mountLabel}</td>
-        <td><strong>${WandUnits.formatValue(absX)}</strong></td>
-        <td><strong>${WandUnits.formatValue(state.wall.width - absX)}</strong></td>
-        <td><strong>${WandUnits.formatValue(absY)}</strong></td>
-        <td><strong>${WandUnits.formatValue(state.wall.height - absY)}</strong></td>
-      </tr>`;
-});
-}).join('');
-document.getElementById('print-body').innerHTML = `
-    <p style="color:#666;margin-bottom:12px">Wand: ${WandUnits.formatLength(state.wall.width)} × ${WandUnits.formatLength(state.wall.height)}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="background:#f0f0f0">
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Bild</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Typ</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Ausrichtung</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Format</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Halterung</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">X v. links</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">X v. rechts</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Y v. Decke</th>
-        <th style="padding:5px 7px;border:1px solid #ddd;text-align:left">Y v. Boden</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <p style="font-size:11px;color:#5f6670;margin-top:6px">Sanity-Check: X li + X re = ${WandUnits.formatLength(state.wall.width)} · Y Dck + Y Bod = ${WandUnits.formatLength(state.wall.height)}</p>
-    ${state.violations.length ? `<div style="margin-top:12px;padding:8px;background:#fff3cd;border-radius:4px"><strong>Verletzungen:</strong><br>${state.violations.join('<br>')}</div>` : ''}`;
-}
 document.getElementById('btn-load-example').onclick = loadExample;
 function populateExampleBilderwand() {
 state.frames = []; state.constraints = []; state.frameTypes = [];

@@ -205,7 +205,6 @@ out.hidden.push({ ...where, mine: tag(a), theirs: tag(b), dist });
 }
 }
 const d = WandRoom.stateOf(s, wallId), limit = WandRoom.drillLimit(n.angle);
-if (window.WandRail && WandRail.isRail(d)) continue;
 const holes = [...WandZones.framesForCheck(d.frames, d), ...(window.WandLedge ? WandLedge.asFrames(d) : [])];
 for (const f of holes) for (const p of f.drillPoints) {
 const gap = side === 'left' ? p.x : me.width - p.x;

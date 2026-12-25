@@ -86,7 +86,7 @@ WandConstants.LS_KEYS.UI_EXPORT_PRINTSHOP_OPTIONS) ||
 const _OPTS_LS_KEY = (window.WandConstants && WandConstants.LS_KEYS &&
 WandConstants.LS_KEYS.UI_EXPORT_OPTIONS) ||
 'wandkomposition.export.options';
-const _KNOWN_WORKFLOWS = ['cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'bohrtabelle', 'rail', 'railcsv'];
+const _KNOWN_WORKFLOWS = ['cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'];
 const _KNOWN_ORIENTATIONS = ['auto', 'portrait', 'landscape'];
 function _knownPrintShopFormatIds() {
 const sel = document.getElementById('export-ps-format');
@@ -442,7 +442,7 @@ body.innerHTML = rendered.svg;
 cap.innerHTML  = rendered.caption;
 section.style.display = 'block';
 };
-const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'bohrtabelle'].map(w => [w, w]));
+const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'].map(w => [w, w]));
 function _trackEvent(name, payload) {
 if (window.WandEvents && typeof WandEvents.track === 'function') {
 try { WandEvents.track(name, payload); } catch (e) { /* analytics is local-only and best-effort */ }
@@ -476,11 +476,6 @@ btnExport.textContent = 'Wird erstellt…';
 const format = _WORKFLOW_FORMAT[workflow] || null;
 let trackedStart = false;
 try {
-if (workflow === 'bohrtabelle') {
-WandExport.closeExportModal();
-document.getElementById('btn-print').click();
-return;
-}
 if (workflow === 'rail') {
 document.getElementById('print-body').innerHTML = all ? WandExport.roomWalls(state).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandRail.sheetHtml(w.src, { units })}`).join('') : WandRail.sheetHtml(state, { units });
 if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Galerieschiene`);
@@ -590,7 +585,6 @@ warnEl.classList.toggle('is-error', !!failed);
 }
 };
 WandExport.initExportModal = function() {
-if (WandExport.fillIn()) document.querySelector('input[name="export-workflow"][value="bohrtabelle"]')?.closest('.export-workflow-card').remove();
 document.getElementById('btn-export-open').addEventListener('click', () => WandExport.openExportModal());
 document.getElementById('btn-export-close').addEventListener('click', WandExport.closeExportModal);
 document.getElementById('btn-export-go').addEventListener('click', WandExport._doExport);

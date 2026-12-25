@@ -120,12 +120,12 @@ saveToHistory();                                       // also when nothing foun
 refreshUI();
 WandImagePool.renderStrip();
 const wait = left === 1 ? 'Ein Bild hat keinen Platz mehr und wartet in deinen Bildern.' : `${left} Bilder haben keinen Platz mehr und warten in deinen Bildern.`;
-const unread = WandImagePool.unreadText(opts.unread || 0);
-if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + unread);
+const failed = opts.failed || '';
+if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + failed);
 else {
 const short = matchMedia('(max-width: 760px)').matches;
 WandImagePool.showUndoToast((left ? `${hung === 1 ? 'Ein Bild ist an der Wand' : `${hung} Bilder sind an der Wand`}. ${wait}`
-: hung === 1 ? (short || unread ? 'Dein Bild ist an der Wand.' : 'Dein Bild ist an der Wand. Zieh es, wohin du willst.') : (short || unread ? `${hung} Bilder sind an der Wand.` : `${hung} Bilder sind an der Wand. Zieh sie, wohin du willst.`)) + unread, () => undo(), unread ? 12000 : 9000);
+: hung === 1 ? (short || failed ? 'Dein Bild ist an der Wand.' : 'Dein Bild ist an der Wand. Zieh es, wohin du willst.') : (short || failed ? `${hung} Bilder sind an der Wand.` : `${hung} Bilder sind an der Wand. Zieh sie, wohin du willst.`)) + failed, () => undo(), failed ? 12000 : 9000);
 }
 return { hung, left };
 };

@@ -294,7 +294,7 @@ message: r.message || null,
 })),
 implicit: e.implicit.map(c => ({
 check: c.check, label: c.label, status: c.status, pass: c.pass,
-failures: c.failures.map(f => ({ message: f.message, residualMm: mm(f.residual) })),
+failures: WandZones.once(c.failures).map(f => ({ message: f.message, residualMm: mm(f.residual) })),
 })),
 ...(c => (c.length ? { corners: c } : {}))(window.WandRoom && WandRoom.idOf(appState) ? WandRoom.cornerReport(appState, null, e.toleranceCm) : []),
 };

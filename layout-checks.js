@@ -110,19 +110,20 @@ out.push({ kind: 'implicit', check: 'no-overlap', label: 'Keine Überlappungen',
 pass: overlaps.length === 0, status: overlaps.length ? 'fail' : 'pass', failures: overlaps });
 if (window.WandZones && WandZones.list(s).length) {
 const zones = WandZones.list(s);
-const { frameHits, drillHits, cableHits } = WandZones.findIssues(
-{ zones, frames: [...WandZones.framesForCheck(frames, s), ...(window.WandLedge ? WandLedge.asFrames(s) : [])], wall }, tol);      // with the screws of the ledges
-if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach)) {
+const ledges = window.WandLedge ? WandLedge.asFrames(s) : [];                                                                    // the ledges with entered screws
+const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall }, tol);
+if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).blocks === 'edge' || WandZones.kindOf(z).reach)) {
 out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
 pass: frameHits.length === 0, status: frameHits.length ? 'fail' : 'pass', failures: frameHits });
 }
-if (zones.some(z => WandZones.kindOf(z).blocks === 'drill') && !(window.WandRail && WandRail.isRail(s))) {
+const drilled = !(window.WandRail && WandRail.isRail(s)) || ledges.length > 0;
+if (drilled && zones.some(z => WandZones.kindOf(z).blocks === 'drill')) {
 out.push({ kind: 'implicit', check: 'zones-drill', label: 'Bohrpunkte ausserhalb der Bohrverbotszonen',
 pass: drillHits.length === 0, status: drillHits.length ? 'fail' : 'pass', failures: drillHits });
-if (zones.some(z => WandZones.cableLanes(z, wall).length)) {
+}
+if (drilled && zones.some(z => WandZones.cableLanes(z, wall).length)) {
 out.push({ kind: 'implicit', check: 'cable-lanes', label: 'Bohrpunkte abseits möglicher Leitungen',
 pass: true, status: cableHits.length ? 'warn' : 'pass', failures: cableHits });
-}
 }
 }
 if (window.WandLedge && frames.some(f => WandLedge.under(f, s))) {
@@ -191,7 +192,7 @@ return {
 toleranceCm: tol,
 rules,
 implicit,
-warnings: implicit.filter(r => r.status === 'warn').reduce((n, r) => n + r.failures.length, 0),
+warnings: implicit.filter(r => r.status === 'warn').reduce((n, r) => n + WandZones.once(r.failures).length, 0),      // sentences, as they are shown
 summary: {
 rules: rules.length, rulesPassed,
 implicit: implicit.length, implicitPassed,

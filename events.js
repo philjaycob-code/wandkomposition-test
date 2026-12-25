@@ -1,5 +1,5 @@
 window.WandEvents = window.WandEvents || {};
-const _EV_FORMAT = ['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'bohrtabelle', 'calibration', 'unknown'];
+const _EV_FORMAT = ['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv', 'calibration', 'unknown'];
 const _EV_DIALOG = ['export-modal-overlay', 'export-calib-overlay', 'print-overlay', 'project-manager-overlay', 'ikea-catalog-overlay', 'furniture-overlay', 'templates-overlay', 'motifs-overlay', 'pass-overlay', 'room-overlay', 'conflict-overlay', 'variant-compare-overlay'];
 const _EV_TIME = [[10, 'bis 10 s'], [30, 'bis 30 s'], [120, 'bis 2 min'], [600, 'bis 10 min'], [Infinity, 'länger']];
 const _EV_COUNT = [[0, '0'], [1, '1'], [5, '2-5'], [10, '6-10'], [25, '11-25'], [100, '26-100'], [Infinity, '100+']];

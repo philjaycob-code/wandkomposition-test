@@ -44,14 +44,12 @@ return null;
 WandImagePool.ensureState();
 let meta, thumbInfo;
 try {
+thumbInfo = await WandImagePool.createImageThumbnail(file, POOL_THUMB_MAX_PX);
 const projectId = (state.project && state.project.currentProjectId) || '_unsaved';
 meta = await WandLocalImages.saveImageFile(projectId, file);
-thumbInfo = await WandImagePool.createImageThumbnail(file, POOL_THUMB_MAX_PX);
-await WandLocalImages.getImageObjectUrl(meta.id);
 } catch (e) {
 console.warn('[WandImagePool] addImageFromFile failed:', e);
-if (meta) WandLocalImages.deleteImage(meta.id).catch(() => {});      // stored, but no picture: leave nothing behind
-if (opts.onError) opts.onError(e.message || 'Bild konnte nicht gespeichert werden.');
+if (opts.onError) { if (thumbInfo) opts.onError(WandImagePool.notStoredText(1).trim(), true); else opts.onError(e.message || 'Bild konnte nicht gelesen werden.'); }
 return null;
 }
 const now = new Date().toISOString();
@@ -73,6 +71,7 @@ updatedAt:         now,
 if (opts.motifId) asset.motifId = opts.motifId;   // from the motif library (motifs-ui.js)
 state.imageAssets.push(asset);
 if (opts.commitHistory !== false && typeof saveToHistory === 'function') saveToHistory();
+await WandLocalImages.getImageObjectUrl(meta.id).catch(e => console.warn('[WandImagePool]', e));
 return asset;
 };
 WandImagePool._ensureFileInput = function() {
@@ -117,26 +116,30 @@ catch (_) { /* fall through to click() */ }
 try { input.click(); } catch (_) { /* swallow — picker just won't open */ }
 };
 WandImagePool.unreadText = n => !n ? '' : n === 1 ? ' Eine Datei konnte nicht gelesen werden.' : ` ${n} Dateien konnten nicht gelesen werden.`;
+WandImagePool.notStoredText = n => !n ? '' : ` ${n === 1 ? 'Ein Bild konnte' : `${n} Bilder konnten`} nicht gespeichert werden. ${WandLocalImages.STORE_FULL}`;
 WandImagePool.handleImageFiles = async function(fileList, { hang = false } = {}) {
 if (!WandPlan.allow('images')) return { added: 0, errors: 0 };
 const files = Array.from(fileList || []);
-let added = 0, errors = 0;
+let added = 0, unread = 0, notStored = 0;
 const assets = [];
 for (const f of files) {
-if (!f || !f.type || !f.type.startsWith('image/')) { errors++; continue; }
+if (!f || !f.type || !f.type.startsWith('image/')) { unread++; continue; }
 const asset = await WandImagePool.addImageFromFile(f, {
 commitHistory: !hang,                              // hung pictures: one undo step for all (WandHang.hang)
-onError: (m) => { errors++; WandImagePool._toast(m); },
+onError: (m, full) => { if (full) notStored++; else { unread++; WandImagePool._toast(m); } },      // no room: told once, below
 onWarn:  (m) => WandImagePool._toast(m),
 });
 if (asset) { added++; assets.push(asset); }
 }
+const errors = unread + notStored, failed = WandImagePool.unreadText(unread) + WandImagePool.notStoredText(notStored);
 if (hang && added) {
 if (window.WandHome && WandHome._sheet === 'pictures') WandHome.tool(null);
-WandHang.hang(assets, { unread: errors }); return { added, errors };
+WandHang.hang(assets, { failed }); return { added, errors };
 }
 if (added) {
-WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + WandImagePool.unreadText(errors));
+WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + failed);
+} else if (notStored) {
+WandImagePool._toast(failed.trim());
 } else if (errors) {
 WandImagePool._toast('Keine gültigen Bilder gefunden.');
 }

@@ -3961,7 +3961,6 @@ body.has-image-strip-expanded .canvas-floating-controls { bottom: 180px !importa
 #btn-load-example { order: 6; }
 #btn-clear { order: 7; }
 .header-more-btn { order: 8; }
-#btn-print { order: 9; }
 .header-primary { order: 10; }
 .header-left { overflow: hidden; }
 .project-header-info { min-width: 0; }

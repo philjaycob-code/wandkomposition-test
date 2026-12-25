@@ -181,10 +181,10 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
 const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, src.frames.filter(f => ids.has(f.id) && WandExport.holeKnown(f, src)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
 let y = 116;
-const danger = r.findings.some(f => f.level === 'danger'), shown = r.findings.slice(0, 9), more = r.findings.length - shown.length;
+const danger = r.findings.some(f => f.level === 'danger'), { shown, more, corners } = WandSafety.forPaper(r.findings, 9);
 const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
 const open = WandExport.openFrames(model), nothing = open.length > 0 && !r.holes;
-const first = open.length > 0 && !nothing, many = `${r.findings.length} von ${r.holes} ${r.findings.length === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
+const first = open.length > 0 && !nothing, many = `${r.hit} von ${r.holes} ${r.hit === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
 const head = nothing ? 'Noch steht kein Nagel fest.' : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : many;
 const missing = kit.wrap(WandExport.unknownText(open.map(f => f.name)), cw - 32, { size: 9.5 }).filter(Boolean).slice(0, 3);
 const calm = 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
@@ -199,7 +199,7 @@ for (const [t, font] of lines) { kit.text(page, t, S.m + 16, ly, { size: 9.5, fo
 if (lines.length && shown.length) ly += 1;
 const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Nummer 7" for "Bild 13"), not the one in the app
 shown.forEach(f => { const w = kit.text(page, kit.fit(called.get(f.frameId) ?? f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, ly, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, ly, { size: 9.5 }); ly += 14; });
-if (more) { kit.text(page, `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
+if (more) { kit.text(page, corners ? `und ${more} weitere, davon ${corners} nahe an einer Ecke (nicht in der Bohrtabelle)` : `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
 tail.forEach((l, i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5 }));
 y += boxH + 14;
 const lanes = WandExport.safetyLanes(model, r.country);

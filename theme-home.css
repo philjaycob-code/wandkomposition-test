@@ -1444,7 +1444,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --warning-text: #f0c060; --surface-soft: #313732; --border-soft: #2f3630; }
   html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon, .conflict-preview) { color-scheme: light; color: #141a16;
     --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --blue: #12472f; --accent: #12472f; --on-fill: #f3eee1; --raised: #fff; --quiet: #f1efe9; --bad: #b3261e; }
-  /* The sheet that is printed stays paper (audit T1): what is written on it has the colours of the print (export-no-print.js, rail.js, buildPrintBody). Every role, and the names that stand for one, as in the light tone. */
+  /* The sheet that is printed stays paper (audit T1): what is written on it has the colours of the print (export-no-print.js, rail.js). Every role, and the names that stand for one, as in the light tone. */
   html[data-app="home"][data-tone="dark"] #print-overlay .print-content { color-scheme: light;
     --shell: #efede7; --board: #d7d6d2; --card: #fcfbf8; --quiet: #f1efe9; --border: #c6c4bc;
     --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --secondary: #4d5851; --blue: #12472f; --accent: #12472f; --primary: #12472f; --pick: #e2eae3; --accent-bg: #e2eae3;

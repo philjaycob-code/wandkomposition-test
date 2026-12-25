@@ -110,9 +110,10 @@ if (window.WandZones && Array.isArray(model.zones) && model.zones.length) {
 const cm = mm => mm / 10;
 const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,
 x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables, furniture: z.furniture, niche: z.niche }));
+const rail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));      // then the pictures hang on cords: no holes of theirs
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
-drillPoints: WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
+drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
 const byId = new Map(model.frames.map(f => [f.id, f]));
 for (const l of model.ledges || []) if (l.drillPoints.length) {
 frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
@@ -120,17 +121,17 @@ byId.set(l.id, { id: l.id, name: l.label });
 }
 const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
 const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames, wall }, OVERLAP_TOL_MM / 10);
-for (const h of frameHits) {
+for (const h of WandZones.once(frameHits)) {
 const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.message,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of drillHits) {
+for (const h of WandZones.once(drillHits)) {
 const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of cableHits) {
+for (const h of WandZones.once(cableHits)) {
 const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'warning', type: 'drill-point-near-cable', message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });

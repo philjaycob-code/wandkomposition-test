@@ -182,9 +182,10 @@ const _ZONE_ORDER = ['niche', 'outlet', 'switch', 'window', 'door', 'furniture']
 function _homeZonesSvg(zones) {
 const calm = WandHome.calm(), selId = getEditMode() === 'zones' ? state.ui.selectedZoneId : null;
 const seen = z => _ZONE_ORDER.includes(z.kind);
-const hits = !calm || (window.WandRail && WandRail.isRail(state)) ? []
-: WandZones.findIssues({ zones, frames: WandZones.framesForCheck(state.frames), wall: state.wall }, 0.05).cableHits.map(h => h.zoneId);
-let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hits.includes(z.id)).map(_cableLanesSvg).join('')}</g>`;
+const holes = !calm ? []
+: [...WandZones.framesForCheck(state.frames), ...(window.WandLedge ? WandLedge.asFrames(state) : [])].flatMap(f => f.drillPoints);
+const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, 0.05));
+let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hit(z)).map(_cableLanesSvg).join('')}</g>`;
 const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind));
 let top = '';
 for (const z of shown) {
@@ -464,9 +465,9 @@ function _zoneHitCounts() {
 const counts = { cables: {} };
 if (!window.WandChecks) return counts;
 for (const c of WandChecks.evaluate(state).implicit) {
-if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + 1;
+if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + f.holes;
 if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
-for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + 1;
+for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + (f.holes || 1);
 }
 return counts;
 }
@@ -486,9 +487,9 @@ list.innerHTML = zones.map(z => {
 const k = WandZones.kindOf(z);
 const n = hits[z.id] || 0;
 const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
-const status = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} in der Zone</div>`
-: hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>`
-: `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
+const hit = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
+const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>` : '';
+const status = hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
 return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
         <span class="zone-swatch" style="background:${k.color}" aria-hidden="true"></span>
@@ -652,7 +653,7 @@ const wasFurniture = z.kind === 'furniture';
 z.kind = raw;
 if (raw !== 'furniture') delete z.furniture;
 if (WandFurniture.OPENINGS[raw]) z.look = null; else delete z.look;
-if (!WandZones.KINDS[raw].cables) delete z.cables;
+if (!WandZones.KINDS[raw].cables) { if (z.cables !== 'both') delete z.cables; }      // "both" stays, without a lane, for the next lamp or outlet
 else if (!z.cables || (z.cables === 'none' && wasFurniture)) z.cables = 'vertical';      // said about the lamp, not about the outlet in its place
 } else if (field === 'cables') {
 if (!WandZones.kindOf(z).cables || !WandZones.CABLES[raw]) return false;
