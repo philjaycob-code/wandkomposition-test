@@ -3139,7 +3139,7 @@ function renderMultiInspector() {
 const frames = _selectedFramesArray();
 if (frames.length < 2) return;
 const titleEl = document.getElementById('fe-title');
-if (titleEl) titleEl.textContent = `${frames.length} Rahmen ausgewählt`;
+if (titleEl) titleEl.textContent = document.body.dataset.homeMany ? `${frames.length} ausgewählt` : `${frames.length} Rahmen ausgewählt`;      // Zuhause on a phone: one short line, the words of "Auswählen"
 const summaryEl = document.getElementById('fe-summary');
 const bbox = _selectionBoundsCm(frames);
 if (summaryEl && bbox) {

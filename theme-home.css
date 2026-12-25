@@ -616,6 +616,7 @@ html[data-app="home"] .home-idea.is-new .icon { display: block; margin: 0 auto 6
 html[data-app="home"] :is(#home-dock, #home-sheet, #home-ask, #home-idea-pick, #home-wall-pick, #view-switch), html[data-app="home"] .home-rows { display: none; }
 html[data-app="home"] .look-tip { position: fixed; z-index: 75; left: 50%; top: calc(var(--header-h, 52px) + env(safe-area-inset-top, 0px) + 72px); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; margin: 0; padding: 9px 14px; border-radius: 14px; background: var(--inv); color: var(--on-inv); font-size: 14px; }
 html[data-app="home"] .look-tip[hidden] { display: none; }
+html[data-app="home"] #home-many { display: none; }
 @media screen {
   html[data-app="home"] { --header-h: 52px; --bar-h: 62px; --seg-w: 48px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: var(--card); --foot: var(--card); }
 
@@ -701,6 +702,16 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] body[data-home-bar="tools"] .panel-right #frame-editor .inspector-header { padding-right: 64px; }
   html[data-app="home"] body[data-home-bar="tools"] .panel-right #frame-editor .inspector-header :is(h2, h3, #fe-title, .inspector-title) { font-size: 20px; }
   html[data-app="home"] body[data-home-bar="tools"] .panel-right > .home-back { right: 16px; top: 4px; }
+  /* Several chosen on a phone: first one line, as high as a single picture's; the whole line opens the tools (WandFull.bar, #home-many) */
+  html[data-app="home"] body[data-home-many] .panel-right #frame-editor { padding: 0; }
+  html[data-app="home"] body[data-home-many] .panel-right #frame-editor .inspector-header { position: relative; padding-right: 0; }
+  html[data-app="home"] body[data-home-many] .panel-right #frame-editor .inspector-header #fe-title { display: block; height: 52px; margin: 0; padding: 0 98px 0 0; font-size: 18px; font-weight: 600; line-height: 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html[data-app="home"] body[data-home-many] #home-many { display: flex; align-items: center; justify-content: flex-end; position: absolute; z-index: 1; top: 4px; left: -8px; right: 56px; height: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #home-many[aria-expanded="true"] { color: var(--blue); }
+  html[data-app="home"] #home-many:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+  html[data-app="home"] body[data-home-many]:not([data-home-settings]) .app-body > .panel-right { padding-bottom: 0; }
+  html[data-app="home"] body[data-home-many]:not([data-home-settings]) .panel-right #frame-editor .inspector-header { margin: 0; padding: 0; border: 0; }
+  html[data-app="home"] body[data-home-many]:not([data-home-settings]) :is(#fe-multi-content, #fe-summary, #fe-pills) { display: none !important; }
   html[data-app="home"] .panel-right .hc-title { min-height: 52px; gap: 2px; }
   html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
   html[data-app="home"] .panel-right #hc-sub { margin: -8px 0 10px; padding: 0; }

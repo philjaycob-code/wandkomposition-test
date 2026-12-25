@@ -50,10 +50,12 @@ render();
 WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel });
 };
 WandFull.freeze = function () {
-const el = document.getElementById('wall-svg'), o = _wfSeen(), v = state.view;
+const el = document.getElementById('wall-svg'), o = _wfSeen(), v = state.view, held = _wfSame(WandFull._held, v), near = _wfSame(WandFull._near, v);
 if (!WandFeel.seen(el).x) return;
 WandFeel.stop(el); WandFull._late = true;                        // it was on its way: it goes on when the finger is up
 v.zoom *= 1 + o.s; v.panX = o.x + (1 + o.s) * v.panX; v.panY = o.y + (1 + o.s) * v.panY;
+if (held) WandFull._held = { ...v };                             // still the finger's view: `settle` brings it home when nothing else happens
+if (near) Object.assign(WandFull._near, v);
 render();
 };
 WandFull.push = function (from, dx, dy) {
@@ -81,8 +83,14 @@ WandFull.settle = function () {
 if (!WandFull.on() || !document.getElementById('svg-wrapper').clientWidth) return;
 if (WandFull._down) { WandFull._late = true; return; }
 if (window.WandFocus && WandFocus.on) { WandFocus.sync(); return; }
-if (state.view.userAdjusted !== false) return;
-const to = computeFitView();
+let to;
+if (state.view.userAdjusted !== false) {
+const many = getEditMode() === 'zones' ? [] : getSelectedFrames();
+if (_wfSame(WandFull._near, state.view) && many.map(f => f.id).join() === WandFull._near.ids) { WandFull.near(many); return; }
+if (!_wfSame(WandFull._held, state.view)) return;
+const was = { ...state.view };
+WandFull.holdWall(); to = { ...state.view }; Object.assign(state.view, was);
+} else to = computeFitView();
 if (!_wfSame(to, state.view)) WandFull.glideTo(to);
 };
 WandFull.keepWall = function () {
@@ -96,15 +104,17 @@ v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 WandFull.holdWall = function () {
 const open = document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility();
 const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
-if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); return; }
+if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); WandFull._held = null; return; }
 const k = v.pxPerCm * v.zoom, i = WandFull.insets(open), box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 const keep = (pan, at, size, from, to) => {                      // the edge of the wall in px → allowed range
 const edge = pan + at;
 return (size <= to - from ? Math.min(to - size, Math.max(from, edge)) : Math.min(from, Math.max(to - size, edge))) - at;
 };
 v.panX = keep(v.panX, box.x * k, box.width * k, i.left, w.clientWidth - i.right);
-v.panY = keep(v.panY, box.y * k, box.height * k, i.top, w.clientHeight - i.bottom);
+const low = w.clientHeight - i.bottom, free = low + WandFull.taskRoom() + 4, high = box.height * k;
+v.panY = keep(v.panY, box.y * k, high, i.top, open && !WandFull.sideways() && high > low - i.top && high <= free - i.top ? free : low);
 v.userAdjusted = true;
+WandFull._held = { ...v };
 };
 WandFull.afterFinger = function () {
 if (!(window.WandFocus && WandFocus.on) && WandFull.on()) WandFull.holdWall(); else WandFull.keepWall();
@@ -119,7 +129,9 @@ WandFull.near = function (frames) {
 const w = document.getElementById('svg-wrapper'), i = WandFull.insets(true), x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y));
 const bw = Math.max(...frames.map(f => f.x + f.width)) - x, bh = Math.max(...frames.map(f => f.y + f.height)) - y, W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom;
 const s = Math.max(computeFitView().pxPerCm, Math.min(W / (bw * 1.15), H / (bh * 1.15)));
-WandFull.glideTo({ pxPerCm: s, zoom: 1, panX: i.left + W / 2 - (x + bw / 2) * s, panY: i.top + H / 2 - (y + bh / 2) * s, userAdjusted: true });
+const to = { pxPerCm: s, zoom: 1, panX: i.left + W / 2 - (x + bw / 2) * s, panY: i.top + H / 2 - (y + bh / 2) * s, userAdjusted: true };
+WandFull._near = { ...to, ids: frames.map(f => f.id).join() };      // which view, of which pictures (see `settle`)
+if (!state.view.userAdjusted || !_wfSame(to, state.view)) WandFull.glideTo(to);
 };
 WandFull.look = async function (to) {
 const in3d = window.Wand3D && Wand3D.active;
@@ -217,6 +229,7 @@ if (open === was) return;
 const before = el.checkVisibility() ? el.getBoundingClientRect() : null, seen = WandFeel.seen(el).y;
 if (!open && before) WandFull.leave(el, vel);
 if (open) document.body.dataset.homeSettings = 'open'; else delete document.body.dataset.homeSettings;
+document.getElementById('home-many')?.setAttribute('aria-expanded', String(open));
 el.scrollTop = 0;
 const now = el.getBoundingClientRect();
 if (open && before) WandFull.enter(el, now.height - before.height + (seen ? seen.p : 0));
@@ -234,9 +247,18 @@ if (!dock) return;
 const t = WandHome.view() === 'picture' && (getEditMode() === 'zones' ? (state.ui && state.ui.selectedZoneId ? 'zone' : null) : WandCard.frame() ? 'picture' : null), kind = t || 'tools';
 const was = document.body.dataset.homeBar;
 document.body.dataset.homeBar = kind;
-if (was === 'tools' && t) WandFull.enter(document.querySelector('.app-body > .panel-right'));
+const many = !WandFull.wide() && !t && WandHome.view() === 'picture' && getEditMode() !== 'zones' && state.selectedFrameIds.size > 1, wasMany = 'homeMany' in document.body.dataset;
+if (many !== wasMany) {
+if (many) document.body.dataset.homeMany = 'on'; else delete document.body.dataset.homeMany;
+if (!WandFull.wide()) {                              // from one to several and back: the line first, whatever was open before
+delete document.body.dataset.homeSettings;
+document.querySelector('.app-body > .panel-right').scrollTop = 0;
+document.getElementById('home-many')?.setAttribute('aria-expanded', 'false');
+}
+}
+if (was === 'tools' && t && !wasMany) WandFull.enter(document.querySelector('.app-body > .panel-right'));
 if (WandHome.view() !== 'start') WandFull.bare(false);
-if (!t && document.body.dataset.homeSettings) WandFull.settings(false);
+if (!t && !many && document.body.dataset.homeSettings) WandFull.settings(false);
 if (t && WandFull.wide()) WandFull.settings(true);
 if (dock.dataset.kind !== kind) {
 dock.dataset.kind = kind;
@@ -304,11 +326,12 @@ if (q.height > innerHeight * 0.6) edge = Math.min(edge, q.left);              //
 tight = five && right < 240;                                                  // a phone of 568 px on its side: the five just fit beside the sheet
 const n = five ? 5 : 4, gap = tight ? 0 : 2, span = n * 44 + (n - 1) * gap + 4, off = whole ? 3 * (44 + gap) / 2 : 0;      // the widths of theme-home.css; counted, because the bar may be hidden or still show the other signs
 x = Math.round(Math.max(span / 2 + (tight ? 1 : 4), right / 2)); left = x + off; y = Math.round(bottom - WandFull._taskAir() - 48);
-const f = one || getGroupBounds(whole.id), g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(one ? one.id : whole.frameIds[0])}"]`), w = document.getElementById('svg-wrapper').getBoundingClientRect();
-const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height), r = { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y };
-const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
-show = (!!g || ask) && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);      // asked while the wall is being drawn: the picture's element may not be there yet
-const half = span / 2 - off, on = at => r.left < left + half && r.right > left - half && r.top < at + 48 && r.bottom > at, up = Math.round(top + WandFull._taskAir());
+const top = document.querySelector('.app-header').getBoundingClientRect().bottom, w = document.getElementById('svg-wrapper').getBoundingClientRect();
+const seen = (one ? [one] : whole.frameIds.map(getFrame).filter(Boolean)).filter(f => ask || document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`))      // asked while the wall is being drawn: the picture's element may not be there yet
+.map(f => { const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height); return { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y }; })
+.filter(r => !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom));
+show = seen.length > 0;
+const half = span / 2 - off, on = at => seen.some(r => r.left < left + half && r.right > left - half && r.top < at + 48 && r.bottom > at), up = Math.round(top + WandFull._taskAir());
 if (show && on(y) && !on(up)) y = up;
 if (ask) return show ? { left: left - half, right: left + half, top: y, bottom: y + 48 } : null;
 }
@@ -421,7 +444,12 @@ const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.sett
 for (const e of document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-dock')) ro.observe(e);
 addEventListener('resize', WandFull.task);
 });
-WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .iez-title', v => {
+const many = document.createElement('button');
+many.type = 'button'; many.id = 'home-many'; many.setAttribute('aria-label', 'Werkzeuge für die Auswahl'); many.setAttribute('aria-expanded', 'false');
+many.innerHTML = ic('settings', 22);
+many.addEventListener('click', () => WandFull.settings(document.body.dataset.homeSettings !== 'open'));
+document.querySelector('#frame-editor > .inspector-header').append(many);
+WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .iez-title, #home-many', v => {
 if (document.body.dataset.homeSettings === 'open') { WandFull.settings(false, v); return; }
 WandFull._vel = v; WandHome.act('start'); WandFull._vel = null;
 });

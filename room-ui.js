@@ -177,12 +177,13 @@ if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoT
 return wall.id;
 };
 WandRoomUI.canClose = function () { const r = WandRoom.row(state, state.activeWallId); return !!r && !r.closed && r.wallIds.length >= 3; };
+const _ruShift = (u, k) => { for (const v of [state.view, window.WandFull && WandFull._held]) if (v) { v.panX += u.x * k; v.panY += u.y * k; } };
 WandRoomUI.open = function (id) {
 const flat = WandRoomUI.flat(), u = flat && flat.find(q => q.wallId === id);
 if (!u || u.open || !WandWalls.switchTo(state, id)) return false;
 const k = state.view.pxPerCm * state.view.zoom, fitted = state.view.userAdjusted === false;
 cancelCameraAnimation();
-state.view.panX += u.x * k; state.view.panY += u.y * k;
+_ruShift(u, k);
 if (state.ui) state.ui.selectedZoneId = null;
 WandRoomUI._keepHistory(() => _afterVariantSwap(), 'replace');
 if (fitted) { if (WandRoomUI.whole()) Object.assign(state.view, computeFitView()); else animateViewTo(computeFitView()); }
@@ -279,7 +280,7 @@ if (state.guideLocks) state.guideLocks = state.guideLocks.filter(l => l.frameId 
 cleanupInvalidGroups();
 applyAndCommit();
 WandWalls.switchTo(state, toWallId);
-state.view.panX += u.x * k; state.view.panY += u.y * k;     // the walls stay where they are on screen
+_ruShift(u, k);                                            // the walls stay where they are on screen
 f.x = x; f.y = y; f.staircaseLineLocked = false;
 while (state.frames.some(q => q.id === f.id)) f.id = `f${state.nextFrameId++}`;
 state.frames.push(f);
