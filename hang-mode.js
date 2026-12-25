@@ -93,7 +93,6 @@ out += `<g class="hm-cross${bad.has(p.id) ? ' is-bad' : ''}${on ? (i ? ' is-othe
 return `<svg class="hm-svg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Deine Wand">${out}</svg>`;
 }
 const _hmBtn = (act, text, main) => `<button type="button" data-hang="${act}"${main ? ' class="is-main"' : ''}>${text}</button>`;
-const _hmDark = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.18; };
 const _hmFoot = (...b) => { const list = b.filter(Boolean); return `<div class="hm-foot${list.length === 2 && />(Später|Zurück|Nein|Gerade\?)</.test(list[0]) ? ' is-row' : ''}">${list.join('')}</div>`; };
 const _hmFig = (cls, big, what) => `<div class="hm-fig ${cls}"><b>${big}</b><span>${what}</span></div>`;
 const _hmHead = (p, right) => `<div class="hm-item"><b>${_hmName(p)}</b><span>${right != null ? right : p.f ? `${_hmNum(WandUnits.isImperial() ? p.f.width / 2.54 : p.f.width)} × ${_hmNum(WandUnits.isImperial() ? p.f.height / 2.54 : p.f.height)} ${WandUnits.unitLabel()}` : p.z && !/^(Bilder)?leiste$/i.test(p.z.label || 'Leiste') ? escHtml(p.z.label) : ''}</span></div>`;
@@ -114,6 +113,7 @@ return n < 2 ? _hmFoot(_hmBtn('cross-moved', 'Kreuz versetzt'), _hmBtn('again-ok
 const _hmPlanOr = (s, link = '') => (s.hung ? `${link}${_hmFoot(_hmBtn('plan-place', 'Im Plan ändern'), _hmBtn('go-on', 'Weiter nach diesem Plan', true))}` : `${link}${_hmFoot(_hmBtn('go-on', 'Weiter nach diesem Plan'), _hmBtn('plan-place', 'Im Plan ändern', true))}`);
 const _hmHanging = n => (!n ? '' : n === 1 ? ' 1 Bild hängt schon nach diesem Plan.' : ` ${n} Bilder hängen schon nach diesem Plan.`);
 const _hmRight = d => (d > 0 ? 'rechts' : 'links');
+const _hmAll = s => s.kind === 'end' && !s.open.length && !s.off.length && !s.moved.length;
 const _HM = {
 fastener: s => `<h1>Womit hängst du auf?</h1><p>Beim Bilderhaken sitzt der Nagel höher als der Aufhänger. Wir rechnen das ein.</p>
     <div class="hm-choices">${_hmBtn('nail', 'Nagel')}${_hmBtn('screw', 'Schraube')}${_hmBtn('hook', 'Bilderhaken')}</div>${s.again ? _hmFoot(_hmBtn('cancel', 'Zurück')) : s.later ? _hmFoot(_hmBtn('fastener-later', 'Später')) : ''}`,
@@ -195,9 +195,9 @@ const z = s.item.z, top = state.wall.height - z.y, high = _hmTop(top, s.ref, z.x
 return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} ${_hmFromLeft(top)}.</p>${_hmHold(z.x + 0.1, top - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p>${_hmLip(s.item)}</p><p>Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
 },
 end: s => {
-if (!s.open.length && !s.off.length) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
+if (_hmAll(s)) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
 const list = a => a.map(_hmName).join(', ');
-return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}
+return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}${s.moved.length ? `<p>Plan seither anders: ${list(s.moved)}.</p><p>Tipp in der Zeichnung darauf, um neu anzuzeichnen.</p>` : ''}
       ${_hmFoot(_hmLevel(), s.open.length ? _hmBtn('all', 'Weiter anzeichnen') : '', _hmBtn('close', 'Fertig', true))}`;
 },
 blocked: s => `<h1>Hier geht es nicht.</h1><p>${s.why}</p>${_hmFoot(_hmBtn('close', 'Zurück zum Plan', true))}`,
@@ -221,11 +221,11 @@ if (!root) return;
 const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
 if (root._key && !same) WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;
 WandHangMode._screen = s; root._key = key; root.dataset.screen = s.kind;
-const done = s.kind === 'end' && !s.open.length && !s.off.length;      // everything hangs: the light end (theme-home.css, [data-done])
+const done = _hmAll(s);
 root.toggleAttribute('data-arrive', done && !same);      // the end comes in softly once, not again when the same screen is drawn anew (the spirit level closing)
 root.toggleAttribute('data-done', done);
-if (done) root.style.setProperty('--hm-wall', WandHome.wallFill()); else root.style.removeProperty('--hm-wall');
-root.toggleAttribute('data-wall-dark', done && _hmDark(WandHome.wallFill()));      // a dark wall: light edges, or the pictures' edges and the focus mark are lost on it      // the wall in its own colour, only there
+if (done) root.style.setProperty('--hm-wall', WandHome.wallFill()); else root.style.removeProperty('--hm-wall');      // the wall in its own colour, only there
+root.toggleAttribute('data-wall-dark', done && WandHome.wallLum() < WandHome.WALL_DARK);      // a dark wall: light edges, or the pictures' edges and the focus mark are lost on it
 const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
 const steps = `<ol class="hm-steps">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<li${i === step ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
 const name = fastener && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fastener.hookCm)}` : WandMounting.FASTENERS[fastener.kind]);
@@ -235,9 +235,9 @@ const row = (list, cls) => (inStep && list.length ? `<div class="hm-links ${cls}
 const saved = WandHangMode._saved === true ? '' : `<p class="hm-caution" role="alert">${WandHangMode._saved === 'other' ? 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.' : 'Nicht gesichert: Der Speicher ist voll oder gesperrt.'}</p>`;
 const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh das Klebeband ab. ${put.map(escHtml).join(', ')} ${put.length === 1 ? 'ist' : 'sind'} zurückgestellt.</p>` : '';
 const top = same ? root.querySelector('.hm-body').scrollTop : 0;
-const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one
+const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one; the light end has only the second
 root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}<button type="button" class="hm-link" data-hang="close">Zum Plan</button></header>`}
-    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${done ? '' : where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
+    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${_HM[s.kind](s)}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
 const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-foot').getBoundingClientRect().top;

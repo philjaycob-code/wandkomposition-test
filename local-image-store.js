@@ -226,7 +226,7 @@ for (const f of WandWalls.allFrames(s)) {
 if (!f || f.imageDataUrl !== old || f.imageId) continue;
 f.thumbnailDataUrl = moved.thumbnailDataUrl;
 f.imageId          = moved.imageId;
-f.imageDataUrl     = null;
+delete f.imageDataUrl;                                 // no such key beside an imageId, as in every step (app.js getSnapshot)
 hit = any = true;
 }
 return hit;

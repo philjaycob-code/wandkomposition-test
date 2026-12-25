@@ -694,7 +694,7 @@ if (cr.autoOpen) setTimeout(() => openConflictDialog(), 0);
 const MAX_HISTORY = 40;
 function getSnapshot() {
 const snapshotFrames = state.frames.map(f => {
-if (f.imageDataUrl && f.imageId) {
+if (f.imageId && 'imageDataUrl' in f) {
 const { imageDataUrl, ...rest } = f;
 return rest; // thumbnailDataUrl (~2-5 KB) survives; heavy base64 stripped
 }
@@ -1038,10 +1038,10 @@ return `<rect x="${x}" y="${y}" width="${w}" height="${h}"${corner ? ` rx="${cor
 };
 const selRing = () => {
 if (!isSel) return '';
-const o = 4;
-return isCirc
-? `<ellipse class="sel-ring" cx="${cx}" cy="${cy}" rx="${rx + o}" ry="${ry + o}" fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`
-: `<rect class="sel-ring" x="${x - o}" y="${y - o}" width="${w + 2 * o}" height="${h + 2 * o}" fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
+const o = 4, tag = isCirc ? 'ellipse' : 'rect';
+const at = isCirc ? `cx="${cx}" cy="${cy}" rx="${rx + o}" ry="${ry + o}"` : `x="${x - o}" y="${y - o}" width="${w + 2 * o}" height="${h + 2 * o}"`;
+return (window.WandHome ? markHalo(tag, at, WandHome.WALL_DARK) : '')
++ `<${tag} class="sel-ring" ${at} fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
 };
 const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {
@@ -1329,9 +1329,11 @@ clearTimeout(_snapSignal._t);
 _snapSignal._t = setTimeout(() => { if (state.drag || state.zoneDrag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
 }
 const _SNAP_FLASH_MS = 200;
-function markHalo(tag, attrs) {
+function markHalo(tag, attrs, below = 0.4, wall) {
 if (!(window.WandHome && WandHome.on())) return '';
-const one = (w, o) => `<${tag} class="mark-halo" ${attrs} fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}" pointer-events="none"/>`;
+const lum = WandHome.wallLum(wall);
+if (lum >= below) return '';
+const one = (w, o) => `<${tag} class="mark-halo${lum < 0.22 ? '' : ' is-mid'}" ${attrs} fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}" pointer-events="none"/>`;
 return one(10, 0.14) + one(4, 0.5);      // owner, 25.12.: "Weicher" (before: 8 at 0.22 and 4 at 0.7)
 }
 function renderSnapGuides() {
@@ -1350,7 +1352,8 @@ html += `<line x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}" stroke="#4361ee" 
 if (y !== null) {
 const py = toSvg(0, y).y;
 const span = window.WandRoomUI ? WandRoomUI.spanPx() : null;      // across all joined walls
-halo += markHalo('line', `x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}"`);
+if (span) for (const u of WandRoomUI.flat()) halo += markHalo('line', `x1="${toSvg(u.x, 0).x}" y1="${py}" x2="${toSvg(u.x + u.width, 0).x}" y2="${py}"`, undefined, WandRoom.stateOf(state, u.wallId));
+else halo += markHalo('line', `x1="${o.x}" y1="${py}" x2="${end.x}" y2="${py}"`);
 html += `<line x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
 }
 html += '</g>';
@@ -1423,7 +1426,7 @@ const wrapper = document.getElementById('svg-wrapper');
 if (wrapper) wrapper.classList.add('is-panning');
 }
 function onSvgMouseDown(e) {
-_groupTapId = null;                                       // every press starts clean: a release that never arrived must not count for this one
+_groupTapId = _blockedDrag = null;                        // every press starts clean: a release that never arrived must not count for this one
 if (e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]')) return;      // room-ui.js: a tap, never a drag
 if (e.target.closest('.gap-label-click')) {
 if (e.button === 0 && !isEffectivePanMode() && !(window.getEditMode && getEditMode() === 'zones')) {
@@ -1505,7 +1508,7 @@ _groupTapId = !whole && window.WandHome && WandHome.on() && !(window.WandSelect 
 if (state.selectedGroupId) {
 const groupMoveStatus = canMoveGroup(state.selectedGroupId);
 if (!groupMoveStatus.ok) {
-showRuleToast(groupMoveStatus.message);
+_blockedDrag = { x: e.clientX, y: e.clientY, say: () => showRuleToast(groupMoveStatus.message) };
 } else {
 const selectedOthers = [...state.selectedFrameIds]
 .filter(id => id !== fid)
@@ -1516,7 +1519,7 @@ state.drag = { frameId: fid, startSvgX: pt.x, startSvgY: pt.y, startFrameX: f.x,
 const dragFrames = getSelectedFrames();
 const moveStatus = canMoveSelection(dragFrames);
 if (!moveStatus.ok) {
-showSelectionBlockedToast(moveStatus);
+_blockedDrag = { x: e.clientX, y: e.clientY, say: () => showSelectionBlockedToast(moveStatus) };
 } else {
 const selectedOthers = [...state.selectedFrameIds]
 .filter(id => id !== fid && !getFrame(id)?.locked)
@@ -1548,6 +1551,7 @@ if (!e.shiftKey && !e.altKey) {
 }
 const DRAG_THRESHOLD_PX = 3;
 let _groupTapId = null;
+let _blockedDrag = null;
 function cancelFrameDrag() {
 const d = state.drag;
 if (!d) return;
@@ -1593,6 +1597,8 @@ const el = svg.querySelector(`[data-frame-id="${CSS.escape(pl.frameId)}"]`);
 if (el) onSvgMouseDown({ target: el, button: 0, detail: 1, clientX: pl.clientX, clientY: pl.clientY,
 shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, preventDefault() {} });
 }
+const bd = _blockedDrag;
+if (bd && Math.hypot(e.clientX - bd.x, e.clientY - bd.y) >= DRAG_THRESHOLD_PX) { _blockedDrag = null; bd.say(); }
 if (!state.drag) return;
 const pt = getSvgPoint(e);
 if (!state.drag.active) {
@@ -1763,7 +1769,7 @@ updateConstraintList(); renderSelectionActionBar();
 });
 document.addEventListener('mouseup', () => {
 const groupTap = _groupTapId; _groupTapId = null;         // read once: the early returns below must not leave it for a later press
-state.pendingLabelDrag = null;
+state.pendingLabelDrag = _blockedDrag = null;
 if (window.onZoneMouseUp && onZoneMouseUp()) return;
 if (window.onGuideMouseUp && onGuideMouseUp()) return;
 const wrapper = document.getElementById('svg-wrapper');
@@ -4356,15 +4362,27 @@ function closeInlineEdit() {
 _inlineOverlay.style.display = 'none';
 _inlineCtx = null;
 }
-function commitInlineGapEdit() {
+function commitInlineGapEdit(leaving) {
 if (!_inlineCtx) return;
-const newVal = WandUnits.parseNumberInput(_inlineInput.value);
+let newVal = WandUnits.parseNumberInput(_inlineInput.value);
 if (isNaN(newVal) || newVal < 0) { closeInlineEdit(); return; }
 const { dir, frameAId, frameBId, oldVal } = _inlineCtx;
 if (Math.abs(newVal - oldVal) < 0.01) { closeInlineEdit(); return; }
 const fA = getFrame(frameAId);
 const fB = getFrame(frameBId);
 if (!fA || !fB) { closeInlineEdit(); return; }
+const room = dir === 'h' ? (!fB.locked ? state.wall.width - fB.x - fB.width : !fA.locked ? fA.x : Infinity)
+: (!fB.locked ? state.wall.height - fB.y - fB.height : !fA.locked ? fA.y : Infinity);
+const most = Math.max(0, oldVal + room);
+if (newVal > oldVal && newVal > most) {
+if (newVal > most + 0.2) {
+showRuleToast(`Zwischen „${fA.name}“ und „${fB.name}“ passen höchstens ${WandUnits.formatLength(most)}, sonst hängt ein Bild nicht mehr ganz an der Wand.`);
+if (leaving) closeInlineEdit();
+else { _inlineInput.select(); _inlineInput.dispatchEvent(new Event('change', { bubbles: true })); }      // home-ui.js marks it as a fresh figure: the next click must not take the mark away
+return;
+}
+newVal = most;                                       // the figure named above is rounded: typed as it stands there it is taken
+}
 const diff = newVal - oldVal;
 if (dir === 'h') {
 if (!fB.locked) fB.x += diff;
@@ -4405,7 +4423,7 @@ if (e.key === 'Escape') { e.preventDefault(); closeInlineEdit(); }
 e.stopPropagation(); // prevent canvas shortcuts
 });
 _inlineInput.addEventListener('blur', () => {
-setTimeout(() => { if (_inlineCtx) commitInlineGapEdit(); }, 100);
+setTimeout(() => { if (_inlineCtx) commitInlineGapEdit(true); }, 100);
 });
 document.getElementById('wall-svg').addEventListener('click', (e) => {
 const gapGroup = e.target.closest('.gap-label-click');

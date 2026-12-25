@@ -327,7 +327,7 @@ const maxY = Math.max(...frames.map(f => f.y + f.height));
 return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 function duplicateSelectedFrames() {
-if (typeof isDeepSelectedGroupChild === 'function' && isDeepSelectedGroupChild()) {
+if (!(window.WandHome && WandHome.on()) && typeof isDeepSelectedGroupChild === 'function' && isDeepSelectedGroupChild()) {
 if (typeof showRuleToast === 'function') {
 showRuleToast('Duplizieren innerhalb einer Gruppe kommt später.');
 }

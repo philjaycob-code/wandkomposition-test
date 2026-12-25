@@ -12,6 +12,11 @@ WandHome.wallFill = function (d) {
 const c = WandHome.on() && (d || state).wall && (d || state).wall.color;
 return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#fdfbf5';
 };
+WandHome.WALL_DARK = 0.18;
+WandHome.wallLum = function (d) {
+const hex = WandHome.wallFill(d), c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
 WandHome._figures = false;
 WandHome.calm = function (f) {
 if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()))) return false;
@@ -252,7 +257,7 @@ WandHome._fillNote();
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 const view = WandHome.view();
-if (document.body.dataset.homeView === 'picture' && view !== 'picture') WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
+if (document.body.dataset.homeView === 'picture' && view !== 'picture' && window.WandFull) WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
 document.body.dataset.homeView = view;
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
 document.body.dataset.homePool = state.ui && state.ui.imageStripExpanded ? 'open' : 'closed';
@@ -404,12 +409,20 @@ if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.clo
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
 const FIGURE = 'input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"]';
-let fresh = null, away = null;
+let fresh = null, away = null, entered = null, due = null;      // fresh: marked by the app, and no key or click in it since
+const mark = () => { const t = due; due = null; if (t && t === document.activeElement && !t.disabled) t.select(); };
 window.addEventListener('blur', () => { away = document.activeElement; });
-document.addEventListener('focusin', e => { const t = e.target, back = t === away; away = null; if (back) return; if (t.matches && t.matches(FIGURE) && !t.readOnly && !t.disabled) { fresh = t; t.select(); } });
-document.addEventListener('click', e => { const t = fresh; fresh = null; if (t && e.target === t && t === document.activeElement) t.select(); }, true);
-document.addEventListener('keydown', () => { fresh = null; }, true);
-document.addEventListener('change', e => { const t = e.target; if (t.matches && t.matches(FIGURE)) setTimeout(() => { if (t === document.activeElement && !t.disabled) t.select(); }, 0); }, true);
+document.addEventListener('focusin', e => { const t = e.target, back = t === away; away = null; if (back) return; if (t.matches && t.matches(FIGURE) && !t.readOnly && !t.disabled) { fresh = t; entered = null; t.select(); } });
+document.addEventListener('click', e => {
+const t = fresh;
+if (!t || e.target !== t) return;                    // a click elsewhere (the one that opened the field) does not use it up
+fresh = null;
+if (t === entered && e.pointerType === 'touch') return;      // after "Enter" a finger needs no help, marking again would cost it one tap more to the caret
+due = t;
+if (e.pointerType === 'touch') mark(); else setTimeout(mark, 0);
+}, true);
+window.addEventListener('keydown', () => { mark(); fresh = null; }, true);
+document.addEventListener('change', e => { const t = e.target; if (t.matches && t.matches(FIGURE)) setTimeout(() => { if (t === document.activeElement && !t.disabled) { fresh = entered = t; t.select(); } }, 0); }, true);
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-home]');
 if (b) { WandHome.act(b.dataset.home); return; }

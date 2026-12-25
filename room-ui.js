@@ -153,7 +153,10 @@ WandRoomUI._stamp();
 };
 WandRoomUI._stamp = function () {
 const own = WandRoomUI.snapshotExtra();
-if (own.wallId) state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ ...own, ...d }); });      // same key order as getSnapshot: the step equals the state again after a step back
+if (!own.wallId) return;
+const stamp = s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ ...own, ...d }); };      // same key order as getSnapshot: the step equals the state again after a step back
+state.history = state.history.map(stamp);
+if (window.mapVariantHistorySteps) mapVariantHistorySteps(stamp);
 };
 const _ruKey = w => `${w.id}|${w.createdAt}`;
 WandRoomUI._gone = new Map();
@@ -278,6 +281,7 @@ applyAndCommit();
 WandWalls.switchTo(state, toWallId);
 state.view.panX += u.x * k; state.view.panY += u.y * k;     // the walls stay where they are on screen
 f.x = x; f.y = y; f.staircaseLineLocked = false;
+while (state.frames.some(q => q.id === f.id)) f.id = `f${state.nextFrameId++}`;
 state.frames.push(f);
 WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());

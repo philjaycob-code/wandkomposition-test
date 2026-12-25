@@ -149,7 +149,8 @@ if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.refe
 return item.holes.none ? { kind: 'plain', item, how: item.holes.none, ref: WandGuide.reference(), on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
-return { kind: 'end', open, off, hung };
+const moved = it.all.filter(p => WandGuide.stateOf(p) === 'hung' && _wgM.status(_wgOf(p)).changed);      // it hangs, but the plan has it elsewhere since
+return { kind: 'end', open, off, moved, hung };
 };
 function _wgRows(it) {
 const r = WandGuide.reference(), m = _wgM.get(state), first = r && r.kind === 'cross' ? [r.item] : [];
@@ -262,7 +263,7 @@ WandGuide.pick = function (id) {
 const p = _wgItem(id);
 if (!p || G.sub) return false;
 const st = WandGuide.stateOf(p), cross = _wgCross(p);
-if (!cross && st === 'hung') { G.sub = { kind: 'hung', item: p, changed: false }; return true; }
+if (!cross && st === 'hung') { G.sub = { kind: 'hung', item: p, changed: _wgM.status(_wgOf(p)).changed }; return true; }
 G.later.items.delete(id); G.sure = null;
 _wgView(!cross || _wgReady(p) ? 'drill' : st === 'marked' ? 'check' : 'mark');
 G.sel = G.view === 'check' ? null : id;

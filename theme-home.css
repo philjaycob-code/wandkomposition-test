@@ -1095,7 +1095,7 @@ html[data-app="home"] #hang-mode { --ink: #0b1711; --red: #ffab98; --yellow: #ff
   grid-template: "top" auto "view" auto "body" minmax(0, 1fr) / minmax(0, 1fr); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 html[data-app="home"] #hang-mode * { box-sizing: border-box; }
-html[data-app="home"] #hang-mode .hm-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 44px; }
+html[data-app="home"] #hang-mode .hm-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 44px; position: relative; z-index: 1; }      /* above the drawing, or that cuts the focus ring of "Zum Plan" off below */
 html[data-app="home"] #hang-mode .hm-steps { display: flex; gap: 14px; list-style: none; margin: 0; padding: 0; color: var(--hm-mute); font-size: 15px; }
 html[data-app="home"] #hang-mode .hm-steps [aria-current] { color: var(--hm-text); font-weight: 500; box-shadow: 0 2px 0 var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-view { grid-area: view; min-height: 0; }
@@ -1188,6 +1188,7 @@ html[data-app="home"] #hang-mode .hm-ledge.is-on .hm-zone { stroke: var(--hm-tex
 html[data-app="home"] #hang-mode .hm-ledge:focus-visible { outline: none; }
 html[data-app="home"] #hang-mode .hm-ledge:focus-visible .hm-zone { stroke: var(--yellow); stroke-width: 5px; }
 html[data-app="home"] #hang-mode .hm-tick { fill: var(--hm-text); }
+html[data-app="home"] #hang-mode .hm-blank ~ .hm-tick { stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }      /* a hung picture without a photo has the same cream as the disc */
 html[data-app="home"] #hang-mode .hm-tick-v { stroke: var(--ink); }
 html[data-app="home"] #hang-mode .hm-cross rect { fill: var(--hm-tape); }
 html[data-app="home"] #hang-mode .hm-cross.is-other { opacity: 0.4; }      /* hole 2 of the picture everything is measured from */
@@ -1266,11 +1267,12 @@ html[data-app="home"] #hang-mode[data-done] .hm-body { background: var(--hm-shee
   padding: 10px max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left)); }
 html[data-app="home"] #hang-mode[data-done] .hm-foot { background: var(--hm-sheet); padding-bottom: max(22px, env(safe-area-inset-bottom)); }      /* the lower inset is the foot's, so the sticky buttons keep it while the sheet scrolls */
 html[data-app="home"] #hang-mode[data-done] .is-more .hm-foot::before { background: linear-gradient(transparent, var(--hm-sheet)); }
+html[data-app="home"] #hang-mode[data-done] .hm-body > .hm-where { display: block; color: var(--hm-end-mute); }      /* no header here, so also on a wide screen */
 html[data-app="home"] #hang-mode[data-done] .hm-body > p:not([class]) { color: var(--hm-end-mute); }
 html[data-app="home"] #hang-mode[data-done] button:not(.is-main, .hm-link) { background: var(--hm-end-pan); }
 html[data-app="home"] #hang-mode[data-done] .hm-sign { display: block; flex: none; align-self: flex-start; width: 44px; height: 44px; margin: 14px 0 0; object-fit: contain; object-position: left center; }
 html[data-app="home"] #hang-mode[data-done] h1.hm-all { font: italic 500 clamp(44px, 13.5vw, 60px)/1.02 'Bodoni Moda', serif; letter-spacing: -0.03em; color: var(--hm-say); margin: 14px 0 10px; }
-html[data-app="home"] #hang-mode[data-done] .hm-zone, html[data-app="home"] #hang-mode[data-done] .hm-outlet { fill: var(--hm-end-zone); }
+html[data-app="home"] #hang-mode[data-done] .hm-zone, html[data-app="home"] #hang-mode[data-done] .hm-outlet { fill: var(--hm-end-zone); stroke: var(--hm-end-edge); stroke-width: 1px; vector-effect: non-scaling-stroke; }      /* a thin edge: on a beige wall the fill alone is gone */
 html[data-app="home"] #hang-mode[data-done] .hm-niche { fill: none; stroke: var(--hm-end-floor); }
 html[data-app="home"] #hang-mode[data-done] .hm-floor { stroke: var(--hm-end-floor); }
 html[data-app="home"] #hang-mode[data-done] .hm-edge { stroke: var(--hm-end-edge); }      /* as specific as ".is-hung .hm-edge" above: it wins by standing later */
@@ -1278,7 +1280,7 @@ html[data-app="home"] #hang-mode[data-done] .hm-pic.is-hung .hm-blank { fill: va
 html[data-app="home"] #hang-mode[data-done] :is(.hm-tick, .hm-tick-v, .hm-dot, .hm-no, .hm-svg text) { display: none; }
 html[data-app="home"] #hang-mode[data-done] :is(.hm-pic:focus-visible .hm-edge, .hm-ledge:focus-visible .hm-zone) { stroke: var(--ink); }      /* the yellow ring cannot be seen on a light wall; the darkest green holds 4:1 from the wall where the light edges end */
 html[data-app="home"] #hang-mode[data-done] .hm-wall { stroke: var(--hm-end-floor); stroke-width: 1px; vector-effect: non-scaling-stroke; }      /* a wall near the board's grey would melt into it */
-html[data-app="home"] #hang-mode[data-done][data-wall-dark] .hm-edge { stroke: var(--hm-text); }      /* a dark wall (hang-mode.js, _hmDark): the dark edge and the green mark would be lost */
+html[data-app="home"] #hang-mode[data-done][data-wall-dark] :is(.hm-edge, .hm-zone, .hm-outlet) { stroke: var(--hm-text); }      /* a dark wall (home-ui.js, wallLum): the dark edge and the green mark would be lost */
 html[data-app="home"] #hang-mode[data-done][data-wall-dark] :is(.hm-pic:focus-visible .hm-edge, .hm-ledge:focus-visible .hm-zone) { stroke: var(--yellow); }
 @media (orientation: landscape) {
   html[data-app="home"] #hang-mode[data-done] .hm-view { padding-top: 0; }
@@ -1365,6 +1367,7 @@ html[data-app="home"] #wall-svg .snap-guides line { stroke: var(--blue); }
 html[data-app="home"] #wall-svg .marquee { stroke: var(--blue); fill: var(--blue); fill-opacity: .07; }
 html[data-app="home"] #wall-svg .frame-drop-hover :is(rect, ellipse) { filter: drop-shadow(0 0 6px var(--blue)); }
 html[data-app="home"] #wall-svg .group-sel-outline { stroke: var(--blue); }
+html[data-app="home"]:not([data-tone="dark"]) #wall-svg .mark-halo.is-mid { display: none; }      /* a mid wall colour: the light edge helps only the lighter green of the dark tone (app.js, markHalo) */
 html[data-app="home"] #wall-svg .group-sel-label { fill: var(--blue); opacity: 1; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }      /* a light halo in both tones: on a dark wall colour the green alone is lost (audit of d9c4485, A7-1) */
 html[data-app="home"] .conflict-badge { background: var(--fill); color: var(--on-fill); }
 html[data-app="home"] .conflict-preview .conflict-moved { stroke: var(--blue); fill: var(--blue); fill-opacity: .12; }
@@ -1402,6 +1405,7 @@ html[data-app="home"] #wall-svg .focus-figure text { fill: var(--on-fill); font-
 /* What belongs together (fixed distances): a quiet dashed line, not a warning colour. */
 html[data-app="home"] #wall-svg .distance-cluster-outline rect { stroke: var(--text-muted); stroke-width: 1; opacity: 0.7; }
 html[data-app="home"] #wall-svg .distance-cluster-outline text { fill: var(--text-muted); font-family: 'Onest', sans-serif; font-weight: 500; }
+html[data-app="home"] #wall-svg :is(.distance-cluster-outline text, .dim-label) { paint-order: stroke; stroke: rgba(255, 255, 255, .8); stroke-width: 2.5px; stroke-linejoin: round; }      /* grey figures on any wall colour, and on the dark area beside the wall */
 
 /* ---- Studio look, step 4b: what the shared sheet still painted in the old cool grey and blue ---- */
 html[data-app="home"] .floating-controls :is(.fc-btn, .fc-helper-btn, .fc-tool-btn, .fc-zoom-trigger):focus-visible { outline-color: var(--on-inv); }      /* the ring on the dark bar */
@@ -1508,7 +1512,6 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   /* over or beside the light wall */
   html[data-app="home"][data-tone="dark"] #home-select-rect { border-color: #12472f; box-shadow: 0 0 0 1px rgba(255, 255, 255, .55); }
   html[data-app="home"][data-tone="dark"] #wall-svg .room-strip:hover .room-strip-bar { stroke: #a3ccb5; }
-  html[data-app="home"][data-tone="dark"] #wall-svg :is(.distance-cluster-outline text, .dim-label) { paint-order: stroke; stroke: rgba(255, 255, 255, .8); stroke-width: 2.5px; stroke-linejoin: round; }
   html[data-app="home"][data-tone="dark"] :is(.ruler-corner, .ruler-top, .ruler-left) { --raised: #fff; --hair: #e4e1d9;   /* the rulers are drawn light on a canvas (guides.js) */ }
 }
 
