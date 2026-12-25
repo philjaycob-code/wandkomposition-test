@@ -359,7 +359,7 @@ if(!q.get('leer')){sel=1;tool='art';sub.art=1;all(true)}
 const zg=q.get('zeige');if(zg){const los=()=>{const c=$('#raumf').contentWindow;if(!c||!c.NR)return setTimeout(los,80);c.NR.auf(fs.map(f=>[f.x,f.y,f.w,f.h,`motifs/${f.m}.jpg`]),[130,180,62],0);if(zg==='treppe')$('#board').style.display='none';if(zg==='treppe')c.eval("S.b=S.b.filter(z=>z.k!=='tuer'&&z.k!=='schalter');act('add:treppe');cur().x=190;cur().w=300;cur().h=200;cur().an=false;clampZ(cur());shut()");if(zg==='schraege')c.eval("act('lock');act('tab:form');act('form:links');S.sa=250;shut()");if(zg==='nachbarn'){c.eval("S.wl=[{n:'A'},{n:'B',W:300,col:S.col}];shut()");brett={x:222,y:150,w:84}}document.activeElement.blur();sel=zg==='treppe'?3:zg==='schraege'?4:1;tool=zg==='nachbarn'?'lage':'art';sub.lage=1;sub.art=0;all(true)};setTimeout(los,200)}
 </script><script>
 /* ---------- Warnungen ---------- */
-const SCH=({leise:[3,8,.65,1,2.5,.3],weich:[6,10,.8,2,3.5,.4],kraeftig:[9,10,1,3,4,.7]})[q.get('staerke')]||[6,10,.8,2,3.5,.4];if(q.get('schein')==='gelb')for(const v of['--schein','--gelb'])document.documentElement.style.setProperty(v,'#f0ab1c');
+const SCH=({leise:[3,8,.65,1,2.5,.3],weich:[6,10,.8,2,3.5,.4],kraeftig:[9,10,1,3,4,.7]})[q.get('staerke')]||[3,8,.65,1,2.5,.3];if(q.get('schein')==='gelb')for(const v of['--schein','--gelb'])document.documentElement.style.setProperty(v,'#f0ab1c');
 const DREI='<svg class="wdrei" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22 20.4H2z"/><path d="M12 9.6v4.6M12 17.2v.1"/></svg>';
 const VOR={fenster:'dem Fenster',tuer:'der Tür',dose:'der Steckdose',schalter:'dem Lichtschalter',heizung:'der Heizung'},IM={dose:'in der Steckdose',schalter:'im Lichtschalter'},ZU={dose:'zur Steckdose',schalter:'zum Lichtschalter'};
 let gelassen={},aus=new Set(),erledigt=[],abgeschlossen=false,abdruck='',frage='';
@@ -387,10 +387,11 @@ let schN=0;function marken(ws,X,Y,u,gew,kl=1){let s='';const g=4,sch=new Map();f
  // Der Schein: zwei weiche Lagen, alle Bilder ausgespart
  const nr=++schN,R=(f,e)=>`x="${X(f.x)-e*kl}" y="${Y(f.y)-e*kl}" width="${f.w*u+2*e*kl}" height="${f.h*u+2*e*kl}"`,lage=(id,e,b,o)=>`<rect class="wsch" ${R(fs.find(q=>q.id===id),e)} rx="${(e+2)*kl}" filter="url(#wb${b}${nr})" opacity="${o}"/>`,fl=b=>`<filter id="wb${b}${nr}" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="${b*kl}"/></filter>`,ids=[...sch.keys()].filter(id=>id!==gew);
  if(ids.length)s+=`<defs>${fl(SCH[1])}${fl(SCH[4])}<mask id="wm${nr}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="20000" height="20000"><rect x="-5000" y="-5000" width="20000" height="20000" fill="#fff"/>${fs.map(f=>`<rect ${R(f,0)} fill="#000"/>`).join('')}</mask></defs><g mask="url(#wm${nr})">${ids.map(id=>`<g data-w="${id}">${lage(id,SCH[0],SCH[1],SCH[2])}${lage(id,SCH[3],SCH[4],SCH[5])}</g>`).join('')}</g>`;
- const zei=(x,y)=>gew?'':`<g transform="translate(${x} ${y}) scale(${kl})"><circle r="7.5" fill="var(--gelb)" stroke="var(--gdunkel)" stroke-width="1"/><path d="M0 -3.6V.8M0 3.6v.1" stroke="#3b2500" stroke-width="1.9" stroke-linecap="round"/></g>`,da=new Set();
+ // Das Zeichen sitzt ganz im Bild, unten rechts in der Ecke, eines je Bild; kleine Bilder bekommen ein kleineres
+ const zei=f=>{const z=Math.min(1,Math.min(f.w,f.h)*u/kl*.42/16),r=8*z,x=X(f.x+f.w)-(r+3*z)*kl,y=Y(f.y+f.h)-(r+3*z)*kl;return`<g class="wzei" transform="translate(${x} ${y}) scale(${kl*z})"><circle r="7.5" fill="var(--gelb)" stroke="var(--gdunkel)" stroke-width="1"/><path d="M0 -3.6V.8M0 3.6v.1" stroke="#3b2500" stroke-width="1.9" stroke-linecap="round"/></g>`},stopp=new Set(ws.filter(w=>w.stop).map(w=>w.ids[0]));
  for(const w of ws){if(w.stop&&w.loch)s+=`<g transform="translate(${X(w.loch[0])} ${Y(w.loch[1])}) scale(${kl})"><circle r="7" fill="#b3261e" stroke="#fff" stroke-width="1.5"/><path d="M-3-3 3 3M3-3-3 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></g>`;
-  if(w.paar){const[a,b]=w.ids.map(i=>fs.find(f=>f.id===i));s+=zei(X((Math.max(a.x,b.x)+Math.min(a.x+a.w,b.x+b.w))/2),Y(Math.min(a.y+a.h,b.y+b.h))+g*kl)}
-  else if(!w.stop&&!da.has(w.ids[0])){da.add(w.ids[0]);const f=fs.find(q=>q.id===w.ids[0]);s+=zei(X(f.x+f.w)+g*kl-1,Y(f.y)-g*kl+1)}}
+ }
+ for(const id of sch.keys())if(!stopp.has(id))s+=zei(fs.find(q=>q.id===id));
  return s}
 const over0=over;over=function(){over0();zeigeW()};
 function zeigeW(){const ws=offene(),m=$('#wmark'),b=$('#wz'),u=K*view.s,L=land();if(ws.length)abgeschlossen=false;
