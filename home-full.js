@@ -239,11 +239,11 @@ const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
 for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
-WandFull.task = function () {
+WandFull.task = function (again) {
 const bar = document.getElementById('home-task');
 if (!bar) return;
 const hide = () => { if (!bar.hidden) bar.hidden = true; };
-const f = window.WandCard && WandCard.frame(), g = f && !WandFull._down && !(window.Wand3D && Wand3D.active) && document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`);
+const f = window.WandCard && WandCard.frame(), g = f && (!WandFull._down || WandFull._downBar) && !(window.Wand3D && Wand3D.active) && document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`);
 if (!g) return hide();
 const wall = document.getElementById('svg-wrapper');
 const gliding = document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target instanceof Element && (a.effect.target.contains(wall) || wall.contains(a.effect.target) || a.effect.target.matches('.app-body > .panel-right, #home-sheet, #home-ask, #home-list')));
@@ -275,7 +275,7 @@ const best = ways.map((p, i) => [cost(p) + i * 0.001, p]).sort((a, b) => a[0] - 
 const [x, y] = best ? best[1] : [cx, Math.round(Math.max(top, Math.min(bottom - h, r.top - GAP - h)))];
 const at = `${x}px ${y}px`;
 if (bar._at !== at) { bar._at = at; bar.style.left = `${x}px`; bar.style.top = `${y}px`; }
-if (!WandFull._taskAgain) { WandFull._taskAgain = true; requestAnimationFrame(() => { WandFull._taskAgain = false; WandFull.task(); }); }
+if (again !== true && !WandFull._taskAgain) { WandFull._taskAgain = true; requestAnimationFrame(() => { WandFull._taskAgain = false; WandFull.task(true); }); }
 };
 WandFull.update = function () {
 WandFull.task();
@@ -330,9 +330,9 @@ if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Ums
 document.getElementById('btn-view-whole').addEventListener('click', () => WandFull.look('ganz'));
 document.getElementById('btn-view-back').addEventListener('click', () => WandFull.look('3d'));
 let wait = 0;
-addEventListener('pointerdown', e => { WandFull._down = true; clearTimeout(wait); if (e.target instanceof Node && wall.contains(e.target)) WandFull.task(); }, true);
+addEventListener('pointerdown', e => { WandFull._down = true; WandFull._downBar = e.target instanceof Element && !!e.target.closest('#home-task'); clearTimeout(wait); if (e.target instanceof Node && wall.contains(e.target)) WandFull.task(); }, true);
 const up = e => {
-WandFull._down = false;
+WandFull._down = false; WandFull._downBar = false;
 requestAnimationFrame(WandFull.task);
 if (WandFull._late) { WandFull._late = false; wait = setTimeout(WandFull.settle, wall.contains(e.target) ? WandTouch.DOUBLE_MS + 20 : 0); }
 };
