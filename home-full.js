@@ -94,9 +94,10 @@ v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
 v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 };
 WandFull.holdWall = function () {
+const open = document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility();
 const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
 if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); return; }
-const k = v.pxPerCm * v.zoom, i = WandFull.insets(), box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+const k = v.pxPerCm * v.zoom, i = WandFull.insets(open), box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 const keep = (pan, at, size, from, to) => {                      // the edge of the wall in px → allowed range
 const edge = pan + at;
 return (size <= to - from ? Math.min(to - size, Math.max(from, edge)) : Math.min(from, Math.max(to - size, edge))) - at;
@@ -245,9 +246,29 @@ const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
 for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
+WandFull.wholeGroup = false;
+WandFull.chosenGroup = () => (WandFull.wholeGroup && getSelectedFrames().length > 1 && getGroupMatchingSelection()) || null;
+WandFull.chooseGroup = function (frameId) {
+const g = getGroupForFrame(frameId);
+if (!g) return;
+WandFull.wholeGroup = true;
+state.selectedGroupId = g.id; state.selectedFrameIds = new Set(g.frameIds); state.selectedFrameId = frameId;      // the picture the sign leads back to
+state.selectedGuideId = null;
+updateFrameList(); updateFrameEditor(); renderSelectionActionBar(); renderSelectionAlignPanel(); render();
+};
+WandFull.groupPress = function () {
+const g = WandFull.chosenGroup(), f = WandCard.frame();
+if (g) { WandFull.wholeGroup = false; selectFrameInsideGroup(g.frameIds.includes(state.selectedFrameId) ? state.selectedFrameId : g.frameIds[0]); }
+else if (f) WandFull.chooseGroup(f.id);
+};
+WandFull._groupEnds = function () {
+if (!WandFull.wholeGroup) return;
+const f = WandCard.frame();
+if (f ? getGroupForFrame(f.id) : !WandFull.chosenGroup()) WandFull.wholeGroup = false;      // the choice itself: copies and the choosing rectangle leave selectedGroupId as it was
+};
 WandFull.TASK_FLOAT = 160;
 WandFull._taskAir = () => innerHeight <= 620 ? 10 : 16;
-WandFull._taskDue = () => !!(window.WandCard && WandCard.frame()) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-home-bare') && !document.body.hasAttribute('data-look');
+WandFull._taskDue = () => !!(window.WandCard && (WandCard.frame() || WandFull.chosenGroup())) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-home-bare') && !document.body.hasAttribute('data-look');
 WandFull.taskRoom = function () {
 const bar = document.getElementById('home-task');
 if (!bar || !WandFull.on() || (innerHeight < 520 && innerHeight > innerWidth)) return 0;      // only a low upright window; a low wide one (a zoomed computer window) keeps the strip
@@ -267,8 +288,11 @@ WandFull.task = function (ask) {          // ask === true: only tell where the b
 ask = ask === true;                     // it is also a listener for `resize`, which hands it an event
 const bar = document.getElementById('home-task');
 if (!bar) return null;
+if (!ask) WandFull._groupEnds();
 let show = WandFull._taskDue() && !(state.drag && state.drag.active), bottom = innerHeight,      // not while its picture is being dragged
 right = innerWidth, edge = innerWidth, x = 0, y = 0;
+const one = WandCard.frame(), whole = one ? null : WandFull.chosenGroup(), five = !!whole || !!(one && getGroupForFrame(one.id));
+let left = 0, tight = false;
 if (show) {
 for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-ready, #home-dock')) {
 if (!e.checkVisibility() || 'leaving' in e.dataset) continue;
@@ -277,24 +301,34 @@ if (!q.height || !q.width) continue;
 if (_wfBarAbove(q)) bottom = Math.min(bottom, q.top); else right = Math.min(right, q.left);
 if (q.height > innerHeight * 0.6) edge = Math.min(edge, q.left);              // a column hides what is behind it, a card in the corner does not
 }
-x = Math.round(Math.max(97, right / 2)); y = Math.round(bottom - WandFull._taskAir() - 48);
-const f = WandCard.frame(), g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`), w = document.getElementById('svg-wrapper').getBoundingClientRect();
+tight = five && right < 240;                                                  // a phone of 568 px on its side: the five just fit beside the sheet
+const n = five ? 5 : 4, gap = tight ? 0 : 2, span = n * 44 + (n - 1) * gap + 4, off = whole ? 3 * (44 + gap) / 2 : 0;      // the widths of theme-home.css; counted, because the bar may be hidden or still show the other signs
+x = Math.round(Math.max(span / 2 + (tight ? 1 : 4), right / 2)); left = x + off; y = Math.round(bottom - WandFull._taskAir() - 48);
+const f = one || getGroupBounds(whole.id), g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(one ? one.id : whole.frameIds[0])}"]`), w = document.getElementById('svg-wrapper').getBoundingClientRect();
 const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height), r = { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y };
 const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
 show = (!!g || ask) && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);      // asked while the wall is being drawn: the picture's element may not be there yet
-const half = (bar.offsetWidth || 186) / 2, on = at => r.left < x + half && r.right > x - half && r.top < at + 48 && r.bottom > at, up = Math.round(top + WandFull._taskAir());
+const half = span / 2 - off, on = at => r.left < left + half && r.right > left - half && r.top < at + 48 && r.bottom > at, up = Math.round(top + WandFull._taskAir());
 if (show && on(y) && !on(up)) y = up;
-if (ask) return show ? { left: x - half, right: x + half, top: y, bottom: y + 48 } : null;
+if (ask) return show ? { left: left - half, right: left + half, top: y, bottom: y + 48 } : null;
 }
 if (ask) return null;
 if (bar.hidden === show) { if (show) WandFull._guard(null); bar.hidden = !show; bar._at = ''; }      // the bar is back: the place is its own again
 if (!show) return;
 const fo = document.getElementById('ht-focus'), on = !!(window.WandFocus && WandFocus.on);
 if (fo.getAttribute('aria-pressed') !== String(on)) fo.setAttribute('aria-pressed', String(on));
+const gs = document.getElementById('ht-group'), kind = `${whole ? 'group' : five} ${tight}`, other = bar._kind !== kind;
+if (other && gs) {
+bar._kind = kind;
+for (const id of ['ht-swap', 'ht-focus', 'hc-copy']) document.getElementById(id).hidden = !!whole;
+gs.hidden = !five; gs.setAttribute('aria-pressed', String(!!whole));
+bar.setAttribute('aria-label', whole ? 'Gewählte Gruppe' : 'Gewähltes Bild');
+bar.toggleAttribute('data-tight', tight);
+}
 const at = `${x}px ${y}px`;
-if (bar._at === at) return;
-bar.style.transition = bar._at && WandFeel.gliding() ? '' : 'none';              // it appears at its place, and moves with a sheet only where the app moves at all
-bar._at = at; bar.style.left = `${x}px`; bar.style.top = `${y}px`;
+if (bar._at === at && !other) return;
+bar.style.transition = bar._at && !other && WandFeel.gliding() ? '' : 'none';    // it appears at its place, and moves with a sheet only where the app moves at all; with other signs it is there at once
+bar._at = at; bar.style.left = `${left}px`; bar.style.top = `${y}px`;
 const note = document.querySelector('.wand-pool-toast.show');                    // a message that shows makes room for the bar's new place
 if (note && window.WandImagePool && WandImagePool._toastPlace) WandImagePool._toastPlace();
 };
@@ -325,7 +359,7 @@ ui.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" 
 document.querySelector('.app-body').after(ui);
 const task = document.createElement('div');
 task.id = 'home-task'; task.hidden = true; task.setAttribute('role', 'toolbar'); task.setAttribute('aria-label', 'Gewähltes Bild');
-task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button>`;
+task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button><button type="button" id="ht-group" aria-label="Ganze Gruppe" title="Ganze Gruppe" aria-pressed="false" hidden>${ic('group', 22)}</button>`;
 ui.after(task);
 const guard = document.createElement('div');
 guard.id = 'home-task-guard'; guard.hidden = true; guard.setAttribute('aria-hidden', 'true');
@@ -348,6 +382,7 @@ if (pressedAt !== null) WandFull._guard(task.getBoundingClientRect());
 task.addEventListener('click', e => {
 if (e.target.closest('#ht-swap')) { WandCard.showTab('bild'); WandFull.settings(true); }
 if (e.target.closest('#ht-focus')) document.getElementById(window.WandFocus && WandFocus.on ? 'btn-view-whole' : 'btn-focus').click();      // pressed: a second tap leads back
+if (e.target.closest('#ht-group')) WandFull.groupPress();
 if (pressedAt !== null) WandFull.task();              // where the bar ends now, also when only the sheet's height changed ("Bild tauschen" with the settings open on another tab)
 if (pressedAt !== null && !task.hidden && task._at === pressedAt) WandFull._guard(null);      // the bar is still there: no lock (Duplizieren twice lands twice)
 pressedAt = null;
@@ -360,7 +395,7 @@ delete ui.dataset.now;
 const tabs = document.querySelector('.hc-tabs'), dock = document.getElementById('home-dock'), acts = document.querySelector('.hc-acts'), title = document.querySelector('.hc-title');
 if (tabs) dock.append(tabs);
 const task = document.getElementById('home-task');
-if (acts && task && !task.contains(document.getElementById('hc-copy'))) task.append(document.getElementById('hc-copy'), document.getElementById('hc-delete'));
+if (acts && task && !task.contains(document.getElementById('hc-copy'))) task.append(document.getElementById('hc-copy'), document.getElementById('ht-group'), document.getElementById('hc-delete'));
 if (window.Wand3D) Wand3D._syncUI();
 if (window.WandCard && document.getElementById('home-card')) { WandCard.showTab(WandCard.tab); WandCard.update(); }
 WandFull.update();

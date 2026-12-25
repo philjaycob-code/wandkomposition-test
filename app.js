@@ -1458,14 +1458,15 @@ e.preventDefault();
 selectFrameInsideGroup(fid);
 return;
 }
-if (_grpForFid && e.detail === 2 && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+const whole = !!_grpForFid && !!window.WandFull && WandFull.wholeGroup;      // Zuhause, "Ganze Gruppe" is pressed: every press means the group, also a quick second one
+if (_grpForFid && !whole && e.detail === 2 && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
 e.preventDefault();
 selectFrameInsideGroup(fid);
 return;
 }
 if (e.shiftKey) {
 if (state.selectedGroupId) {
-const group = getGroupById(state.selectedGroupId);
+const group = getGroupById(state.selectedGroupId), kept = !!window.WandFull && WandFull.wholeGroup;
 if (group) {
 if (group.frameIds.includes(fid)) {
 removeFramesFromGroup([fid], group.id);
@@ -1481,13 +1482,15 @@ const updatedGroup = getGroupById(state.selectedGroupId);
 if (updatedGroup) {
 state.selectedFrameIds = new Set(updatedGroup.frameIds);
 state.selectedFrameId = updatedGroup.frameIds[0] || null;
+if (kept) WandFull.wholeGroup = true;      // the drawing in between saw the changed group with the old choice and ended "Ganze Gruppe"
 }
 updateFrameList(); updateFrameEditor(); renderSelectionActionBar(); render();
 }
 } else {
 toggleFrameSelection(fid);
 }
-} else {
+} else if (whole) WandFull.chooseGroup(fid);
+else {
 if (!state.selectedFrameIds.has(fid)) selectFrame(fid);
 else { state.selectedFrameId = fid; updateFrameEditor(); }
 }
@@ -1497,7 +1500,7 @@ if (clickedGroup && !e.shiftKey) {
 state.selectedGroupId = clickedGroup.id;
 state.selectedFrameIds = new Set(clickedGroup.frameIds);
 state.selectedFrameId = fid;
-_groupTapId = window.WandHome && WandHome.on() && !(window.WandSelect && WandSelect.on) ? fid : null;
+_groupTapId = !whole && window.WandHome && WandHome.on() && !(window.WandSelect && WandSelect.on) ? fid : null;
 }
 if (state.selectedGroupId) {
 const groupMoveStatus = canMoveGroup(state.selectedGroupId);

@@ -76,7 +76,7 @@ if (kind === 'ask') return _nlAsk('Wo kommt der Nagel hin?', side ? _nlSide : ho
 const all = WandNail.points(f);
 if (WandNail._edit === f.id && all.length === 1) return _nlAsk('Aufhänger ändern', side ? _nlSide : how, val(all[0].drop), side && { value: val(getFrameMounts(f)[0].x) });
 if (all.length > 1) return `<div class="nail-box"><h2>${_NAIL_MARK}${all.length} Nägel</h2>${all.map((p, i) => `<p class="nail-no">Nagel ${i + 1}</p>${WandNail.figures(p)}`).join('')}<button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger ändern</button></div>`;
-return `<div class="nail-box"><h2>${_NAIL_MARK}Nagel</h2>${WandNail.figures(all[0])}<button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.screenLength(all[0].drop)} unter der Oberkante</button></div>`;
+return `<div class="nail-box"><h2>${_NAIL_MARK}Nagel</h2>${WandNail.figures(all[0])}<button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.screenLength(all[0].drop)} ab Oberkante</button></div>`;
 };
 WandNail.unknown = function (f) {
 if (WandNail.later(f)) return 'Zuerst die Grösse bestätigen.';

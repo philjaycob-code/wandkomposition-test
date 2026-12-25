@@ -119,7 +119,7 @@ WandCard.TABS = [['bild', 'Bild'], ['rahmen', 'Rahmen'], ['haengen', 'Aufhänger
 WandCard.tab = 'rahmen';
 WandCard.showTab = function (id) {
 if (!WandCard.TABS.some(([t]) => t === id)) return;
-if (WandCard.tab !== id) {                                   // another tab begins at its top ("Genauer einstellen" had scrolled the sheet)
+if (WandCard.tab !== id) {                                   // another tab begins at its top ("Details" had scrolled the sheet)
 for (let e = document.getElementById(`hc-pane-${id}`); e && e !== document.body; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0;      // whichever box scrolls: the pane, the card, the sheet
 }
 WandCard.tab = id;
@@ -321,7 +321,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       <div class="hc-frame" data-sec="farbe"><span>Farbe</span><div id="hc-colors" role="group" aria-label="Rahmenfarbe"></div></div>
       <div id="hc-look"></div>
       ${fields(['hc-width', 'hc-height'])}
-      <div class="hc-row" data-sec="form"><button type="button" class="btn btn-secondary" id="hc-turn"></button><button type="button" class="btn btn-secondary" id="hc-all">Für alle übernehmen</button></div>
+      <div class="hc-row" data-sec="form"><button type="button" class="btn btn-secondary" id="hc-turn"></button><button type="button" class="btn btn-secondary" id="hc-all" aria-description="Alle Bilder bekommen diesen Rahmen">Für alle</button></div>
       <div id="hc-size"></div>
     </div>
     <div class="hc-pane" id="hc-pane-haengen" role="tabpanel" aria-labelledby="hc-tab-haengen">
@@ -337,7 +337,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       ${seen ? '' : `<p id="hc-hint" data-sec="ausrichten">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}
     </div>
     <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren">${WandIcons.svg('copy', 17)}<span>Duplizieren</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>
-    <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content"><span>Genauer einstellen<small>Rahmentyp, Format, Aufhängung, Gewicht</small></span></button>`;
+    <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content" aria-description="Rahmentyp, Format, Aufhängung, Gewicht">Details</button>`;
 editor.insertBefore(card, single);
 document.getElementById('hc-notes').append(document.getElementById('fe-warnings'));
 document.getElementById('hc-gaps').append(document.getElementById('fe-distance-rules-section'));

@@ -373,9 +373,8 @@ html[data-app="home"] .home-wall .btn { grid-column: 1 / -1; }
 html[data-app="home"] .studs { grid-column: 1 / -1; display: grid; gap: var(--s2); }
 html[data-app="home"] .studs-q { margin: var(--s2) 0 0; font-size: 13px; font-weight: 500; color: var(--ink); }
 html[data-app="home"] .studs-seg { display: flex; flex-wrap: wrap; gap: 6px; }
-html[data-app="home"] .studs-opt { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--quiet); color: var(--ink); font: 500 13px/1.2 'Onest', sans-serif; cursor: pointer; display: grid; place-content: center; text-align: center; }
-html[data-app="home"] .studs-opt small { font-weight: 400; font-size: 12px; color: var(--text-muted); }
-html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); } html[data-app="home"] .studs-opt[aria-pressed="true"] small { color: inherit; }
+html[data-app="home"] .studs-opt { flex: 1 1 0; min-width: max-content; min-height: 44px; padding: 6px; white-space: nowrap; border: 0; border-radius: 10px; background: var(--quiet); color: var(--ink); font: 500 13px/1.2 'Onest', sans-serif; cursor: pointer; display: grid; place-content: center; text-align: center; }
+html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .studs-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"] .studs .studs-field, html[data-app="home"] .studs-card .studs-field { display: flex; align-items: center; gap: 8px; background: var(--quiet); border-radius: 10px; padding: 0 12px 0 0; color: var(--text-muted); font-size: 13px; }
 html[data-app="home"] .studs .studs-field input, html[data-app="home"] .studs-card .studs-field input { flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 9px 12px; font: 400 16px 'Onest', sans-serif; color: var(--ink); }
@@ -425,7 +424,7 @@ html[data-app="home"] body[data-home-pool="closed"] .home-pool-panel { display: 
 html[data-app="home"] body[data-home-pool="open"] .home-ideas-panel { display: none; }
 html[data-app="home"][data-plan="free"] :is(#btn-home-upload, #btn-home-idea, #btn-hang-mode, #btn-hang-menu, .home-row[data-home="hang"] b)::after { content: ""; display: inline-block; width: 11px; height: 12px; margin-left: 6px; vertical-align: -1px; background: currentColor; -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat; }
 
-/* ---- "Kurz ausprobieren" (home-tour.js): one sentence beside the thing ---- */
+/* ---- "Ausprobieren" (home-tour.js): one sentence beside the thing ---- */
 html[data-app="home"] .home-tour { position: fixed; z-index: 400; max-width: 320px; background: var(--inv); color: var(--on-inv); border-radius: 14px; padding: 13px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; box-shadow: 0 14px 34px rgba(20, 26, 22, 0.32); transition: left 0.25s ease, top 0.25s ease; }
 html[data-app="home"] .home-tour b { grid-column: 1 / -1; font-size: 16px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; }
 html[data-app="home"] .home-tour span { color: var(--inv-quiet); font-size: 13px; }
@@ -433,8 +432,7 @@ html[data-app="home"] .home-tour button { border: 0; background: none; color: va
 html[data-app="home"] .home-tour button:focus-visible { outline: 2px solid var(--on-inv); outline-offset: 2px; }
 html[data-app="home"]:has(.canvas-area.is-3d) .home-tour { display: none; }   /* nothing to drag in 3D; it waits */
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .home-tour { transition: none; } }
-html[data-app="home"] .home-try { background: var(--raised); border: 0; border-radius: 14px; padding: 12px 16px; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; color: var(--ink); }
-html[data-app="home"] .home-try span { display: block; color: var(--text-muted); font-weight: 400; font-size: 13px; }
+html[data-app="home"] .home-try { white-space: nowrap; background: var(--raised); border: 0; border-radius: 14px; padding: 12px 16px; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; color: var(--ink); }
 html[data-app="home"] .home-try:hover { background: var(--quiet); }
 
 /* ---- Calm by default: rulers, helpers and rare buttons only with "Masse" ---- */
@@ -459,7 +457,7 @@ html[data-app="home"] body:not([data-home-figures="on"]) :is(#fc-helper-zone, #f
 
 /* ============================================================
    Picture card (home-card.js): the daily things; the rest of the
-   inspector opens under "Genauer einstellen".
+   inspector opens under "Details".
    ============================================================ */
 html[data-app="home"] #frame-editor.has-card { padding: 2px 18px 18px; }
 html[data-app="home"] #frame-editor.has-card > .inspector-header { display: none; }
@@ -472,9 +470,8 @@ html[data-app="home"] #hc-sub { color: var(--text-muted); line-height: 1.35; mar
 html[data-app="home"] .hc-stage { height: 168px; border-radius: 14px; background: var(--quiet); display: grid; place-items: center; padding: 14px; }
 html[data-app="home"] .hc-stage:has(#hc-img[hidden]) { display: none; }      /* no picture yet: no empty box */
 html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 0; object-fit: cover; border: 4px solid #26262a; box-shadow: 0 3px 10px rgba(20, 26, 22, 0.22); }
-html[data-app="home"] .hc-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
+html[data-app="home"] .hc-row { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
 html[data-app="home"] .hc-row[hidden] { display: none; }      /* a row with nothing to offer takes no room (job 6, H6) */
-html[data-app="home"] #hc-pool { grid-column: 1 / -1; }      /* job 4: under "Motiv wählen" / "Eigenes Foto", the whole width */
 html[data-app="home"] #hc-pool[hidden] { display: none; }
 html[data-app="home"] .hc-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html[data-app="home"] .hc-figures label { background: var(--quiet); border-radius: 12px; padding: 9px 12px 7px; border: 1px solid transparent; cursor: text; }
@@ -519,8 +516,7 @@ html[data-app="home"] .panel-right #frame-editor #hc-gaps .inspector-tiny-btn { 
 html[data-app="home"] #hc-hint { color: var(--text-muted); font-size: 13px; line-height: 1.45; margin: 0 0 14px; }
 html[data-app="home"] kbd { font: inherit; font-weight: 600; color: var(--ink); background: var(--quiet); border-radius: 6px; padding: 1px 7px; }
 html[data-app="home"] .hc-delete { color: var(--bad); }
-html[data-app="home"] #hc-exact { width: 100%; border: 0; border-top: 1px solid var(--hair); background: none; margin-top: var(--s6); padding: var(--s5) 0 var(--s2); display: flex; justify-content: space-between; align-items: center; text-align: left; font: inherit; font-weight: 500; color: var(--ink); cursor: pointer; }
-html[data-app="home"] #hc-exact small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--text-muted); }
+html[data-app="home"] #hc-exact { width: 100%; min-height: 44px; white-space: nowrap; border: 0; border-top: 1px solid var(--hair); background: none; margin-top: var(--s6); padding: var(--s5) 0 var(--s2); display: flex; justify-content: space-between; align-items: center; text-align: left; font: inherit; font-weight: 500; color: var(--ink); cursor: pointer; }
 html[data-app="home"] #hc-exact::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
 html[data-app="home"] #hc-exact[aria-expanded="true"]::after { transform: rotate(225deg); }
 html[data-app="home"] #hc-exact:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
@@ -761,12 +757,11 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] .home-local { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
   html[data-app="home"] .home-local .icon { flex: none; margin-top: 2px; }
   html[data-app="home"] .hs-menu .home-rows { display: grid; gap: 0; background: var(--quiet); border-radius: 16px; padding: 0 14px; }
-  html[data-app="home"] .home-row { display: grid; gap: 3px; text-align: left; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; font: 500 16px/1.2 'Onest', sans-serif; color: var(--ink); cursor: pointer; }
+  html[data-app="home"] .home-row { display: grid; align-content: center; white-space: nowrap; text-align: left; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; font: 500 16px/1.2 'Onest', sans-serif; color: var(--ink); cursor: pointer; }
   html[data-app="home"] .home-row:last-child { border-bottom: 0; }
   html[data-app="home"] .home-row:disabled { color: var(--faint); cursor: default; }
   html[data-app="home"] .home-row[data-danger] b { color: var(--bad); }
   html[data-app="home"] .hs-menu .home-start > :is(.home-wall, .home-try) { background: var(--quiet); border-radius: 16px; padding: 12px 14px; min-height: 52px; box-sizing: border-box; }
-  html[data-app="home"] .home-row span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
   /* Hell / Dunkel / Wie das Gerät (step 4d): the form of .studs-seg, one row of three */
   html[data-app="home"] .home-tone { display: grid; gap: var(--s2); }
   html[data-app="home"] .home-tone > span { padding-left: 4px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
@@ -927,7 +922,8 @@ html[data-app="home"] .hc-look-sum { margin: 0; padding: 10px 12px; border-radiu
 html[data-app="home"] .hc-look-sum span { display: block; color: var(--text-muted); font-size: 13px; }
 html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none; }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
-html[data-app="home"] #home-card .hc-row .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }      /* a long label wraps inside its half, never past the card (alignment) */
+html[data-app="home"] #home-card .hc-row .btn { flex: none; width: calc(50% - var(--s2) / 2); min-width: max-content; padding-inline: 8px; text-align: center; line-height: 1.2; }      /* one line each (owner): a label longer than its half takes a row of its own, never past the card */
+html[data-app="home"] #home-card .hc-row :is(#hc-pool, [data-across]) { width: 100%; }      /* under the pair above them, the whole width */
 
 /* A wide touch screen: every small button of dialogs and links made for a finger (P1) */
 html[data-app="home"] .fc-touch-zone { display: none; }
@@ -957,12 +953,14 @@ html[data-app="home"] .first-value input { all: unset; width: 3.6ch; max-width: 
 html[data-app="home"] .first-value input::-webkit-inner-spin-button { display: none; }
 html[data-app="home"] .first-value > span { font-size: 22px; font-weight: 500; }
 html[data-app="home"] .first-page h2 { margin: 10px 0 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
-html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 html[data-app="home"] .first-seg button, html[data-app="home"] .first-starts button { min-height: 52px; border: 0; border-radius: 14px; font: 600 16px/1.1 'Onest', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-html[data-app="home"] .first-seg button { padding: 0 9px; background: var(--raised); color: var(--ink); }      /* "Gipskarton" keeps its air on a 320 px phone: its column grows */
+html[data-app="home"] .first-seg button { padding: 0 4px; white-space: nowrap; background: var(--raised); color: var(--ink); }      /* three equal buttons, one line each (owner) */
 html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 html[data-app="home"] .first-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 html[data-app="home"] .first-starts button { min-height: 60px; padding: 0 4px; }
+/* Where the columns are narrow (a 320 or 360 px phone, a small one on its side) both groups are written smaller: "Gipskarton" keeps 9 px of air, "Rahmen" and "Vorlage" stay inside */
+@media (max-width: 374px), (max-width: 660px) and (max-height: 500px) and (orientation: landscape) { html[data-app="home"] :is(.first-seg, .first-starts) button { font-size: 13px; } }
 html[data-app="home"] .first-starts .is-ink { background: var(--fill); color: var(--on-fill); }
 html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--on-loud); }
 html[data-app="home"] .first-starts .is-blue { background: var(--fill); color: var(--on-fill); }
@@ -1374,6 +1372,8 @@ html[data-app="home"] #home-task-guard { position: fixed; z-index: 10001; touch-
 html[data-app="home"] #home-task-guard[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #home-task { transition: none; } }
 html[data-app="home"] #home-task button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] #home-task[data-tight] { gap: 0; }      /* five signs beside the sheet of a very small phone on its side */
+html[data-app="home"] #home-task button[hidden] { display: none; }
 html[data-app="home"] #home-task button:hover { background: var(--quiet); }
 html[data-app="home"] #home-task button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] #home-task button[aria-pressed="true"] { color: var(--blue); background: var(--pick); box-shadow: inset 0 0 0 1.5px var(--blue); }      /* pressed is a ground and a ring, not a colour alone */

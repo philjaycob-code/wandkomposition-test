@@ -64,7 +64,7 @@ if (el && el._html != null) el._html = _whStart();          // the remembered te
 function _whStart() {
 return `${_whWall()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
-    ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour">Kurz ausprobieren<span>${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}</span></button>`}
+    ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour" aria-description="${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}">Ausprobieren</button>`}
     ${_whMenuRows()}
     ${_whTone()}
     <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>
@@ -211,16 +211,16 @@ return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === 
 + '<option value="+new">Neue Idee</option>' + (list.length > 1 ? '<option value="+compare">Ideen vergleichen</option>' : '');
 }
 function _whMenuRows() {
-const row = (act, title, sub, extra = '') => `<button type="button" class="home-row" data-home="${act}"${extra}><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
+const row = (act, title, more, extra = '') => `<button type="button" class="home-row" data-home="${act}"${more ? ` aria-description="${more}"` : ''}${extra}><b>${title}</b></button>`;
 const redo = document.getElementById('btn-redo'), room = window.WandRoom && window.WandRoomUI && WandRoom.row(state, state.activeWallId) && !(window.Wand3D && Wand3D.active);
 return `<div class="home-rows">
-    ${row('hang', 'Jetzt aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
+    ${row('hang', 'Aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
     ${row('click:btn-project-save', 'Speichern', '')}
-    ${row('click:btn-export-open', 'Export / Drucken', 'Masse, Bohrplan, Einkaufsliste')}
-    <button type="button" class="home-row" id="btn-home-select" data-home="select"${state.frames.length ? '' : ' disabled'}><b>Mehrere auswählen</b><span>Ausrichten, verteilen, gleich gross</span></button>
+    ${row('click:btn-export-open', 'Exportieren', 'Masse, Bohrplan, Einkaufsliste')}
+    <button type="button" class="home-row" id="btn-home-select" data-home="select" aria-description="Mehrere Bilder ausrichten, verteilen, gleich gross machen"${state.frames.length ? '' : ' disabled'}><b>Auswählen</b></button>
     ${row('click:btn-redo', 'Wiederholen', '', redo && redo.disabled ? ' disabled' : '')}
-    ${row('figures', WandHome._figures ? 'Masse ausblenden' : 'Masse anzeigen', 'Abstände und Bohrpunkte auf der Wand')}
+    ${row('figures', WandHome._figures ? 'Masse ausblenden' : 'Masse', 'Abstände und Bohrpunkte auf der Wand')}
     ${room ? row('click:btn-room-view', WandRoomUI.whole() ? 'Diese Wand' : 'Ganzer Raum', WandRoomUI.whole() ? 'Nur die offene Wand zeigen' : 'Alle Wände nebeneinander zeigen') : ''}
     ${row('click:btn-load-example', 'Beispiel laden', '')}
     ${row('click:btn-clear', 'Alles löschen', 'Bilder, Regeln und Hilfslinien', ' data-danger')}</div>`;
