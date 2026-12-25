@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-look="hell"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Zugang zum Raum · Karte beim Bild, Entwurf</title>
+<html lang="de" data-look="hell"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Raum, Gestalten, Aufhängen · Entwurf</title>
 <style>
 @font-face{font-family:'Instrument Sans';font-weight:400 700;src:url(entwurf-schrift/instrument.ttf)}
 @font-face{font-family:Onest;font-weight:100 900;src:url(fonts/onest-latin-wght-normal.woff2) format('woff2')}
@@ -144,9 +144,8 @@ body[data-open] #panel{transform:none}
 /* drei neue Wege: 1 Schritte, 2 Ansicht, 3 Blätter. Kein Knopf in der Leiste mehr */
 #dock .tr,#dock #rm{display:none!important}
 #head{transition:background .3s,color .3s}
-body[data-raum]:not([data-z="3"]) #head{z-index:21;background:#0f2c5c;height:52px;--text:#fff;--soft:#b9cbea;--accent:#ffc93c;color:#fff}
-body[data-raum][data-z="3"] #head{z-index:5}
-body[data-raum]:not([data-z="3"]) #wand,body[data-raum]:not([data-z="3"]) #more{visibility:hidden}
+body[data-raum] #head{z-index:21;background:#0f2c5c;height:52px;--text:#fff;--soft:#b9cbea;--accent:#ffc93c;color:#fff}
+body[data-raum] #wand,body[data-raum] #more{visibility:hidden}
 #st{display:none}
 body[data-z="1"] #st{display:flex}
 #st button{height:44px;padding:0 12px;color:var(--soft);font-size:15px;position:relative;white-space:nowrap}#st button[aria-current=step]{color:var(--text);font-weight:500}#st button[aria-current=step]::after{content:"";position:absolute;left:12px;right:12px;bottom:7px;height:2px;border-radius:1px;background:var(--accent)}
@@ -158,27 +157,23 @@ body[data-raum][data-z="1"] #head{grid-template-rows:52px;overflow:hidden}body[d
 @media(max-width:359px){#st button{padding:0 9px;font-size:14px}#st button[aria-current=step]::after{left:9px;right:9px}}
 @media(min-width:540px) and (orientation:landscape){body[data-z="1"] #head{grid-template-columns:1fr auto auto auto;gap:18px}body[data-z="1"] #st{grid-column:2;grid-row:1}body[data-z="1"] #wand{grid-column:1;grid-row:1}body[data-z="1"] #look{grid-column:3;grid-row:1}body[data-z="1"] #acts{grid-column:4;grid-row:1}body[data-raum][data-z="1"] #look{visibility:hidden}}
 @media(min-width:540px) and (max-width:759px) and (orientation:landscape){body[data-z="1"] #head{gap:2px}#st button{padding:0 7px;font-size:14px}body[data-z="1"] #look button{padding:0 6px}}
-/* 2 Ansicht: Raum steht vor der Wand im Umschalter */
-#look .r::before{content:"";width:9px;height:9px;border-radius:2.500px;background:#2a56a0;display:inline-block;margin-right:5px}
-body[data-raum] #look .r::before{background:#7ea6e0}
-@media(max-width:539px){body[data-z="2"] #look button{padding:0 7px}body[data-z="2"] #look button[aria-pressed=true]::after{left:7px;right:7px}}
-@media(max-width:359px){body[data-z="2"] #look button{padding:0 4px;font-size:13px}body[data-z="2"] #look .r::before{display:none}}
-body[data-z="2"] #raumf{clip-path:none!important;transition:opacity .22s,visibility 0s .24s!important}body[data-z="2"][data-raum] #raumf{transition:opacity .22s,visibility 0s!important}
 body[data-z="1"] #raumf{clip-path:none!important;opacity:1!important;translate:-100% 0;transition:translate .38s cubic-bezier(.2,.8,.2,1),visibility 0s .4s!important}body[data-z="1"][data-raum] #raumf{translate:0 0;transition:translate .38s cubic-bezier(.2,.8,.2,1),visibility 0s!important}
-/* 3 Blätter: der Bauplan liegt hinter der Wand und schaut unten hervor */
-#bp{display:none;position:fixed;z-index:0;background:#173b78;color:#fff;border-radius:0 0 10px 10px;box-shadow:0 6px 16px #0004;text-align:left;font-size:14px;font-weight:500;padding:0 14px;align-items:flex-end;justify-content:space-between;background-image:linear-gradient(#ffffff0f 1px,transparent 1px),linear-gradient(90deg,#ffffff0f 1px,transparent 1px);background-size:14px 14px}#bp span,#bp small{line-height:36px}#bp small{font-weight:400;font-size:13px;color:#b9cbea}
-body[data-z="3"] #bp{display:flex}body[data-z="3"] #bp.weg{display:none}#bp.hell{box-shadow:0 0 0 2px #7ea6e055,0 0 16px 6px #4f82cf88}body[data-z="3"] #floor{display:none}
 
 #zb{display:none}
 @media(prefers-reduced-motion:reduce){#raumf{transition:none!important}}
 #fz{bottom:calc(var(--dock) + var(--safe) + 60px)}@media(min-width:540px) and (orientation:landscape){#fz{bottom:58px}}
-#pz{position:fixed;z-index:30;bottom:calc(var(--dock) + var(--safe) + 10px);left:50%;transform:translateX(-50%);background:#111;border-radius:12px;padding:3px;display:flex}#pz button{color:#fff;height:36px;padding:0 12px;border-radius:9px;font-size:13px;white-space:nowrap}#pz [aria-pressed=true]{background:#fff;color:#111}body[data-raum] #pz,body[data-open] #pz,body.dran #pz{display:none}
-@media(min-width:540px) and (orientation:landscape){#pz{bottom:8px;left:auto;right:84px;transform:none}body[data-open] #pz{display:flex}}
+
+/* Lange Wandnamen: kürzen, nie über die Ansicht laufen */
+#wand,#wand button{min-width:0}#wand .wn{overflow:hidden;text-overflow:ellipsis;min-width:0}#wand svg,#wand #idee{flex:none}
+@media(orientation:portrait),(max-width:539px){body[data-z="1"] #wand{grid-column:1/3;max-width:calc(100% - 172px)}}
+@media(max-width:359px){body[data-z="1"] #wand{max-width:calc(100% - 128px)}}
+@media(min-width:540px) and (orientation:landscape){body[data-z="1"] #head{grid-template-columns:minmax(0,1fr) auto auto auto}body[data-z="1"] #wand{justify-self:stretch;overflow:hidden}}
+@media(orientation:portrait){#wand #idee{margin-left:8px}}
 </style></head><body>
-<header id="head"><div id="wand"><button data-wandwahl="1" aria-label="Wand A, andere Wand wählen" style="gap:3px"><i id="wc"></i>Wand A<svg class="i"><use href="#down"/></svg></button><button data-ort="idee" id="idee">Idee A<svg class="i"><use href="#down"/></svg></button></div><nav id="st" aria-label="Schritte"></nav><nav id="look" aria-label="Ansicht"></nav>
+<header id="head"><div id="wand"><button data-wandwahl="1" aria-label="Wand A, andere Wand wählen" style="gap:3px"><i id="wc"></i><span class="wn">Wand A</span><svg class="i"><use href="#down"/></svg></button><button data-ort="idee" id="idee">Idee A<svg class="i"><use href="#down"/></svg></button></div><nav id="st" aria-label="Schritte"></nav><nav id="look" aria-label="Ansicht"></nav>
 <div id="acts"><button class="ic" id="undo" aria-label="Rückgängig"><svg class="i"><use href="#undo-i"/></svg></button><button class="ic" id="redo" aria-label="Wiederholen" style="display:none"><svg class="i"><use href="#redo-i"/></svg></button><button class="ic" id="more" aria-label="Projekt"><svg class="i"><use href="#more-i"/></svg></button></div></header>
-<main id="stage"><button id="bp" aria-label="Raum bearbeiten: Fenster, Türen, Lavabo"><span>Raum</span><small>Fenster, Türen, Lavabo</small></button><div id="wall"><svg id="wf"><path/></svg><div id="teile"></div><div id="board"><div class="b"></div><i style="left:24px"></i><i style="right:24px"></i></div><div id="floor"></div></div></main>
-<div id="over"></div><div id="task" role="toolbar" aria-label="Gewähltes Bild" hidden></div><section id="panel" aria-label="Einstellungen"><div id="kopf"><div id="tabs"></div><div id="kx"></div></div><div id="body"></div></section><nav id="dock" aria-label="Werkzeuge"></nav><section id="blatt" role="dialog" aria-modal="true" hidden></section><iframe id="raumf" title="Dein Raum" src="entwurf-raum.html?drin=1" tabindex="-1" aria-hidden="true"></iframe><div id="fz" role="status" hidden></div><div id="pz" role="group" aria-label="Entwurf: Variante"></div><div id="msg" role="status"></div>
+<main id="stage"><div id="wall"><svg id="wf"><path/></svg><div id="teile"></div><div id="board"><div class="b"></div><i style="left:24px"></i><i style="right:24px"></i></div><div id="floor"></div></div></main>
+<div id="over"></div><div id="task" role="toolbar" aria-label="Gewähltes Bild" hidden></div><section id="panel" aria-label="Einstellungen"><div id="kopf"><div id="tabs"></div><div id="kx"></div></div><div id="body"></div></section><nav id="dock" aria-label="Werkzeuge"></nav><section id="blatt" role="dialog" aria-modal="true" hidden></section><iframe id="raumf" title="Dein Raum" src="entwurf-raum.html?drin=1" tabindex="-1" aria-hidden="true"></iframe><div id="fz" role="status" hidden></div><div id="msg" role="status"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="undo-i" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></symbol><symbol id="redo-i" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5"/></symbol>
 <symbol id="more-i" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></symbol><symbol id="tone-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
@@ -269,16 +264,12 @@ const mitB=id=>{const o=new Set([id]),q=[id];while(q.length){const a=q.pop();for
 const rand=(f,d)=>{const cx=f.x+f.w/2,cy=f.y+f.h/2;f.w=Math.round((f.w+d)*10)/10;f.h=Math.round((f.h+d)*10)/10;f.x=cl(cx-f.w/2,0,Math.max(0,W-f.w));f.y=cl(cy-f.h/2,0,Math.max(0,H-f.h));if(d)f.hs=f.hs.map(h=>({x:null,y:null}))};
 const DOCK=()=>sel?[['bild','Bild','bilder'],['art',NK[cur().k],cur().k],['haengen',cur().k==='poster'?'Befestigen':'Rückseite'],['lage','Lage']]:mehr?[['m:auge','Augenhöhe','mitte'],['m:abst','Abstände','reihe'],['m:gross','Grösse','gleich'],['m:weg','Löschen','bin'],['m:fertig','Fertig','ok']]:[['moebel','Möbel'],['bilder','Bilder'],['neurahmen','Rahmen','rahmen'],['neuposter','Poster','poster'],['auf','Aufhängen']];
 let start=null,weg='1';
-const imRaum=()=>'raum'in document.body.dataset,ziel=()=>weg==='1'?$('#st .r'):weg==='2'?$('#look .r'):$('#bp');
+const imRaum=()=>'raum'in document.body.dataset,ziel=()=>$('#st .r');
 function schritte(){const a=imRaum()?'raum':ort==='auf'?'auf':'bilder';$('#st').innerHTML=[['raum','Raum'],['bilder','Gestalten'],['auf','Aufhängen']].map(([k,t])=>`<button data-st="${k}" ${k==='raum'?'class="r"':''} ${a===k?'aria-current="step"':''}>${t}</button>`).join('');document.querySelectorAll('#look button').forEach(b=>b.setAttribute('aria-pressed',imRaum()?b.dataset.look==='raum':b.dataset.look===look))}
 const raumWeg=()=>$('#raumf').contentWindow.eval('shut()');
-function wahlWeg(z){weg=z;document.body.dataset.z=z;$('#pz').innerHTML=[['1','Schritte'],['2','Ansicht'],['3','Blätter']].map(([k,t])=>`<button data-pz="${k}" aria-pressed="${k===z}">${k} ${t}</button>`).join('');zeileZu();all(true);schritte()}
-/** Das blaue Blatt folgt der Wand und schaut unten 36 px hervor */
-$('#bp').addEventListener('pointerdown',e=>e.stopPropagation());
-(function folge(){const b=$('#bp'),q=$('#wall').getBoundingClientRect(),u=innerHeight-(land()?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0));if(weg==='3'){b.classList.toggle('weg',look!=='ganz'||q.bottom+20>u);b.style.left=q.left+'px';b.style.width=q.width+'px';b.style.top=q.bottom-12+'px';b.style.height='48px'}requestAnimationFrame(folge)})();
+function wahlWeg(z){weg=z;document.body.dataset.z=z;zeileZu();all(true);schritte()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,halt=()=>e.stopImmediatePropagation();
- if(d.pz){halt();wahlWeg(d.pz)}else if(b.id==='bp'){halt();raumWeich()}
- else if(d.st){halt();if(d.st==='raum'){if(!imRaum())raumWeich()}else{if(imRaum())raumWeg();if(d.st==='auf')blatt('auf');else zuB()}setTimeout(schritte,30)}
+ if(d.st){halt();if(d.st==='raum'){if(!imRaum())raumWeich()}else{if(imRaum())raumWeg();if(d.st==='auf')blatt('auf');else zuB()}setTimeout(schritte,30)}
  else if(d.look&&(d.look==='raum'||imRaum())){halt();if(d.look==='raum'){if(!imRaum())raumWeich()}else{raumWeg();if(d.look!=='ganz')setTimeout(()=>{const n=document.querySelector(`#look [data-look="${d.look}"]`);if(n)n.click()},60)}setTimeout(schritte,90)}
  else if(imRaum()&&(b.id==='undo'||b.id==='redo')){halt();const n=$('#raumf').contentDocument.getElementById(b.id);if(n)n.click()}},true);
 new MutationObserver(()=>{schritte();if(imRaum())$('#undo').disabled=false;else $('#undo').disabled=!hist.length}).observe(document.body,{attributes:true,attributeFilter:['data-raum']});new MutationObserver(()=>schritte()).observe($('#blatt'),{attributes:true,attributeFilter:['hidden']});
@@ -287,7 +278,7 @@ const kachel=()=>{const m=2,k=Math.min(48/W,28/H),x=(52-W*k)/2,y=(32-H*k)/2;retu
 const zeileZu=()=>{clearTimeout(fremd.t);$('#fz').hidden=true;document.querySelectorAll('.dies').forEach(e=>e.classList.remove('dies'));document.querySelectorAll('.hell').forEach(e=>e.classList.remove('hell'))};
 /** Tipp auf Fenster, Tür, Steckdose: verlässt die Bilder nie. Die Zeile steht fest, nie auf der Wand. */
 function fremd(id,taste){if(start&&start.weg>8)return;const t=teile.find(x=>x.id===id),e=$('#fz');if(!t)return;zeileZu();if(sel||tool){sel=null;tool=null;all()}e.className='';e.innerHTML=`${t.n}<button data-imraum="${id}">Im Raum ändern</button>`;e.hidden=false;const el=document.querySelector(`[data-teil="${id}"]`);if(el)el.classList.add('dies');{const n=ziel();if(n)n.classList.add('hell')};if(taste)e.querySelector('button').focus();else fremd.t=setTimeout(zeileZu,5000)}
-function raumWeich(id){const p=(weg==='3'&&!$('#bp').classList.contains('weg')?$('#wall'):document.body).getBoundingClientRect(),n=$('#raumf'),f=n.style;zeileZu();f.setProperty('transition','none','important');f.setProperty('--zt',p.top+'px');f.setProperty('--zl',p.left+'px');f.setProperty('--zr',innerWidth-p.right+'px');f.setProperty('--zb',innerHeight-p.bottom+'px');void n.offsetWidth;getComputedStyle(n).clipPath;f.removeProperty('transition');history.pushState({raum:1},'');raumAuf(id)}
+function raumWeich(id){const p=document.body.getBoundingClientRect(),n=$('#raumf'),f=n.style;zeileZu();f.setProperty('transition','none','important');f.setProperty('--zt',p.top+'px');f.setProperty('--zl',p.left+'px');f.setProperty('--zr',innerWidth-p.right+'px');f.setProperty('--zb',innerHeight-p.bottom+'px');void n.offsetWidth;getComputedStyle(n).clipPath;f.removeProperty('transition');history.pushState({raum:1},'');raumAuf(id)}
 addEventListener('popstate',()=>{if('raum'in document.body.dataset)$('#raumf').contentWindow.eval('shut()')});
 document.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,weg:0};if(!e.target.closest('#fz'))zeileZu()},true);
 document.addEventListener('pointermove',e=>{if(start)start.weg=Math.max(start.weg,Math.hypot(e.clientX-start.x,e.clientY-start.y))},true);
@@ -360,7 +351,7 @@ const luft=()=>innerHeight<=620?10:16,platz=()=>cur()&&!mehr&&look!=='3d'&&(land
 function ui(){
  const key=tool||(land()?(sel?'art':'bilder'):null),d=DOCK();if(key&&key!=='rahmenneu'&&!SECS[key])tool=null;
  $('#dock').innerHTML=kachel()+d.map(([k,t,i])=>`<button data-tool="${k}" aria-pressed="${key===k}">${I(i||k)}${t}</button>`).join('');
- $('#look').innerHTML=[...(weg==='2'?[['raum','Raum']]:[]),['ganz',weg==='2'?'Wand':'Ganz'],['fokus','Fokus'],['3d','3D']].map(([k,t])=>`<button data-look="${k}" ${k==="raum"?"class=\"r\"":""} aria-pressed="${"raum" in document.body.dataset?k==="raum":look===k}">${t}</button>`).join('');
+ $('#look').innerHTML=[['ganz','Ganz'],['fokus','Fokus'],['3d','3D']].map(([k,t])=>`<button data-look="${k}" ${k==="raum"?"class=\"r\"":""} aria-pressed="${"raum" in document.body.dataset?k==="raum":look===k}">${t}</button>`).join('');
  if(tool)document.body.dataset.open='';else delete document.body.dataset.open;$('#undo').disabled=!hist.length;$('#redo').disabled=!redo.length;
  if(!sel||key!=='art')eig=null;$('#panel').classList.toggle('col1',!!eig);
  if(key){const l=SECS[key](),n=typeof sub[key]==='string'?Math.max(0,l.findIndex(t=>t[0]===sub[key])):Math.min(sub[key]||0,l.length-1),keep=$('#body .on .strip')?.scrollLeft||0,lk=$('#body .on .li')?.scrollTop||0,same=ui.k===key+n+eig,E1=l[0][0];
@@ -420,4 +411,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ort)zuB();else i
 const q=new URLSearchParams(location.search);if(q.get('look'))document.documentElement.dataset.look=q.get('look');all(true);
 if(!q.get('leer')){sel=1;tool='art';sub.art=1;all(true)}
 const zg=q.get('zeige');if(zg){const los=()=>{const c=$('#raumf').contentWindow;if(!c||!c.NR)return setTimeout(los,80);c.NR.auf(fs.map(f=>[f.x,f.y,f.w,f.h,`motifs/${f.m}.jpg`]),[130,180,62],0);if(zg==='treppe')$('#board').style.display='none';if(zg==='treppe')c.eval("S.b=S.b.filter(z=>z.k!=='tuer'&&z.k!=='schalter');act('add:treppe');cur().x=190;cur().w=300;cur().h=200;cur().an=false;clampZ(cur());shut()");if(zg==='schraege')c.eval("act('lock');act('tab:form');act('form:links');S.sa=250;shut()");if(zg==='nachbarn'){c.eval("S.wl=[{n:'A'},{n:'B',W:300,col:S.col}];shut()");brett={x:222,y:150,w:84}}document.activeElement.blur();sel=zg==='treppe'?3:zg==='schraege'?4:1;tool=zg==='nachbarn'?'lage':'art';sub.lage=1;sub.art=0;all(true)};setTimeout(los,200)}
-if(!q.get('sel')){sel=null;tool=null;all(true)}wahlWeg(['1','2','3'].includes(q.get('z'))?q.get('z'):'1')</script></body></html>
+if(!q.get('sel')){sel=null;tool=null;all(true)}wahlWeg('1')</script></body></html>
