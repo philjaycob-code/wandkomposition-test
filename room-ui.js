@@ -149,9 +149,12 @@ WandHome.act('wall');
 WandRoomUI._ensure = function () {
 if (WandWalls.active(state)) return;
 WandWalls.ensure(state);
-const id = state.activeWallId;
-state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ wallId: id, ...d }); });      // same key order as getSnapshot
+const w = WandWalls.active(state), own = { wallId: w.id, wallKeys: [_ruKey(w)] };
+state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ ...own, ...d }); });      // same key order as getSnapshot: the step equals the state again after a step back
 };
+const _ruKey = w => `${w.id}|${w.createdAt}`;
+WandRoomUI._gone = new Map();
+WandRoomUI.forget = () => WandRoomUI._gone.clear();
 WandRoomUI.addSide = function (side) {
 if (!WandRoomUI.canAdd() || !WandPlan.allow('walls')) return null;
 WandRoomUI._ensure();
@@ -194,14 +197,29 @@ if (how === 'replace' && i >= 0) { state.history[i] = getSnapshot(); updateUndoR
 };
 WandRoomUI.snapshotExtra = function () {
 if (!window.WandRoom || !state.activeWallId) return {};
-const row = WandRoom.row(state, state.activeWallId);
-if (!row) return { wallId: state.activeWallId };
+const row = WandRoom.row(state, state.activeWallId), wallKeys = WandWalls.list(state).map(_ruKey);
+if (!row) return { wallId: state.activeWallId, wallKeys };
 const walls = {};
 for (const id of row.wallIds) if (id !== state.activeWallId) { const data = _ruWall(id).data; walls[id] = data && { ...data, wall: WandMounting.without(data.wall) }; }      // no part of undo (mounting.js); a copy, not the wall itself
-return { wallId: state.activeWallId, room: { row, walls } };
+return { wallId: state.activeWallId, wallKeys, room: { row, walls } };
 };
 WandRoomUI.beforeRestore = function (d) {
+const then = Array.isArray(d.wallKeys) ? d.wallKeys : null;
+let changed = false;
+for (const key of then || []) {                                                // a step forward: walls a step back took away
+const w = WandRoomUI._gone.get(key);
+if (w && !_ruWall(w.id) && WandWalls.rooms(state).some(r => r.id === w.roomId)) { state.walls.push(w); WandRoomUI._gone.delete(key); changed = true; }
+}
 if (d.wallId && d.wallId !== state.activeWallId && _ruWall(d.wallId)) WandWalls.switchTo(state, d.wallId);
+const later = () => state.history.slice(state.historyIndex + 1).flatMap(s => JSON.parse(s).wallKeys || []);      // read only when a wall is in question
+let made = null;
+if (then && d.wallId === state.activeWallId) for (const w of WandWalls.list(state).slice()) {      // a step back: walls made since. Only with the step's own wall open, and only for a step that names its walls
+if (w.id === d.wallId || then.includes(_ruKey(w))) continue;
+if (!(made = made || later()).includes(_ruKey(w))) continue;                 // only a wall these steps made themselves: the steps of another idea know nothing of it
+WandRoomUI._gone.set(_ruKey(w), w);
+if (WandWalls.remove(state, w.id)) changed = true; else WandRoomUI._gone.delete(_ruKey(w));      // out of its row, too
+}
+if (changed && window.WandProjects) WandProjects.markProjectDirty();           // the wall list is saved: undo of it must be saved too
 };
 WandRoomUI.afterRestore = function (d) {
 if (!window.WandRoom || !state.activeWallId) return;

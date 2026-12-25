@@ -723,7 +723,7 @@ function saveToHistory() {
 if (window.WandHardware) WandHardware.stamp(state.frames);        // the size every hanger was measured at
 const snap = getSnapshot();
 if (state.history[state.historyIndex] === snap) return; // nothing actually changed
-state.history.splice(state.historyIndex + 1);           // drop redo future
+if (state.history.splice(state.historyIndex + 1).length && window.WandRoomUI && WandRoomUI.forget) WandRoomUI.forget();      // drop redo future, and with it the walls only that way could bring back (room-ui.js)
 state.history.push(snap);
 if (state.history.length > MAX_HISTORY) state.history.shift();
 else state.historyIndex++;
@@ -1329,31 +1329,39 @@ clearTimeout(_snapSignal._t);
 _snapSignal._t = setTimeout(() => { if (state.drag || state.zoneDrag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
 }
 const _SNAP_FLASH_MS = 200;
+function markHalo(tag, attrs) {
+if (!(window.WandHome && WandHome.on())) return '';
+const one = (w, o) => `<${tag} class="mark-halo" ${attrs} fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}" pointer-events="none"/>`;
+return one(10, 0.14) + one(4, 0.5);      // owner, 25.12.: "Weicher" (before: 8 at 0.22 and 4 at 0.7)
+}
 function renderSnapGuides() {
 const { x, y } = state.snapGuides;
 if (x === null && y === null) return '';
 const o = toSvg(0, 0), end = toSvg(state.wall.width, state.wall.height);
 const drag = state.drag || state.zoneDrag;
 const flash = !!(drag && drag._snapAt && performance.now() - drag._snapAt < _SNAP_FLASH_MS);
+let halo = '';                                                            // the light edge, before the group: its rules for `line` must not reach it
 let html = `<g pointer-events="none" class="snap-guides${flash ? ' snap-flash' : ''}">`;                // the class: Zuhause gives the lines its own accent
 if (x !== null) {
 const px = toSvg(x, 0).x;
+halo += markHalo('line', `x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}"`);
 html += `<line x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
 }
 if (y !== null) {
 const py = toSvg(0, y).y;
 const span = window.WandRoomUI ? WandRoomUI.spanPx() : null;      // across all joined walls
+halo += markHalo('line', `x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}"`);
 html += `<line x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
 }
 html += '</g>';
-return html;
+return halo + html;
 }
 function renderMarquee() {
 if (!state.marquee) return '';
 const { x1, y1, x2, y2 } = state.marquee;
 const p1 = toSvg(Math.min(x1, x2), Math.min(y1, y2));
 const p2 = toSvg(Math.max(x1, x2), Math.max(y1, y2));
-return `<rect class="marquee" x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1.y}"
+return markHalo('rect', `x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1.y}"`) + `<rect class="marquee" x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1.y}"
     fill="rgba(67,97,238,0.07)" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" pointer-events="none"/>`;
 }
 function computeSnap(rawX, rawY, draggingFrame) {

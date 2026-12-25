@@ -263,9 +263,10 @@ if (r !== true) Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`,
 g.hidden = false;
 g._t = setTimeout(() => WandFull._guard(null), WandFull.TASK_HOLD_MS);
 };
-WandFull.task = function () {
+WandFull.task = function (ask) {          // ask === true: only tell where the bar stands in the end (viewport px), touch nothing; null where it is not shown. For the figures (home-focus.js).
+ask = ask === true;                     // it is also a listener for `resize`, which hands it an event
 const bar = document.getElementById('home-task');
-if (!bar) return;
+if (!bar) return null;
 let show = WandFull._taskDue() && !(state.drag && state.drag.active), bottom = innerHeight,      // not while its picture is being dragged
 right = innerWidth, edge = innerWidth, x = 0, y = 0;
 if (show) {
@@ -280,10 +281,12 @@ x = Math.round(Math.max(97, right / 2)); y = Math.round(bottom - WandFull._taskA
 const f = WandCard.frame(), g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`), w = document.getElementById('svg-wrapper').getBoundingClientRect();
 const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height), r = { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y };
 const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
-show = !!g && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);
+show = (!!g || ask) && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);      // asked while the wall is being drawn: the picture's element may not be there yet
 const half = (bar.offsetWidth || 186) / 2, on = at => r.left < x + half && r.right > x - half && r.top < at + 48 && r.bottom > at, up = Math.round(top + WandFull._taskAir());
 if (show && on(y) && !on(up)) y = up;
+if (ask) return show ? { left: x - half, right: x + half, top: y, bottom: y + 48 } : null;
 }
+if (ask) return null;
 if (bar.hidden === show) { if (show) WandFull._guard(null); bar.hidden = !show; bar._at = ''; }      // the bar is back: the place is its own again
 if (!show) return;
 const fo = document.getElementById('ht-focus'), on = !!(window.WandFocus && WandFocus.on);

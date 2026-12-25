@@ -105,7 +105,7 @@ const wasActive = w.id === state.activeWallId;
 if (!WandWalls.remove(state, id)) return false;
 if (wasActive) _afterWallSwap();
 else {
-if (state.history.some(s => JSON.parse(s).wallId === id)) { state.history = []; state.historyIndex = -1; saveToHistory(); }
+state.history = []; state.historyIndex = -1; saveToHistory(); if (window.WandRoomUI) WandRoomUI.forget();
 if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel();
 }
 return true;
@@ -123,7 +123,7 @@ const open = WandWalls.active(state);
 const wasActive = !!open && open.roomId === id;
 if (!WandWalls.removeRoom(state, id)) return false;
 if (wasActive) _afterWallSwap();
-else { if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel(); }
+else { state.history = []; state.historyIndex = -1; saveToHistory(); if (window.WandRoomUI) WandRoomUI.forget(); if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel(); }      // as for a wall: the steps name the walls
 return true;
 }
 function renameWall(id, name) {

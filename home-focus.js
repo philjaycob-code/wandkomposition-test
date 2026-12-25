@@ -71,7 +71,13 @@ plates += `<g data-focus-figure="${dir}" class="focus-figure${edit}"><rect x="${
 if (!WandFocus.on) {
 const y = Y(p.y + p.height / 2), x = X(p.x + p.width / 2), under = H - p.y - p.height;
 if (p.x > 0.05) { seg(X(0), y, X(p.x) - gap, y); plate('l', WandUnits.screenLength(p.x), [[Math.min(X(0) + 34, X(p.x / 2)), y]]); }
-if (under > 0.05) { const text = WandUnits.screenLength(under), yu = Math.max(Y(p.y + p.height) + 18, Y(H) - 16), dx = wide(text) / 2 + 8; seg(x, Y(p.y + p.height) + gap, x, Y(H)); plate('u', text, [[x, yu], [X(p.x + p.width) + dx, yu], [X(p.x) - dx, yu]]); }
+if (under > 0.05) {
+const text = WandUnits.screenLength(under), yu = Math.max(Y(p.y + p.height) + 18, Y(H) - 16), dx = wide(text) / 2 + 8;
+const spot = window.WandFull && WandFull.on() ? WandFull.task(true) : null, wr = wrap.getBoundingClientRect(), bar = spot && { l: spot.left - wr.left, r: spot.right - wr.left, t: spot.top - wr.top, b: spot.bottom - wr.top };
+const ya = bar ? bar.t - h / 2 - 4 : yu, more = bar ? [[x, ya], [bar.r + dx, yu], [bar.l - dx, yu], [X(p.x + p.width) + dx, ya], [X(p.x) - dx, ya]] : [];
+if (bar) used.push(bar);
+seg(x, Y(p.y + p.height) + gap, x, Y(H)); plate('u', text, [[x, yu], [X(p.x + p.width) + dx, yu], [X(p.x) - dx, yu], ...more]);
+}
 } else for (const d of WandFocus.around(t).sort((a, b) => !!a.other - !!b.other)) {      // those with one place first
 const hz = d.dir === 'l' || d.dir === 'r', s = d.dir === 'l' || d.dir === 'o' ? -1 : 1, P = hz ? X : Y, at = hz ? Y(d.at) : X(d.at);
 const a = P(d.from) + s * gap, b = P(d.to), max = hz ? VW - room.right : low, m = (Math.max(hz ? room.left : room.top, Math.min(a, b)) + Math.min(max, Math.max(a, b))) / 2;
