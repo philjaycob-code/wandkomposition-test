@@ -281,6 +281,8 @@ const f = WandCard.frame(), g = document.querySelector(`#wall-svg [data-frame-id
 const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height), r = { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y };
 const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
 show = !!g && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);
+const half = (bar.offsetWidth || 186) / 2, on = at => r.left < x + half && r.right > x - half && r.top < at + 48 && r.bottom > at, up = Math.round(top + WandFull._taskAir());
+if (show && on(y) && !on(up)) y = up;
 }
 if (bar.hidden === show) { if (show) WandFull._guard(null); bar.hidden = !show; bar._at = ''; }      // the bar is back: the place is its own again
 if (!show) return;
