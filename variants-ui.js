@@ -99,6 +99,7 @@ updateUndoRedoButtons();
 }
 function _vuPark(id) { if (id && !_vuJoined()) _vuParked.set(id, { history: state.history.slice(), index: state.historyIndex }); }
 function variantHistorySteps() { return [..._vuParked.values()].flatMap(p => p.history); }
+function mapVariantHistorySteps(fn) { for (const p of _vuParked.values()) p.history = p.history.map(fn); }
 function createVariant() {
 if (!WandPlan.allow('variants')) return null;
 const before = { history: state.history.slice(0, state.historyIndex + 1), index: state.historyIndex }, open = state.activeVariantId;

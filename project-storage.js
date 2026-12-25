@@ -1006,7 +1006,7 @@ const legacyCount = state.frames.filter(f => f.imageDataUrl && !f.imageId).lengt
 if (legacyCount > 0) {
 WandLocalImages.migrateAllFrameImages(project.id)
 .then(count => {
-if (count > 0) {
+if (count > 0 && state.project.currentProjectId === project.id) {      // not another project opened meanwhile
 console.log(`[Migration] Migrated ${count} legacy images to IndexedDB`);
 WandProjects.saveCurrentProject();
 if (window.render) render();

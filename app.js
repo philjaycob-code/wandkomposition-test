@@ -694,7 +694,7 @@ if (cr.autoOpen) setTimeout(() => openConflictDialog(), 0);
 const MAX_HISTORY = 40;
 function getSnapshot() {
 const snapshotFrames = state.frames.map(f => {
-if (f.imageDataUrl) {
+if (f.imageDataUrl && f.imageId) {
 const { imageDataUrl, ...rest } = f;
 return rest; // thumbnailDataUrl (~2-5 KB) survives; heavy base64 stripped
 }

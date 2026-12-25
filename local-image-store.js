@@ -217,11 +217,12 @@ async function migrateFrameImage(frame, projectId) {
 if (!frame.imageDataUrl || frame.imageId) return false;
 try {
 const blob = dataUrlToBlob(frame.imageDataUrl);
+const thumb = await _generateThumbnail(frame.imageDataUrl, 120);
 const meta = await saveImageBlob(projectId, blob, {
 fileName: (frame.name || 'image') + '.png',
 mimeType: blob.type,
 });
-frame.thumbnailDataUrl = await _generateThumbnail(frame.imageDataUrl, 120);
+frame.thumbnailDataUrl = thumb;
 frame.imageId          = meta.id;
 frame.imageDataUrl     = null; // Remove the heavy base64 data
 return true;
@@ -230,14 +231,41 @@ console.error('[WandLocalImages] Migration failed for frame:', frame.id, e);
 return false;
 }
 }
+function _nameFileEverywhere(moved, old) {
+let any = false;
+const inFrames = s => {
+let hit = false;
+for (const f of WandWalls.allFrames(s)) {
+if (!f || f.imageDataUrl !== old || f.imageId) continue;
+f.thumbnailDataUrl = moved.thumbnailDataUrl;
+f.imageId          = moved.imageId;
+f.imageDataUrl     = null;
+hit = any = true;
+}
+return hit;
+};
+const text = JSON.stringify(old);
+const inStep = step => {
+if (!step.includes(text)) return step;                 // most steps: not worth parsing
+const d = JSON.parse(step), row = Object.values((d.room && d.room.walls) || {});
+return inFrames({ frames: d.frames, walls: row.map(data => ({ data })) }) ? JSON.stringify(d) : step;
+};
+inFrames(state);
+state.history = (state.history || []).map(inStep);
+if (window.mapVariantHistorySteps) mapVariantHistorySteps(inStep);
+return any;
+}
 async function migrateAllFrameImages(projectId) {
 if (!window.state || !state.frames) return 0;
+const todo = state.frames.filter(f => f.imageDataUrl && !f.imageId).map(f => ({ id: f.id, name: f.name, imageDataUrl: f.imageDataUrl }));
+const named = new Set();                                 // two frames with one picture share its file
 let count = 0;
-for (const frame of state.frames) {
-if (frame.imageDataUrl && !frame.imageId) {
-const ok = await migrateFrameImage(frame, projectId);
-if (ok) count++;
-}
+for (const pic of todo) {
+const old = pic.imageDataUrl;
+if (named.has(old)) continue;
+const ok = await migrateFrameImage(pic, projectId);
+if (!state.project || state.project.currentProjectId !== projectId) break;      // another project is open: this one migrates the next time
+if (ok) { named.add(old); if (_nameFileEverywhere(pic, old)) count++; }
 }
 return count;
 }
