@@ -23,7 +23,9 @@ let s = Math.min((W - i.left - i.right) / box.width, (H - i.top - i.bottom) / bo
 const sheets = _wfSheets(), top = w.getBoundingClientRect().top;
 if (sheets.length) {
 const task = WandFull.taskRoom();
-const up = Math.min(end, ...sheets.map(r => r.top - top - 10 - (_wfBarAbove(r) ? task : 0))), aside = Math.max(right, ...sheets.map(r => W - r.left + 10));
+const upFor = room => Math.min(end, ...sheets.map(r => r.top - top - 10 - (_wfBarAbove(r) ? room : 0)));
+const tight = upFor(task) - i.top, floats = !side && tight < WandFull.TASK_FLOAT && box.height * s > tight;      // only where the strip would make the wall smaller
+const up = floats ? upFor(0) : upFor(task), aside = Math.max(right, ...sheets.map(r => W - r.left + 10));
 const above = Math.min(s, Math.max(60, up - i.top) / box.height), beside = side ? Math.min(s, (W - left - aside) / box.width) : 0;
 if (beside > above) { right = aside; s = beside; } else { end = up; s = above; }
 }
@@ -243,6 +245,7 @@ const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
 for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
+WandFull.TASK_FLOAT = 160;
 WandFull._taskAir = () => innerHeight <= 620 ? 10 : 16;
 WandFull._taskDue = () => !!(window.WandCard && WandCard.frame()) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-home-bare') && !document.body.hasAttribute('data-look');
 WandFull.taskRoom = function () {

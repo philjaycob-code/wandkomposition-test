@@ -1335,7 +1335,7 @@ if (x === null && y === null) return '';
 const o = toSvg(0, 0), end = toSvg(state.wall.width, state.wall.height);
 const drag = state.drag || state.zoneDrag;
 const flash = !!(drag && drag._snapAt && performance.now() - drag._snapAt < _SNAP_FLASH_MS);
-let html = `<g pointer-events="none"${flash ? ' class="snap-flash"' : ''}>`;
+let html = `<g pointer-events="none" class="snap-guides${flash ? ' snap-flash' : ''}">`;                // the class: Zuhause gives the lines its own accent
 if (x !== null) {
 const px = toSvg(x, 0).x;
 html += `<line x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
@@ -1353,7 +1353,7 @@ if (!state.marquee) return '';
 const { x1, y1, x2, y2 } = state.marquee;
 const p1 = toSvg(Math.min(x1, x2), Math.min(y1, y2));
 const p2 = toSvg(Math.max(x1, x2), Math.max(y1, y2));
-return `<rect x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1.y}"
+return `<rect class="marquee" x="${p1.x}" y="${p1.y}" width="${p2.x - p1.x}" height="${p2.y - p1.y}"
     fill="rgba(67,97,238,0.07)" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" pointer-events="none"/>`;
 }
 function computeSnap(rawX, rawY, draggingFrame) {
@@ -4218,7 +4218,7 @@ out += `<rect x="${(a.x * k).toFixed(1)}" y="${(a.y * k).toFixed(1)}" width="${(
 for (const f of state.frames) {
 const a = base[f.id], b = pos[f.id]; if (!a || !b) continue;
 if (Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05) continue;
-out += `<rect x="${(b.x * k).toFixed(1)}" y="${(b.y * k).toFixed(1)}" width="${(f.width * k).toFixed(1)}" height="${(f.height * k).toFixed(1)}" fill="rgba(67,97,238,0.12)" stroke="#4361ee" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+out += `<rect x="${(b.x * k).toFixed(1)}" y="${(b.y * k).toFixed(1)}" width="${(f.width * k).toFixed(1)}" height="${(f.height * k).toFixed(1)}" class="conflict-moved" fill="rgba(67,97,238,0.12)" stroke="#4361ee" stroke-width="1.2" stroke-dasharray="3 2"/>`;
 }
 return out + '</svg>';
 }

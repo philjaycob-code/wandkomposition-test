@@ -322,11 +322,11 @@ const color   = isSel ? '#4361ee' : escHtml(g.color || '#888');
 const sw      = isSel ? 1.5 : 1;
 const opacity = isSel ? 0.7 : 0.45;
 const dash    = isSel ? '6 3' : '4 4';
-const cls     = isSel ? '' : 'group-context-outline';
+const cls     = isSel ? 'group-sel-outline' : 'group-context-outline';
 const clsAttr = cls ? ` class="${cls}"` : '';
 html += `<rect${clsAttr} x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="6" ry="6" fill="none" stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="${opacity}" pointer-events="none"/>`;
 const fontSize = Math.max(9, Math.min(12, scale(3)));
-html += `<text x="${p.x + 4}" y="${p.y - 4}" font-size="${fontSize}" fill="${color}" opacity="${opacity}" pointer-events="none">${escHtml(g.name)}</text>`;
+html += `<text x="${p.x + 4}" y="${p.y - 4}" font-size="${fontSize}" fill="${color}" opacity="${opacity}"${isSel ? ' class="group-sel-label"' : ''} pointer-events="none">${escHtml(g.name)}</text>`;
 }
 return html;
 }

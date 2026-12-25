@@ -1313,6 +1313,18 @@ html[data-app="home"] #home-task { position: fixed; z-index: 73; transform: tran
 html[data-app="home"] #home-task[hidden] { display: none; }
 /* The large view of a photo keeps its dark box: a focus ring in the page's green did not show on it (audit P3, 1.55:1). */
 html[data-app="home"] .wand-quicklook .btn:focus-visible { outline-color: var(--on-inv); }
+/* Its stars stand free on the dark box, in both tones (owner, 25.12.): a bare button showed the browser's grey face. */
+html[data-app="home"] .wand-quicklook .image-asset-star { background: none; border-color: transparent; color: var(--inv-quiet); }
+html[data-app="home"] .wand-quicklook .image-asset-star.filled { color: var(--on-inv); }
+html[data-app="home"] .wand-quicklook .image-asset-stars:has(.image-asset-star:hover) .image-asset-star:hover ~ .image-asset-star { color: var(--inv-quiet); }
+/* ---- The old blue of the shared sheet, where "Tanne und Papier" had not reached (audit P1, P2; owner, 25.12.: "Ja, überall Grün") ---- */
+html[data-app="home"] #wall-svg .snap-guides line { stroke: var(--blue); }
+html[data-app="home"] #wall-svg .marquee { stroke: var(--blue); fill: var(--blue); fill-opacity: .07; }
+html[data-app="home"] #wall-svg .frame-drop-hover :is(rect, ellipse) { filter: drop-shadow(0 0 6px var(--blue)); }
+html[data-app="home"] #wall-svg .group-sel-outline { stroke: var(--blue); }
+html[data-app="home"] #wall-svg .group-sel-label { fill: var(--blue); opacity: 1; }
+html[data-app="home"] .conflict-badge { background: var(--fill); color: var(--on-fill); }
+html[data-app="home"] .conflict-preview .conflict-moved { stroke: var(--blue); fill: var(--blue); fill-opacity: .12; }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #home-task { transition: none; } }
 html[data-app="home"] #home-task button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html[data-app="home"] #home-task button:hover { background: var(--quiet); }
@@ -1383,7 +1395,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --inv: #3a413b; --on-inv: #fff; --inv-hover: #4a524c; --inv-line: #5a635c; --inv-quiet: #c4cbc5;
     --bad: #ff9d86; --bad-bg: #4a2620; --warn-bg: #4a3b14; --warn-ink: #f0c060; --ok: #8fd19e;
     --warning-text: #f0c060; --surface-soft: #313732; --border-soft: #2f3630; }
-  html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon) { color-scheme: light; color: #141a16;
+  html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon, .conflict-preview) { color-scheme: light; color: #141a16;
     --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --blue: #12472f; --accent: #12472f; --on-fill: #f3eee1; --raised: #fff; --quiet: #f1efe9; --bad: #b3261e; }
   /* The sheet that is printed stays paper (audit T1): what is written on it has the colours of the print (export-no-print.js, rail.js, buildPrintBody). Every role, and the names that stand for one, as in the light tone. */
   html[data-app="home"][data-tone="dark"] #print-overlay .print-content { color-scheme: light;
@@ -1406,11 +1418,14 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   html[data-app="home"][data-tone="dark"] #frame-type-editor .lt-helper { color: var(--text-muted) !important; }
   html[data-app="home"][data-tone="dark"] :where(input, textarea)::placeholder { color: var(--text-muted); opacity: 1; }
   html[data-app="home"][data-tone="dark"] .type-item-icon svg > * { stroke: var(--text-muted); }
-  html[data-app="home"][data-tone="dark"] .wand-quicklook .image-asset-star { background: none; border-color: transparent; }
   html[data-app="home"][data-tone="dark"] .image-asset-stars:has(.image-asset-star:hover) .image-asset-star:hover ~ .image-asset-star { color: var(--text-muted); }
   html[data-app="home"][data-tone="dark"] .panel-right #frame-editor .btn-danger-soft { color: var(--bad); }
   html[data-app="home"][data-tone="dark"] :is(.guide-dist-label, .image-asset-thumb-placeholder) { color: var(--text-muted); }
   html[data-app="home"][data-tone="dark"] .band-new { fill: #12472f; }
+  /* marks that also cross the dark area beside the wall: a green that tells on both grounds (4.8:1 on the board, 3.8:1 on the wall) */
+  html[data-app="home"][data-tone="dark"] #wall-svg :is(.marquee, .snap-guides line, .group-sel-outline) { stroke: #3d8f66; opacity: 1; }
+  html[data-app="home"][data-tone="dark"] #wall-svg .group-sel-label { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }      /* its name can stand above the wall, on the dark area: dark green with a light halo reads on both */
+  html[data-app="home"][data-tone="dark"] #wall-svg .marquee { fill: #3d8f66; }
   /* pressed on a dark sheet: the chosen ground and a ring (a darker grey would not tell) */
   html[data-app="home"][data-tone="dark"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"],
   html[data-app="home"][data-tone="dark"] .room-shape-kind[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); border-color: transparent; }
