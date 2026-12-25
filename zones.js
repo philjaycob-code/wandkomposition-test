@@ -12,9 +12,12 @@ niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
 WandZones.CABLE_LANE_CM = 20;
+WandZones.cablesOf = function (z) {
+return z.cables === undefined ? 'vertical' : Object.keys(WandZones.CABLES).includes(z.cables) ? z.cables : 'both';
+};
 WandZones.cableLanes = function (z, wall) {
 if (!WandZones.kindOf(z).cables || !wall) return [];
-const mode = WandZones.CABLES[z.cables] ? z.cables : 'vertical';
+const mode = WandZones.cablesOf(z);
 if (mode === 'none') return [];
 const w = Math.max(WandZones.CABLE_LANE_CM, z.width), h = Math.max(WandZones.CABLE_LANE_CM, z.height);
 const lanes = [{ dir: 'senkrecht', x: z.x + z.width / 2 - w / 2, y: 0, width: w, height: wall.height }];
@@ -102,6 +105,7 @@ seen.add(id);
 const kind = WandZones.KINDS[z.kind] ? z.kind : 'custom';
 const width = _wzNum(z.width, 0.5, 10000, NaN), height = _wzNum(z.height, 0.5, 10000, NaN);
 if (!Number.isFinite(width) || !Number.isFinite(height)) continue;
+const own = kind === 'furniture' && window.WandFurniture ? { furniture: WandFurniture.sanitize(z.furniture) } : {};
 out.push({
 id, kind,
 label: (typeof z.label === 'string' && z.label.trim() ? z.label.trim() : WandZones.KINDS[kind].label).slice(0, 60),
@@ -109,9 +113,9 @@ x: _wzNum(z.x, -W, 2 * W, 0),
 y: _wzNum(z.y, -H, 2 * H, 0),
 width, height,
 clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
-...((kind === 'furniture' && window.WandFurniture) ? { furniture: WandFurniture.sanitize(z.furniture) } : {}),
+...own,
 ...((kind === 'window' || kind === 'door') ? { look: window.WandFurniture ? WandFurniture.sanitizeLook(kind, z.look) : null } : {}),   // schema 15
-...(WandZones.KINDS[kind].cables ? { cables: WandZones.CABLES[z.cables] ? z.cables : 'vertical' } : {}),   // schema 14
+...(WandZones.kindOf({ kind, ...own }).cables ? { cables: WandZones.cablesOf(z) } : {}),   // schema 14; kindOf, not KINDS: a lamp, a basin and a radiator have it from their model
 ...(kind === 'niche' ? { niche: { depthCm: _wzNum(z.niche && z.niche.depthCm, 1, 100, 20), pictures: !(z.niche && z.niche.pictures === false) } } : {}),   // schema 20
 });
 }

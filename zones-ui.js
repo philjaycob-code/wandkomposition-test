@@ -577,13 +577,16 @@ const t = String(raw).trim().slice(0, 60);
 z.label = t || WandZones.kindOf(z).label;
 } else if (field === 'model') {
 if (z.kind !== 'furniture') return false;
-if (!raw) { z.furniture = null; return true; }
+const lanes = WandZones.kindOf(z).lanes;
+if (!raw) { z.furniture = null; if (z.cables !== 'both') delete z.cables; return true; }
 if (!WandFurniture.MODELS[raw]) return false;
 const keep = z.furniture || {};
 z.furniture = WandFurniture.sanitize({ model: raw, depthCm: keep.depthCm, colorHex: keep.model ? keep.colorHex : null,
 params: keep.model === raw ? keep.params : raw === 'wandregal' && z.height > 12 ? { boards: Math.min(6, Math.max(2, Math.round(z.height / 30) + 1)) } : null,
 catalog: keep.model === raw ? keep.catalog : null });
 if (raw === 'bilderleiste' && z.height > 12) z.height = WandFurniture.MODELS.bilderleiste.h;      // its top edge stays
+const now = WandZones.kindOf(z).lanes;
+if (z.cables !== 'both') { if (!now) delete z.cables; else if (now !== lanes) z.cables = 'vertical'; }
 } else if (field === 'depth' && z.kind === 'niche') {                      // a niche (W2): 1 to 100 cm deep
 const v = WandUnits.parseNumberInput(raw);
 if (!Number.isFinite(v) || v < 1 || v > 100) return false;
@@ -645,11 +648,12 @@ if (!WandZones.KINDS[raw]) return false;
 const old = WandZones.kindOf(z);
 if (z.label === old.label) z.label = WandZones.KINDS[raw].label;
 if (z.clearanceCm === old.clearanceCm) z.clearanceCm = WandZones.KINDS[raw].clearanceCm;
+const wasFurniture = z.kind === 'furniture';
 z.kind = raw;
 if (raw !== 'furniture') delete z.furniture;
 if (WandFurniture.OPENINGS[raw]) z.look = null; else delete z.look;
 if (!WandZones.KINDS[raw].cables) delete z.cables;
-else if (!z.cables) z.cables = 'vertical';
+else if (!z.cables || (z.cables === 'none' && wasFurniture)) z.cables = 'vertical';      // said about the lamp, not about the outlet in its place
 } else if (field === 'cables') {
 if (!WandZones.kindOf(z).cables || !WandZones.CABLES[raw]) return false;
 z.cables = raw;

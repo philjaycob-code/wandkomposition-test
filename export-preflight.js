@@ -109,7 +109,7 @@ actionLabel: 'Rahmen verschieben',
 if (window.WandZones && Array.isArray(model.zones) && model.zones.length) {
 const cm = mm => mm / 10;
 const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,
-x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables }));
+x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables, furniture: z.furniture, niche: z.niche }));
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
 drillPoints: WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));

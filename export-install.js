@@ -43,7 +43,7 @@ const datums = Array.isArray(model.datums) ? model.datums : [];
 const fromDatums = (xMm, yMm) => datums.length
 ? { datumsMm: datums.map(d => WandDatums.measure(d.orientation, d.positionMm, xMm, yMm)) } : {};
 const wall = { width: wallW / 10, height: wallH / 10 };
-const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ kind: z.kind, label: z.label, cables: z.cables,
+const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ kind: z.kind, label: z.label, cables: z.cables, furniture: z.furniture, niche: z.niche,
 x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 }));
 const cable = (xMm, yMm) => {
 const c = window.WandZones ? WandZones.nearCable(zones, wall, xMm / 10, yMm / 10, 0.05) : null;
