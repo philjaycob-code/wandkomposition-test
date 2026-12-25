@@ -65,6 +65,6 @@ const r = area.getBoundingClientRect(), w = Math.min(420, r.width - 16);
 Object.assign(box.style, { left: `${Math.round(r.left + (r.width - w) / 2)}px`, width: `${Math.round(w)}px` });
 if (WandFull.sideways() && !WandFull.wide()) Object.assign(box.style, { left: `${innerWidth - 328}px`, width: '320px' });
 box.style.top = `${Math.round(innerHeight - box.offsetHeight - 8)}px`;               // home-full.js counts it as a sheet
-if (window.WandFull) WandFull.settle();
+if (window.WandFull) { WandFull.settle(); WandFull.task(); }      // the small bar finds its place above the card also when the wall keeps its own (audit of 84e0af2, LAY-3)
 };
-WandReady.close = function () { const box = document.getElementById('home-ready'); if (box) { box.remove(); if (window.WandFull) WandFull.settle(); } };
+WandReady.close = function () { const box = document.getElementById('home-ready'); if (box) { box.remove(); if (window.WandFull) { WandFull.settle(); WandFull.task(); } } };

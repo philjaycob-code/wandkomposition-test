@@ -7,7 +7,7 @@ WandFull.wide = () => WandFull.on() && matchMedia(WandFull.WIDE).matches;
 const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0), r.width, r.height); };
 const _wfSheets = all => [...document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-ready')]
 .filter(e => !('leaving' in e.dataset) && e.checkVisibility()).map(_wfPlace).filter(r => r.height > 4 && r.left < document.getElementById('svg-wrapper').getBoundingClientRect().right - 1 && (all || WandFull.sideways() || r.top > innerHeight * 0.3));
-const _wfBarAbove = r => !(r.height > innerHeight * 0.6) && !(r.width <= innerWidth * 0.6 && r.left >= 200 && r.right > innerWidth * 0.75 && r.bottom > innerHeight - 80);
+const _wfBarAbove = r => !(r.height > innerHeight * 0.6) && !(r.width <= innerWidth * 0.6 && r.left >= 200 && r.right > innerWidth * 0.75 && r.bottom > innerHeight - 80 && WandFull.sideways());
 WandFull.insets = function (sheet) {
 if (!WandFull.on()) return null;
 const w = document.getElementById('svg-wrapper').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), dock = document.getElementById('home-dock');
@@ -250,13 +250,24 @@ WandFull._taskAir = () => innerHeight <= 620 ? 10 : 16;
 WandFull._taskDue = () => !!(window.WandCard && WandCard.frame()) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-home-bare') && !document.body.hasAttribute('data-look');
 WandFull.taskRoom = function () {
 const bar = document.getElementById('home-task');
-if (!bar || !WandFull.on() || !(WandFull.sideways() || innerHeight >= 520)) return 0;
+if (!bar || !WandFull.on() || (innerHeight < 520 && innerHeight > innerWidth)) return 0;      // only a low upright window; a low wide one (a zoomed computer window) keeps the strip
 return 48 + WandFull._taskAir() + (innerHeight <= 620 ? 0 : 4);
+};
+WandFull.TASK_HOLD_MS = 600;
+WandFull._guard = function (r) {          // a rectangle: lie there; true: stay a moment longer; null: away
+const g = document.getElementById('home-task-guard');
+if (!g) return;
+clearTimeout(g._t);
+if (!r) { g.hidden = true; return; }
+if (r !== true) Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+g.hidden = false;
+g._t = setTimeout(() => WandFull._guard(null), WandFull.TASK_HOLD_MS);
 };
 WandFull.task = function () {
 const bar = document.getElementById('home-task');
 if (!bar) return;
-let show = WandFull._taskDue(), bottom = innerHeight, right = innerWidth, edge = innerWidth, x = 0, y = 0;
+let show = WandFull._taskDue() && !(state.drag && state.drag.active), bottom = innerHeight,      // not while its picture is being dragged
+right = innerWidth, edge = innerWidth, x = 0, y = 0;
 if (show) {
 for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-ready, #home-dock')) {
 if (!e.checkVisibility() || 'leaving' in e.dataset) continue;
@@ -266,11 +277,12 @@ if (_wfBarAbove(q)) bottom = Math.min(bottom, q.top); else right = Math.min(righ
 if (q.height > innerHeight * 0.6) edge = Math.min(edge, q.left);              // a column hides what is behind it, a card in the corner does not
 }
 x = Math.round(Math.max(97, right / 2)); y = Math.round(bottom - WandFull._taskAir() - 48);
-const g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(WandCard.frame().id)}"]`), r = g && (g.querySelector('rect, ellipse') || g).getBoundingClientRect();
+const f = WandCard.frame(), g = document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`), w = document.getElementById('svg-wrapper').getBoundingClientRect();
+const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height), r = { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y };
 const top = document.querySelector('.app-header').getBoundingClientRect().bottom;
-show = !!r && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);
+show = !!g && !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom);
 }
-if (bar.hidden === show) { bar.hidden = !show; bar._at = ''; }
+if (bar.hidden === show) { if (show) WandFull._guard(null); bar.hidden = !show; bar._at = ''; }      // the bar is back: the place is its own again
 if (!show) return;
 const fo = document.getElementById('ht-focus'), on = !!(window.WandFocus && WandFocus.on);
 if (fo.getAttribute('aria-pressed') !== String(on)) fo.setAttribute('aria-pressed', String(on));
@@ -308,9 +320,30 @@ const task = document.createElement('div');
 task.id = 'home-task'; task.hidden = true; task.setAttribute('role', 'toolbar'); task.setAttribute('aria-label', 'Gewähltes Bild');
 task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button>`;
 ui.after(task);
+const guard = document.createElement('div');
+guard.id = 'home-task-guard'; guard.hidden = true; guard.setAttribute('aria-hidden', 'true');
+task.after(guard);
+for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'touchstart', 'touchend']) guard.addEventListener(t, e => {
+const ends = /^(pointerup|pointercancel|lostpointercapture|mouseup|touchend)$/.test(e.type);
+if (ends && !guard._own) return;                    // the end of a press that began elsewhere (a drag let go here) belongs to that press
+if (e.type === 'pointerdown') { guard._own = true; clearTimeout(guard._t); guard._t = setTimeout(() => WandFull._guard(null), 3000); try { guard.setPointerCapture(e.pointerId); } catch (_) {} }      // not away while a finger is on it, and never for good
+else if (e.type !== 'click' && /^(pointer|lost)/.test(e.type)) {
+if (!guard.hidden) WandFull._guard(true);         // every swallowed press holds the place again; a guard already away stays away
+clearTimeout(guard._o); guard._o = setTimeout(() => { guard._own = false; }, 80);      // the mouse and touch events of the same press still follow
+}
+e.stopPropagation(); if (e.cancelable) e.preventDefault();
+});
+let pressedAt = null;
+task.addEventListener('click', e => {                 // before the button acts: where the bar stood under the finger; a key press has no finger
+pressedAt = e.detail && e.target.closest('button') ? task._at : null;
+if (pressedAt !== null) WandFull._guard(task.getBoundingClientRect());
+}, true);
 task.addEventListener('click', e => {
 if (e.target.closest('#ht-swap')) { WandCard.showTab('bild'); WandFull.settings(true); }
 if (e.target.closest('#ht-focus')) document.getElementById(window.WandFocus && WandFocus.on ? 'btn-view-whole' : 'btn-focus').click();      // pressed: a second tap leads back
+if (pressedAt !== null) WandFull.task();              // where the bar ends now, also when only the sheet's height changed ("Bild tauschen" with the settings open on another tab)
+if (pressedAt !== null && !task.hidden && task._at === pressedAt) WandFull._guard(null);      // the bar is still there: no lock (Duplizieren twice lands twice)
+pressedAt = null;
 });
 const place = () => {
 const seg = ui.querySelector('.view-seg'), d3 = document.getElementById('btn-wall-3d'), f = document.getElementById('btn-focus');

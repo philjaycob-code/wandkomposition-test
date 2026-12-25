@@ -55,7 +55,7 @@ WandFocus.svg = function () {
 const t = WandFocus.thing(), wrap = document.getElementById('svg-wrapper');
 if (!t || !WandHome.calm()) return '';
 const p = t.box, VW = wrap.clientWidth, VH = wrap.clientHeight, H = state.wall.height, X = v => toSvg(v, 0).x, Y = v => toSvg(0, v).y;
-const ink = 'var(--ink, #111)', gap = 5, size = WandFocus.on ? 15 : 13, room = WandFocus.insets(), low = WandFocus.on ? VH - room.bottom : VH, used = [];
+const ink = 'var(--ink, #111)', gap = 5, size = WandFocus.on ? 15 : 13, room = WandFocus.insets(), low = WandFocus.on ? VH - room.bottom : Math.min(VH, Math.max(Y(H) + 4, VH - room.bottom)), used = [];      // outside Fokus: above the small bar's strip, or inside the wall where it reaches further down (LAY-6)
 const boxes = state.frames.filter(f => f.id !== t.id).concat([p]).map(q => ({ l: X(q.x), t: Y(q.y), r: X(q.x + q.width), b: Y(q.y + q.height) }));
 let lines = '', plates = '';
 const seg = (x0, y0, x1, y1) => { const a = `x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"`; lines += `<line ${a} stroke="#fff" stroke-width="4" opacity="0.7"/><line ${a} stroke="${ink}" stroke-width="1.5"/>`; };
@@ -71,7 +71,7 @@ plates += `<g data-focus-figure="${dir}" class="focus-figure${edit}"><rect x="${
 if (!WandFocus.on) {
 const y = Y(p.y + p.height / 2), x = X(p.x + p.width / 2), under = H - p.y - p.height;
 if (p.x > 0.05) { seg(X(0), y, X(p.x) - gap, y); plate('l', WandUnits.screenLength(p.x), [[Math.min(X(0) + 34, X(p.x / 2)), y]]); }
-if (under > 0.05) { seg(x, Y(p.y + p.height) + gap, x, Y(H)); plate('u', WandUnits.screenLength(under), [[x, Math.max(Y(p.y + p.height) + 18, Y(H) - 16)]]); }
+if (under > 0.05) { const text = WandUnits.screenLength(under), yu = Math.max(Y(p.y + p.height) + 18, Y(H) - 16), dx = wide(text) / 2 + 8; seg(x, Y(p.y + p.height) + gap, x, Y(H)); plate('u', text, [[x, yu], [X(p.x + p.width) + dx, yu], [X(p.x) - dx, yu]]); }
 } else for (const d of WandFocus.around(t).sort((a, b) => !!a.other - !!b.other)) {      // those with one place first
 const hz = d.dir === 'l' || d.dir === 'r', s = d.dir === 'l' || d.dir === 'o' ? -1 : 1, P = hz ? X : Y, at = hz ? Y(d.at) : X(d.at);
 const a = P(d.from) + s * gap, b = P(d.to), max = hz ? VW - room.right : low, m = (Math.max(hz ? room.left : room.top, Math.min(a, b)) + Math.min(max, Math.max(a, b))) / 2;
@@ -88,8 +88,9 @@ return `<g class="focus-figures" font-family="system-ui" style="user-select:none
 WandFocus.view = function (p) {
 const w = document.getElementById('svg-wrapper'), i = WandFocus.insets();
 const W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom, fit = computeFitView();
-const s = Math.max(fit.pxPerCm, Math.min((W - (W < 480 ? 150 : 240)) / p.width, (H - 84) / p.height, fit.pxPerCm * 8));
-return { pxPerCm: fit.pxPerCm, zoom: s / fit.pxPerCm, panX: i.left + W / 2 - (p.x + p.width / 2) * s, panY: i.top + H / 2 - (p.y + p.height / 2) * s, userAdjusted: true };
+const air = Math.max(60, Math.min(84, H - 100));      // room for the figures above and below; on a low band the picture comes first (audit of 84e0af2, LAY-7)
+const s = Math.max(fit.pxPerCm, Math.min((W - (W < 480 ? 150 : 240)) / p.width, (H - air) / p.height, fit.pxPerCm * 8));
+return { pxPerCm: fit.pxPerCm, zoom: s / fit.pxPerCm, panX: i.left + Math.max(0, (W - p.width * s) / 2) - p.x * s, panY: i.top + Math.max(0, (H - p.height * s) / 2) - p.y * s, userAdjusted: true };
 };
 WandFocus.start = function () {
 const t = WandFocus.thing();

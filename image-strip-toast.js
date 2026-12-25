@@ -26,7 +26,7 @@ if (wall) {
 const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
 el.style.setProperty('--toast-w', `${Math.max(280, r.width - 32)}px`);                      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill], #home-task')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill], #home-task, #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
 const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet
 const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
 const phone = room ? r.top + room.top - 8 : 0;

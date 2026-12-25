@@ -399,7 +399,7 @@ start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {
 const t = document.getElementById('wand-toast-pool');
-if (t && t.classList.contains('show') && !t.contains(e.target) && e.key !== 'Tab' && e.key !== 'Shift') WandImagePool._toastDismiss();
+if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && e.key !== 'Tab' && e.key !== 'Shift') WandImagePool._toastDismiss();
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
