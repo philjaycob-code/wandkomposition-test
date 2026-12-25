@@ -147,6 +147,7 @@ const mod = await Wand3D.ensureModule();
 if (!Wand3D.view) {
 Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
 Wand3D.view.onRender = () => { if (window.WandFull) WandFull.update(); };   // "Von vorn" appears once the camera moved
+if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
 }
 if (!Wand3D.active) return false;          // switched back while loading
 if (status) status.hidden = true;

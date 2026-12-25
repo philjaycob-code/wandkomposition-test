@@ -26,6 +26,7 @@ const root = document.documentElement;
 if (!B.catalogs.ikea) root.dataset.noIkea = '';
 if (B.ours) return;
 root.dataset.partner = '';                                         // the name as text, not our wordmark
+delete root.dataset.tone;                                          // a partner's colours are light: no dark tone
 for (const [k, v] of Object.entries(B.colors)) root.style.setProperty(`--${k}`, v);
 root.style.setProperty('--brand-mark', `url("${new URL(B.mark, document.baseURI).href}")`);
 const swap = s => s.replace(/Nokkou/g, () => B.title);

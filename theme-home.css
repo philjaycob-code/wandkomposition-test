@@ -33,6 +33,11 @@ html[data-app="home"] {
   --hair: #e4e1d9;         /* a hairline between rows */
   --line-strong: #aeaca3;  /* a line under the pointer, a dashed edge */
   --faint: #8a8f88;        /* what cannot be used now */
+  --sheet: #fff;           /* the ground of a dialog */
+  --bad: #b3261e; --bad-bg: #ffe9e4;       /* an error, something that deletes */
+  --warn-bg: #fff0cc; --warn-ink: #7a4b00; /* something still open */
+  --on-loud: #141a16;      /* text on the red and the yellow, the same in every tone */
+  --ok: #1e6b32;           /* a check that passed */
 
   --bg: var(--shell);
   --panel-bg: var(--raised);
@@ -117,8 +122,8 @@ html[data-app="home"] .btn-secondary:hover { background: var(--surface-hover); }
 html[data-app="home"] .app-header .btn-secondary { background: var(--raised); }
 html[data-app="home"] .app-header .header-secondary .btn-secondary { background: none; }
 html[data-app="home"] .app-header .btn-secondary:hover { background: var(--quiet); }
-html[data-app="home"] .btn-danger { background: var(--raised); color: #b3261e; }
-html[data-app="home"] .btn-danger:hover { background: #ffe9e4; }
+html[data-app="home"] .btn-danger { background: var(--raised); color: var(--bad); }
+html[data-app="home"] .btn-danger:hover { background: var(--bad-bg); }
 html[data-app="home"] :is(.btn, .lt-tab, .seg-btn, .furniture-tab, .fc-btn, .fc-helper-btn, .fc-tool-btn, .panel-toggle-btn, input, select, textarea):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 html[data-app="home"] .segmented-control { border: 0; border-radius: 11px; background: var(--quiet); padding: 3px; gap: 2px; }
@@ -178,7 +183,7 @@ html[data-app="home"] .image-asset-card:focus-visible { outline: 3px solid var(-
 html[data-app="home"] .image-asset-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* read aloud; the pointer gets the title */
 html[data-app="home"] :is(.image-asset-badge.badge-used, .image-asset-aspect) { display: none; }
 html[data-app="home"] .image-asset-meta { position: absolute; top: 5px; right: 5px; }
-html[data-app="home"] .image-asset-badge.badge-missing { background: var(--raised); color: #b3261e; border-radius: 7px; padding: 4px 8px; }
+html[data-app="home"] .image-asset-badge.badge-missing { background: var(--raised); color: var(--bad); border-radius: 7px; padding: 4px 8px; }
 html[data-app="home"] .image-asset-hang { background: var(--fill); color: var(--on-fill); border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 500; cursor: pointer; }
 html[data-app="home"] .image-asset-hang:hover { background: var(--accent-hover); }
 html[data-app="home"] .image-asset-stars { margin: 0; gap: 0; }
@@ -338,13 +343,13 @@ html[data-app="home"] :is(.panel-collapse-bar, .panel-rail, #btn-toggle-left-inl
 html[data-app="home"] .home-start { overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
 html[data-app="home"] .home-card { position: relative; overflow: hidden; display: block; width: 100%; min-height: 134px; border: 0; border-radius: 20px; padding: 16px 18px; text-align: left; color: var(--on-fill); cursor: pointer; font-size: 13px; font-weight: 500; line-height: 1.4; }
 html[data-app="home"] .home-card b { display: block; font-size: 21px; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 2px; }
-html[data-app="home"] .home-card.is-red { background: var(--red); color: var(--ink); }
+html[data-app="home"] .home-card.is-red { background: var(--red); color: var(--on-loud); }
 html[data-app="home"] .home-card.is-blue { background: var(--fill); }
-html[data-app="home"] .home-card.is-yellow { background: var(--yellow); color: var(--ink); }
+html[data-app="home"] .home-card.is-yellow { background: var(--yellow); color: var(--on-loud); }
 html[data-app="home"] .home-card:hover { filter: brightness(1.05); }
 html[data-app="home"] :is(.home-card, .home-idea, .home-link):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 html[data-app="home"] .home-card svg { position: absolute; right: -14px; bottom: -8px; width: 104px; fill: none; stroke: var(--on-fill); stroke-width: 3; }
-html[data-app="home"] .home-card.is-yellow svg { fill: var(--ink); stroke: none; width: 116px; right: -24px; bottom: 12px; }
+html[data-app="home"] .home-card.is-yellow svg { fill: var(--on-loud); stroke: none; width: 116px; right: -24px; bottom: 12px; }
 html[data-app="home"] .home-pics img { position: absolute; bottom: 18px; right: 12px; height: 84px; border: 4px solid #fff; border-radius: 4px; transform: rotate(6deg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22); }
 html[data-app="home"] .home-pics img:nth-child(2) { right: 58px; bottom: 10px; height: 60px; transform: rotate(-5deg); }
 html[data-app="home"] .home-pics img:nth-child(3) { right: 118px; bottom: 26px; height: 62px; transform: rotate(4deg); }
@@ -352,7 +357,7 @@ html[data-app="home"] .home-wall { display: flex; align-items: center; justify-c
 html[data-app="home"] .home-wall > span > span { font-weight: 400; color: var(--text-muted); margin-left: 3px; white-space: nowrap; }
 html[data-app="home"] .home-wall > span { min-width: 0; } html[data-app="home"] .home-wall > .home-link { flex-shrink: 0; }
 html[data-app="home"] .home-wall > span > .home-wall-kind { display: block; margin-left: 0; white-space: normal; font-size: 13px; }       /* the wall's material: its own line, the button stays on screen */
-html[data-app="home"] .home-sizes { background: #fff0cc; border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); }
+html[data-app="home"] .home-sizes { background: var(--warn-bg); border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-sizes h3 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; } html[data-app="home"] .home-sizes p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .home-sizes-row { display: flex; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .home-sizes .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 42px; font-size: 16px; -moz-appearance: textfield; }
 html[data-app="home"] .hc-size-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .hc-size-acts .btn { flex: 1 1 auto; } html[data-app="home"] .hc-size-acts .btn-secondary { background: var(--raised); }
@@ -360,9 +365,9 @@ html[data-app="home"] .home-wall.is-open { display: grid; grid-template-columns:
 html[data-app="home"] .home-wall label { display: grid; gap: var(--s1); font-size: 13px; font-weight: 400; color: var(--text-muted); }
 html[data-app="home"] .home-wall input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; background: var(--quiet); border-radius: 10px; padding: 9px 12px; font: 400 16px 'Onest', sans-serif; color: var(--ink); }
 html[data-app="home"] .home-wall input:focus { background: var(--raised); border-color: var(--blue); outline: none; }
-html[data-app="home"] .field-error { margin: var(--s2) 0 0; font-size: 13px; line-height: 1.4; color: #b3261e; grid-column: 1 / -1; }
-html[data-app="home"] :is(.home-wall, .hc-figures) input[aria-invalid="true"] { border-color: #b3261e; }
-html[data-app="home"] .hc-figures label:has([aria-invalid="true"]) { border-color: #b3261e; }
+html[data-app="home"] .field-error { margin: var(--s2) 0 0; font-size: 13px; line-height: 1.4; color: var(--bad); grid-column: 1 / -1; }
+html[data-app="home"] :is(.home-wall, .hc-figures) input[aria-invalid="true"] { border-color: var(--bad); }
+html[data-app="home"] .hc-figures label:has([aria-invalid="true"]) { border-color: var(--bad); }
 html[data-app="home"] .home-wall .btn { grid-column: 1 / -1; }
 /* Studs behind a drywall (studs.js): questions in the open wall box, cards below it */
 html[data-app="home"] .studs { grid-column: 1 / -1; display: grid; gap: var(--s2); }
@@ -384,7 +389,7 @@ html[data-app="home"] .studs-steps li::before { content: counter(st); grid-row: 
 html[data-app="home"] .studs-steps b { font-weight: 500; } html[data-app="home"] .studs-steps span { color: var(--text-muted); line-height: 1.4; }
 html[data-app="home"] .studs .home-link, html[data-app="home"] .studs .studs-wide { justify-self: start; grid-column: auto; }
 html[data-app="home"] .studs-card { background: var(--raised); border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); }
-html[data-app="home"] .studs-card.is-warn { background: #fff0cc; }
+html[data-app="home"] .studs-card.is-warn { background: var(--warn-bg); }
 html[data-app="home"] .studs-card h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 html[data-app="home"] .studs-card p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .studs-card.is-warn .studs-field { background: var(--raised); }
@@ -447,7 +452,7 @@ html[data-app="home"] .home-list ol { list-style: none; margin: var(--s1) 0 0; p
 html[data-app="home"] .list-item { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--s3); width: 100%; border: 0; background: none; padding: var(--s3) 0; font: inherit; font-size: 14px; line-height: 1.4; color: var(--ink); text-align: left; cursor: pointer; }
 html[data-app="home"] .list-item:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
 html[data-app="home"] .list-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--inv); color: var(--on-inv); display: grid; place-items: center; font-weight: 500; }
-html[data-app="home"] .list-body { display: grid; gap: var(--s1); } html[data-app="home"] .list-open { background: #fff0cc; border-radius: 10px; padding: 9px 12px; } html[data-app="home"] .list-size { font-size: 13px; color: var(--text-muted); } html[data-app="home"] .list-size b { color: #7a4b00; font-weight: 500; }
+html[data-app="home"] .list-body { display: grid; gap: var(--s1); } html[data-app="home"] .list-open { background: var(--warn-bg); border-radius: 10px; padding: 9px 12px; } html[data-app="home"] .list-size { font-size: 13px; color: var(--text-muted); } html[data-app="home"] .list-size b { color: var(--warn-ink); font-weight: 500; }
 html[data-app="home"] body:not([data-home-figures="on"]) .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
 html[data-app="home"] body:not([data-home-figures="on"]) :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
 html[data-app="home"] body:not([data-home-figures="on"]) :is(#fc-helper-zone, #fc-helper-zone + .fc-divider, #btn-focus-mode) { display: none; }
@@ -484,7 +489,7 @@ html[data-app="home"] .hc-value input:disabled { color: var(--text-muted); }
 html[data-app="home"] .hc-value [data-unit] { font-size: 13px; color: var(--text-muted); }
 /* The nail (home-nail.js): yellow while it is not measured, then large. */
 html[data-app="home"] .nail-box { margin-top: var(--s3); padding: var(--s4); border-radius: 14px; background: var(--quiet); }
-html[data-app="home"] .nail-box.is-open { background: #fff0cc; }
+html[data-app="home"] .nail-box.is-open { background: var(--warn-bg); }
 html[data-app="home"] .nail-box h2 { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s1); font-size: 16px; font-weight: 500; letter-spacing: -0.02em; }
 html[data-app="home"] .nail-mark { flex: none; color: #d6321f; }
 html[data-app="home"] .nail-box p { margin: 0; line-height: 1.4; }
@@ -492,7 +497,7 @@ html[data-app="home"] .nail-box > .btn { margin-top: var(--s3); width: 100%; }
 html[data-app="home"] .nail-form { display: flex; gap: var(--s2); margin-top: var(--s3); }
 html[data-app="home"] .nail-form.is-two { flex-wrap: wrap; } html[data-app="home"] .nail-form.is-two .nail-field { flex-basis: 120px; } html[data-app="home"] .nail-form.is-two .btn { flex-basis: 100%; }
 html[data-app="home"] .nail-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s1); padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--raised); cursor: text; }
-html[data-app="home"] .nail-field:focus-within { border-color: var(--blue); } html[data-app="home"] .nail-field:has([aria-invalid="true"]) { border-color: #b3261e; }
+html[data-app="home"] .nail-field:focus-within { border-color: var(--blue); } html[data-app="home"] .nail-field:has([aria-invalid="true"]) { border-color: var(--bad); }
 html[data-app="home"] .panel-right #frame-editor .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 44px; font-size: 18px; -moz-appearance: textfield; } html[data-app="home"] .nail-field input::-webkit-inner-spin-button { display: none; }
 html[data-app="home"] .nail-field input::placeholder { color: var(--text-muted); }
 @media (max-width: 760px), (pointer: coarse) { html[data-app="home"] .nail-box .btn { min-height: 44px; } }
@@ -513,7 +518,7 @@ html[data-app="home"] #hc-gaps .distance-rule-row { background: var(--accent-bg)
 html[data-app="home"] .panel-right #frame-editor #hc-gaps .inspector-tiny-btn { background: none; color: var(--blue); padding: 4px 0; }
 html[data-app="home"] #hc-hint { color: var(--text-muted); font-size: 13px; line-height: 1.45; margin: 0 0 14px; }
 html[data-app="home"] kbd { font: inherit; font-weight: 600; color: var(--ink); background: var(--quiet); border-radius: 6px; padding: 1px 7px; }
-html[data-app="home"] .hc-delete { color: #b3261e; }
+html[data-app="home"] .hc-delete { color: var(--bad); }
 html[data-app="home"] #hc-exact { width: 100%; border: 0; border-top: 1px solid var(--hair); background: none; margin-top: var(--s6); padding: var(--s5) 0 var(--s2); display: flex; justify-content: space-between; align-items: center; text-align: left; font: inherit; font-weight: 500; color: var(--ink); cursor: pointer; }
 html[data-app="home"] #hc-exact small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--text-muted); }
 html[data-app="home"] #hc-exact::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
@@ -570,7 +575,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   /* Dialogs rise from the bottom and use the whole width. */
   html[data-app="home"] .print-overlay { align-items: flex-end; }
   html[data-app="home"] .print-content { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px 24px; }
-  html[data-app="home"] .print-header { position: sticky; top: -20px; background: var(--raised); margin: -20px 0 var(--s3); padding: 20px 0 var(--s2); z-index: 2; }
+  html[data-app="home"] .print-header { position: sticky; top: -20px; background: var(--sheet); margin: -20px 0 var(--s3); padding: 20px 0 var(--s2); z-index: 2; }
   html[data-app="home"] .pm-modal { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px 24px; }
   html[data-app="home"] .pm-item { flex-wrap: wrap; }
   html[data-app="home"] .pm-item-actions { width: 100%; }
@@ -759,7 +764,7 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"] .home-row { display: grid; gap: 3px; text-align: left; min-height: 52px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; font: 500 16px/1.2 'Onest', sans-serif; color: var(--ink); cursor: pointer; }
   html[data-app="home"] .home-row:last-child { border-bottom: 0; }
   html[data-app="home"] .home-row:disabled { color: var(--faint); cursor: default; }
-  html[data-app="home"] .home-row[data-danger] b { color: #b3261e; }
+  html[data-app="home"] .home-row[data-danger] b { color: var(--bad); }
   html[data-app="home"] .hs-menu .home-start > :is(.home-wall, .home-try) { background: var(--quiet); border-radius: 16px; padding: 12px 14px; min-height: 52px; box-sizing: border-box; }
   html[data-app="home"] .home-row span { font-size: 13px; color: var(--text-muted); font-weight: 400; }
 }
@@ -892,7 +897,7 @@ html[data-app="home"] .hc-pane[hidden] { display: none; }
 html[data-app="home"] .hc-pane { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 html[data-app="home"] .hc-pane > :empty { display: none; }
 html[data-app="home"] .hc-tabs [role="tab"] { position: relative; }
-html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange, #ff5a36); }
+html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 
 /* F3: moulding, passepartout and corners on the tab Rahmen (wireframe 9) */
 html[data-app="home"] #hc-look { display: flex; flex-direction: column; gap: 12px; }
@@ -903,7 +908,7 @@ html[data-app="home"] .hc-chips button { min-height: 44px; border: 0; border-rad
 html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 /* A partner's own accent and ink (brand.js writes them on the page): the main button and the dark surfaces
    follow them, text on them is white as before, and the ground of a chosen option is neutral, not our green. */
-html[data-app="home"][data-partner] { --fill: var(--blue); --on-fill: #fff; --inv: var(--ink); --inv-hover: var(--ink); --inv-line: #6b6b6b; --accent-hover: var(--blue); --pick: #efede8; }
+html[data-app="home"][data-partner] { --on-loud: var(--ink); --fill: var(--blue); --on-fill: #fff; --inv: var(--ink); --inv-hover: var(--ink); --inv-line: #6b6b6b; --accent-hover: var(--blue); --pick: #efede8; }
 @supports (color: color-mix(in srgb, red, blue)) {
   html[data-app="home"][data-partner] { --inv-hover: color-mix(in srgb, var(--ink) 86%, #fff); --inv-line: color-mix(in srgb, var(--ink) 78%, #fff); --accent-hover: color-mix(in srgb, var(--blue) 82%, #000); }
 }
@@ -954,9 +959,9 @@ html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(-
 html[data-app="home"] .first-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 html[data-app="home"] .first-starts button { min-height: 60px; padding: 0 4px; }
 html[data-app="home"] .first-starts .is-ink { background: var(--fill); color: var(--on-fill); }
-html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--ink); }
+html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--on-loud); }
 html[data-app="home"] .first-starts .is-blue { background: var(--fill); color: var(--on-fill); }
-html[data-app="home"] .first-starts .is-yellow { background: var(--yellow); color: var(--ink); }
+html[data-app="home"] .first-starts .is-yellow { background: var(--yellow); color: var(--on-loud); }
 html[data-app="home"] .first-hint { margin: -4px 0 0; font-size: 14px; color: var(--text-muted); }
 html[data-app="home"] .first-go { min-height: 56px; margin-top: 10px; border-radius: 16px; font-size: 18px; }
 html[data-app="home"] .first-later { align-self: center; min-height: 44px; }
@@ -1000,13 +1005,13 @@ html[data-app="home"] #wall-svg .hole-pop { transform-box: fill-box; transform-o
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #wall-svg .hole-pop { animation-name: hole-pop-calm; } }
 
 /* H6: the spirit level (home-level.js) */
-html[data-app="home"] #home-level { position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; background: var(--shell, #e7e9ee); }
+html[data-app="home"] #home-level { position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; background: var(--shell); }
 html[data-app="home"] .level-box { width: min(360px, calc(100vw - 48px)); display: grid; justify-items: center; gap: 14px; text-align: center; }
 html[data-app="home"] .level-box h2 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
 html[data-app="home"] .level-hint, html[data-app="home"] .level-say { margin: 0; color: var(--text-muted); font-size: 16px; }
 html[data-app="home"] .level-tube { position: relative; width: 280px; height: 56px; border-radius: 28px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--ink); display: grid; place-items: center; overflow: hidden; }
 html[data-app="home"] .level-mark { position: absolute; width: 60px; height: 40px; border-radius: 20px; border: 2px solid var(--ink); opacity: 0.35; }
-html[data-app="home"] .level-bubble { width: 44px; height: 32px; border-radius: 16px; background: var(--yellow); box-shadow: inset 0 0 0 2px var(--ink); transition: transform 80ms linear; }
+html[data-app="home"] .level-bubble { width: 44px; height: 32px; border-radius: 16px; background: var(--yellow); box-shadow: inset 0 0 0 2px var(--on-loud); transition: transform 80ms linear; }
 html[data-app="home"] #home-level.is-level .level-bubble { background: var(--fill); }
 html[data-app="home"] .level-deg { margin: 0; font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
@@ -1049,11 +1054,11 @@ html[data-app="home"].is-hanging body > #insight-ask { display: none; }      /* 
 }
 
 /* H8: the picture on its way from its card into the frame (home-ui.js _flyIn) */
-html[data-app="home"] .home-fly { position: fixed; z-index: 180; pointer-events: none; object-fit: cover; transform-origin: 0 0; border-radius: 4px; background: var(--quiet, #e7e9ee); box-shadow: 0 10px 24px rgba(20, 26, 22, 0.25); }
+html[data-app="home"] .home-fly { position: fixed; z-index: 180; pointer-events: none; object-fit: cover; transform-origin: 0 0; border-radius: 4px; background: var(--quiet); box-shadow: 0 10px 24px rgba(20, 26, 22, 0.25); }
 
 /* Job 9: a picture of "Deine Bilder" dragged by finger (home-pooldrag.js). Sideways moves are ours, up and down scroll. */
 html[data-app="home"] .image-asset-card { touch-action: pan-y; }
-html[data-app="home"] .pool-drag-ghost { position: fixed; left: 0; top: 0; z-index: 400; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; pointer-events: none; background: var(--quiet, #e7e9ee); box-shadow: 0 12px 28px rgba(20, 26, 22, 0.3); }
+html[data-app="home"] .pool-drag-ghost { position: fixed; left: 0; top: 0; z-index: 400; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; pointer-events: none; background: var(--quiet); box-shadow: 0 12px 28px rgba(20, 26, 22, 0.3); }
 html[data-app="home"] #wall-svg .frame-drop-hover rect, html[data-app="home"] #wall-svg .frame-drop-hover ellipse { stroke: var(--blue) !important; stroke-width: 4 !important; }
 /* H7 on small screens: compact, it must not cover the wall of a phone on its side */
 @media (max-width: 760px), (max-height: 500px) {
@@ -1311,7 +1316,7 @@ html[data-app="home"] #home-task button:hover { background: var(--quiet); }
 html[data-app="home"] #home-task button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] #home-task button[aria-pressed="true"] { color: var(--blue); background: var(--pick); box-shadow: inset 0 0 0 1.5px var(--blue); }      /* pressed is a ground and a ring, not a colour alone */
 html[data-app="home"] #home-task button:disabled { color: var(--faint); cursor: default; }
-html[data-app="home"] #home-task #hc-delete { color: #b3261e; }
+html[data-app="home"] #home-task #hc-delete { color: var(--bad); }
 html[data-app="home"] #home-task svg { width: 22px; height: 22px; margin: 0; }
 html[data-app="home"] #home-task button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html[data-app="home"] #home-card .hc-acts:empty { display: none; }
@@ -1352,3 +1357,67 @@ html[data-app="home"] .room-colour-now i { border-color: var(--line-strong); }
 html[data-app="home"] .band-wall, html[data-app="home"] .band-old, html[data-app="home"] .room-map-wall line:not(.room-map-hit) { stroke: var(--faint); }
 html[data-app="home"] .room-top-map .room-map-wall line:not(.room-map-hit) { stroke: var(--line-strong); }
 html[data-app="home"] :is(.band-thing, .room-map-furniture) { fill: var(--border); }
+
+/* ---- Studio look, step 4c: the grounds the shared sheet paints white are roles here.
+   In the light tone every value below equals the one it replaces. ---- */
+html[data-app="home"] :is(.print-content, .pm-modal, .export-actions, .wand-ask-box, .nudge-modal, .room-map, #insight-ask, #insight-view, #insight-view header) { background: var(--sheet); color: var(--ink); }
+html[data-app="home"] .project-toast { background: var(--inv); color: var(--on-inv); }   /* the fallback toast only */
+html[data-app="home"] .inspector-chip-action { background: var(--raised); color: var(--ink); }
+html[data-app="home"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"] #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--inv); color: var(--on-inv); }
+html[data-app="home"] .room-shape-kind[aria-pressed="true"] { background: var(--raised); }
+html[data-app="home"] :is(.tpl-note.is-bad, .room-bad) { color: var(--bad); }
+html[data-app="home"] .vc-ok { color: var(--ok); }
+html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home"] .wall-room-name:is(:hover, :focus) { background: var(--raised); border-color: var(--border); }
+
+/* ---- The dark tone (home-tone.js; the head of index.html sets the attribute before the first paint).
+   Only on a screen: print stays light. The wall keeps the light values, it is the user's wall. ---- */
+@media screen {
+  html[data-app="home"][data-tone="dark"] { color-scheme: dark;
+    --shell: #181c19; --board: #111211; --card: #232925; --quiet: #313732; --border: #454c46;
+    --ink: #f3eee1; --text-muted: #b4bbb4; --secondary: #b4bbb4; --blue: #a3ccb5; --pick: #2b4034;
+    --fill: #f3eee1; --on-fill: #12472f; --accent-hover: #fffaf0;
+    --raised: #3a413b; --sheet: #232925; --surface-hover: #3a413b; --hair: #2f3630; --line-strong: #667068; --faint: #7f8780;
+    --inv: #3a413b; --on-inv: #fff; --inv-hover: #4a524c; --inv-line: #5a635c; --inv-quiet: #c4cbc5;
+    --bad: #ff9d86; --bad-bg: #4a2620; --warn-bg: #4a3b14; --warn-ink: #f0c060; --ok: #8fd19e;
+    --warning-text: #f0c060; --surface-soft: #313732; --border-soft: #2f3630; }
+  html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon) { color-scheme: light; color: #141a16;
+    --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --blue: #12472f; --accent: #12472f; --on-fill: #f3eee1; --raised: #fff; --quiet: #f1efe9; --bad: #b3261e; }
+  /* pressed on a dark sheet: the chosen ground and a ring (a darker grey would not tell) */
+  html[data-app="home"][data-tone="dark"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"],
+  html[data-app="home"][data-tone="dark"] .room-shape-kind[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); border-color: transparent; }
+  /* marks of "Dein Raum" that lie beside the wall, on the dark area */
+  html[data-app="home"][data-tone="dark"] #wall-svg .room-letter { fill: #b4bbb4; }
+  html[data-app="home"][data-tone="dark"] #wall-svg :is(.room-letter.is-open, .room-gaps) { fill: #f3eee1; }
+  html[data-app="home"][data-tone="dark"] #wall-svg .room-seam rect { fill: #313732; } html[data-app="home"][data-tone="dark"] #wall-svg .room-seam text { fill: #f3eee1; }
+  html[data-app="home"][data-tone="dark"] #wall-svg .room-seam:hover rect { fill: #454c46; }
+  html[data-app="home"][data-tone="dark"] #wall-svg :is(.room-neighbour, .room-seam, .room-strip, .room-pill, .room-add):focus-visible { outline-color: #a3ccb5; }
+  /* what the shared sheet writes as a light literal and only the dark tone must turn */
+  html[data-app="home"][data-tone="dark"] .wall3d { background: var(--board); }
+  html[data-app="home"][data-tone="dark"] body[data-home-select="on"] #home-select-bar { background: var(--sheet); }
+  html[data-app="home"][data-tone="dark"] :is(#home-select-bar .is-danger, .vc-fail, .variant-del:hover:not(:disabled), .zone-del:hover, .mount-editor-remove:hover, .zone-status-fail) { color: var(--bad); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-status-ok, .lc-pass .lc-icon) { color: var(--ok); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-status-warn, :is(.lc-soft, .lc-warn, .lc-invalid) :is(.lc-detail, .lc-icon)) { color: var(--warn-ink); }
+  html[data-app="home"][data-tone="dark"] :is(.lc-fail .lc-detail, .lc-fail .lc-icon) { color: var(--bad); }
+  html[data-app="home"][data-tone="dark"] .lc-row:is(:hover, :focus-visible) { background: var(--surface-hover); }
+  html[data-app="home"][data-tone="dark"] :is(.pm-storage-label, #pm-storage-text) { color: var(--text-muted); }
+  html[data-app="home"][data-tone="dark"] :is(.tpl-band, .centre-line-preset.active) { background: var(--fill); color: var(--on-fill); }
+  html[data-app="home"][data-tone="dark"] .inspector-chip-action { border-color: var(--border); }
+  html[data-app="home"][data-tone="dark"] .inspector-chip-action:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+  html[data-app="home"][data-tone="dark"] .distance-rule-row-title { color: var(--ink); }
+  html[data-app="home"][data-tone="dark"] .distance-rule-row { background: var(--quiet); border-color: var(--hair); }
+  html[data-app="home"][data-tone="dark"] :is(.distance-rules-warning, .distance-rule-row-tag, .inspector-warning-chip, .fe-multi-warning.warn-locked, .inspector-pill.pill-warn, .stairs-odd) { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
+  html[data-app="home"][data-tone="dark"] .distance-rule-row-boundary { background: var(--quiet); border-color: var(--warn-ink); }
+  html[data-app="home"][data-tone="dark"] .inspector-warning-chip.warn-error, html[data-app="home"][data-tone="dark"] .error-banner { background: var(--bad-bg); color: var(--ink); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-item, .type-editor, .mount-row, .constraint-item, .constraint-form) { background: var(--quiet); border-color: var(--hair); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-item, .mount-row, .constraint-form) :is(input:not([type="checkbox"]), select) { background: var(--raised); color: var(--ink); border-color: var(--border); }
+  html[data-app="home"][data-tone="dark"] .orient-badge { background: var(--raised); }
+  html[data-app="home"][data-tone="dark"] #insight-view td { border-color: var(--hair); }
+  html[data-app="home"][data-tone="dark"] .nail-mark { color: var(--bad); }
+  html[data-app="home"][data-tone="dark"] .ways-state.is-open { background: var(--warn-bg); }
+  /* over or beside the light wall */
+  html[data-app="home"][data-tone="dark"] #home-select-rect { border-color: #12472f; box-shadow: 0 0 0 1px rgba(255, 255, 255, .55); }
+  html[data-app="home"][data-tone="dark"] #wall-svg .room-strip:hover .room-strip-bar { stroke: #a3ccb5; }
+  html[data-app="home"][data-tone="dark"] #wall-svg :is(.distance-cluster-outline text, .dim-label) { paint-order: stroke; stroke: rgba(255, 255, 255, .8); stroke-width: 2.5px; stroke-linejoin: round; }
+  html[data-app="home"][data-tone="dark"] :is(.ruler-corner, .ruler-top, .ruler-left) { --raised: #fff; --hair: #e4e1d9;   /* the rulers are drawn light on a canvas (guides.js) */ }
+}
+

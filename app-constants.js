@@ -5,6 +5,7 @@ PROJECT_PREFIX:       'wandkomposition.project.',         // append <id>
 LAST_PROJECT_ID:      'wandkomposition.lastProjectId',
 AUTOSAVE:             'wandkomposition.autosave',
 UI_USER_MODE:         'wandkomposition.ui.userMode',
+UI_TONE:              'wandkomposition.ui.tone',            // 'light' | 'dark', else like the device (home-tone.js; the head script of index.html repeats the string)
 UI_IMAGE_STRIP_OPEN:  'wandkomposition.imageStripExpanded',
 UI_NUDGE:             'wandkomposition.ui.nudge',
 UI_FAST_ZOOM:         'wandkomposition.ui.fastZoom',
