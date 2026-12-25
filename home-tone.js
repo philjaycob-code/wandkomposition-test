@@ -5,7 +5,9 @@ const root = document.documentElement;
 const KEY = (window.WandConstants && WandConstants.LS_KEYS && WandConstants.LS_KEYS.UI_TONE) || 'wandkomposition.ui.tone';
 const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 T.on = () => root.dataset.app === 'home' && (!window.WandBrand || WandBrand.ours) && !root.hasAttribute('data-partner');
+let held = null;                                                                   // a choice the storage refused: it holds until the page closes
 T.get = function () {
+if (held) return held;
 let v = null;
 try { v = localStorage.getItem(KEY); } catch (e) { /* private mode: like the device */ }
 return v === 'light' || v === 'dark' ? v : 'device';
@@ -16,7 +18,8 @@ const v = T.get();
 return v === 'device' ? (media && media.matches ? 'dark' : 'light') : v;
 };
 T.set = function (v) {
-try { if (v === 'light' || v === 'dark') localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) { /* not stored: it holds until the page closes */ }
+const want = v === 'light' || v === 'dark' ? v : 'device';
+try { if (want === 'device') localStorage.removeItem(KEY); else localStorage.setItem(KEY, want); held = null; } catch (e) { held = want; }
 T.apply();
 return T.shown();
 };

@@ -355,7 +355,9 @@ const est    = estimateA4PageCount(bounds);
 const infoEl = document.getElementById('export-tiled-pagecount');
 if (infoEl) {
 infoEl.textContent = `Geschätzte Seitenanzahl: Hochformat ${est.portrait.total} Seiten (${est.portrait.cols}×${est.portrait.rows}), Querformat ${est.landscape.total} Seiten (${est.landscape.cols}×${est.landscape.rows})`;
-infoEl.style.color = (est.portrait.total > 24 || est.landscape.total > 24) ? '#e63946' : '#6c757d';
+const many = est.portrait.total > 24 || est.landscape.total > 24;
+infoEl.style.color = many ? '#e63946' : '#6c757d';
+infoEl.classList.toggle('is-many', many);                                        // the dark tone of Zuhause asks this, the colour above is inline
 }
 const recFmt = WandExport.recommendPrintShopFormat(bounds.widthMm, bounds.heightMm);
 const fmtEl  = document.getElementById('export-ps-format-rec');

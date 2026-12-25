@@ -1311,6 +1311,8 @@ html[data-app="home"] #home-card .hc-row[data-sec] { margin: 0; }
 /* ---- Studio look, step 2b: the small bar for the chosen picture, at a fixed place (WandFull.task) ---- */
 html[data-app="home"] #home-task { position: fixed; z-index: 73; transform: translateX(-50%); transition: top var(--feel-normal, 220ms) var(--feel-ease, ease), left var(--feel-normal, 220ms) var(--feel-ease, ease); display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.16); }
 html[data-app="home"] #home-task[hidden] { display: none; }
+/* The large view of a photo keeps its dark box: a focus ring in the page's green did not show on it (audit P3, 1.55:1). */
+html[data-app="home"] .wand-quicklook .btn:focus-visible { outline-color: var(--on-inv); }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #home-task { transition: none; } }
 html[data-app="home"] #home-task button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html[data-app="home"] #home-task button:hover { background: var(--quiet); }
@@ -1383,6 +1385,32 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --warning-text: #f0c060; --surface-soft: #313732; --border-soft: #2f3630; }
   html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon) { color-scheme: light; color: #141a16;
     --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --blue: #12472f; --accent: #12472f; --on-fill: #f3eee1; --raised: #fff; --quiet: #f1efe9; --bad: #b3261e; }
+  /* The sheet that is printed stays paper (audit T1): what is written on it has the colours of the print (export-no-print.js, rail.js, buildPrintBody). Every role, and the names that stand for one, as in the light tone. */
+  html[data-app="home"][data-tone="dark"] #print-overlay .print-content { color-scheme: light;
+    --shell: #efede7; --board: #d7d6d2; --card: #fcfbf8; --quiet: #f1efe9; --border: #c6c4bc;
+    --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --secondary: #4d5851; --blue: #12472f; --accent: #12472f; --primary: #12472f; --pick: #e2eae3; --accent-bg: #e2eae3;
+    --fill: #12472f; --on-fill: #f3eee1; --accent-hover: #0d3623;
+    --raised: #fff; --panel-bg: #fff; --sheet: #fff; --bg: #efede7; --header-bg: #141a16; --surface-hover: #e6e3db; --hair: #e4e1d9; --line-strong: #aeaca3; --faint: #8a8f88;
+    --inv: #141a16; --inv-hover: #27302a; --inv-line: #333d36;
+    --bad: #b3261e; --bad-bg: #ffe9e4; --warn-bg: #fff0cc; --warn-ink: #7a4b00; --ok: #1e6b32;
+    --warning-text: #7a4f00; --surface-soft: initial; --border-soft: initial; }
+  /* Light notes that keep their light ground (the script or the shared sheet writes it): the words on them stay dark (T2, N4). */
+  html[data-app="home"][data-tone="dark"] #export-calib-result { color: #141a16; }
+  html[data-app="home"][data-tone="dark"] #export-calib-overlay .print-content > p[style*="5f6670"] { color: var(--text-muted) !important; }
+  html[data-app="home"][data-tone="dark"] .export-warning { --warning-text: #7a4f00; }
+  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount { color: var(--text-muted) !important; }
+  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount.is-many { color: var(--bad) !important; }
+  /* Fixed colours in areas the dark tone did not know (T3 to T8, N1, N2, N5 to N7). */
+  html[data-app="home"][data-tone="dark"] :is(#zone-kind-select, #datum-kind-select) { background: var(--raised); }
+  html[data-app="home"][data-tone="dark"] :is(.rail-sheet-warn, .rail-load-line.is-over, .fte-hw-note) { color: var(--warn-ink); }
+  html[data-app="home"][data-tone="dark"] #frame-type-editor .lt-helper { color: var(--text-muted) !important; }
+  html[data-app="home"][data-tone="dark"] :where(input, textarea)::placeholder { color: var(--text-muted); opacity: 1; }
+  html[data-app="home"][data-tone="dark"] .type-item-icon svg > * { stroke: var(--text-muted); }
+  html[data-app="home"][data-tone="dark"] .wand-quicklook .image-asset-star { background: none; border-color: transparent; }
+  html[data-app="home"][data-tone="dark"] .image-asset-stars:has(.image-asset-star:hover) .image-asset-star:hover ~ .image-asset-star { color: var(--text-muted); }
+  html[data-app="home"][data-tone="dark"] .panel-right #frame-editor .btn-danger-soft { color: var(--bad); }
+  html[data-app="home"][data-tone="dark"] :is(.guide-dist-label, .image-asset-thumb-placeholder) { color: var(--text-muted); }
+  html[data-app="home"][data-tone="dark"] .band-new { fill: #12472f; }
   /* pressed on a dark sheet: the chosen ground and a ring (a darker grey would not tell) */
   html[data-app="home"][data-tone="dark"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"],
   html[data-app="home"][data-tone="dark"] .room-shape-kind[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); border-color: transparent; }
