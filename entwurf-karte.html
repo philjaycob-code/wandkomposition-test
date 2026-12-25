@@ -31,7 +31,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 #over{position:fixed;inset:0;pointer-events:none;transition:opacity .16s}
 #sel{position:absolute;border:1.5px solid var(--fill);box-shadow:0 0 0 1px #fff9;border-radius:1px}
 .d{position:absolute;background:var(--fill)}.n{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:500;line-height:20px;padding:0 7px;border-radius:10px;background:var(--fill);color:var(--on);white-space:nowrap}
-#task{position:absolute;pointer-events:auto;display:flex;background:var(--bar);border-radius:12px;box-shadow:var(--shade);padding:2px}#task .ic{width:46px}
+#task[hidden]{display:none!important}#task .ic[aria-pressed=true]{color:var(--accent);background:var(--pick)}#task{position:fixed;z-index:3;transform:translateX(-50%);transition:bottom .25s;pointer-events:auto;display:flex;background:var(--bar);border-radius:12px;box-shadow:var(--shade);padding:2px}#task .ic{width:46px}
 #dock{position:fixed;z-index:4;inset:auto 0 0;height:calc(var(--dock) + var(--safe));padding:0 4px var(--safe);background:var(--bar);display:flex}
 #dock button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--soft);min-width:0}#dock button[aria-pressed=true]{color:var(--accent)}
 #panel{position:fixed;z-index:3;left:0;right:0;bottom:calc(var(--dock) + var(--safe));height:var(--blatt);background:var(--bar);border-radius:14px 14px 0 0;transition:transform .36s cubic-bezier(.2,.85,.25,1);transform:translateY(110%);display:flex;flex-direction:column}
@@ -125,7 +125,7 @@ body[data-open] #panel{transform:none}
 <header id="head"><div id="wand"><button data-ort="raum" aria-label="Wand A, Dein Raum öffnen"><i id="wc"></i>Wand A</button><button data-ort="idee" id="idee">Idee A<svg class="i"><use href="#down"/></svg></button></div><nav id="look" aria-label="Ansicht"></nav>
 <div id="acts"><button class="ic" id="undo" aria-label="Rückgängig"><svg class="i"><use href="#undo-i"/></svg></button><button class="ic" id="redo" aria-label="Wiederholen" style="display:none"><svg class="i"><use href="#redo-i"/></svg></button><button class="ic" id="more" aria-label="Projekt"><svg class="i"><use href="#more-i"/></svg></button></div></header>
 <main id="stage"><div id="wall"><svg id="wf"><path/></svg><div id="teile"></div><div id="board"><div class="b"></div><i style="left:24px"></i><i style="right:24px"></i></div><div id="floor"></div></div></main>
-<div id="over"></div><section id="panel" aria-label="Einstellungen"><div id="kopf"><div id="tabs"></div><div id="kx"></div></div><div id="body"></div></section><nav id="dock" aria-label="Werkzeuge"></nav><section id="blatt" role="dialog" aria-modal="true" hidden></section><iframe id="raumf" title="Dein Raum" src="entwurf-raum.html?drin=1" tabindex="-1" aria-hidden="true"></iframe><div id="msg" role="status"></div>
+<div id="over"></div><div id="task" role="toolbar" aria-label="Gewähltes Bild" hidden></div><section id="panel" aria-label="Einstellungen"><div id="kopf"><div id="tabs"></div><div id="kx"></div></div><div id="body"></div></section><nav id="dock" aria-label="Werkzeuge"></nav><section id="blatt" role="dialog" aria-modal="true" hidden></section><iframe id="raumf" title="Dein Raum" src="entwurf-raum.html?drin=1" tabindex="-1" aria-hidden="true"></iframe><div id="msg" role="status"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="undo-i" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></symbol><symbol id="redo-i" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5"/></symbol>
 <symbol id="more-i" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></symbol><symbol id="tone-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
@@ -250,14 +250,14 @@ function mAct(k){const L=fs.filter(f=>mehr.has(f.id));if(k==='fertig'){mehr=null
  if(k==='auge')L.forEach(f=>{f.y=Math.max(0,H-augen-f.h/2)});
  if(k==='abst'){L.sort((a,b)=>a.x+a.w/2-b.x-b.w/2);const sum=L.reduce((s,f)=>s+f.w,0),g=6,ges=sum+g*(L.length-1);let x=(Math.min(...L.map(f=>f.x))+Math.max(...L.map(f=>f.x+f.w)))/2-ges/2;x=Math.max(0,Math.min(W-ges,x));L.forEach(f=>{f.x=Math.round(x*10)/10;x+=f.w+g})}
  if(k==='gross')L.forEach(f=>{f.w=L[0].w;f.h=L[0].h});if(k==='weg'){fs=fs.filter(f=>!mehr.has(f.id));mehr=null}all();say({auge:`Bildmitten auf ${augen} cm`,abst:'Je 6 cm Abstand',gross:'Gleich gross',weg:'Gelöscht. Rückgängig ist oben.'}[k])}
-function fit(now){
- const b=$('#stage').getBoundingClientRect(),L=land(),hw=L&&innerHeight<=500&&look==='ganz'&&cur()&&hinweis(cur()),t=$('#head').offsetHeight+(hw&&hw[1]?50:0),g=L&&innerHeight>500?28:12,r=L?$('#panel').offsetWidth+76:0,bt=L?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0),w=innerWidth-r-2*g,h=innerHeight-t-bt-2*g,f=cur();
+function fit(now){leiste();
+ const b=$('#stage').getBoundingClientRect(),L=land(),hw=L&&innerHeight<=500&&look==='ganz'&&cur()&&hinweis(cur()),t=$('#head').offsetHeight+(hw&&hw[1]?50:0),g=L&&innerHeight>500?28:12,r=L?$('#panel').offsetWidth+76:0,bt=L?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0),w=innerWidth-r-2*g,h=innerHeight-t-bt-platz()-2*g,f=cur();
  let box=look==='fokus'&&f?{x:f.x-f.w*.42,y:f.y-f.h*.34,w:f.w*1.84,h:f.h*1.75}:{x:0,y:0,w:W,h:H+KEL};
  const s=Math.min(w/box.w,h/box.h)/K;view={s,x:g+(w-box.w*K*s)/2-box.x*K*s,y:t+g+(h-box.h*K*s)/2-box.y*K*s};
- /* Hinweis mit Knopf: die Wand rückt nach unten, damit er nichts verdeckt */ const hi=look==='ganz'&&f&&hinweis(f);if(hi&&hi[1]&&!L)view.y+=Math.max(0,Math.min(t+66-view.y,innerHeight-bt-4-view.y-H*K*s));put(now)}
+ /* Hinweis mit Knopf: die Wand rückt nach unten, damit er nichts verdeckt */ const hi=look==='ganz'&&f&&hinweis(f);if(hi&&hi[1]&&!L)view.y+=Math.max(0,Math.min(t+66-view.y,innerHeight-bt-platz()-4-view.y-H*K*s));put(now)}
 function put(now){const e=$('#wall');e.classList.toggle('now',!!now);e.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;const o=$('#over');clearTimeout(put.t);if(now){over();o.style.opacity=1}else{o.style.opacity=0;put.t=setTimeout(()=>{over();o.style.opacity=1},300)}}
 function over(){const f=cur(),o=$('#over');if(!f){o.innerHTML='';return}const u=K*view.s,x=view.x+f.x*u,y=view.y+f.y*u,w=f.w*u,h=f.h*u,cx=x+w/2,cy=y+h/2,wl=view.x,fl=view.y+H*u,lb=v=>String(Math.round(v*10)/10).replace('.',',')+' cm';
- const pb=innerHeight-(land()?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0)),X=v=>view.x+v*u,Y=v=>view.y+v*u,mx=f.x+f.w/2,my=f.y+f.h/2,dk=dachE(f);let s=`<div id="sel" style="left:${x-3}px;top:${y-3}px;width:${w+6}px;height:${h+6}px"></div>`;
+ const pb=innerHeight-platz()-(land()?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0)),X=v=>view.x+v*u,Y=v=>view.y+v*u,mx=f.x+f.w/2,my=f.y+f.h/2,dk=dachE(f);let s=`<div id="sel" style="left:${x-3}px;top:${y-3}px;width:${w+6}px;height:${h+6}px"></div>`;
  const sicht=[(8-view.x)/u,(innerWidth-(land()?$('#panel').offsetWidth+76:0)-8-view.x)/u,($('#head').offsetHeight+6-view.y)/u,(pb-6-view.y)/u],RR=fs.filter(g=>g!==f).map(g=>[g.x,g.y,g.w,g.h]).concat([[130,H-67.5,180,67.5]]);
  /** Linie von der Kante bis zur Wand; die Zahl steht in der grössten freien Lücke, die man sieht */
  const mass=(a,b,quer)=>{if(b-a<.05)return;s+=quer?`<div class="d" style="left:${X(a)}px;top:${cy}px;width:${(b-a)*u}px;height:1px"></div>`:`<div class="d" style="left:${cx}px;top:${Y(a)}px;height:${(b-a)*u}px;width:1px"></div>`;
@@ -265,11 +265,13 @@ function over(){const f=cur(),o=$('#over');if(!f){o.innerHTML='';return}const u=
   const B=RR.filter(q=>quer?q[1]<my&&q[1]+q[3]>my:q[0]<mx&&q[0]+q[2]>mx).map(q=>quer?[q[0],q[0]+q[2]]:[q[1],q[1]+q[3]]).sort((p,q)=>p[0]-q[0]);let g=[va,va],c=va;for(const[p,q]of[...B,[vb,vb]]){const e=Math.min(p,vb);if(e-c>g[1]-g[0])g=[c,e];c=Math.max(c,q)}
   if(g[1]-g[0]<need)return;const m=(g[0]+g[1])/2;s+=`<div class="n" style="left:${quer?X(m):cx}px;top:${quer?cy:Y(m)}px">${lb(b-a)}</div>`};
  mass(0,f.x,1);mass(f.x+f.w,W,1);mass(dk,f.y,0);mass(f.y+f.h,H,0);
- const tw=land()||innerWidth>=760?172:188,right=innerWidth-(land()?$('#panel').offsetWidth+76:0)-8,tx=Math.max(8,Math.min(right-tw,cx-tw/2));
- // the bar covers no picture and no figure: over the picture, else outside the wall, else at the lower edge
- const rs=fs.filter(g=>g!==f).map(g=>[view.x+g.x*u,view.y+g.y*u,g.w*u,g.h*u]),top0=$('#head').offsetHeight+6,hw=hinweis(f),free=yy=>yy>=top0+(hw?hw[1]?60:40:0)&&yy+48<=pb-4&&!rs.some(q=>q[0]<tx+tw&&q[0]+q[2]>tx&&q[1]<yy+50&&q[1]+q[3]>yy-2);
- const ty=[y-60,view.y+H*u+12,view.y-60].find(free)??pb-60;
- {const w=hinweis(f);if(w)s+=`<div id="hin" role="status" style="top:${top0+2}px;left:${(8+right)/2}px"><span>${w[0]}</span>${w[1]?`<button data-richt="${w[2]}">${w[1]}</button>`:''}</div>`}s+=`<div id="task" role="toolbar" aria-label="Bild ${f.id}" style="left:${tx}px;top:${ty}px"><button class="ic" data-t="swap" aria-label="Bild tauschen">${I('swap')}</button><button class="ic" data-t="fokus" aria-label="Fokus" style="${look==='fokus'?'color:var(--accent)':''}">${I('fokus')}</button><button class="ic" data-t="copy" aria-label="Duplizieren">${I('copy')}</button><button class="ic" data-t="bin" aria-label="Löschen">${I('bin')}</button></div>`;o.innerHTML=s}
+ const right=innerWidth-(land()?$('#panel').offsetWidth+76:0)-8;
+ const top0=$('#head').offsetHeight+6;
+ {const w=hinweis(f);if(w)s+=`<div id="hin" role="status" style="top:${top0+2}px;left:${(8+right)/2}px"><span>${w[0]}</span>${w[1]?`<button data-richt="${w[2]}">${w[1]}</button>`:''}</div>`}o.innerHTML=s}
+/** Die Leiste steht fest: mittig in der freien Fläche, immer gleich weit über dem Blatt. Sie wandert nie mit dem Bild. */
+function leiste(){const e=$('#task'),f=cur(),L=land(),weg=!f||!!mehr||look==='3d';e.hidden=weg;if(weg)return;const r=L?$('#panel').offsetWidth+76:0,bt=L?0:$('#dock').offsetHeight+(document.body.dataset.open!==undefined?$('#panel').offsetHeight:0);e.style.left=(innerWidth-r)/2+'px';e.style.bottom=bt+luft()+'px';
+ const h=[['swap','Bild tauschen'],['fokus','Fokus'],['copy','Duplizieren'],['bin','Löschen']].map(([k,t])=>`<button class="ic" data-t="${k}" aria-label="${t}"${k==='fokus'?` aria-pressed="${look==='fokus'}"`:''}>${I(k)}</button>`).join('');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+const luft=()=>innerHeight<=620?10:16,platz=()=>cur()&&!mehr&&look!=='3d'&&(land()||innerHeight>=520)?($('#task').offsetHeight||48)+luft()+(innerHeight<=620?0:4):0;
 function ui(){
  const key=tool||(land()?(sel?'art':'bilder'):null),d=DOCK();if(key&&key!=='rahmenneu'&&!SECS[key])tool=null;
  $('#dock').innerHTML=d.map(([k,t,i])=>`<button data-tool="${k}" aria-pressed="${key===k}">${I(i||k)}${t}</button>`).join('');
