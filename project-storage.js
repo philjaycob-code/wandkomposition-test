@@ -1418,7 +1418,7 @@ textEl.textContent = `${est.usageFormatted} / ${est.quotaFormatted}`;
 fillEl.style.width = pct.toFixed(1) + '%';
 if (pct > 80) fillEl.style.background = '#e53935';
 else if (pct > 60) fillEl.style.background = '#FF9800';
-else fillEl.style.background = '#4361ee';
+else fillEl.style.background = '';                         // the sheet's own colour (Zuhause has its own)
 } catch (err) {
 console.warn('[Storage] Could not read storage info:', err);
 container.style.display = 'none';
