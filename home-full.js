@@ -295,6 +295,8 @@ const at = `${x}px ${y}px`;
 if (bar._at === at) return;
 bar.style.transition = bar._at && WandFeel.gliding() ? '' : 'none';              // it appears at its place, and moves with a sheet only where the app moves at all
 bar._at = at; bar.style.left = `${x}px`; bar.style.top = `${y}px`;
+const note = document.querySelector('.wand-pool-toast.show');                    // a message that shows makes room for the bar's new place
+if (note && window.WandImagePool && WandImagePool._toastPlace) WandImagePool._toastPlace();
 };
 WandFull.update = function () {
 WandFull.task();

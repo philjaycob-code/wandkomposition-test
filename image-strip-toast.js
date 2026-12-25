@@ -20,13 +20,22 @@ return el;
 };
 WandImagePool._toastSchedule = function(durationMs) {
 clearTimeout(WandImagePool._toastTimer);
+WandImagePool._toastPlace();
+WandImagePool._toastDuration = durationMs;
+WandImagePool._toastDeadline = Date.now() + durationMs;
+WandImagePool._toastPaused   = false;
+WandImagePool._toastTimer = setTimeout(() => WandImagePool._toastDismiss(), durationMs);
+};
+WandImagePool._toastPlace = function() {
 const el = WandImagePool._toastEnsureNode();
 const wall = document.documentElement.dataset.app === 'home' && document.querySelector('.canvas-area');
 if (wall) {
 const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
 el.style.setProperty('--toast-w', `${Math.max(280, r.width - 32)}px`);                      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill], #home-task, #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill], #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const task = window.WandFull && WandFull.on() ? WandFull.task(true) : null;
+if (task) row.push(task);
 const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet
 const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
 const phone = room ? r.top + room.top - 8 : 0;
@@ -34,13 +43,12 @@ const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0)
 const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
 const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);
 const free = y => !frames.some(f => f.left < x + w / 2 && x - w / 2 < f.right && f.top < y + h && y < f.bottom);
+const clear = y => !task || !(task.left < x + w / 2 && x - w / 2 < task.right && task.top < y + h && y < task.bottom);
+const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : [])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
+const y = spots.find(free) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top);
 el.style.setProperty('--toast-x', `${x}px`);
-el.style.setProperty('--toast-y', `${free(top) || !free(bottom) ? top : bottom}px`);
+el.style.setProperty('--toast-y', `${y}px`);
 }
-WandImagePool._toastDuration = durationMs;
-WandImagePool._toastDeadline = Date.now() + durationMs;
-WandImagePool._toastPaused   = false;
-WandImagePool._toastTimer = setTimeout(() => WandImagePool._toastDismiss(), durationMs);
 };
 WandImagePool._toastPause = function() {
 if (WandImagePool._toastPaused) return;
