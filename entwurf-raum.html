@@ -332,7 +332,7 @@ function themen(){const z=cur();
   const d=dachM(z)>0?'Bis Schräge':'Bis Decke',A=[R('Links',z.x,'x'),R('Rechts',re(z),'xr'),R('Breite',z.w,'w')],C=[R(d,dek(z),'yt'),R('Bis Boden',bot(z),'b'),R('Höhe',z.h,'h')];
   if(z.k==='nische')return[[nm(z),bl('s4 z2',...A,R('Tiefe',z.t,'t'),...C,`<div class="fe"><span>Bilder darin</span>${B('set:pics',z.pics?'Ja':'Nein',z.pics)}</div>`)]];
   return[[nm(z),bl('s3 z2',...A,...C)]]}
- if(tab==='ein')return[['?Was ist an der Wand?',bl('s4 z3',...Object.keys(GR).flatMap(g=>GR[g][1]).map(k=>`<button class="ka" data-a="add:${k}" aria-label="${K[k].n} einbauen">${I[k]}<span>${K[k].n}</span></button>`))]];
+ if(tab==='ein')return[['?An der Wand',bl('s4 z3',...Object.keys(GR).flatMap(g=>GR[g][1]).map(k=>`<button class="ka" data-a="add:${k}" aria-label="${K[k].n} einbauen">${I[k]}<span>${K[k].n}</span></button>`))]];
  if(tab==='masse'){const m=absM(),n=nah(sx),f=[...S.st.f].sort((a,b)=>a-b);
   if(stud)return[['Ständer',hilf?bl('hi',satz('Fahr mit einem kleinen Magneten über die Wand. Wo er haftet, sitzt meist eine Schraube im Ständer. Leitungen zeigt er nicht.'),'<button class="ka" data-a="hilf">Zurück</button>'):bl('z2',
    `<div class="s2">${R('Mitte von links',sx,'sx')}${B('fund',n?'Doch keiner':'Hier ist einer',undefined,'unten'+(n||!offen?'':' gelb'))}</div>`,
