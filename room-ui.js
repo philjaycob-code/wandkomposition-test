@@ -146,9 +146,15 @@ if (WandHome.small()) WandHome.tool('menu'); else if (WandHome.view() !== 'start
 WandHome.act('wall');
 } else document.getElementById('wall-width')?.focus();
 };
+WandRoomUI._ensure = function () {
+if (WandWalls.active(state)) return;
+WandWalls.ensure(state);
+const id = state.activeWallId;
+state.history = state.history.map(s => { const d = JSON.parse(s); return d.wallId ? s : JSON.stringify({ wallId: id, ...d }); });      // same key order as getSnapshot
+};
 WandRoomUI.addSide = function (side) {
 if (!WandRoomUI.canAdd() || !WandPlan.allow('walls')) return null;
-WandWalls.ensure(state);
+WandRoomUI._ensure();
 const from = state.activeWallId, w = state.wall.width, h = state.wall.height, color = state.wall.color || null, wall = WandWalls.create(state, {});
 if (!wall) { showRuleToast(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`); return null; }
 state.wall.width = w; state.wall.height = h; state.wall.color = color;           // the new wall in the colour of the open one
@@ -511,7 +517,7 @@ if (!which) {
 const w = WandUnits.parseNumberInput(document.getElementById('room-width').value), h = WandUnits.parseNumberInput(document.getElementById('room-height').value);
 if (!(w >= 20 && w <= 2000)) { document.getElementById('room-width').focus(); return _ruBad('Die Breite fehlt. Möglich sind 20 cm bis 20 m.'); }
 if (!(h >= 50 && h <= 1000)) { document.getElementById('room-height').focus(); return _ruBad('Die Höhe fehlt. Möglich sind 50 cm bis 10 m.'); }
-WandWalls.ensure(state); from = state.activeWallId;
+WandRoomUI._ensure(); from = state.activeWallId;
 const color = state.wall.color || null, wall = WandWalls.create(state, {});
 if (!wall) return _ruBad(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`);
 state.wall.width = w; state.wall.height = h; state.wall.color = color;

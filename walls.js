@@ -227,9 +227,11 @@ const rawWalls = (Array.isArray(d.walls) ? d.walls : [])
 .map(w => ({ ...w, id: String(w.id) }));
 if (d.activeWallId != null) d.activeWallId = String(d.activeWallId);
 const rooms = [];
+let cutRooms = 0, cutWalls = 0;
 for (const r of rawRooms) {
 const id = String(r.id);
-if (rooms.some(x => x.id === id) || rooms.length >= WandWalls.MAX_ROOMS) continue;
+if (rooms.some(x => x.id === id)) continue;                 // the same room twice: its walls find the first
+if (rooms.length >= WandWalls.MAX_ROOMS * 10) { if (!cutRooms++) warnings.push(`Zu viele Räume in der Datei — nur die ersten ${WandWalls.MAX_ROOMS * 10} wurden übernommen.`); continue; }
 rooms.push({ id, name: _wwUniqueName(rooms.map(x => x.name), _wwName(r.name), 'Raum'), row: r.row });
 }
 if (rawWalls.length && !rawWalls.some(w => w.id === d.activeWallId)) {
@@ -241,7 +243,8 @@ d.activeWallId = live.id;
 }
 const walls = [];
 for (const w of rawWalls) {
-if (walls.some(x => x.id === w.id) || walls.length >= WandWalls.MAX_WALLS) continue;
+if (walls.some(x => x.id === w.id)) continue;               // the same wall twice: the first counts
+if (walls.length >= WandWalls.MAX_WALLS * 10) { if (!cutWalls++) warnings.push(`Zu viele Wände in der Datei — nur die ersten ${WandWalls.MAX_WALLS * 10} wurden übernommen.`); continue; }
 let roomId = w.roomId == null ? '' : String(w.roomId);
 if (!rooms.some(r => r.id === roomId)) {
 if (!rooms.length) rooms.push({ id: 'r1', name: 'Raum 1', row: null });
@@ -264,7 +267,7 @@ walls.push({ id: w.id, name, roomId, createdAt: w.createdAt || null, updatedAt: 
 }
 if (walls.length && !walls.some(w => w.id === d.activeWallId)) {
 warnings.push('Geöffnete Wand nicht gefunden — die Wand auf dem Bildschirm als eigene Wand übernommen.');
-if (walls.length >= WandWalls.MAX_WALLS) walls.pop();
+if (walls.length >= WandWalls.MAX_WALLS * 10) walls.pop();
 const cur = { id: _wwNextId(walls, 'w'), name: 'Aktuelle Wand', roomId: rooms[0].id, createdAt: null, updatedAt: null, data: null };
 walls.push(cur);
 d.activeWallId = cur.id;

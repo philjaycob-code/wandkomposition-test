@@ -1086,29 +1086,32 @@ html[data-app="home"] .vc-picks label select { width: 100%; max-width: 220px; mi
 }
 
 /* ---------------------------------------------------------------------------
-   The mode "Aufhängen" (hang-mode.js): dark, large figures, one main button
+   The mode "Aufhängen" (hang-mode.js): dark green in both tones, large figures, one main button;
+   the end "Alles hängt" shows the wall in its real colour above a fir-green sheet
    --------------------------------------------------------------------------- */
 html[data-app="home"].is-hanging, html[data-app="home"].is-hanging body { overflow: hidden; }
-html[data-app="home"] #hang-mode { --ink: #19191b; --red: #ff5a36; --yellow: #ffc93c; --hm-pan: #1f2026; --hm-wall: #26272e; --hm-zone: #3a3c46; --hm-line: #3a3c46; --hm-mute: #b3b6c1; --hm-up: #a5aaff;
-  position: fixed; inset: 0; z-index: 200; background: var(--ink); color: #fff; font: 400 17px/1.45 'Onest', system-ui, sans-serif; display: grid; gap: 0 32px;
+html[data-app="home"] #hang-mode { --ink: #0b1711; --red: #ffab98; --yellow: #ffd66b; --hm-pan: #173526; --hm-wall: #1d3f2e; --hm-zone: #2a5540; --hm-line: #2f5a45; --hm-mute: #b9c9bf; --hm-up: #b4bdff;
+  --hm-text: #f3eee1; --hm-main: #f3eee1; --hm-on-main: #12472f; --hm-on-stop: #0b1711; --hm-tape: #8fc7ff;      /* --ink is the ground, never the text; all literal, so the mode looks the same in both tones */
+  --hm-board: #d7d6d2; --hm-sheet: #12472f; --hm-say: #f08bb4; --hm-brass: #c8923e; --hm-end-mute: #c5d3c9; --hm-end-pan: #ffffff1f; --hm-end-zone: #b9b4a8; --hm-end-floor: #9a958a; --hm-end-edge: #2b2b2b; --hm-end-blank: #fff;      /* the end "Alles hängt" */
+  position: fixed; inset: 0; z-index: 200; background: var(--ink); color: var(--hm-text); font: 400 17px/1.45 'Onest', system-ui, sans-serif; display: grid; gap: 0 32px;
   grid-template: "top" auto "view" auto "body" minmax(0, 1fr) / minmax(0, 1fr); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 html[data-app="home"] #hang-mode * { box-sizing: border-box; }
 html[data-app="home"] #hang-mode .hm-top { grid-area: top; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; min-height: 44px; }
 html[data-app="home"] #hang-mode .hm-steps { display: flex; gap: 14px; list-style: none; margin: 0; padding: 0; color: var(--hm-mute); font-size: 15px; }
-html[data-app="home"] #hang-mode .hm-steps [aria-current] { color: #fff; font-weight: 500; box-shadow: 0 2px 0 #fff; }
+html[data-app="home"] #hang-mode .hm-steps [aria-current] { color: var(--hm-text); font-weight: 500; box-shadow: 0 2px 0 var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-view { grid-area: view; min-height: 0; }
 html[data-app="home"] #hang-mode .hm-svg { display: block; width: 100%; max-height: 36dvh; overflow: visible; }
 html[data-app="home"] #hang-mode .hm-body { grid-area: body; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding-top: 8px; }
 html[data-app="home"] #hang-mode h1 { font: 500 28px/1.18 'Onest', sans-serif; letter-spacing: -0.02em; margin: 10px 0 6px; color: inherit; }
 html[data-app="home"] #hang-mode p { margin: 6px 0; color: var(--hm-mute); font-size: 17px; }
-html[data-app="home"] #hang-mode .hm-where { flex: none; margin: 0; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }      /* which wall, which idea */
+html[data-app="home"] #hang-mode .hm-where { flex: none; margin: 0; font-size: 15px; color: var(--hm-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }      /* which wall, which idea */
 html[data-app="home"] #hang-mode .hm-top .hm-where { display: none; }
 @media (max-height: 480px) {
   html[data-app="home"] #hang-mode .hm-top .hm-where { display: block; flex: 1 1 0; min-width: 0; text-align: right; }
   html[data-app="home"] #hang-mode .hm-body > .hm-where { display: none; }
 }
-html[data-app="home"] #hang-mode .hm-say { color: #fff; }
+html[data-app="home"] #hang-mode .hm-say { color: var(--hm-text); }
 /* A warning, "Loch 2" or the cross-check: the drawing gives way and the two small links go below, so every figure stays above the buttons */
 @media (orientation: portrait) and (max-height: 800px) {
   html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"], [data-screen="again"]) .hm-svg { max-height: 18dvh; }
@@ -1117,15 +1120,15 @@ html[data-app="home"] #hang-mode .hm-say { color: #fff; }
 }
 html[data-app="home"] #hang-mode .hm-small { font-size: 15px; }
 html[data-app="home"] #hang-mode .hm-caution { color: var(--yellow); }
-html[data-app="home"] #hang-mode button { font: 500 17px/1.2 'Onest', sans-serif; color: #fff; background: var(--hm-pan); border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px; cursor: pointer; }
-html[data-app="home"] #hang-mode button.is-main { background: #fff; color: var(--ink); font-size: 20px; min-height: 62px; }
+html[data-app="home"] #hang-mode button { font: 500 17px/1.2 'Onest', sans-serif; color: var(--hm-text); background: var(--hm-pan); border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px; cursor: pointer; }
+html[data-app="home"] #hang-mode button.is-main { background: var(--hm-main); color: var(--hm-on-main); font-size: 20px; min-height: 62px; }
 html[data-app="home"] #hang-mode button.hm-link { background: none; min-height: 44px; padding: 0; font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 html[data-app="home"] #hang-mode :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 html[data-app="home"] #hang-mode .hm-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 html[data-app="home"] #hang-mode .hm-links .hm-link { color: var(--hm-mute); }
 html[data-app="home"] #hang-mode .hm-links.is-notes { order: 1; }
 html[data-app="home"] #hang-mode .hm-body > .hm-foot { order: 2; }
-html[data-app="home"] #hang-mode button.is-main:focus-visible { outline-color: var(--ink); outline-offset: -6px; }
+html[data-app="home"] #hang-mode button.is-main:focus-visible { outline-color: var(--hm-on-main); outline-offset: -6px; }
 html[data-app="home"] #hang-mode .hm-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 html[data-app="home"] #hang-mode .hm-item b { font-weight: 500; font-size: 21px; }
 html[data-app="home"] #hang-mode .hm-item span { color: var(--hm-mute); font-size: 15px; }
@@ -1139,7 +1142,7 @@ html[data-app="home"] #hang-mode .is-more .hm-foot::before { content: ''; positi
 html[data-app="home"] #hang-mode .hm-pair b { font-size: clamp(38px, 12vw, 68px); }
 html[data-app="home"] #hang-mode .hm-is-h b { color: var(--yellow); }
 html[data-app="home"] #hang-mode .hm-is-v b { color: var(--hm-up); }
-html[data-app="home"] #hang-mode .hm-warn { background: var(--red); color: var(--ink); border-radius: 18px; padding: 14px 18px; margin-top: 8px; }
+html[data-app="home"] #hang-mode .hm-warn { background: var(--red); color: var(--hm-on-stop); border-radius: 18px; padding: 14px 18px; margin-top: 8px; }
 html[data-app="home"] #hang-mode .hm-warn h1 { margin: 0 0 6px; font-size: 25px; }
 html[data-app="home"] #hang-mode .hm-warn p { color: inherit; margin: 0; }
 html[data-app="home"] #hang-mode .hm-choices { display: grid; gap: 10px; margin-top: 14px; }
@@ -1167,28 +1170,28 @@ html[data-app="home"] #hang-mode .hm-svg path { fill: none; }
 html[data-app="home"] #hang-mode .hm-floor { stroke: var(--hm-mute); }
 html[data-app="home"] #hang-mode .hm-h { stroke: var(--yellow); }
 html[data-app="home"] #hang-mode .hm-v { stroke: var(--hm-up); }
-html[data-app="home"] #hang-mode .hm-guide, html[data-app="home"] #hang-mode .hm-end { stroke: #fff; }
-html[data-app="home"] #hang-mode .hm-hole { fill: var(--ink); stroke: #fff; }
+html[data-app="home"] #hang-mode .hm-guide, html[data-app="home"] #hang-mode .hm-end { stroke: var(--hm-text); }
+html[data-app="home"] #hang-mode .hm-hole { fill: var(--ink); stroke: var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-pic { cursor: pointer; }
 html[data-app="home"] #hang-mode .hm-pic image { opacity: 0.3; }
 html[data-app="home"] #hang-mode .hm-pic.is-on image { opacity: 0.6; }
 html[data-app="home"] #hang-mode .hm-pic.is-hung image { opacity: 1; }
-html[data-app="home"] #hang-mode .hm-blank { fill: #4a4d59; opacity: 0.6; }
-html[data-app="home"] #hang-mode .hm-pic.is-hung .hm-blank { fill: #d9dbe2; opacity: 1; }
+html[data-app="home"] #hang-mode .hm-blank { fill: var(--hm-line); opacity: 0.6; }
+html[data-app="home"] #hang-mode .hm-pic.is-hung .hm-blank { fill: var(--hm-text); opacity: 1; }
 html[data-app="home"] #hang-mode .hm-edge { fill: none; stroke: var(--hm-mute); }
-html[data-app="home"] #hang-mode .is-on .hm-edge, html[data-app="home"] #hang-mode .is-hung .hm-edge { stroke: #fff; }
+html[data-app="home"] #hang-mode .is-on .hm-edge, html[data-app="home"] #hang-mode .is-hung .hm-edge { stroke: var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-pic:focus-visible { outline: none; }
 html[data-app="home"] #hang-mode .hm-pic:focus-visible .hm-edge { stroke: var(--yellow); stroke-width: 5px; }
 html[data-app="home"] #hang-mode .hm-dot { fill: var(--ink); }
-html[data-app="home"] #hang-mode .hm-svg text { fill: #fff; font-weight: 500; text-anchor: middle; }
+html[data-app="home"] #hang-mode .hm-svg text { fill: var(--hm-text); font-weight: 500; text-anchor: middle; }
 html[data-app="home"] #hang-mode .hm-ledge { cursor: pointer; }
 html[data-app="home"] #hang-mode .hm-hit { fill: transparent; }
-html[data-app="home"] #hang-mode .hm-ledge.is-on .hm-zone { stroke: #fff; }
+html[data-app="home"] #hang-mode .hm-ledge.is-on .hm-zone { stroke: var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-ledge:focus-visible { outline: none; }
 html[data-app="home"] #hang-mode .hm-ledge:focus-visible .hm-zone { stroke: var(--yellow); stroke-width: 5px; }
-html[data-app="home"] #hang-mode .hm-tick { fill: #fff; }
+html[data-app="home"] #hang-mode .hm-tick { fill: var(--hm-text); }
 html[data-app="home"] #hang-mode .hm-tick-v { stroke: var(--ink); }
-html[data-app="home"] #hang-mode .hm-cross rect { fill: #8fc7ff; }
+html[data-app="home"] #hang-mode .hm-cross rect { fill: var(--hm-tape); }
 html[data-app="home"] #hang-mode .hm-cross.is-other { opacity: 0.4; }      /* hole 2 of the picture everything is measured from */
 html[data-app="home"] #hang-mode .hm-cross.is-bad rect { fill: var(--red); }
 html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
@@ -1255,6 +1258,43 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-fig b { font-size: 30px; }
   html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 14px; }
   html[data-app="home"] #hang-mode p { font-size: 14px; margin: 2px 0; }
+}
+/* The end "Alles hängt" (data-done: everything hangs, nothing open, nothing put off): the wall in its real colour on the neutral board,
+   below it a fir-green sheet. hang-mode.js renders no header here, so the first grid row is empty, and sets --hm-wall to the wall colour. */
+html[data-app="home"] #hang-mode[data-done] { background: var(--hm-board); }
+html[data-app="home"] #hang-mode[data-done] .hm-view { padding-top: 12px; }
+html[data-app="home"] #hang-mode[data-done] .hm-body { background: var(--hm-sheet); border-radius: 22px 22px 0 0; box-shadow: 0 -1px 0 var(--hm-brass);
+  margin: 14px calc(-1 * max(16px, env(safe-area-inset-right))) calc(-1 * max(12px, env(safe-area-inset-bottom))) calc(-1 * max(16px, env(safe-area-inset-left)));
+  padding: 10px max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left)); }
+html[data-app="home"] #hang-mode[data-done] .hm-foot { background: var(--hm-sheet); padding-bottom: max(22px, env(safe-area-inset-bottom)); }      /* the lower inset is the foot's, so the sticky buttons keep it while the sheet scrolls */
+html[data-app="home"] #hang-mode[data-done] .is-more .hm-foot::before { background: linear-gradient(transparent, var(--hm-sheet)); }
+html[data-app="home"] #hang-mode[data-done] .hm-body > p:not([class]) { color: var(--hm-end-mute); }
+html[data-app="home"] #hang-mode[data-done] button:not(.is-main, .hm-link) { background: var(--hm-end-pan); }
+html[data-app="home"] #hang-mode[data-done] .hm-sign { display: block; flex: none; align-self: flex-start; width: 44px; height: 44px; margin: 14px 0 0; object-fit: contain; object-position: left center; }
+html[data-app="home"] #hang-mode[data-done] h1.hm-all { font: italic 500 clamp(44px, 13.5vw, 60px)/1.02 'Bodoni Moda', serif; letter-spacing: -0.03em; color: var(--hm-say); margin: 14px 0 10px; }
+html[data-app="home"] #hang-mode[data-done] .hm-zone, html[data-app="home"] #hang-mode[data-done] .hm-outlet { fill: var(--hm-end-zone); }
+html[data-app="home"] #hang-mode[data-done] .hm-niche { fill: none; stroke: var(--hm-end-floor); }
+html[data-app="home"] #hang-mode[data-done] .hm-floor { stroke: var(--hm-end-floor); }
+html[data-app="home"] #hang-mode[data-done] .hm-edge { stroke: var(--hm-end-edge); }      /* as specific as ".is-hung .hm-edge" above: it wins by standing later */
+html[data-app="home"] #hang-mode[data-done] .hm-pic.is-hung .hm-blank { fill: var(--hm-end-blank); }
+html[data-app="home"] #hang-mode[data-done] :is(.hm-tick, .hm-tick-v, .hm-dot, .hm-no, .hm-svg text) { display: none; }
+html[data-app="home"] #hang-mode[data-done] :is(.hm-pic:focus-visible .hm-edge, .hm-ledge:focus-visible .hm-zone) { stroke: var(--ink); }      /* the yellow ring cannot be seen on a light wall; the darkest green holds 4:1 from the wall where the light edges end */
+html[data-app="home"] #hang-mode[data-done] .hm-wall { stroke: var(--hm-end-floor); stroke-width: 1px; vector-effect: non-scaling-stroke; }      /* a wall near the board's grey would melt into it */
+html[data-app="home"] #hang-mode[data-done][data-wall-dark] .hm-edge { stroke: var(--hm-text); }      /* a dark wall (hang-mode.js, _hmDark): the dark edge and the green mark would be lost */
+html[data-app="home"] #hang-mode[data-done][data-wall-dark] :is(.hm-pic:focus-visible .hm-edge, .hm-ledge:focus-visible .hm-zone) { stroke: var(--yellow); }
+@media (orientation: landscape) {
+  html[data-app="home"] #hang-mode[data-done] .hm-view { padding-top: 0; }
+  html[data-app="home"] #hang-mode[data-done] .hm-body { border-radius: 22px 0 0 0; margin: calc(-1 * max(8px, env(safe-area-inset-top))) calc(-1 * max(16px, env(safe-area-inset-right))) calc(-1 * max(12px, env(safe-area-inset-bottom))) 0; padding: max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) 0 22px; }      /* up to the top edge: no header stands above it */
+  html[data-app="home"] #hang-mode[data-done] .hm-foot { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  html[data-app="home"] #hang-mode[data-done] .hm-sign { width: 32px; height: 32px; margin-top: 4px; }
+  html[data-app="home"] #hang-mode[data-done] h1.hm-all { font-size: 38px; margin: 8px 0 6px; }
+}
+@keyframes hm-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-app="home"] #hang-mode[data-done][data-arrive] :is(.hm-sign, h1.hm-all, .hm-body > p:not([class])) { animation: hm-in 220ms ease-out backwards; }
+  html[data-app="home"] #hang-mode[data-done][data-arrive] :is(h1.hm-all, .hm-body > p:not([class])) { animation-delay: 80ms; }
 }
 
 /* ---- Studio look, step 2: topics of a tab, previews in place of words, − and + at every figure ---- */

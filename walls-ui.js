@@ -104,7 +104,10 @@ return gone;
 const wasActive = w.id === state.activeWallId;
 if (!WandWalls.remove(state, id)) return false;
 if (wasActive) _afterWallSwap();
-else { if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel(); }
+else {
+if (state.history.some(s => JSON.parse(s).wallId === id)) { state.history = []; state.historyIndex = -1; saveToHistory(); }
+if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel();
+}
 return true;
 }
 function deleteRoom(id, skipConfirm) {
