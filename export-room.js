@@ -15,16 +15,27 @@ else walls.push({ wallId: id, letter, name, src, model });
 return { walls, skipped };
 };
 WandExport.skippedText = list => (list.length ? `Nicht dabei: ${list.map(w => `Wand ${w.letter} (${w.why})`).join(', ')}.` : '');
+WandExport.ledgeOpen = function (m) {
+const s = WandExport.sourceOf(m);
+return !!window.WandLedge && WandLedge.list(s).some(z => !WandLedge.screws(z).length && !WandExport.hangs(z, s));
+};
+const _ER_LEDGE = 'Löcher der Bilderleiste fehlen';
 WandExport.leftOut = function (workflow, m) {
-if (workflow === 'strip') return !WandExport.stripBlocked(m) ? '' : m.frames.some(WandExport.nailGap) ? 'noch nicht gemessen' : m.hung ? 'hängt schon' : 'ohne Bohrloch';
+if (workflow === 'strip') return !WandExport.stripBlocked(m) ? '' : m.frames.some(WandExport.nailGap) ? 'noch nicht gemessen' : WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : 'ohne Bohrloch';
 if (!['cards', 'tiled', 'printshop'].includes(workflow) || [...m.frames, ...(m.ledges || [])].some(f => (f.drillPoints || []).length)) return '';
-if (workflow === 'cards') return m.hung ? 'hängt schon' : 'ohne Bohrloch';
-return m.frames.every(f => f.hangs) ? 'hängt schon' : '';
+if (workflow === 'cards') return WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : 'ohne Bohrloch';
+return !m.frames.every(f => f.hangs) ? '' : WandExport.ledgeOpen(m) ? _ER_LEDGE : 'hängt schon';
 };
 WandExport.roomSheets = function (workflow, walls) {
 const left = walls.map(w => ({ ...w, why: WandExport.leftOut(workflow, w.model) })).filter(w => w.why);
 if (left.length === walls.length && ['tiled', 'printshop'].includes(workflow)) return { walls, left: [] };
 return { walls: walls.filter(w => !left.some(q => q.wallId === w.wallId)), left };
+};
+WandExport.nothingText = function (workflow, walls) {
+const why = walls.map(w => WandExport.leftOut(workflow, w.model)), ledge = walls.filter((w, i) => why[i] === _ER_LEDGE).map(w => w.letter);
+if (ledge.length === 1) return `Bei der Bilderleiste an Wand ${ledge[0]} fehlen die Löcher. Trag sie bei der Leiste ein.`;
+if (ledge.length) return `Bei den Bilderleisten an diesen Wänden fehlen die Löcher: ${ledge.join(', ')}. Trag sie bei der Leiste ein.`;
+return why.every(w => w === 'hängt schon') ? 'Was gebohrt werden muss, hängt schon.' : 'An keiner Wand wird ein Loch gebohrt.';
 };
 WandExport.roomPreflight = function (room, check) {
 const issues = room.walls.flatMap(w => check(w.model).issues.map(i => ({ ...i, message: `Wand ${w.letter}: ${i.message}`, wallId: w.wallId, letter: w.letter })));
@@ -93,6 +104,7 @@ const at = (opts.pages || []).find(q => q.wallId === w.wallId), n = w.model.fram
 put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilder'}${at ? `, Seite ${at.from}${at.to > at.from ? ` bis ${at.to}` : ''} dieser Datei` : n && opts.pages ? ', nicht in dieser Datei' : ''}`, { size: 9 });
 }
 for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
+for (const w of walls) { const t = WandExport.overlapNote(w.model); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9 }); }
 ty += 8; put('Die Ecken', { size: 12, font: 'bold' }); ty += 3;
 const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' };
 for (const w of walls) {
@@ -126,7 +138,7 @@ if (!room || !room.walls.length) throw new Error('An keiner Wand ist ein Bild.')
 await WandExport.ensurePdfLib();
 const go = WandExport.roomSheets(workflow, room.walls), done = [], skipped = [...room.skipped, ...go.left];
 for (const w of go.walls) done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
-if (!done.length) throw new Error('An keiner Wand wird ein Loch gebohrt.');
+if (!done.length) throw new Error(WandExport.nothingText(workflow, room.walls));
 if (['tiled', 'strip', 'printshop'].includes(workflow)) return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
 const L = window.PDFLib, parts = [];
 let next = 2;                                                  // page 1 is the overview

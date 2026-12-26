@@ -409,15 +409,17 @@ setTimeout(() => document.getElementById('fe-image-upload-label')?.click(), 300)
 if (isStaircaseWall()) {
 items.push({ label: 'An Treppenlinie ausrichten', action: () => {
 alignFrameToStaircase(f.id);
+applyAndCommit([f.id], true, true);                  // a rule may hold it; others stay
 saveToHistory();
 refreshUI();
 }});
 items.push({ label: 'An Sicherheitslinie ausrichten', action: () => {
 if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
 moveFrameToStaircaseSafetyLine(f);
+applyAndCommit([f.id], true, true);
 saveToHistory();
 refreshUI();
-showRuleToast('Bild an Sicherheitslinie ausgerichtet.');
+sayAfter('Bild an Sicherheitslinie ausgerichtet.');
 }});
 items.push({ label: f.staircaseLineLocked ? 'Fixierung an Sicherheitslinie lösen' : 'An Sicherheitslinie fixieren',
 action: () => toggleFrameStaircaseLock(f.id),
@@ -523,9 +525,10 @@ for (const f of movable) {
 f.staircaseLineLocked = newState;
 if (newState) moveFrameToStaircaseSafetyLine(f);
 }
+applyAndCommit(newState ? movable.map(f => f.id) : [], true, true);
 saveToHistory();
 refreshUI();
-showRuleToast(newState ? `${movable.length} Bilder an Sicherheitslinie fixiert.` : 'Fixierung gelöst.');
+sayAfter(newState ? `${movable.length} Bilder an Sicherheitslinie fixiert.` : 'Fixierung gelöst.');
 }});
 }
 items.push('divider');

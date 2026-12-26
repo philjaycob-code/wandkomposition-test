@@ -117,18 +117,22 @@ const k = v.pxPerCm * v.zoom;
 v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
 v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 };
-WandFull.holdWall = function (only) {
+WandFull.room = function (high) {
 const open = document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility();
+const w = document.getElementById('svg-wrapper'), i = WandFull.insets(open), low = w.clientHeight - i.bottom, free = low + WandFull.taskRoom() + 4;
+return { left: i.left, right: w.clientWidth - i.right, top: i.top, bottom: open && !WandFull.sideways() && high > low - i.top && high <= free - i.top ? free : low };
+};
+WandFull.holdWall = function (only) {
 const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
 if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); WandFull._held = null; return; }
-const k = v.pxPerCm * v.zoom, i = WandFull.insets(open), box = only || (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+const k = v.pxPerCm * v.zoom, box = only || (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 const keep = (pan, at, size, from, to) => {                      // the edge of the wall in px → allowed range
 const edge = pan + at;
 return (size <= to - from ? Math.min(to - size, Math.max(from, edge)) : Math.min(from, Math.max(to - size, edge))) - at;
 };
-v.panX = keep(v.panX, box.x * k, box.width * k, i.left, w.clientWidth - i.right);
-const low = w.clientHeight - i.bottom, free = low + WandFull.taskRoom() + 4, high = box.height * k;
-v.panY = keep(v.panY, box.y * k, high, i.top, open && !WandFull.sideways() && high > low - i.top && high <= free - i.top ? free : low);
+const r = WandFull.room(box.height * k);
+v.panX = keep(v.panX, box.x * k, box.width * k, r.left, r.right);
+v.panY = keep(v.panY, box.y * k, box.height * k, r.top, r.bottom);
 v.userAdjusted = true;
 WandFull._held = { ...v };
 };
@@ -173,12 +177,12 @@ else WandFull.glideTo(computeFitView());
 }
 WandFull.update();
 };
-WandFull.bare = function (on) {
-if (!WandFull.on()) return;
-if (on === undefined) on = document.body.dataset.homeBare !== 'on';
-if (on && (WandHome.view() !== 'start' || WandHome._sheet || (window.WandList && WandList.on()) || (window.WandTour && WandTour.running()))) on = false;
-if (on) document.body.dataset.homeBare = 'on'; else delete document.body.dataset.homeBare;
-for (const e of document.querySelectorAll('.app-header, #home-dock')) e.inert = on;
+WandFull.stepsOrder = function () {
+const steps = document.getElementById('home-steps'), left = document.querySelector('.header-left'), side = WandFull.sideways();
+if (!steps || (steps.previousElementSibling === left) === side) return;
+const had = steps.contains(document.activeElement) ? document.activeElement : null;
+if (side) left.after(steps); else left.before(steps);
+if (had) had.focus({ preventScroll: true });                               // moving it takes the focus away
 };
 WandFull.step = function (id, dir) {
 const f = WandCard.frame();
@@ -274,7 +278,6 @@ document.getElementById('home-many')?.setAttribute('aria-expanded', 'false');
 }
 }
 if (was === 'tools' && t && !wasMany) WandFull.enter(document.querySelector('.app-body > .panel-right'));
-if (WandHome.view() !== 'start') WandFull.bare(false);
 if (!t && !many && document.body.dataset.homeSettings) WandFull.settings(false);
 if (t && WandFull.wide()) WandFull.settings(true);
 if (dock.dataset.kind !== kind) {
@@ -307,7 +310,7 @@ if (f ? getGroupForFrame(f.id) : !WandFull.chosenGroup()) WandFull.wholeGroup = 
 };
 WandFull.TASK_FLOAT = 160;
 WandFull._taskAir = () => innerHeight <= 620 ? 10 : 16;
-WandFull._taskDue = () => !!(window.WandCard && (WandCard.frame() || WandFull.chosenGroup())) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-home-bare') && !document.body.hasAttribute('data-look');
+WandFull._taskDue = () => !!(window.WandCard && (WandCard.frame() || WandFull.chosenGroup())) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-look');
 WandFull.taskRoom = function () {
 const bar = document.getElementById('home-task');
 if (!bar || !WandFull.on() || (innerHeight < 520 && innerHeight > innerWidth)) return 0;      // only a low upright window; a low wide one (a zoomed computer window) keeps the strip
@@ -445,8 +448,9 @@ if (window.WandCard && document.getElementById('home-card')) { WandCard.showTab(
 WandFull.update();
 };
 WandFull._place = place;
-for (const q of [WandFull.SIDEWAYS, WandFull.WIDE]) matchMedia(q).addEventListener('change', () => { if (!WandFull.wide() && WandHome._atRest) WandHome.tool(null, true); WandHome.update(); requestAnimationFrame(() => fitView()); });      // the screen was turned, the window reshaped
+for (const q of [WandFull.SIDEWAYS, WandFull.WIDE]) matchMedia(q).addEventListener('change', () => { WandFull.stepsOrder(); if (!WandFull.wide() && WandHome._atRest) WandHome.tool(null, true); WandHome.update(); requestAnimationFrame(() => fitView()); });      // the screen was turned, the window reshaped
 place();
+WandFull.stepsOrder();
 if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons
 document.getElementById('btn-view-whole').addEventListener('click', () => WandFull.look('ganz'));
 document.getElementById('btn-view-back').addEventListener('click', () => WandFull.look('3d'));

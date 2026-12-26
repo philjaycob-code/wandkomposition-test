@@ -76,12 +76,13 @@ document.getElementById('stairs-body').innerHTML = `
     <button type="button" class="home-link stairs-remove" id="btn-stairs-remove">Treppe entfernen</button>`;
 };
 WandStairs._read = function (changed) {
-const f = WandStairs.figures(), v = (id, now) => WandUnits.getInputValueOr(document.getElementById(id), now);
+const f = WandStairs.figures(), v = (id, now) => { const cm = WandUnits.getInputValueOr(document.getElementById(id), now); return Number.isFinite(cm) ? cm : now; };
+if (WandUnits.sayUnread(document.getElementById(changed))) { WandStairs._render(); document.getElementById(changed)?.focus(); return; }      // what counts stands there again
 const rise = v('stairs-rise', f.rise), steps = changed === 'stairs-rise' ? Math.round(rise / 17.5) : Math.round(Number(document.getElementById('stairs-steps').value) || f.steps);
 const rail = document.getElementById('stairs-handrail-cm');
 WandStairs.set({ right: f.right, left: v('stairs-left', f.left), length: v('stairs-length', f.length), rise, steps,
 landing: document.getElementById('stairs-landing').checked, handrail: document.getElementById('stairs-handrail').checked,
-handrailCm: rail ? WandUnits.getInputValueOr(rail, f.handrailCm) : f.handrailCm });
+handrailCm: rail ? v('stairs-handrail-cm', f.handrailCm) : f.handrailCm });
 WandStairs._render();
 document.getElementById(changed)?.focus();
 };

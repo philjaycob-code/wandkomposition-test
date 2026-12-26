@@ -39,7 +39,8 @@ if (field && !half) _waTake(field === 'all');
 if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
 const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
-const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility());
+const _waCovered = i => [window.WandDialogs && WandDialogs.top(), document.getElementById('hang-mode')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
+const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility() && !_waCovered(i));
 const _waCorner = () => !!window.WandRoomUI && WandRoomUI.pending();
 const _WA_CODES = '.wc-code input, #home-wall-code';
 function _waTake(all) {
@@ -150,6 +151,7 @@ b.hidden = !failed;
 document.getElementById('save-state-say').textContent = failed ? 'Deine letzten Änderungen sind nicht gespeichert.' : '';
 if (had) document.getElementById('btn-header-more').focus({ preventScroll: true });
 WandProjects.updateStorageInfo();                                              // the open list says "Voll" exactly as long
+if (window.WandHome && WandHome.fitSign) WandHome.fitSign();                     // beside the idea, or under the header where that is too narrow
 if (window.WandFull) WandFull.task();                                          // the small bar and a message keep clear of it
 if (document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();
 };
@@ -230,8 +232,8 @@ sign.type = 'button'; sign.id = 'save-state'; sign.hidden = true; sign.textConte
 sign.setAttribute('aria-description', 'Zeigt, warum, und was du tun kannst');
 sign.addEventListener('click', () => WandAutosave.now());
 say.id = 'save-state-say'; say.className = 'visually-hidden'; say.setAttribute('role', 'status');
-document.querySelector('.header-actions').prepend(sign);
-document.body.append(say);                                // not in the header: that one is inert while only the wall shows
+document.querySelector('.header-left').append(sign);          // the last one there, after wall and idea (home-ui.js puts those behind the title)
+document.body.append(say);                                // not in the header: while "Dein Raum" is open that one is inert and would say nothing
 const down = WandAutosave._down, up = e => down.delete(e.pointerId);
 const lifted = e => { if (!e.touches.length) down.clear(); };
 addEventListener('pointerdown', e => {

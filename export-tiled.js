@@ -140,7 +140,8 @@ kit.box(page, x + 3, y + 3, tag * 1.5, tag, S.blue, tag / 3); kit.text(page, t.l
 }
 for (const f of WandExport.printItems(model)) for (const d of WandExport.knownHoles(f)) WandExport.drawTarget(kit, page, px(d.absXMm), py(d.absYMm), 2.2, 4);      // above the sheet numbers
 const halt = WandExport.printItems(model).filter(f => f.noDrill && WandExport.knownHoles(f).length), framed = WandExport.noDrillFrames(model, k), stop = WandExport.noDrillNote(WandExport.noDrillNames(exportModel), halt.length > 0 && halt.every(f => framed.has(f.id)));
-for (const f of halt) if (framed.has(f.id)) WandExport.drawNoDrillRing(kit, page, WandExport.knownHoles(f).map(d => [px(d.absXMm), py(d.absYMm)]), Math.min(5.5, framed.get(f.id)));
+const at = f => WandExport.knownHoles(f).map(d => [px(d.absXMm), py(d.absYMm)]);
+WandExport.drawNoDrillBoxes(kit, page, halt.filter(f => framed.has(f.id)).map(f => WandExport.ringBox(at(f), Math.min(5.5, framed.get(f.id)))), WandExport.printItems(model).filter(f => !f.noDrill).flatMap(at));
 const open = model.frames.filter(WandExport.nailGap), crosses = WandExport.printItems(model).some(f => WandExport.knownHoles(f).length);
 let y = boxY + boxH + 32;
 ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Den Balken unten nachmessen.',
@@ -152,7 +153,7 @@ kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5,
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set((stop ? [stop] : []).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
+const notes = [...new Set([stop, WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -163,24 +164,29 @@ WandExport.sheetFooters(kit, doc.getPages(), exportModel);
 for (const t of grid.tiles) {
 const W = mmToPt(grid.pageSize.wMm), H = mmToPt(grid.pageSize.hMm), M = mmToPt(marginMm), page = doc.addPage([W, H]);
 const X = mm => M + mmToPt(mm - t.worldMinX), Y = mm => M + mmToPt(mm - t.worldMinY);
-const busy = marks.map(m => [X(m.x - 4), Y(m.y - 4), X(m.x + 4), Y(m.y + 4)]), noted = [];                    // what the note "Hier nicht bohren" keeps clear of
+const busy = marks.map(m => [X(m.x - 4), Y(m.y - 4), X(m.x + 4), Y(m.y + 4)]), holes = [];                    // busy: what the figures and the note "Hier nicht bohren" keep clear of
+const taken = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f)).map(d => [X(d.absXMm - 8), Y(d.absYMm - 8), X(d.absXMm + 8), Y(d.absYMm + 8)]);      // what the names keep clear of
+const only = taken.length;                                 // before it the crosses, after it the names
 const meets = (x, y, w, h) => x < t.safePrintMaxX && x + w > t.worldMinX && y < t.safePrintMaxY && y + h > t.worldMinY;
 for (const f of model.frames) {
 if (!meets(f.xMm, f.yMm, f.widthMm, f.heightMm)) continue;
 const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], edge = `fill="none" stroke="${S.ink}" stroke-width="1.2"${f.sizeAssumed ? ' stroke-dasharray="9 5"' : ''}`;
 kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${edge}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${edge}/>`);
-const nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 22, room = Math.min(a[0] + a[2], W - M) - nx - 30;
-if (room > 30 && ny < Math.min(a[1] + a[3], H - M)) {
+const nx = Math.max(a[0], M) + 8, room = Math.min(a[0] + a[2], W - M) - nx - 30, end = Math.min(a[1] + a[3], H - M);
+let ny = Math.max(a[1], M) + 22; const first = ny, free = (all = taken) => !all.some(b => b[0] < nx + Math.min(room, kit.width(f.name, { size: 12, font: 'bold' })) + 24 && b[2] > nx && b[1] < ny + 6 && b[3] > ny - 14);
+while (ny < end - 6 && !free()) ny += 6;                               // pictures on each other: below the name or the cross that is there
+if (!free()) ny = first;
+if (room > 30 && ny < end && (free(taken.slice(only)) || !WandExport.knownHoles(f).length)) {
 kit.box(page, nx, ny - 13, 18, 18, S.ink, 9); kit.text(page, step.get(f.id) || '', nx + 9, ny, { size: 10, font: 'bold', color: '#ffffff', align: 'center' });
 kit.text(page, kit.fit(f.name, room, { size: 12, font: 'bold' }), nx + 24, ny, { size: 12, font: 'bold', track: -0.02 });
-const why = WandExport.noCrossText(f); busy.push([nx, ny - 13, nx + Math.min(room, kit.width(f.name, { size: 12, font: 'bold' })) + 24, ny + (why ? 45 : 5)]);
+const why = WandExport.noCrossText(f), said = [nx, ny - 13, nx + Math.min(room, kit.width(f.name, { size: 12, font: 'bold' })) + 24, ny + (why ? 45 : 5)]; busy.push(said); taken.push(said);
 if (why) kit.wrap(why, room + 22, { size: 9.5, font: 'bold' }).forEach((l, i) => kit.text(page, l, nx, ny + 19 + i * 12, { size: 9.5, font: 'bold', color: S.alarm }));
 }
 }
 for (const l of boards) if (meets(l.xMm, l.yMm, l.widthMm, l.heightMm)) {
-const a = [X(l.xMm), Y(l.yMm), mmToPt(l.widthMm), mmToPt(l.heightMm)], nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 16;
+const a = [X(l.xMm), Y(l.yMm), mmToPt(l.widthMm), mmToPt(l.heightMm)], nx = Math.max(a[0], M) + 8, ny = Math.max(a[1], M) + 16, name = kit.fit(l.label, Math.min(a[0] + a[2], W - M) - nx - 6, { size: 10, font: 'bold' });
 kit.box(page, ...a, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
-if (Math.min(a[0] + a[2], W - M) - nx > 60 && ny < a[1] + a[3]) kit.text(page, kit.fit(l.label, Math.min(a[0] + a[2], W - M) - nx - 6, { size: 10, font: 'bold' }), nx, ny, { size: 10, font: 'bold' });
+if (Math.min(a[0] + a[2], W - M) - nx > 60 && ny < a[1] + a[3]) { kit.text(page, name, nx, ny, { size: 10, font: 'bold' }); busy.push(WandExport.textBox(kit, name, nx, ny, { size: 10, font: 'bold' })); }
 }
 for (const m of marks) if (meets(m.x - 4, m.y - 4, 8, 8)) kit.svg(page, `<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="${mmToPt(2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${X(m.x) - mmToPt(4)} ${Y(m.y)}L${X(m.x) + mmToPt(4)} ${Y(m.y)}M${X(m.x)} ${Y(m.y) - mmToPt(4)}L${X(m.x)} ${Y(m.y) + mmToPt(4)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
 const dash = `fill="none" stroke="${S.blue}" stroke-width="0.6" stroke-dasharray="4 3"`, nextX = X(t.overlapMinX), nextY = Y(t.overlapMinY);
@@ -189,16 +195,12 @@ if (t.row < grid.rows - 1) kit.svg(page, `<path d="M${M} ${nextY}L${W - M} ${nex
 for (const f of WandExport.printItems(model)) WandExport.knownHoles(f).forEach((d, i) => {
 if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
 const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
-WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
-const label = `${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}, ${_ioWith(real.fromFloorMm, units)} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
-kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
+const two = [`${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}`, `${_ioWith(real.fromFloorMm, units)} vom Boden`], label = two.join(', '), left = x + 26 + kit.width(label, { size: 8 }) > W - M;
 const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
-if (risk) kit.text(page, WandExport.riskLabel(risk), left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
-const at = [left ? x - 26 : x + 26, y + 15, { size: 8, font: 'bold', align: left ? 'right' : 'left' }];
-busy.push([x - mmToPt(8), y - mmToPt(8), x + mmToPt(8), y + mmToPt(8)], WandExport.textBox(kit, label, ...at), ...(risk ? [WandExport.textBox(kit, WandExport.riskLabel(risk), at[0], y + 25, at[2])] : []));
-if (f.noDrill) noted.push([x, y, left ? -1 : 1]);
+const measures = lines => WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, size: 8, font: 'bold', color: S.alarm }] : []), ...lines.map(t => ({ t, size: 8, color: S.alarm })), ...(risk ? [{ t: WandExport.riskLabel(risk), size: 8, font: 'bold', color: S.alarm }] : [])], 10, [left ? x - 26 : x + 26, y + 15, left ? 'right' : 'left'], true);
+holes.push({ x, y, side: left ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, labels: [Object.assign(measures([label]), { narrow: measures(two) })] });
 });
-for (const [x, y, side] of noted) { const z = WandExport.noDrillSize(kit, 10), r = WandExport.noDrillSpot(x, y, z.w, z.h, mmToPt(8), side, busy, [M + 2, M + 2, W - M - 2, H - M - 2]); WandExport.drawNoDrill(kit, page, r[0], r[1], 10); busy.push(r); }
+WandExport.drawHoles(kit, page, holes, busy, [M + 2, M + 2, W - M - 2, H - M - 2]);
 for (const b of [[0, 0, W, M], [0, H - M, W, M], [0, 0, M, H], [W - M, 0, M, H]]) kit.box(page, ...b, '#ffffff');
 kit.box(page, M, M, W - 2 * M, H - 2 * M, 'none', 0, `stroke="${S.line}" stroke-width="0.5"`);
 kit.box(page, M, M - 25, 34, 19, S.blue, 6); kit.text(page, t.label, M + 17, M - 11.5, { size: 11.5, font: 'bold', color: '#ffffff', align: 'center' });

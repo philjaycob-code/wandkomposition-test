@@ -24,7 +24,7 @@ const hanger = all.filter(f => f.drillPoints.length && f.drillPoints.some(d => d
 return { pictures: all.length, up, size, hanger, nails: list.flatMap(m => WandExport.printItems(m)).reduce((k, f) => k + WandExport.knownHoles(f).length, 0) };
 };
 const SAID = ['size-assumed', 'hardware-not-measured', 'hardware-estimated', 'hardware-edge-only', 'hardware-standing', 'hardware-invalid', 'no-frames', 'room-skipped', 'no-drill-said'];
-const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wall'];
+const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wall', 'frame-hung-over-zone'];
 const _yes = new Set();             // confirmed in this visit: every two pictures, by wall and idea (`pairs`, export-preflight.js)
 WandWays.forget = () => _yes.clear();
 WandWays.overlapOk = function (go = 'Trotzdem drucken') {

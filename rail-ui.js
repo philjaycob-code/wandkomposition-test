@@ -95,6 +95,7 @@ const el = document.getElementById('rail-y');
 if (el && el._wandShown && String(raw) === el._wandShown.text) return false;
 const v = WandUnits.parseNumberInput(raw);            // display unit → cm
 if (!Number.isFinite(v) || v < 0 || v > state.wall.height - 10) {
+WandUnits.sayUnread(el);
 WandUnits.setInputValue(document.getElementById('rail-y'), WandRail.get(state).railYCm);
 return false;
 }

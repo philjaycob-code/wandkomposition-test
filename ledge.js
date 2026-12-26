@@ -40,6 +40,10 @@ s.ui = s.ui || {};
 s.ui._ledge = on;
 s.ui._ledgeMoved = null;
 };
+WandLedge.leaves = function (s) {
+const on = (s.ui && s.ui._ledge) || {};
+return s.frames.filter(f => { const m = f.locked && on[f.id], z = m && WandLedge.list(s).find(q => q.id === m.ledge); return z && (z.x !== m.zx || z.y !== m.zy); });
+};
 WandLedge.follow = function (s) {
 const on = s.ui && s.ui._ledge;
 if (!on) return;
@@ -47,7 +51,7 @@ for (const f of s.frames) {
 const m = on[f.id], z = m && WandLedge.list(s).find(q => q.id === m.ledge);
 if (!z) continue;
 const moved = z.x !== m.zx || z.y !== m.zy || z.width !== m.zw || s.ui._ledgeMoved === z.id;
-if (!moved && f.height === m.height) continue;
+if (f.locked || (!moved && f.height === m.height)) continue;             // a locked picture never moves
 f.y = z.y - f.height;
 if (moved) f.x = m.x + (z.width === m.zw ? z.x - m.zx : 0);          // a longer ledge leaves the pictures where they are
 if (moved) s.ui._ledgeMoved = z.id;                                    // so that Esc brings them back too
@@ -74,7 +78,7 @@ WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)
 WandLedge.SCREWS = 'Die Löcher der Bilderleiste sind nicht geprüft, die App kennt ihre Lage nicht: dort jede Stelle mit dem Ortungsgerät prüfen. Trag sie bei der Leiste ein, dann prüft die App sie mit.';
 WandLedge.notes = function (model, len) {
 const W = model.wall.widthMm, H = model.wall.heightMm;
-return (model.ledges || []).map(l => (l.drillPoints || []).length
+return (model.ledges || []).map(l => l.noDrill ? `„${l.label}“ noch nicht montieren: zuerst in der App verschieben, dann neu drucken.` : (l.drillPoints || []).length
 ? `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links. Ihre ${l.drillPoints.length} Löcher stehen in der Tabelle (L).`
 : `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links, rechtes Ende ${len(W - l.xMm - l.widthMm)} von rechts. `
 + 'Löcher nach der Anleitung der Leiste, auch dort vorher mit dem Ortungsgerät prüfen.');

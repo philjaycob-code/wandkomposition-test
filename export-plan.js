@@ -77,27 +77,107 @@ return false;
 WandExport.drawTarget = function (kit, page, x, y, r, arm, color = WandExport.SHEET.alarm) {
 kit.svg(page, `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="${color}" stroke-width="1.4"/><path d="M${x - arm} ${y}L${x - 1.6} ${y}M${x + 1.6} ${y}L${x + arm} ${y}M${x} ${y - arm}L${x} ${y - 1.6}M${x} ${y + 1.6}L${x} ${y + arm}" fill="none" stroke="${color}" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="0.5" fill="${color}"/>`);
 };
-WandExport.noDrillSize = (kit, size) => ({ w: kit.width(WandExport.noDrillText({ noDrill: true }), { size, font: 'bold' }) + size * 1.1, h: size * 1.5 });
-WandExport.drawNoDrill = function (kit, page, x, y, size = 8) {
-const { w, h } = WandExport.noDrillSize(kit, size);
+WandExport.noDrillSize = (kit, size, nr) => ({ w: kit.width(WandExport.noDrillText({ noDrill: true, nr }), { size, font: 'bold' }) + size * 1.1, h: size * 1.5 });
+WandExport.drawNoDrill = function (kit, page, x, y, size = 8, nr) {
+const { w, h } = WandExport.noDrillSize(kit, size, nr);
 kit.box(page, x, y, w, h, WandExport.SHEET.ink, h * 0.25);
-kit.text(page, WandExport.noDrillText({ noDrill: true }), x + size * 0.55, y + h / 2 + size * 0.35, { size, font: 'bold', color: '#ffffff' });
+kit.text(page, WandExport.noDrillText({ noDrill: true, nr }), x + size * 0.55, y + h / 2 + size * 0.35, { size, font: 'bold', color: '#ffffff' });
 };
 WandExport.drawNoDrillRing = function (kit, page, points, half = 6) {
-const xs = points.map(p => p[0]), ys = points.map(p => p[1]), x = Math.min(...xs) - half, y = Math.min(...ys) - half;
-kit.box(page, x, y, Math.max(...xs) + half - x, Math.max(...ys) + half - y, 'none', 0, `stroke="${WandExport.SHEET.ink}" stroke-width="1.5"`);
+WandExport.drawNoDrillBoxes(kit, page, [WandExport.ringBox(points, half)]);
 };
-WandExport.noDrillSpot = function (x, y, w, h, arm, side, busy, area) {
-const beside = s => (s > 0 ? x + arm + 4 : x - arm - 4 - w);
-let best = null;
-for (let k = 0; k <= 24; k++) for (const top of [y + 2 + k * 4, y - h - 2 - k * 4]) for (const left of [beside(side), beside(-side), x - w / 2]) {
-const r = [left, top, left + w, top + h];
-if (r[0] < area[0] || r[1] < area[1] || r[2] > area[2] || r[3] > area[3]) continue;
-const cost = busy.reduce((n, b) => n + Math.max(0, Math.min(r[2], b[2]) + 1.5 - Math.max(r[0], b[0]) + 1.5) * Math.max(0, Math.min(r[3], b[3]) + 1.5 - Math.max(r[1], b[1]) + 1.5), 0);
-if (!cost) return r;
-if (!best || cost < best.cost) best = { cost, r };
+WandExport.ringBox = (points, half) => { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); return [Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half]; };
+WandExport.drawNoDrillBoxes = (kit, page, boxes, fine = []) => { for (const b of WandExport.joinBoxes(boxes, fine)) kit.box(page, b[0], b[1], b[2] - b[0], b[3] - b[1], 'none', 0, `stroke="${WandExport.SHEET.ink}" stroke-width="1.5"`); };
+const _epDist = (r, x, y) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3]));
+const _epCuts = (x0, y0, x1, y1, b) => {
+let a = 0, z = 1;
+for (const [p, d, lo, hi] of [[x0, x1 - x0, b[0], b[2]], [y0, y1 - y0, b[1], b[3]]]) {
+if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) return false; continue; }
+const t = [(lo - p) / d, (hi - p) / d].sort((q, r) => q - r); a = Math.max(a, t[0]); z = Math.min(z, t[1]);
 }
-return best ? best.r : [Math.max(area[0], Math.min(area[2] - w, beside(side))), Math.max(area[1], Math.min(area[3] - h, y + 2))].flatMap((v, i, a) => (i ? [v, a[0] + w, v + h] : [v]));
+return z - a > 1e-6;
+};
+const _epJoin = (r, x, y, half, ring) => {
+const px = Math.max(r[0], Math.min(r[2], x)), py = Math.max(r[1], Math.min(r[3], y)), far = Math.hypot(px - x, py - y) || 1;
+return half ? [px, py, Math.max(x - half, Math.min(x + half, px)), Math.max(y - half, Math.min(y + half, py))] : [px, py, x + (px - x) / far * ring, y + (py - y) / far * ring];
+};
+WandExport.noDrillSpot = function (x, y, w, h, arm, side, busy, area, { others = [], first = [], soft = [], half = 0, ring = arm * 0.375 } = {}) {
+busy = [...busy, [x - arm, y - arm, x + arm, y + arm]];
+const lefts = [], tops = [];
+for (let i = 0; i <= 16; i++) lefts.push(x - arm - 5 - w + i / 16 * (2 * arm + 10 + w));      // outside what drawHoles keeps free around a locked cross (arm + 3, and 1.5 of air)
+lefts.push(x - w / 2);
+for (const [i, l] of lefts.entries()) lefts[i] = Math.max(area[0], Math.min(area[2] - w, l));      // a cross at or beside the edge of the sheet
+for (let k = 0; k <= 55; k++) tops.push(y + 2 + k * 4, y - h - 2 - k * 4);
+const near = (r, all) => all.reduce((d, q) => Math.min(d, _epDist(r, q[0], q[1])), Infinity), fine = others.filter(q => q[2]);
+const crossed = busy.filter(b => !b.thin && !(b[0] < x && b[2] > x && b[1] < y && b[3] > y));
+const cost = r => {
+if (r[0] < area[0] - 0.01 || r[1] < area[1] - 0.01 || r[2] > area[2] + 0.01 || r[3] > area[3] + 0.01) return Infinity;
+const own = _epDist(r, x, y), l = _epJoin(r, x, y, half, ring), mid = (r[0] + r[2]) / 2 - x;
+let c = own + (Math.abs(mid) < arm ? 6 : mid * side < 0 ? 4 : 0) + (r[1] >= y + arm || r[3] <= y - arm ? 4 : 0) + 4 * Math.max(0, 14 - (near(r, fine) - own));
+const over = busy.reduce((n, b) => n + Math.max(0, Math.min(r[2], b[2]) + 1.5 - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[3]) + 1.5 - Math.max(r[1], b[1])), 0);
+if (over) c += 1e6 + over * 100;
+for (const [all, much] of [[others, 5e3], [fine, 5e4]]) { const d = near(r, all) - own; if (d < 0.5) c += much + 50 * (0.5 - d); }
+for (const b of soft) if (_epOver(b, r) > 0) c += 150;
+for (const q of others) if (q[0] > r[0] && q[0] < r[2]) c += 30;                      // not right above or below another cross
+return c + crossed.reduce((n, b) => n + (_epCuts(...l, b) ? 2e4 : 0), 0);
+};
+for (const r of first) if (cost(r) < 4e3) return r;
+let best = null;
+for (const top of tops) for (const left of lefts) { const r = [left, top, left + w, top + h], c = cost(r); if (c < Infinity && (!best || c < best.c)) best = { c, r }; }
+if (best) return best.r;
+const l = Math.max(area[0], Math.min(area[2] - w, side > 0 ? x + arm + 5 : x - arm - 5 - w)), t = Math.max(area[1], Math.min(area[3] - h, y + 2));      // the cross itself lies beside the sheet
+return [l, t, l + w, t + h];
+};
+WandExport.drawHoles = function (kit, page, holes, busy, area, noteSize = 10) {
+const { mmToPt } = WandExport, arm = mmToPt(8), ring = mmToPt(3), taken = [...busy], out = new Map();
+for (const q of holes) {
+const rest = holes.filter(p => p !== q), others = rest.map(p => [p.x, p.y, !p.noDrill]);
+const half = q.noDrill ? Math.min(arm + 2, ...others.map(p => Math.max(Math.abs(p[0] - q.x), Math.abs(p[1] - q.y)) - arm - 1.5)) : 0;
+out.set(q, { x: q.x, y: q.y, others, half: half >= ring + 3.5 ? half : 0, note: null, nr: null, labels: [], drawn: [], named: [] });
+const r = arm + (q.noDrill ? 3 : 0); taken.push([q.x - r, q.y - r, q.x + r, q.y + r]);
+}
+const unclear = (r, q) => q.no && holes.some(p => p.no !== q.no && _epDist(r, p.x, p.y) < _epDist(r, q.x, q.y) + 2);
+const usual = q => q.labels.flatMap(l => l.first.map(([a, b]) => [a, b, a + l.w, b + l.h]));
+const place = (q, w, h, more) => WandExport.noDrillSpot(q.x, q.y, w, h, arm, q.side, taken, area, { others: out.get(q).others, ring, ...more });
+const note = (q, nr, soft) => { const z = WandExport.noDrillSize(kit, noteSize, nr); return { nr, r: place(q, z.w, z.h, { half: out.get(q).half, soft }) }; };
+const noted = holes.filter(q => q.noDrill), soft = holes.flatMap(usual), put = (q, n) => { Object.assign(out.get(q), { note: n.r, nr: n.nr }); taken.push(n.r); };
+for (const q of noted) { let n = note(q, q.pile && q.no ? q.no : null, soft); if (!n.nr && unclear(n.r, q)) n = note(q, q.no, soft); put(q, n); }
+for (const q of [...noted, ...holes.filter(p => !p.noDrill)]) {
+const o = out.get(q);
+for (let l of q.labels) {
+const find = v => { const first = v.first.map(([a, b]) => [a, b, a + v.w, b + v.h]), r = place(q, v.w, v.h, { first }); return [r, first.includes(r)]; };
+let [r, asUsual] = find(l), named = false;
+if (!asUsual && l.narrow) { l = l.narrow; [r] = find(l); }
+if (l.named && unclear(r, q)) { l = l.named(q.no); [r] = find(l); named = true; }
+o.labels.push(r); o.drawn.push(l); o.named.push(named); taken.push(r);
+}
+}
+for (const q of noted) {
+const o = out.get(q), gap = (r, l) => Math.hypot(Math.max(l[0] - r[2], r[0] - l[2], 0), Math.max(l[1] - r[3], r[1] - l[3], 0)), to = all => Math.min(Infinity, ...all.flatMap(p => out.get(p).labels).map(l => gap(o.note, l)));
+if (o.nr || !q.no || to(holes.filter(p => p.no !== q.no)) > Math.min(12, to(holes.filter(p => p.no === q.no)))) continue;
+taken.splice(taken.indexOf(o.note), 1);
+const n = note(q, q.no, []), free = !taken.some(t => _epOver(t, n.r) > 0.3) && !unclear(n.r, q);
+put(q, free ? n : { r: o.note, nr: null });
+}
+const line = (r, q, half, color, width) => { const [a, b, c, d] = _epJoin(r, q.x, q.y, half, ring); if (Math.hypot(a - c, b - d) > 0.4) kit.svg(page, `<path d="M${a} ${b}L${c} ${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`); };
+for (const q of holes) out.get(q).drawn.forEach((l, i) => {
+const r = out.get(q).labels[i];
+if (_epDist(r, q.x, q.y) > arm + 12 || holes.some(p => p !== q && _epDist(r, p.x, p.y) < _epDist(r, q.x, q.y) + 6)) line(r, q, 0, l.color, 0.6);      // away from its cross, or the next is hardly farther: a thin line leads back
+l.draw(r[0], r[1], (r[0] + r[2]) / 2 < q.x);
+});
+for (const q of holes) { const o = out.get(q); if (q.noDrill) line(o.note, q, o.half, WandExport.SHEET.ink, 1.5); }
+for (const q of holes) WandExport.drawTarget(kit, page, q.x, q.y, ring, arm);
+for (const q of holes) { const o = out.get(q); if (o.half) WandExport.drawNoDrillRing(kit, page, [[q.x, q.y]], o.half); if (q.noDrill) WandExport.drawNoDrill(kit, page, o.note[0], o.note[1], noteSize, o.nr); }
+return holes.map(q => out.get(q));
+};
+WandExport.holeLabel = function (kit, page, lines, lead, [x, y, align], ground = false) {
+const w = Math.max(...lines.map(l => kit.width(l.t, l))), up = lines[0].size * 0.8, h = up + (lines.length - 1) * lead + lines[lines.length - 1].size * 0.28;
+const named = /^Nr\. /.test(lines[0].t) ? null : no => WandExport.holeLabel(kit, page, [{ ...lines[0], t: `Nr. ${no}`, font: 'bold' }, ...lines], lead, [x, y, align], ground);
+return { w, h, color: lines[0].color, named, first: [[align === 'right' ? x - w : align === 'center' ? x - w / 2 : x, y - up]], draw: (a, b, right) => lines.forEach((l, i) => {
+const lx = align === 'center' ? a + w / 2 : right ? a + w : a, ly = b + up + i * lead, lw = kit.width(l.t, l), al = align === 'center' ? 'center' : right ? 'right' : 'left';
+if (ground) kit.box(page, (align === 'center' ? lx - lw / 2 : right ? lx - lw : lx) - 1.5, ly - l.size * 0.85, lw + 3, l.size * 1.2, '#ffffff');
+kit.text(page, l.t, lx, ly, { ...l, align: al });
+}) };
 };
 WandExport.textBox = function (kit, t, x, y, o) {
 const w = kit.width(t, o), left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
@@ -125,6 +205,29 @@ WandExport.rowFixing = function (r, model) {
 const studs = WandExport.studsOf(model);
 if (!studs.length || r.gap || r.ledge || r.edgeOnly || r.fromLeftMm == null) return null;
 return WandStuds.fixing(WandStuds.at(r.fromLeftMm / 10, studs), WandStuds.of(WandExport.sourceOf(model)));
+};
+WandExport.inPile = (model, f) => model.frames.some(q => q.id !== f.id && Math.min(q.xMm + q.widthMm, f.xMm + f.widthMm) - Math.max(q.xMm, f.xMm) > 1 && Math.min(q.yMm + q.heightMm, f.yMm + f.heightMm) - Math.max(q.yMm, f.yMm) > 1);
+const _epOver = (a, b) => Math.max(0, Math.min(Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1])));
+const _epNumber = function ({ mid, size, len, a, own, foreign, over, others, pile, taken }) {
+const at = (x, y, s) => [x - s * 0.31 * len - 0.8, y - s * 0.37, x + s * 0.31 * len + 0.8, y + s * 0.37], usual = at(...mid, size), far = (r, all) => Math.min(...all.map(p => _epDist(r, p[0], p[1])));
+if (!pile && !taken.some(t => _epOver(t, usual) > 0.3)) return { r: usual, size, moved: false };
+let best = null;
+const most = Math.min(12, Math.max(7, size));
+for (const s of [most, most * 0.8, most * 0.65, 5].filter((v, i, l) => v >= 5 && l.indexOf(v) === i)) {
+const xs = [mid[0]], ys = [mid[1]], w = s * 0.31 * len + 0.8, h = s * 0.37;
+for (let i = 0; i <= 12; i++) { xs.push(a[0] + w + 1 + i / 12 * Math.max(0, a[2] - a[0] - 2 * w - 2)); ys.push(a[1] + h + 1 + i / 12 * Math.max(0, a[3] - a[1] - 2 * h - 2)); }
+for (const [x, y] of own) { xs.push(x, x - 5 - w, x + 5 + w, x - 8 - w, x + 8 + w); ys.push(y, y - 5 - h, y + 5 + h, y - 8 - h, y + 8 + h); }
+for (const t of taken) if (_epOver(t, [a[0], a[1] - 12, a[2], a[3] + 12]) > 0) ys.push(t[1] - h, t[3] + h);      // right beside what is there
+for (const x of xs) for (const y of ys) {
+const r = at(x, y, s), d = own.length ? far(r, own) : 0;
+let c = d + (most - s) * 4 + taken.reduce((n, t) => n + (_epOver(t, r) > 0.2 ? 5000 + 500 * _epOver(t, r) : 0), 0);
+if (own.length && foreign.length && far(r, foreign) < d + 1) c += 2000;
+c += 15 * Math.max(0, a[0] - r[0], a[1] - r[1], r[2] - a[2], r[3] - a[3]) + over.reduce((n, o) => n + (_epOver(o, r) > 0.2 ? 40 : 0), 0) + others.reduce((n, o) => n + (_epOver(o, r) > 0.2 ? 6 : 0), 0);
+if (others.some(o => !_epOver(o, a) && _epOver(o, r) > 0.2)) c += 3000;                                 // there it would be the number of that picture
+if (!best || c < best.c) best = { c, r, size: s, moved: true };
+}
+}
+return best;
 };
 WandExport.drawWallPlan = function (kit, page, model, x, y, w, maxH, opts = {}) {
 const S = WandExport.SHEET, W = model.wall.widthMm, H = model.wall.heightMm, k = Math.min(w / W, maxH / H), pw = W * k, h = H * k;
@@ -167,30 +270,35 @@ kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
 for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 3"/>`);
 const frames = opts.focus ? null : WandExport.noDrillFrames(model, k), ring = q => (!q.noDrill ? 0 : frames ? frames.get(q.id) || 0 : 6);       // with a focus no other cross is drawn
 const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
-for (const f of model.frames) {
-const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
-const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : f.hangs ? '#dfe1e8' : '#ffffff', edge = off ? '#b4b6c0' : S.ink;
-const line = `fill="${paper}" stroke="${edge}" stroke-width="0.9"${WandExport.fillIn() && f.sizeAssumed ? ' stroke-dasharray="3 2"' : ''}`;
-kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${line}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${line}/>`);
-if (step.has(f.id) && !opts.focus) {
-const ys = WandExport.shownHoles(f).map(d => py(d.absYMm)), clear = ring(f) ? ring(f) + 1.5 : 4.5, low = ys.length ? Math.max(...ys) + clear : a[1], high = ys.length ? Math.min(...ys) - clear : a[1] + a[3];
-const below = a[1] + a[3] - low >= high - a[1], [from, to] = below ? [low, a[1] + a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, a[2] * 0.6));
-const mid = !ring(f) || to - from >= size ? (from + to) / 2 : below ? low + size / 2 : high - size / 2;       // never on the frame, rather beyond the picture's edge
-kit.text(page, step.get(f.id), a[0] + a[2] / 2, mid + size * 0.35, { size, font: 'bold', align: 'center' });
+const box = f => [px(f.xMm), py(f.yMm), px(f.xMm + f.widthMm), py(f.yMm + f.heightMm)], order = opts.focus ? [...model.frames.filter(f => f.id !== opts.focus), ...model.frames.filter(f => f.id === opts.focus)] : model.frames;
+const outline = (f, look) => { const a = box(f), w2 = (a[2] - a[0]) / 2, h2 = (a[3] - a[1]) / 2; kit.svg(page, f.shape === 'circle' || f.shape === 'oval' ? `<ellipse cx="${a[0] + w2}" cy="${a[1] + h2}" rx="${w2}" ry="${h2}" ${look}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${2 * w2}" height="${2 * h2}" ${look}/>`); };
+const above = new Map(order.map((f, n) => [f, order.slice(n + 1).filter(q => _epOver(box(f), box(q)) > 0.5)]));
+for (const f of order) {
+const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : f.hangs ? '#dfe1e8' : '#ffffff';
+outline(f, `fill="${paper}" stroke="${off ? '#b4b6c0' : S.ink}" stroke-width="0.9"${WandExport.fillIn() && f.sizeAssumed ? ' stroke-dasharray="3 2"' : ''}`);
 }
-if (off) continue;
-for (const d of WandExport.shownHoles(f)) {
-const cx = px(d.absXMm), cy = py(d.absYMm);
-kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);
-}
-if (ring(f) && WandExport.shownHoles(f).length) WandExport.drawNoDrillRing(kit, page, WandExport.shownHoles(f).map(d => [px(d.absXMm), py(d.absYMm)]), ring(f));
-}
+if (!opts.focus) for (const f of order) if (above.get(f).length) outline(f, `fill="none" stroke="${S.quiet}" stroke-width="0.5" stroke-dasharray="1.5 2"`);      // the edges that are covered
 for (const l of model.ledges || []) if (opts.focus === l.id) kit.box(page, px(l.xMm), py(l.yMm), l.widthMm * k, Math.max(3, l.heightMm * k), S.yellow, 0, `stroke="${S.ink}" stroke-width="0.9"`);
-for (const l of model.ledges || []) if (!opts.focus || opts.focus === l.id) for (const d of l.drillPoints || []) {
-const cx = px(d.absXMm), cy = py(d.absYMm);
-kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="1.6" fill="none" stroke="${S.alarm}" stroke-width="0.7"/><path d="M${cx - 3} ${cy}L${cx + 3} ${cy}M${cx} ${cy - 3}L${cx} ${cy + 3}" fill="none" stroke="${S.alarm}" stroke-width="0.7"/>`);
-}
-for (const l of model.ledges || []) if (ring(l) && l.drillPoints.length && (!opts.focus || opts.focus === l.id)) WandExport.drawNoDrillRing(kit, page, l.drillPoints.map(d => [px(d.absXMm), py(d.absYMm)]), Math.min(5, ring(l)));
+const items = [...order.map(f => ({ q: f, holes: WandExport.shownHoles(f), r: 2.3, arm: 4, width: 0.8, most: 6 })), ...(model.ledges || []).map(l => ({ q: l, holes: l.drillPoints || [], r: 1.6, arm: 3, width: 0.7, most: 5 }))]
+.filter(i => i.holes.length && (!opts.focus || opts.focus === i.q.id)).map(i => ({ ...i, at: i.holes.map(d => [px(d.absXMm), py(d.absYMm)]) }));
+for (const i of items) for (const [cx, cy] of i.at) kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="${i.r}" fill="none" stroke="${S.alarm}" stroke-width="${i.width}"/><path d="M${cx - i.arm} ${cy}L${cx + i.arm} ${cy}M${cx} ${cy - i.arm}L${cx} ${cy + i.arm}" fill="none" stroke="${S.alarm}" stroke-width="${i.width}"/>`);
+const rings = WandExport.joinBoxes(items.filter(i => ring(i.q)).map(i => WandExport.ringBox(i.at, Math.min(i.most, ring(i.q)))), items.filter(i => !i.q.noDrill).flatMap(i => i.at));
+WandExport.drawNoDrillBoxes(kit, page, rings);
+if (opts.focus) return h;
+const taken = [...items.flatMap(i => i.at.map(([cx, cy]) => [cx - i.arm, cy - i.arm, cx + i.arm, cy + i.arm])), ...rings.map(b => [b[0] - 0.8, b[1] - 0.8, b[2] + 0.8, b[3] + 0.8])];
+const place = (f, late) => {
+const a = box(f), own = (items.find(i => i.q === f) || { at: [] }).at, foreign = items.filter(i => i.q !== f).flatMap(i => i.at), over = above.get(f), pile = over.length > 0 || order.some(q => above.get(q).includes(f));
+const ys = own.map(p => p[1]), clear = ring(f) ? ring(f) + 1.5 : 4.5, low = ys.length ? Math.max(...ys) + clear : a[1], high = ys.length ? Math.min(...ys) - clear : a[3];
+const below = a[3] - low >= high - a[1], [from, to] = below ? [low, a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, (a[2] - a[0]) * 0.6));
+const mid = !ring(f) || to - from >= size ? (from + to) / 2 : below ? low + size / 2 : high - size / 2;       // never on the frame, rather beyond the picture's edge
+const spot = _epNumber({ mid: [(a[0] + a[2]) / 2, mid], size, len: String(step.get(f.id)).length, a, own, foreign, over: over.map(box), others: order.filter(q => q !== f).map(box), pile, taken });
+if (spot.moved && !late) return true;
+taken.push(spot.r);
+if (pile || spot.moved) kit.box(page, ...spot.r.slice(0, 2), spot.r[2] - spot.r[0], spot.r[3] - spot.r[1], '#ffffff', 1.5);      // readable on whatever lies there
+kit.text(page, step.get(f.id), (spot.r[0] + spot.r[2]) / 2, (spot.r[1] + spot.r[3]) / 2 + spot.size * 0.35, { size: spot.size, font: 'bold', align: 'center' });
+return false;
+};
+for (const f of order.filter(q => step.has(q.id)).filter(q => place(q, false))) place(f, true);
 return h;
 };
 WandExport.appendLookPage = async function (doc, kit, model, opts) {

@@ -125,8 +125,25 @@ if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hä
 const [h] = hits;
 return `${name(h.i)} hängt schon, ${h.whole ? 'liegt im Plan aber ganz ausserhalb der Wand' : `ragt im Plan aber ${len(h.over)} ${_WC_OVER[h.by]}`}. ${again}`;
 };
+WandChecks.hungOver = function (frames, zones, hangs, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+if (!WandChecks.onlyWarns() || !window.WandZones) return [];
+const up = frames.filter(hangs).map(f => ({ ...f, drillPoints: [] })), of = id => zones.find(z => z.id === id);
+return !up.length ? [] : WandZones.findIssues({ zones, frames: up }, tol).frameHits.filter(h => of(h.zoneId).kind !== 'furniture').map(h => {
+const z = of(h.zoneId);
+return { f: frames.find(f => f.id === h.frameIds[0]), z, by: WandZones.kindOf(z).blocks === 'edge' ? 'edge' : _overlapDepth(frames.find(f => f.id === h.frameIds[0]), z) > tol ? 'over' : 'near' };
+});
+};
+WandChecks.hungOverTexts = function (hits, name = f => WandChecks.called(f.name)) {
+const out = [], where = { over: 'über', near: 'zu nah an', edge: 'über dem Rand von' };
+for (const z of new Set(hits.map(h => h.z))) for (const by of Object.keys(where)) {
+const list = hits.filter(h => h.z === z && h.by === by), one = list.length === 1;
+if (list.length) out.push(`${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 'hängt' : 'hängen'} schon, ${one ? 'liegt' : 'liegen'} im Plan aber ${where[by]} „${z.label}“. Miss nochmals nach.`);
+}
+return [...new Set(out)];
+};
 WandChecks.ideasOutsideText = function (s) {
-const off = WandVariants.list(s).filter(v => v.id !== s.activeVariantId && v.layout).map(v => ({ name: `„${v.name}“`, n: WandChecks.outside(v.layout.frames || [], s.wall).length })).filter(v => v.n);
+const called = (v, i) => (window.WandHome && WandHome.on() ? WandHome.ideaName(v, i) : v.name);      // as in the header: "Idee A", never the "Idee 1" it is saved as
+const off = WandVariants.list(s).map((v, i) => ({ v, i })).filter(({ v }) => v.id !== s.activeVariantId && v.layout).map(({ v, i }) => ({ name: `„${called(v, i)}“`, n: WandChecks.outside(v.layout.frames || [], s.wall).length })).filter(v => v.n);
 if (!off.length) return '';
 if (off.length > 1) return `In ${_wcAnd(off.map(v => v.name), 4)} liegen Bilder nicht ganz auf der Wand.`;
 return `In ${off[0].name} ${off[0].n === 1 ? 'liegt ein Bild' : `liegen ${off[0].n} Bilder`} nicht ganz auf der Wand.`;
@@ -202,14 +219,15 @@ if (window.WandZones && WandZones.list(s).length) {
 const zones = WandZones.list(s);
 const ledges = window.WandLedge ? WandLedge.asFrames(s) : [];                                                                    // the ledges with entered screws
 const found = WandZones.findIssues({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall }, tol), { drillHits, cableHits } = found;
-const near = soft ? WandChecks.nearFurniture(frames, zones, tol) : [], hard = h => !soft || zones.find(z => z.id === h.zoneId).kind !== 'furniture';
-const frameHits = found.frameHits.filter(h => hard(h) || near.some(n => n.z.id === h.zoneId && n.f.id === h.frameIds[0])), fails = frameHits.some(hard);
+const near = soft ? WandChecks.nearFurniture(frames, zones, tol) : [], up = WandChecks.hungOver(frames, zones, f => !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s)), tol);
+const hung = h => up.find(q => q.z.id === h.zoneId && q.f.id === h.frameIds[0]), hard = h => !soft || (zones.find(z => z.id === h.zoneId).kind !== 'furniture' && !hung(h));
+const frameHits = found.frameHits.filter(h => hard(h) || hung(h) || near.some(n => n.z.id === h.zoneId && n.f.id === h.frameIds[0])).map(h => (hung(h) ? { ...h, message: WandChecks.hungOverTexts([hung(h)])[0] } : h)), fails = frameHits.some(hard);
 if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).blocks === 'edge' || WandZones.kindOf(z).reach)) {
 out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
 pass: !fails, status: fails ? 'fail' : frameHits.length ? 'warn' : 'pass', failures: frameHits });
 }
 const drilled = !(window.WandRail && WandRail.isRail(s)) || ledges.length > 0;
-if (drilled && zones.some(z => WandZones.kindOf(z).blocks === 'drill')) {
+if (drilled && (drillHits.length || zones.some(z => WandZones.kindOf(z).blocks === 'drill'))) {      // a lamp or a radiator forbids only the holes inside it: said when there is one
 out.push({ kind: 'implicit', check: 'zones-drill', label: 'Bohrpunkte ausserhalb der Bohrverbotszonen',
 pass: drillHits.length === 0, status: drillHits.length ? 'fail' : 'pass', failures: drillHits });
 }

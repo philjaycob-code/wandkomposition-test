@@ -43,11 +43,20 @@ const phone = room ? Math.max(r.top + room.top - 8, WandFull.headEnd()) : 0;
 const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
 const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
 const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);
-const free = y => !frames.some(f => f.left < x + w / 2 && x - w / 2 < f.right && f.top < y + h && y < f.bottom);
-const clear = y => !task || !(task.left < x + w / 2 && x - w / 2 < task.right && task.top < y + h && y < task.bottom);
+const on = (f, y, at = x) => f.left < at + w / 2 && at - w / 2 < f.right && f.top < y + h && y < f.bottom;
+const free = y => !frames.some(f => on(f, y));
+const clear = y => !task || !on(task, y);
 const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : [])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
-const y = spots.find(free) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top);
-el.style.setProperty('--toast-x', `${x}px`);
+let y = spots.find(free) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top), left = x;
+const thing = window.zoneSaidBox ? zoneSaidBox() : null;
+if (thing) {
+const ys = [...spots, thing.bottom + 8, thing.top - 8 - h].filter(v => v >= top && v + h <= floor + 8);
+const xs = [x, thing.right + 8 + w / 2, thing.left - 8 - w / 2].filter(v => v === x || (v - w / 2 >= r.left + 8 && v + w / 2 <= r.right - (room ? room.right - 14 : 0) - 8));
+const places = xs.flatMap(a => ys.map(b => ({ x: a, y: b }))).filter(p => !on(thing, p.y, p.x));
+const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !task || !on(task, p.y, p.x));
+if (best) { y = best.y; left = best.x; }
+}
+el.style.setProperty('--toast-x', `${left}px`);
 el.style.setProperty('--toast-y', `${y}px`);
 }
 };
@@ -88,11 +97,13 @@ el.classList.remove('has-action');
 };
 WandImagePool._toast = function(msg) {
 const el = WandImagePool._toastEnsureNode();
+msg = WandImagePool._toastAlso(msg);
 el.textContent = String(msg || '');
 el.classList.add('show');
 el.classList.remove('has-action');
 WandImagePool._toastSchedule(WandImagePool._toastDurationFor(msg));
 };
+WandImagePool._toastAlso = msg => msg;
 WandImagePool._toastDurationFor = function(msg) {
 const words = String(msg || '').trim().split(/\s+/).filter(Boolean).length;
 return Math.min(8000, Math.max(2500, 2000 + 60 * words));
@@ -104,7 +115,7 @@ el.classList.add('has-action');
 el.innerHTML = '';
 const span = document.createElement('span');
 span.className = 'wand-pool-toast-msg';
-span.textContent = String(message || '');
+span.textContent = String(WandImagePool._toastAlso(message) || '');
 const btn = document.createElement('button');
 btn.type = 'button';
 btn.className = 'wand-pool-toast-action';

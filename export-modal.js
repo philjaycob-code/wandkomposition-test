@@ -42,7 +42,7 @@ if (btn) { btn.disabled = false; btn.title = ''; }
 return false;
 }
 const order = { critical: 0, warning: 1, info: 2 };
-const sorted = [...result.issues].sort((a, b) =>
+const sorted = (result.nothing ? result.issues.filter(i => i.type === 'nothing-to-drill') : [...result.issues]).sort((a, b) =>
 (order[a.severity] ?? 99) - (order[b.severity] ?? 99));
 const escape = (s) => String(s).replace(/[&<>"']/g, c =>
 ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -53,9 +53,9 @@ const items = sorted.map(i => `
       <span class="export-preflight-msg">${escape(i.message)}${i.wallId && i.wallId !== state.activeWallId ? ` <button type="button" class="export-open-wall" data-open-wall="${escape(i.wallId)}">Wand ${escape(i.letter)} öffnen</button>` : ''}</span>
     </li>`).join('');
 warnEl.innerHTML = `
-    <div class="export-preflight-header" data-testid="export-preflight-summary">${escape(result.summary)}</div>
+    ${result.nothing ? '' : `<div class="export-preflight-header" data-testid="export-preflight-summary">${escape(result.summary)}</div>`}
     <ul class="export-preflight-list" data-testid="export-preflight-list">${items}</ul>
-    ${result.hasCritical
+    ${result.hasCritical && !result.nothing
 ? '<div class="export-preflight-blocker" data-testid="export-preflight-blocker">Export blockiert — bitte zuerst kritische Punkte beheben.</div>'
 : ''}
   `;
@@ -67,7 +67,7 @@ result.hasWarning  ? 'export-warning-warning'  :
 'export-warning-info');
 if (btn) {
 btn.disabled = !!result.hasCritical;
-btn.title = result.hasCritical
+btn.title = result.nothing ? result.nothing : result.hasCritical
 ? 'Export ist wegen kritischer Probleme deaktiviert.'
 : '';
 }
@@ -201,7 +201,14 @@ const selectedOnly = document.getElementById('export-sel-only')?.checked || fals
 const formatId    = document.getElementById('export-ps-format')?.value || 'auto';
 const customRollWidthMm = WandExport._readCustomRollWidthMm();
 const room = WandExport._allWalls() ? WandExport.roomWalls(state) : null, go = room && WandExport.roomSheets(workflow, room.walls).walls;
-if (room) return WandExport.roomPreflight(go.length ? { ...room, walls: go } : room, m => WandExport._preflightOf(m, workflow, formatId, customRollWidthMm));
+if (room) {
+const pf = WandExport.roomPreflight(go.length ? { ...room, walls: go } : room, m => WandExport._preflightOf(m, workflow, formatId, customRollWidthMm));
+if (room.walls.length && !go.length) {                      // every wall is left out: the button would only end in an error (MZ-4)
+pf.nothing = WandExport.nothingText(workflow, room.walls); pf.hasCritical = true;
+pf.issues.push({ severity: 'critical', type: 'nothing-to-drill', message: pf.nothing });
+}
+return pf;
+}
 const model = WandExport.createExportModelFromState(window.state, {
 selectedOnly,
 onWarn: () => {},   // preflight subsumes these; collect via WandExport.runPreflight
@@ -227,6 +234,11 @@ if (pb) tiledEstimate = WandExport.estimateA4PageCount(pb.print);
 return WandExport.runPreflight(model, { workflow, formatId, tiledEstimate, customRollWidthMm });
 };
 WandExport._allWalls = () => !document.getElementById('export-scope').hidden && document.querySelector('input[name="export-scope"]:checked')?.value === 'all';
+WandExport._previewWall = function (workflow) {
+const room = ['tiled', 'printshop'].includes(workflow) && WandExport._allWalls() ? WandExport.roomWalls(window.state) : null;
+const walls = room ? WandExport.roomSheets(workflow, room.walls).walls : [];
+return walls.some(w => w.wallId === state.activeWallId) ? null : walls[0] || null;
+};
 WandExport._refreshScope = function () {
 const box = document.getElementById('export-scope'), workflow = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
 const room = WandExport.roomWalls(window.state);
@@ -234,11 +246,11 @@ box.hidden = !room || !WandExport.ROOM_WORKFLOWS.includes(workflow);
 const all = WandExport._allWalls(), only = document.getElementById('export-sel-only');
 if (only) only.disabled = all;                                  // a selection belongs to the open wall
 if (box.hidden) return;
-const go = WandExport.roomSheets(workflow, room.walls), letters = (go.walls.length ? go.walls : room.walls).map(w => w.letter), me = WandRoom.letter(state, state.activeWallId);
+const go = WandExport.roomSheets(workflow, room.walls), letters = (go.walls.length ? go.walls : room.walls).map(w => w.letter), me = WandRoom.letter(state, state.activeWallId), shown = WandExport._previewWall(workflow);
 document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
 document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
 const files = ['tiled', 'printshop'].includes(workflow);            // the drill strip says it itself (home-export.js)
-document.getElementById('export-scope-note').textContent = !all ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Vorschau und Seitenzahl unten gelten für Wand ${me}.`
+document.getElementById('export-scope-note').textContent = !all || (room.walls.length && !go.walls.length) ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Vorschau und Seitenzahl unten gelten für Wand ${shown ? shown.letter : me}.`
 : ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', WandExport.skippedText([...room.skipped, ...go.left])].filter(Boolean).join(' ');
 };
 WandExport._getExportModel = function(options) {
@@ -344,7 +356,8 @@ WandExport._refreshScope();
 try {
 const { createExportModelFromState, calculatePrintBounds,
 estimateA4PageCount } = WandExport;
-const model = createExportModelFromState(window.state, { onWarn: () => {}, onError: () => {} });
+const other = WandExport._previewWall(document.querySelector('input[name="export-workflow"]:checked')?.value);
+const model = other ? other.model : createExportModelFromState(window.state, { onWarn: () => {}, onError: () => {} });
 if (model && model.frames.length) {
 const pb = calculatePrintBounds(WandExport.printItems(model), {
 paddingMm: WandExport.TILED_PADDING_MM,
@@ -381,7 +394,8 @@ const cap     = document.getElementById('export-print-preview-caption');
 if (!section || !body || !cap) return;
 let model;
 try {
-model = WandExport.createExportModelFromState(window.state, {
+const other = WandExport._previewWall(document.querySelector('input[name="export-workflow"]:checked')?.value);
+model = other ? other.model : WandExport.createExportModelFromState(window.state, {
 selectedOnly: document.getElementById('export-sel-only')?.checked || false,
 onWarn: () => {}, onError: () => {},
 });

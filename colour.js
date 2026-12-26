@@ -30,11 +30,14 @@ let c = C;
 while (c > 0 && _wcLchRgb(H, L, c).some(v => v < -0.0015 || v > 1.0015)) c -= 0.5;      // not on a screen: as much chroma as it can show
 return _wcHex(_wcLchRgb(H, L, Math.max(0, c)).map(v => 255 * _wcGam(_wcIn(v, 0, 1))));
 }
-function _wcToHlc(hex) {
+WandColour.lab = function (hex) {
 const [r, g, b] = _wcRgb(hex).map(v => _wcLin(v / 255)), f = t => (t > 216 / 24389 ? Math.cbrt(t) : t * 841 / 108 + 4 / 29);
 const X = f((0.4360747 * r + 0.3850649 * g + 0.1430804 * b) / 0.9642957), Y = f(0.2225045 * r + 0.7168786 * g + 0.0606169 * b), Z = f((0.0139322 * r + 0.0971045 * g + 0.7141733 * b) / 0.8251046);
-const A = 500 * (X - Y), B = 200 * (Y - Z), C = Math.round(Math.hypot(A, B));
-return [C ? Math.round((Math.atan2(B, A) * 180 / Math.PI + 360) % 360) % 360 : 0, Math.round(116 * Y - 16), C];
+return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+};
+function _wcToHlc(hex) {
+const [L, A, B] = WandColour.lab(hex), C = Math.round(Math.hypot(A, B));
+return [C ? Math.round((Math.atan2(B, A) * 180 / Math.PI + 360) % 360) % 360 : 0, Math.round(L), C];
 }
 WandColour.code = function (hex, kind = WandColour.kind) {
 if (kind === 'RGB') return _wcRgb(hex).join(' ');
@@ -42,9 +45,22 @@ if (kind === 'HSL') return _wcToHsl(hex).join(' ');
 if (kind === 'HLC') return (([h, l, c]) => `H${h} L${l} C${c}`)(_wcToHlc(hex));
 return hex;
 };
+WandColour._typed = null;
+WandColour.shown = function (hex, kind = WandColour.kind) {
+const t = WandColour._typed;
+return t && t.hex === hex && t.kind === kind ? t.text : WandColour.code(hex, kind);
+};
+WandColour._keep = function (text, hex, chosen = WandColour.kind) {
+const n = (text.match(/\d+/g) || []).map(Number), kind = /^\s*h\s*\d/i.test(text) ? 'HLC' : /^\s*hsl/i.test(text) ? 'HSL' : /^\s*\d+\s*%?[\s,]/.test(text) ? chosen : '';
+WandColour._typed = null;
+if (!['HLC', 'HSL'].includes(kind) || n.length !== 3) return;
+const real = kind === 'HLC' ? _wcToHlc(hex) : _wcToHsl(hex), near = kind === 'HLC' ? Math.abs(real[1] - n[1]) <= 1 && Math.abs(real[2] - n[2]) <= 1 : true;
+if (near) WandColour._typed = { hex, kind, text: kind === 'HLC' ? `H${n[0]} L${n[1]} C${n[2]}` : n.join(' ') };
+};
 WandColour.parse = function (text, kind = WandColour.kind) {
 const t = String(text || '').trim().toLowerCase();
-let m = /^#([0-9a-f]{3})$/.exec(t);
+let m = /^#?([0-9a-f]{3})$/.exec(t);
+if (m && kind !== 'Hex' && /^\d+$/.test(t)) return null;      // the first of three figures, not a colour
 if (m) return '#' + m[1].replace(/./g, '$&$&');
 m = /^#?([0-9a-f]{6})$/.exec(t);
 if (m) return '#' + m[1];
@@ -57,26 +73,33 @@ if (how === 'rgb') return n.every(v => v <= 255) ? _wcHex(n) : null;
 if (how === 'hsl') return n[0] <= 360 && n[1] <= 100 && n[2] <= 100 ? _wcFromHsl(...n) : null;
 return n[0] <= 360 && n[1] <= 100 ? _wcFromHlc(...n) : null;
 };
-WandColour.mount = function (box, { value, label = 'Farbe', onInput = () => {}, onDone = () => {} }) {
-let hex = value, hsv = WandColour.toHsv(hex), from = hex, finger = null;
+WandColour.mount = function (box, { value, label = 'Farbe', onInput = () => {}, onDone = () => {}, onBack = () => {} }) {
+let hex = value, hsv = WandColour.toHsv(hex), from = hex, finger = null, drawn = false;
 box.classList.add('wc');
 box.innerHTML = `<div class="wc-field" tabindex="0" role="slider" aria-label="${escHtml(label)}: Sättigung und Helligkeit" aria-valuemin="0" aria-valuemax="100"><i></i></div>
     <div class="wc-code"><div class="wc-kinds" role="group" aria-label="Art des Farbcodes">${WandColour.KINDS.map(k => `<button type="button" data-colour-kind="${k}">${k}</button>`).join('')}</div><input type="text" aria-label="${escHtml(label)}: Farbcode" maxlength="28" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
     <input type="range" class="wc-hue" min="0" max="359" step="1" aria-label="${escHtml(label)}: Farbton">`;
 const field = box.querySelector('.wc-field'), dot = field.firstElementChild, code = box.querySelector('.wc-code input'), hue = box.querySelector('.wc-hue');
+const EDGE = 12, GRIP = 11, ends = `${EDGE}px`, far = `calc(100% - ${EDGE}px)`;
 const show = () => {
-field.style.background = `linear-gradient(transparent, #000), linear-gradient(90deg, #fff, transparent), hsl(${hsv[0]} 100% 50%)`;
-dot.style.left = `${hsv[1] * 100}%`; dot.style.top = `${(1 - hsv[2]) * 100}%`; dot.style.background = hex;
+field.style.background = `linear-gradient(transparent ${ends}, #000 ${far}), linear-gradient(90deg, #fff ${ends}, transparent ${far}), hsl(${hsv[0]} 100% 50%)`;
+const inside = v => `calc(${ends} + ${v} * (100% - ${2 * EDGE}px))`;
+dot.style.left = inside(hsv[1]); dot.style.top = inside(1 - hsv[2]); dot.style.background = hex;
 field.setAttribute('aria-valuenow', String(Math.round(hsv[2] * 100)));
 field.setAttribute('aria-valuetext', `Sättigung ${Math.round(hsv[1] * 100)} %, Helligkeit ${Math.round(hsv[2] * 100)} %`);
 hue.value = String(Math.round(hsv[0]) % 360);
-if (document.activeElement !== code) code.value = WandColour.code(hex);
+if (document.activeElement !== code) code.value = WandColour.shown(hex);
 for (const b of box.querySelectorAll('[data-colour-kind]')) b.setAttribute('aria-pressed', String(b.dataset.colourKind === WandColour.kind));
 };
-const go = next => { hsv = next; const c = WandColour.toHex(hsv), other = c !== hex; hex = c; show(); if (other) onInput(hex); };
-const done = () => { if (hex === from) return; from = hex; onDone(hex); };
-const at = e => { const r = field.getBoundingClientRect(); go([hsv[0], _wcIn((e.clientX - r.left) / r.width, 0, 1), _wcIn(1 - (e.clientY - r.top) / r.height, 0, 1)]); };
-field.addEventListener('pointerdown', e => { if (e.button || finger !== null) return; e.preventDefault(); field.focus({ preventScroll: true }); finger = e.pointerId; field.setPointerCapture(finger); at(e); });
+const go = next => { hsv = next; const c = WandColour.toHex(hsv), other = c !== hex; hex = c; show(); if (other) { drawn = true; onInput(hex); } };
+const done = () => { const was = drawn; drawn = false; if (hex !== from) { from = hex; onDone(hex); } else if (was) onBack(); };
+let grip = [0, 0];
+const at = (e, down) => {
+const r = field.getBoundingClientRect(), w = r.width - 2 * EDGE, h = r.height - 2 * EDGE, x = e.clientX - r.left - EDGE, y = e.clientY - r.top - EDGE;
+if (down) { grip = [x - hsv[1] * w, y - (1 - hsv[2]) * h]; if (Math.hypot(...grip) <= GRIP) return; grip = [0, 0]; }
+go([hsv[0], _wcIn((x - grip[0]) / w, 0, 1), _wcIn(1 - (y - grip[1]) / h, 0, 1)]);
+};
+field.addEventListener('pointerdown', e => { if (e.button || finger !== null) return; e.preventDefault(); field.focus({ preventScroll: true }); finger = e.pointerId; field.setPointerCapture(finger); at(e, true); });
 field.addEventListener('pointermove', e => { if (e.pointerId === finger) at(e); });
 for (const t of ['pointerup', 'pointercancel']) field.addEventListener(t, e => { if (e.pointerId === finger) { finger = null; done(); } });
 field.addEventListener('keydown', e => {
@@ -96,14 +119,21 @@ hue.addEventListener('keyup', letGo); hue.addEventListener('blur', letGo);
 code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); take(); code.select(); } });      // the focus stays, so that Escape still leads one step back
 code.addEventListener('change', take);
 function take() {
-if (code.value === WandColour.code(hex)) return;         // as shown: reading HLC again would round the colour
+if (code.value === WandColour.shown(hex)) return;        // as shown: reading HLC again would round the colour
 const c = WandColour.parse(code.value);
-if (!c) { code.value = WandColour.code(hex); showRuleToast(WandColour.UNKNOWN); return; }
-hsv = WandColour.toHsv(c, hsv[0]); hex = c; code.value = WandColour.code(hex); show(); done();
+if (!c) { code.value = WandColour.shown(hex); showRuleToast(WandColour.UNKNOWN); return; }
+WandColour._keep(code.value, c);
+hsv = WandColour.toHsv(c, hsv[0]); hex = c; code.value = WandColour.shown(hex); show(); done();
 }
-box.addEventListener('click', e => { const b = e.target.closest('[data-colour-kind]'); if (b) { WandColour.kind = b.dataset.colourKind; code.blur(); code.value = WandColour.code(hex); show(); } });
+box.addEventListener('click', e => { const b = e.target.closest('[data-colour-kind]'); if (b) { WandColour.kind = b.dataset.colourKind; code.blur(); code.value = WandColour.shown(hex); show(); } });
 box._colour = {
-set(c) { if (finger !== null || c === hex) return; hex = from = c; hsv = WandColour.toHsv(c, hsv[0]); if (document.activeElement !== code) code.value = WandColour.code(hex); show(); },
+set(c) {
+if (finger !== null || c === hex) return;
+const whole = code.value === WandColour.shown(hex);     // not half typed: the field follows, also while somebody is in it
+hex = from = c; hsv = WandColour.toHsv(c, hsv[0]); drawn = false; show();
+if (whole) code.value = WandColour.shown(hex);
+},
+back() { finger = null; held = false; hex = from; hsv = WandColour.toHsv(hex, hsv[0]); show(); code.value = WandColour.shown(hex); done(); },
 get busy() { return finger !== null; },
 };
 show();

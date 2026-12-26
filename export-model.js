@@ -125,22 +125,43 @@ return !WandMounting.status(item, s).changed;
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
+WandExport.overlapNote = function (model, id = null) {
+const said = WandChecks.overlapTexts(WandChecks.overlapPairs(model.frames.map(f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 })), id && [id]));
+return said.length ? `${said.join(' ')} So sind sie im Plan.` : '';
+};
 WandExport.noDrill = function (item, s) {
 if (!window.WandMounting || !WandMounting.get(s).putOff[item.id]) return false;
 if (!(window.WandLedge && WandLedge.is(item)) && ((window.WandRail && WandRail.isRail(s)) || !WandHardware.hasDrillPoints(item, s))) return false;      // no hole of its own
 return WandMounting.status(item, s).state === 'putOff';
 };
-WandExport.noDrillText = q => (q && q.noDrill ? 'Hier nicht bohren' : '');
+WandExport.noDrillText = q => (!q || !q.noDrill ? '' : q.nr ? `Nr. ${q.nr}: Hier nicht bohren` : 'Hier nicht bohren');
 WandExport.noDrillNames = model => [...(model.ledges || []).filter(l => l.noDrill && l.drillPoints.length).map(l => l.label), ...model.frames.filter(f => f.noDrill).map(f => f.name)];
+const _emReach = (holes, others) => { const xs = holes.map(p => p[0]), ys = holes.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return Math.min(...others.map(([x, y]) => Math.max(x0 - x, x - x1, y0 - y, y - y1))); };
 WandExport.noDrillFrames = function (model, k) {
-const items = [...model.frames.map(f => ({ q: f, holes: WandExport.shownHoles(f), base: 6 })), ...(model.ledges || []).map(l => ({ q: l, holes: l.drillPoints || [], base: 5 }))].filter(i => i.holes.length), out = new Map();
+const at = hs => hs.map(d => [d.absXMm * k, d.absYMm * k]), items = [...model.frames.map(f => ({ q: f, holes: at(WandExport.shownHoles(f)), base: 6 })), ...(model.ledges || []).map(l => ({ q: l, holes: at(l.drillPoints || []), base: 5 }))].filter(i => i.holes.length), out = new Map();
 const others = items.filter(i => !i.q.noDrill).flatMap(i => i.holes);
 for (const { q, holes, base } of items) if (q.noDrill) {
-const xs = holes.map(d => d.absXMm), ys = holes.map(d => d.absYMm), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-const far = Math.min(...others.map(d => Math.max(x0 - d.absXMm, d.absXMm - x1, y0 - d.absYMm, d.absYMm - y1) * k)), half = Math.min(base, far - 3);      // 3: the other one's circle
+const half = Math.min(base, _emReach(holes, others) - 3);      // 3: the other one's circle
 if (half >= base - 2) out.set(q.id, half);
 }
 return out;
+};
+WandExport.joinBoxes = function (boxes, fine, clear = 3) {
+const all = boxes.map(b => [...b]), free = b => !fine.some(([x, y]) => x > b[0] - clear && x < b[2] + clear && y > b[1] - clear && y < b[3] + clear);
+for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+const a = all[i], b = all[j], u = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+if (a[0] < b[2] + 1 && b[0] < a[2] + 1 && a[1] < b[3] + 1 && b[1] < a[3] + 1 && free(u)) { all[i] = u; all.splice(j, 1); i = -1; break; }
+}
+return all;
+};
+WandExport.noDrillBoxes = function (items) {
+const with_ = items.filter(i => i.holes.length), fine = with_.filter(i => !i.off), out = [];
+for (const i of with_) if (i.off) {
+const half = Math.min(i.half, ...fine.map(q => _emReach(i.holes, q.holes) - q.arm - 1));
+if (half < i.half * 0.7) continue;
+const xs = i.holes.map(p => p[0]), ys = i.holes.map(p => p[1]); out.push([Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half]);
+}
+return WandExport.joinBoxes(out, fine.flatMap(q => q.holes), Math.max(0, ...fine.map(q => q.arm)));
 };
 WandExport.allFramed = (model, k) => WandExport.noDrillFrames(model, k).size === WandExport.noDrillNames(model).length;
 WandExport.noDrillNote = (names, ring = false) => (!names.length ? '' : `${WandExport.noDrillText({ noDrill: true })}: ${names.join(', ')}. So hast du es beim Aufhängen festgelegt.${ring ? ' Ihre Kreuze sind im Plan schwarz umrandet.' : ''}`);

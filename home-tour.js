@@ -24,9 +24,9 @@ selectFrame(null);
 WandTour._go(0);
 };
 WandTour._go = function (i) {
-WandTour.at = i;
 const s = WandTour.STEPS[i];
-if (s && s.home) WandHome.act('start');
+if (s && s.home) WandHome.act('start');              // this asks `check` as well: still about the step before, else it compares the new step with the old mark (KW-6)
+WandTour.at = i;
 WandTour._before = s ? s.mark() : null;
 WandTour._draw();
 };

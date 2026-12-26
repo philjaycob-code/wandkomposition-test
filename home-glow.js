@@ -4,7 +4,20 @@ WandGlow.STEPS = [{ out: 11, opacity: 0.1 }, { out: 7.5, opacity: 0.14 }, { out:
 WandGlow._AIR = 40;            // px a blur of 12 reaches (three times 12, and the layer's own 4)
 WandGlow._BEYOND = 120;        // px drawn beyond the screen: a pinch moves the drawing before it is drawn anew
 WandGlow.on = () => !!(window.WandHome && WandHome.on());
-WandGlow.shade = lum => (lum > 0.36 ? 'on-light' : lum > 0.17 ? 'on-mid' : 'on-dark');
+WandGlow.SEEN = 13;            // how far the glow stands off the wall 3 px beside a picture (CIE Lab), at least; the ready-made wall colours have 18 and more
+WandGlow._COVER = 0.41;        // how much of the glow's colour lies there, both layers together
+const _wgShades = new Map();
+WandGlow.shade = function (wall) {
+if (_wgShades.has(wall)) return _wgShades.get(wall);
+const lum = WandHome.wallLum({ wall: { color: wall } }), usual = lum > 0.36 ? 'on-light' : lum > 0.17 ? 'on-mid' : 'on-dark', css = getComputedStyle(document.documentElement);
+const tones = [['on-light', '--glow'], ['on-mid', '--glow-mid'], ['on-dark', '--glow-dark']].map(([k, v]) => [k, css.getPropertyValue(v).trim()]);
+if (!window.WandColour || !WandColour.lab || tones.some(([, c]) => !/^#[0-9a-fA-F]{6}$/.test(c))) return usual;
+const at = (c, i) => parseInt(c.slice(i, i + 2), 16), hex = v => Math.round(v).toString(16).padStart(2, '0'), a = WandColour.lab(wall);
+const off = tones.map(([k, c]) => { const b = WandColour.lab('#' + [1, 3, 5].map(i => hex(at(wall, i) * (1 - WandGlow._COVER) + at(c, i) * WandGlow._COVER)).join('')); return [k, Math.hypot(...a.map((v, i) => v - b[i]))]; });
+const shade = off.find(([k]) => k === usual)[1] >= WandGlow.SEEN ? usual : off.reduce((p, q) => (q[1] > p[1] ? q : p))[0];
+_wgShades.set(wall, shade);
+return shade;
+};
 WandGlow.moving = () => WandGlow._view || !!((state.drag && state.drag.active) || (state.zoneDrag && state.zoneDrag.moved));
 WandGlow.REST_MS = 160;        // after the last step of a wheel, which has no "let go"
 WandGlow._view = false;
@@ -29,6 +42,7 @@ const look = !round && f.look && window.WandCard ? WandCard.look(f) : null;
 return { x: p.x, y: p.y, w, h, round, corner: look && look.round ? Math.min(w, h) * 0.08 : 0 };
 };
 function _wgShape(s, out, attrs) {
+if (s.svg) return `<g stroke="currentColor" stroke-width="${_wgNum(2 * out)}" stroke-linejoin="round"${attrs}>${s.svg}</g>`;
 const ex = out + (s.lift || 0) * s.w, ey = out + (s.lift || 0) * s.h;
 return s.round ? `<ellipse cx="${_wgNum(s.x + s.w / 2)}" cy="${_wgNum(s.y + s.h / 2)}" rx="${_wgNum(s.w / 2 + ex)}" ry="${_wgNum(s.h / 2 + ey)}"${attrs}/>`
 : `<rect x="${_wgNum(s.x - ex)}" y="${_wgNum(s.y - ey)}" width="${_wgNum(s.w + 2 * ex)}" height="${_wgNum(s.h + 2 * ey)}"${s.corner || out ? ` rx="${_wgNum(s.corner + (out ? out + 2 : 0))}"` : ''}${attrs}/>`;
@@ -55,13 +69,13 @@ if (!a) return '';
 const box = `x="${_wgNum(a.x)}" y="${_wgNum(a.y)}" width="${_wgNum(a.w)}" height="${_wgNum(a.h)}"`, blurs = [];
 const near = holes.filter(s => s.x < a.x + a.w && s.x + s.w > a.x && s.y < a.y + a.h && s.y + s.h > a.y);
 const drawn = body(px => { blurs.push(px); return ` filter="url(#glow-${name}-${px})"`; });
-return `<g data-glow="${name}" class="wall-glow is-${kind} ${WandGlow.shade(WandHome.wallLum())}${cls}" pointer-events="none"><defs>${blurs.map(px => `<filter id="glow-${name}-${px}" filterUnits="userSpaceOnUse" ${box} color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${px}"/></filter>`).join('')}` +
+return `<g data-glow="${name}" class="wall-glow is-${kind} ${WandGlow.shade(WandHome.wallFill())}${cls}" pointer-events="none"><defs>${blurs.map(px => `<filter id="glow-${name}-${px}" filterUnits="userSpaceOnUse" ${box} color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${px}"/></filter>`).join('')}` +
 `<mask id="glow-${name}-cut" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/>${near.map(s => _wgShape(s, 0, ' fill="#000"')).join('')}</mask></defs>` +
 `<g mask="url(#glow-${name}-cut)">${drawn}</g></g>`;
 }
 WandGlow.around = function (name, shapes, kind = 'chosen') {
 if (!WandGlow.on() || !shapes.length) return '';
-return _wgWrap(name, shapes, WandGlow._pictures(new Set(shapes.map(s => s.id))).concat(shapes.map(s => ({ ...s, lift: 0 }))), kind, '', blur => (WandGlow.moving()
+return _wgWrap(name, shapes, WandGlow._pictures(new Set(shapes.map(s => s.id))).concat(shapes.filter(s => !s.svg).map(s => ({ ...s, lift: 0 }))), kind, '', blur => (WandGlow.moving()
 ? WandGlow.STEPS.map(l => `<g class="glow-step" fill="currentColor" opacity="${l.opacity}">${shapes.map(s => _wgShape(s, l.out, '')).join('')}</g>`)
 : WandGlow.LAYERS.map(l => `<g class="glow-layer" fill="currentColor" opacity="${l.opacity}"${blur(l.blur)}>${shapes.map(s => _wgShape(s, l.out, '')).join('')}</g>`)).join(''));
 };
@@ -76,7 +90,7 @@ WandGlow.fly = function (id, dx, dy, heavy) {
 const ids = state.selectedFrameIds, g = document.querySelector('#wall-svg [data-glow="chosen"]');
 if (g && ids.size === 1 && ids.has(id)) WandFeel.fly(g, dx, dy, heavy);       // one drawing for all chosen: with more it stays, and only a locked one can be chosen beside it
 };
-WandGlow.thing = box => WandGlow.around('thing', [{ ...box, round: false, corner: 0 }]);
+WandGlow.thing = (box, name = 'thing', svg = '') => WandGlow.around(name, [{ ...box, round: false, corner: 0, svg }]);
 WandGlow.group = function (box) {
 const s = { ...box, round: false, corner: 6 };
 const line = (width, opacity, more) => _wgShape(s, 0, ` fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"${more}`);

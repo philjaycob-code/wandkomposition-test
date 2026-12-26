@@ -116,7 +116,7 @@ const d = top - r.height, by = _hmLen(Math.abs(d)), nm = _hmVon(r.item);
 return r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante${nm}` : `${by} ${d > 0 ? 'über' : 'unter'} der Oberkante${nm}`)
 : _hmEven(d) ? `gleich hoch wie das Kreuz${_hmOf(r.item)}` : `${by} ${d > 0 ? 'höher' : 'tiefer'} als das Kreuz${_hmOf(r.item)}`;
 };
-const _hmField = (id, label, cm) => `<label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" ${WandUnits.isImperial() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}">`;
+const _hmField = (id, label, cm) => `<label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" ${WandUnits.isImperial() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}"${cm == null ? '' : ` data-cm="${cm}"`}>`;
 const _hmForm = (act, html, button, back) => `<form data-hang-form="${act}" novalidate>${html}<p class="hm-error" role="alert"></p><div class="hm-foot${back ? ' is-row' : ''}">${back ? _hmBtn('cancel', 'Zurück') : ''}<button type="submit" class="is-main">${button}</button></div></form>`;
 const _hmAgain = function (s) {
 const holes = WandMounting.get(state).marks[s.item.id].holes, n = holes.length;
@@ -230,14 +230,14 @@ const wide = `${_hmLen(Math.abs(w))} ${w > 0 ? 'breiter' : 'schmaler'}`, high = 
 if (off[1] && _hmSloped(WandGuide.reference().left)) return off[0] ? `Wand ${wide} als im Plan, Schräge anders` : 'Schräge anders als im Plan';
 return off[0] && off[1] ? `Wand ${wide} und ${high} als im Plan` : off[0] ? `Wand ${wide} als im Plan` : off[1] ? `Wand ${high} als im Plan` : 'Gegenprobe gemacht';
 }
-WandHangMode.planNotice = function () {
+WandHangMode.planNotice = function (kind = (WandHangMode._screen || {}).kind) {
 if (!window.WandExport || state.frames.every(f => WandMounting.status(f).state === 'hung')) return '';      // no picture, or all of them hang
 if (!WandExport.ready) {
 WandExport.load().then(() => { const root = document.getElementById('hang-mode'); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
 return '';
 }
 const list = WandExport.wallCheck(state).critical.filter(i => i.type !== 'drill-point-in-no-drill-zone').map(i => i.message);
-if (!list.length) return '';
+if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).join(' ') : '';
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}`;
 };
@@ -312,7 +312,7 @@ const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.queryS
 const f = s.item && s.item.f, max = { hook: WandMounting.MAX_HOOK_CM, left: 5000, right: 5000, ceiling: 5000 };
 for (const i of form.querySelectorAll('input')) i.removeAttribute('aria-invalid');
 for (const i of form.querySelectorAll('input')) {
-const id = i.dataset.hangField, hi = id in max ? max[id] : id[0] === 'x' ? f.width : f.height, cm = WandUnits.parseInput(i.value);
+const id = i.dataset.hangField, hi = id in max ? max[id] : id[0] === 'x' ? f.width : f.height, cm = WandUnits.readFigure(i);
 if (!(cm < hi && (cm > 0 || (cm === 0 && ['left', 'right', 'ceiling'].includes(id))))) return wrong(i, `Bitte eine Zahl zwischen 0 und ${_hmLen(hi)} eingeben.`);
 val[id] = cm;
 }
@@ -353,7 +353,6 @@ if (WandHangMode.on() || !window.WandHome || !WandHome.on() || !WandPlan.canHang
 if (window.WandReady) WandReady.close();
 if (window.WandTour && WandTour.running()) WandTour.stop();                 // its bubble would lie above the mode
 selectFrame(null);
-if (window.WandFull) WandFull.bare(false);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Aufhängen');
 WandHangMode._behind = [...document.body.children].filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));

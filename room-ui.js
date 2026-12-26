@@ -275,10 +275,10 @@ const t = WandRoomUI._drop, id = state.drag && state.drag.frameId;
 WandRoomUI._drop = null;
 if (!t || !id) return false;
 cancelFrameDrag();                                         // back to where it hung: the move is one clean step from there
-WandRoomUI.moveAcross(id, t.wallId, t.x, t.y);
+WandRoomUI.moveAcross(id, t.wallId, t.x, t.y, true);
 return true;
 };
-WandRoomUI.moveAcross = function (frameId, toWallId, x, y) {
+WandRoomUI.moveAcross = function (frameId, toWallId, x, y, dropped = false) {
 const f = getFrame(frameId), row = WandRoom.row(state, state.activeWallId);
 if (!f || f.locked || !row || !row.wallIds.includes(toWallId) || toWallId === state.activeWallId) return false;
 const flat = WandRoomUI.flat(), u = flat.find(q => q.wallId === toWallId), k = state.view.pxPerCm * state.view.zoom;
@@ -297,7 +297,7 @@ let told = '';
 WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true); told = settleDrop([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
-if (window.WandFull) WandFull.arrive();
+if (window.WandFull && WandFull.on()) { WandFull.arrive(); bringIntoView([f], !dropped); }
 showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
 return true;
 };
@@ -309,7 +309,8 @@ const pick = (frames, gap) => frames.length ? frames.map(f => ({ frameId: f.id, 
 return { left: pick(a.frames, f => a.wall.width - f.x - f.width), right: pick(b.frames, f => f.x), other: n.wallId };
 };
 WandRoomUI.setCornerGap = function (wallId, cm) {
-const g = WandRoomUI.cornerGaps(wallId), from = state.activeWallId, held = [];
+const g = WandRoomUI.cornerGaps(wallId), from = state.activeWallId, held = [], over = [];
+let said = null;
 if (!g.left || !g.right || !(cm >= 0)) return false;
 WandRoomUI._keepHistory(() => {
 for (const [id, pick, side] of [[wallId, g.left, 'right'], [g.other, g.right, 'left']]) {
@@ -320,15 +321,18 @@ if (f.locked || x < 0 || x + f.width > state.wall.width) { held.push(f.name); co
 const dx = x - f.x, moved = [f.id];
 f.x = x;
 for (const [cid, d] of Object.entries(computeDistanceClusterCoMovement(moved, dx, 0))) { const c = getFrame(cid); if (c && !c.locked && !moved.includes(cid)) { c.x += d.dx; moved.push(cid); } }
-applyAndCommit(moved);
+applyAndCommit(moved, undefined, undefined, [f.id]);
+if (applyAndCommit.over) over.push(applyAndCommit.over);
+if (id === from) said = applyAndCommit.said;         // "Regel lösen" means the wall that is open
 }
 if (state.activeWallId !== from) WandWalls.switchTo(state, from);
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
 }, 'step');
 refreshUI();
 const now = WandRoomUI.cornerGaps(wallId);
-showRuleToast(held.length ? `„${held[0]}“ ist gesperrt oder hat dort keinen Platz und bleibt, wo es ist.`
-: Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder sind jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.');
+if (!held.length && said) return sayHeld({ ...said, text: [said.text, ...over].join(' ') }), true;
+showRuleToast([held.length ? `„${held[0]}“ ist gesperrt oder hat dort keinen Platz und bleibt, wo es ist.`
+: Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder sind jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.', ...over].join(' '));
 return true;
 };
 WandRoomUI._openBand = function (box, title) {
@@ -395,6 +399,7 @@ return _ruHangBand(r, rep, from);
 function _ruHangBand(r, rep, from) {
 WandRoomUI.closeSheet();
 let n = 0;
+const over = [];
 WandRoomUI._keepHistory(() => {
 for (const w of r.walls) {
 if (state.activeWallId !== w.wallId) WandWalls.switchTo(state, w.wallId);
@@ -402,13 +407,14 @@ if (rep) { state.frames = []; state.constraints = []; state.groups = []; state.g
 const made = w.frames.map(f => createFrame({ name: `Band ${++n}`, ...f, orientation: f.width > f.height ? 'landscape' : 'portrait', shape: f.width === f.height ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(f.height / 4)) }));
 state.frames.push(...made);
 applyAndCommit(made.map(f => f.id));
+if (applyAndCommit.over) over.push(applyAndCommit.over);
 }
 if (state.activeWallId !== from) WandWalls.switchTo(state, from);
 _afterVariantSwap();
 }, 'step');
 if (window.setEditMode) setEditMode('frames');
 refreshUI();
-showRuleToast(`${n} Bilder über ${r.walls.length} Wände platziert. Rückgängig nimmt alle zusammen zurück.`);
+showRuleToast([`${n} Bilder über ${r.walls.length} Wände platziert. Rückgängig nimmt alle zusammen zurück.`, ...over].join(' '));
 return true;
 }
 WandRoomUI.mapSvg = function (size = 104, letterPx = 11) {
@@ -465,7 +471,6 @@ function _ruShow() {
 const ov = document.getElementById('room-overlay'), home = window.WandHome && WandHome.on(), from = document.activeElement;
 if (home && ov.style.display === 'none') {
 ov._from = from && from !== document.body ? from : null;                       // read by WandDialogs._onShown, which runs only after the sheet took the focus
-if (window.WandFull) WandFull.bare(false);                                     // hidden buttons come back: the steps are up there
 ov._behind = [...document.querySelectorAll('.app-body, #home-dock, .header-left, #view-switch, .header-actions')].filter(e => !e.inert);
 for (const e of ov._behind) e.inert = true;
 }
@@ -650,7 +655,7 @@ if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', 
 const wall = e.target.closest('.room-top-map [data-room-wall]');
 if (wall) { WandRoomUI.closeSheet(); if (wall.dataset.roomWall !== state.activeWallId) WandRoomUI.open(wall.dataset.roomWall); return; }
 const wide = e.target.closest('#room-band-wider');
-if (wide) { document.getElementById('band-gap').value = WandUnits.tape() ? WandUnits.feetInches(+wide.dataset.gap) : _ruNum(WandUnits.cmToDisplay(+wide.dataset.gap)); return WandRoomUI._bandChanged(); }
+if (wide) { const i = document.getElementById('band-gap'), cm = +wide.dataset.gap; i.value = i.defaultValue = WandUnits.tape() ? WandUnits.feetInches(cm) : _ruNum(WandUnits.cmToDisplay(cm)); i.dataset.cm = cm; return WandRoomUI._bandChanged(); }
 if (e.target.closest('#btn-room-band')) return WandRoomUI.openSheet({ mode: 'band' });
 const sep = e.target.closest('[data-room-separate]');
 if (sep) { WandRoom.separate(state, sep.dataset.roomSeparate); WandRoomUI._done(); }
@@ -677,7 +682,7 @@ area.addEventListener('mouseup', e => { act(e); down = null; });
 area.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill], [data-room-wall]')) { e.preventDefault(); down = null; act(e); } });
 for (const t of ['mousedown', 'dblclick']) map.addEventListener(t, e => e.stopPropagation());
 document.addEventListener('keydown', e => {
-if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('.print-overlay[style*="flex"]')) return;
+if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector('.print-overlay[style*="flex"]') || (window.WandDialogs && WandDialogs.overWall())) return;
 const n = WandRoom.neighbours(state, state.activeWallId)[e.key === '[' ? 'left' : 'right'];
 if (n) { e.preventDefault(); WandRoomUI.open(n.wallId); }
 });

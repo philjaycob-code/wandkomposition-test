@@ -59,11 +59,9 @@ if (row.some(c => c.trim() !== '')) rows.push(row);
 return rows;
 };
 function _wwCm(raw, unit) {
-const t = String(raw == null ? '' : raw).trim().replace(/\s*(cm|in|zoll|")$/i, '').replace(',', '.');
+const t = String(raw == null ? '' : raw).trim();
 if (t === '') return null;
-const n = Number(t);
-if (!Number.isFinite(n) || n <= 0) return NaN;
-const cm = unit === 'imperial' ? n * 2.54 : n;
+const cm = WandUnits.parseInput(t, unit === 'imperial' ? 'imperial' : 'metric');      // as in a field; a unit written along counts ("60 cm" in a list in inches was 60 inches)
 return cm >= 1 && cm <= 500 ? Math.round(cm * 100) / 100 : NaN;
 }
 WandWorks.readList = function (text, opts = {}) {

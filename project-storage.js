@@ -299,6 +299,7 @@ s.activeVariantId  = s.variants.length ? d.activeVariantId : null;
 s.walls            = Array.isArray(d.walls) ? d.walls : [];
 s.rooms            = s.walls.length && Array.isArray(d.rooms) ? d.rooms : [];
 s.activeWallId     = s.walls.length ? d.activeWallId : null;
+if (window.rememberRules) rememberRules();              // which rules are met in this plan (app.js)
 s.selectedFrameId  = null;
 s.selectedFrameIds = new Set();
 s.selectedGuideId  = null;

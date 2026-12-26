@@ -48,7 +48,11 @@ function _wcFmt(cm) {
 return (window.WandUnits && WandUnits.formatLength) ? WandUnits.formatLength(Math.abs(cm)) : `${Math.abs(cm).toFixed(1)} cm`;
 }
 function _wcSolve(s, constraints) {
-return WandSolver.solveKiwi(s, { constraints }).pos;
+const at = new Map(s.frames.map(f => [f.id, f]));        // as applyAndCommit reckons it: what is met now stays met
+const hold = new Set(constraints.filter(c => c.enabled !== false && _evaluateRule(c, at, s.wall, 0.05).pass).map(c => c.id));
+const { pos } = WandSolver.solveInWall({ ...s, constraints: constraints.filter(c => c.priority <= 2 || hold.has(c.id)) }, { hold });
+const frames = s.frames.map(f => ({ ...f, ...pos[f.id] })), { hung } = WandMounting.get(s);
+return { ...pos, ...WandSolver.fetchBack({ ...s, frames, constraints }, { stays: id => !!hung[id], fits: _mayComeBack }).pos };       // a soft rule: after the step, as the app does it
 }
 function _wcConsequences(s, basePos, pos, tol) {
 const out = [];

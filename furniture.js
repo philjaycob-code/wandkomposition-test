@@ -112,6 +112,13 @@ return { sh, leg: Math.min(8, sh * 0.25), arm: Math.min(sofa ? 18 : 14, w * 0.18
 WandFurniture.boardSpan = function (P, i, w) {
 return P && P.design === 'versetzt' && (P.boards || 1) > 1 ? { x: i % 2 ? w * 0.32 : 0, w: w * 0.68 } : { x: 0, w };
 };
+WandFurniture.bodyOf = function (z) {
+const P = (z.furniture && z.furniture.params) || {}, model = z.furniture && z.furniture.model, all = { x: z.x, y: z.y, width: z.width, height: z.height };
+if (model === 'spiegel' && P.round) return [{ ...all, round: true }];
+if (model !== 'wandregal') return [all];
+const b = WandFurniture.boardsOf(P, z.height);
+return Array.from({ length: b.n }, (_, i) => { const s = WandFurniture.boardSpan(P, b.n - 1 - i, z.width); return { x: z.x + s.x, y: z.y + b.step * i, width: s.w, height: b.t }; });      // counted from below, as they are drawn
+};
 WandFurniture.openColumn = (P, cols) => P && P.design === 'offen' ? Math.floor(cols / 2) : -1;
 WandFurniture.COLOURS = [
 { hex: '#dcc7a1', label: 'Esche hell', kind: 'wood' }, { hex: '#c8a878', label: 'Eiche', kind: 'wood' },
@@ -186,6 +193,7 @@ const c = /^#[0-9a-fA-F]{6}$/.test(own || '') ? own : model ? model.color : '#b0
 if ([1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0) < 640) return body;
 return `<g class="furniture-outline" stroke="#b9b4aa" stroke-width="${+(1.2 * w / z.width).toFixed(2)}">${body}</g>` + body;
 };
+WandFurniture.shapeSvg = (z, x, y, w, h) => z.furniture && z.furniture.model === 'regal' && (z.furniture.params || {}).design === 'offen' ? '' : _wfFront(z, x, y, w, h).replace(/ (?:fill|stroke|stroke-width|opacity)="[^"]*"/g, '');
 function _wfFront(z, x, y, w, h) {
 const W = z.width, H = z.height, kx = w / W, ky = h / H;                       // inside: cm, y down
 const n = v => String(+(+v).toFixed(2));

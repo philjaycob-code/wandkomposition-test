@@ -48,11 +48,12 @@ refreshUI();
 const onLine = movable.filter(f => Math.abs(f.y - WandCentreLine.yFor(f, state)) < 0.05).length;
 const h = WandUnits.formatLength(WandCentreLine.get(state), 0);
 const locked = frames.length - movable.length;
+const said = applyAndCommit.said, ruled = !!said && said.held;
 let msg = onLine === movable.length
 ? `${onLine} Bild${onLine === 1 ? '' : 'er'} mit der Mitte auf ${h} gesetzt.`
-: `${onLine} von ${movable.length} Bildern liegen auf ${h}. Die übrigen werden von Regeln gehalten.`;
+: `${onLine} von ${movable.length} Bildern liegen auf ${h}. ${ruled ? 'Die übrigen werden von Regeln gehalten.' : 'Die übrigen haben dort keinen Platz.'}`;
 if (locked) msg += ` ${locked} gesperrt.`;
-showRuleToast(msg);
+sayAfter(msg, movable.length > 1);                     // of several it says how many are on the line, for one the rule in words
 return { moved: movable.length, onLine, locked };
 }
 function placeSelectionOnCentreLine() {

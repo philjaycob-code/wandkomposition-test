@@ -303,6 +303,7 @@ if (overlay) overlay.style.display = 'none';
 }
 function saveNudgeFromModal() {
 ensureNudgeState();
+if (['nudge-small', 'nudge-large'].some(id => WandUnits.sayUnread(document.getElementById(id)))) return;      // the window stays open
 const s = WandUnits.getInputValue('nudge-small') || 1;
 const l = WandUnits.getInputValue('nudge-large') || 10;
 state.ui.nudge.smallCm = Math.max(0.1, s);

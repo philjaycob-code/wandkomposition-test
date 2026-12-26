@@ -11,17 +11,17 @@ function getDistanceRulesForFrames(frameIds) {
 const ids = new Set(frameIds);
 return getDistanceRules().filter(c => ids.has(c.frameA) || ids.has(c.frameB));
 }
-function findExistingDistanceRuleBetween(frameAId, frameBId, direction) {
+function findExistingDistanceRuleBetween(frameAId, frameBId, direction, on = true) {
 const cType = direction === 'h' ? 'GAP_H' : 'GAP_V';
 return state.constraints.find(c =>
-c.type === cType &&
+c.type === cType && (c.enabled !== false) === on &&
 ((c.frameA === frameAId && c.frameB === frameBId) ||
 (c.frameA === frameBId && c.frameB === frameAId))
 );
 }
-function buildDistanceRuleGraph() {
+function buildDistanceRuleGraph(rules = getDistanceRules()) {
 const adj = {};
-for (const c of getDistanceRules()) {
+for (const c of rules) {
 if (!adj[c.frameA]) adj[c.frameA] = new Set();
 if (!adj[c.frameB]) adj[c.frameB] = new Set();
 adj[c.frameA].add(c.frameB);
@@ -29,8 +29,12 @@ adj[c.frameB].add(c.frameA);
 }
 return adj;
 }
-function getDistanceClusterForFrame(frameId) {
-const adj = buildDistanceRuleGraph();
+function getBindingDistanceRules(movedIds) {
+const { rules } = _rulesNow([...movedIds]);
+return getDistanceRules().filter(c => rules.includes(c));
+}
+function getDistanceClusterForFrame(frameId, rules) {
+const adj = buildDistanceRuleGraph(rules);
 if (!adj[frameId]) return [frameId];
 const visited = new Set();
 const queue = [frameId];
@@ -45,11 +49,11 @@ if (!visited.has(n)) queue.push(n);
 }
 return [...visited];
 }
-function getDistanceClusterForFrames(frameIds) {
+function getDistanceClusterForFrames(frameIds, rules) {
 const visited = new Set();
 for (const fid of frameIds) {
 if (visited.has(fid)) continue;
-const cluster = getDistanceClusterForFrame(fid);
+const cluster = getDistanceClusterForFrame(fid, rules);
 for (const c of cluster) visited.add(c);
 }
 return [...visited];
@@ -67,7 +71,7 @@ function computeDistanceClusterCoMovement(draggedIds, dx, dy) {
 const dragged = new Set(draggedIds);
 if (getDistanceRules().length === 0) return {};
 const result = {};
-for (const fid of getDistanceClusterForFrames([...dragged])) {
+for (const fid of getDistanceClusterForFrames([...dragged], getBindingDistanceRules(dragged))) {
 if (dragged.has(fid)) continue;
 const f = getFrame(fid);
 if (!f || f.locked) continue;
@@ -159,9 +163,8 @@ return result;
 return result;
 }
 if (actionType === 'move' || actionType === 'nudge' || actionType === 'center') {
-const fullCluster = getDistanceClusterForFrames([...selectedIds]);
-const rulesInvolvingSelected = getDistanceRulesForFrames([...selectedIds]);
-if (rulesInvolvingSelected.length > 0) {
+const binding = getBindingDistanceRules(selectedIds), fullCluster = getDistanceClusterForFrames([...selectedIds], binding);
+if (binding.some(c => selectedIds.has(c.frameA) || selectedIds.has(c.frameB))) {
 const lockedCluster = fullCluster.filter(fid => !selectedIds.has(fid) && getFrame(fid)?.locked);
 if (lockedCluster.length > 0) {
 result.ok = false;
@@ -210,6 +213,7 @@ showRuleToast('Alle verbundenen Bilder ausgewählt.');
 }
 window.isDistanceRule                      = isDistanceRule;
 window.getDistanceRules                    = getDistanceRules;
+window.getBindingDistanceRules             = getBindingDistanceRules;
 window.getDistanceRulesForFrame            = getDistanceRulesForFrame;
 window.getDistanceRulesForFrames           = getDistanceRulesForFrames;
 window.findExistingDistanceRuleBetween     = findExistingDistanceRuleBetween;

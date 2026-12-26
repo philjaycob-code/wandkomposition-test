@@ -92,17 +92,25 @@ return { title: 'Schraube im Ständer', text: `Sitzt gut. Holz oder Metall? Davo
 WandStuds.suggest = function () {
 const studs = WandStuds.list(), nails = WandStuds.nails();
 if (!studs.length || !nails.length) return null;
-const hits = dx => nails.filter(q => q.xs.every(x => WandStuds.at(x + dx, studs).level === 'good')).length, now = hits(0);
-if (now === nails.length) return null;
-const lim = Math.round(((WandStuds.spacing(WandStuds.of()) || 60) / 2) * 10), lo = Math.min(...state.frames.map(f => f.x)), hi = Math.max(...state.frames.map(f => f.x + f.width));
+const free = state.frames.filter(f => !f.locked), ids = free.map(f => f.id);
+const good = by => nails.filter(q => q.xs.every(x => WandStuds.at(x + by(q.f), studs).level === 'good')).length, now = good(() => 0);
+if (now === nails.length || !free.length) return null;
+const rules = state.constraints.some(c => c.enabled !== false) || WandZones.list(state).some(z => WandZones.kindOf(z).blocks === 'frame'), way = dx => { const at = wouldGo(ids, dx); return f => (at.has(f.id) ? at.get(f.id) - f.x : 0); };
+const right = rules && way(1), left = rules && way(-1), loose = rules ? free.filter(f => right(f) > 0.5 || left(f) < -0.5) : free, goes = new Set(loose);
+if (!loose.length) return null;
+const hits = dx => good(f => (goes.has(f) ? dx : 0));
+const lim = Math.round(((WandStuds.spacing(WandStuds.of()) || 60) / 2) * 10), lo = Math.min(...loose.map(f => f.x)), hi = Math.max(...loose.map(f => f.x + f.width));
 let best = { dx: 0, n: now };
+const reach = dx => { const go = way(dx); return Math.max(0, ...loose.map(f => go(f) * Math.sign(dx))) + 0.005; }, most = rules ? [reach(-lim / 10), reach(lim / 10)] : [Infinity, Infinity];
 for (let k = -lim; k <= lim; k++) {
 const dx = k / 10;
+if (-dx > most[0] || dx > most[1]) continue;
 if (lo + dx < 0 || hi + dx > state.wall.width) continue;
 const n = hits(dx);
 if (n > best.n || (n === best.n && n > now && Math.abs(dx) < Math.abs(best.dx))) best = { dx, n };
 }
-return best.n > now ? { dx: best.dx, hits: best.n, now, total: nails.length } : null;
+if (best.n > now && rules) best.n = good(way(best.dx));                    // a rule may let a picture go only a part of the way
+return best.n > now ? { dx: best.dx, hits: best.n, now, total: nails.length, ruled: loose.length < free.length } : null;
 };
 WandStuds.unsure = function () {
 const studs = WandStuds.list(), out = new Map();
@@ -120,8 +128,10 @@ saveToHistory(); refreshUI();
 if (window.WandHome) WandHome.update();
 };
 WandStuds.shift = function (dx) {
-for (const f of state.frames) f.x = Math.round((f.x + dx) * 100) / 100;
-applyAndCommit(state.frames.map(f => f.id)); saveToHistory(); refreshUI();
+const loose = state.frames.filter(f => !f.locked), all = loose.map(f => f.id);
+if (!all.length) return;
+for (const f of loose) f.x = Math.round((f.x + dx) * 100) / 100;
+applyAndCommit(all, undefined, undefined, all); saveToHistory(); refreshUI();      // all of them are meant, whichever is chosen
 if (window.WandHome) WandHome.update();
 };
 WandStuds.svg = function () {
@@ -156,6 +166,7 @@ const _snIn = () => WandUnits.isImperial();
 const _snU = () => (_snIn() ? 'Zoll' : 'cm');
 const _snV = cm => (_snIn() ? String(+WandUnits.formatValue(cm, 1)) : WandUnits.formatValue(cm, 1));
 const _snF = cm => (_snIn() ? String(+WandUnits.formatValue(cm, 2)) : _snV(cm));                  // in a field: an eighth of an inch survives
+const _snKind = () => (_snIn() ? 'type="text" inputmode="text" data-figure autocomplete="off"' : 'type="number" step="0.1" inputmode="decimal"');
 const _snLen = cm => `${_snV(cm)} ${_snU()}`;
 const _snNote = q => (_snIn() ? q.note.replace(/, \d+ Zoll/, '') : q.note);       // beside "16 Zoll" only "USA"
 const _snWide = () => (_snIn() ? 'Ein Ständer ist 0.4 bis 7.8 Zoll breit.' : 'Ein Ständer ist 1 bis 20 cm breit.');
@@ -179,11 +190,11 @@ if (st.material === 'drywall') {
 const rows = [...st.found].sort((a, b) => a.c - b.c), n = Math.min(rows.length + 1, 12);
 html += `<p class="studs-q">Wo hast du Ständer gefunden?</p>${_snSeg('by', st.by, [['center', 'Mitte'], ['edges', 'Beide Kanten']], 'Was hast du gemessen?')}`;
 if (st.by === 'center') {
-html += Array.from({ length: n }, (_, i) => `<label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-c="${i}" value="${rows[i] ? _snF(rows[i].c) : ''}" placeholder="${i ? 'Der nächste' : ''}" aria-label="Ständer ${i + 1}, Mitte in ${_snU()} von links"><span>${_snU()} von links</span></label>`).join('');
+html += Array.from({ length: n }, (_, i) => `<label class="studs-field"><input ${_snKind()} data-stud-c="${i}" value="${rows[i] ? _snF(rows[i].c) : ''}" placeholder="${i ? 'Der nächste' : ''}" aria-label="Ständer ${i + 1}, Mitte in ${_snU()} von links"><span>${_snU()} von links</span></label>`).join('');
 } else {
 html += `<div class="studs-edges-head"><span>Linke Kante</span><span>Rechte Kante</span></div>` + Array.from({ length: n }, (_, i) => {
 const d = WandStuds._draft[i] || {}, r = rows[i], l = d.l ?? (r && r.w ? r.c - r.w / 2 : r ? r.c : null), rr = d.r ?? (r && r.w ? r.c + r.w / 2 : null);
-return `<div class="studs-edges"><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-edge="${i}:l" value="${l == null ? '' : _snF(l)}" aria-label="Ständer ${i + 1}, linke Kante in ${_snU()} von links"><span>${_snU()}</span></label><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-edge="${i}:r" value="${rr == null ? '' : _snF(rr)}" aria-label="Ständer ${i + 1}, rechte Kante in ${_snU()} von links"><span>${_snU()}</span></label></div>`;
+return `<div class="studs-edges"><label class="studs-field"><input ${_snKind()} data-stud-edge="${i}:l" value="${l == null ? '' : _snF(l)}" aria-label="Ständer ${i + 1}, linke Kante in ${_snU()} von links"><span>${_snU()}</span></label><label class="studs-field"><input ${_snKind()} data-stud-edge="${i}:r" value="${rr == null ? '' : _snF(rr)}" aria-label="Ständer ${i + 1}, rechte Kante in ${_snU()} von links"><span>${_snU()}</span></label></div>`;
 }).join('');
 }
 const m = WandStuds.measured(st), std = WandStuds.standard(m), measuredW = st.found.find(q => q.w);
@@ -194,7 +205,7 @@ html += `<p class="studs-note">Abstand ${_snLen(WandStuds.spacing(st))}${std && 
 if (std && Math.abs(std.cm - m) >= 0.05) html += st.snap ? `<button type="button" class="home-link" data-studs="snap:0">Gemessene ${_snLen(m)} nehmen</button>` : `<p class="studs-note">Üblich sind ${_snLen(std.cm)} (${_snNote(std)}).</p><button type="button" class="home-link" data-studs="snap:1">${_snLen(std.cm)} nehmen</button>`;
 }
 html += `<p class="studs-q">Holz oder Metall?</p>${_snSeg('kind', st.kind, [['wood', 'Holz'], ['metal', 'Metall'], ['unknown', 'Unklar']], 'Holz oder Metall?')}`;
-if (st.by === 'center') html += `<p class="studs-q">Wie breit ist ein Ständer?</p><label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" data-stud-width value="${_snF(st.width || WandStuds.usualWidth(st))}" aria-label="Breite eines Ständers in ${_snU()}"><span>${_snU()}${st.width ? '' : ', angenommen'}</span></label>`;
+if (st.by === 'center') html += `<p class="studs-q">Wie breit ist ein Ständer?</p><label class="studs-field"><input ${_snKind()} data-stud-width value="${_snF(st.width || WandStuds.usualWidth(st))}" aria-label="Breite eines Ständers in ${_snU()}"><span>${_snU()}${st.width ? '' : ', angenommen'}</span></label>`;
 html += '<button type="button" class="home-link" data-studs="help:1">So findest du einen Ständer</button>';
 }
 return `<div class="studs">${html}</div>`;
@@ -211,12 +222,12 @@ const studs = WandStuds.list(), nails = WandStuds.nails(), len = _snLen;
 if (!studs.length || !nails.length) return '';
 let html = '';
 if (WandStuds._asking != null) html += `<form class="studs-card is-warn" id="studs-ask" novalidate><h3>Bei ${len(WandStuds._asking)} ist kein Ständer</h3><p>Such links und rechts davon. Wo ist der nächste?</p>
-    <label class="studs-field"><input type="number" step="${_snIn() ? 'any' : '0.1'}" inputmode="decimal" id="studs-next" placeholder="z. B. ${_snV(Math.round(WandStuds._asking + 3))}" aria-label="Mitte des nächsten Ständers in ${_snU()} von links"><span>${_snU()} von links</span></label>
+    <label class="studs-field"><input ${_snKind()} id="studs-next" placeholder="z. B. ${_snV(Math.round(WandStuds._asking + 3))}" aria-label="Mitte des nächsten Ständers in ${_snU()} von links"><span>${_snU()} von links</span></label>
     <div class="studs-row"><button type="submit" class="btn btn-primary">Eintragen</button><button type="button" class="btn btn-secondary" data-studs="ask:none">Keinen gefunden</button></div></form>`;
 const s = WandStuds._asking == null && WandStuds.suggest();
 if (s) {
 const dir = s.dx < 0 ? 'links' : 'rechts', far = len(Math.abs(s.dx));
-html += `<div class="studs-card is-warn"><h3>${s.now ? `${s.now} von ${s.total} Bildern ${s.now === 1 ? 'trifft' : 'treffen'} einen Ständer` : 'Kein Nagel trifft einen Ständer'}</h3><p>Rück alle Bilder ${far} nach ${dir}, dann passt es bei ${s.hits} von ${s.total}. Die Abstände bleiben gleich.</p>
+html += `<div class="studs-card is-warn"><h3>${s.now ? `${s.now} von ${s.total} Bildern ${s.now === 1 ? 'trifft' : 'treffen'} einen Ständer` : 'Kein Nagel trifft einen Ständer'}</h3><p>Rück alle Bilder ${far} nach ${dir}, dann passt es bei ${s.hits} von ${s.total}. ${s.ruled ? 'Was gesperrt ist oder von einer Regel gehalten wird, bleibt.' : state.frames.some(f => f.locked) ? 'Gesperrte Bilder bleiben, wo sie sind.' : 'Die Abstände bleiben gleich.'}</p>
       <button type="button" class="btn btn-primary" data-studs="shift:${s.dx}">${far} nach ${dir} rücken</button></div>`;
 }
 const unsure = WandStuds._asking == null ? WandStuds.unsure() : [];
@@ -253,11 +264,12 @@ document.addEventListener('change', e => {
 const t = e.target;
 if (t.matches('[data-stud-c]')) {
 const i = Number(t.dataset.studC), v = num(t);
-if (v != null && (v < 0 || v > state.wall.width)) { WandHome.fieldError(t, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-field'); return; }
+if (WandUnits.unread(t) || (v != null && (v < 0 || v > state.wall.width))) { WandHome.fieldError(t, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-field'); return; }
 WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); if (v == null) rows.splice(i, 1); else rows[i] = { c: v, w: null }; st.found = rows; });
 again(`[data-stud-c="${v == null ? i : Math.min(i + 1, 11)}"]`);
 } else if (t.matches('[data-stud-edge]')) {
-const [i, side] = t.dataset.studEdge.split(':'), v = num(t), d = WandStuds._draft[i] = { ...(WandStuds._draft[i] || {}), [side]: v };
+const [i, side] = t.dataset.studEdge.split(':'), v = num(t), d = WandStuds._draft[i] = { ...(WandStuds._draft[i] || {}), [side]: v };      // v null: the edge typed there before no longer counts
+if (WandUnits.unread(t)) { WandHome.fieldError(t, WandUnits.unreadText(), '.studs-edges'); return; }
 if (d.l != null && d.r != null) {
 const l = Math.min(d.l, d.r), r = Math.max(d.l, d.r);
 if (r - l < 1 || r - l > 20) { WandHome.fieldError(t, `${_snWide()} Miss beide Kanten desselben Ständers.`, '.studs-edges'); return; }

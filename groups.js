@@ -221,7 +221,7 @@ const frames = getFramesInGroup(groupId);
 const lockedFrames = frames.filter(f => f.locked);
 if (lockedFrames.length > 0) return { ok: false, message: 'Diese Gruppe enthält gesperrte Bilder. Entsperre sie zuerst.' };
 const groupFrameIds = new Set(g.frameIds);
-const clusterIds = getDistanceClusterForFrames([...groupFrameIds]);
+const clusterIds = getDistanceClusterForFrames([...groupFrameIds], getBindingDistanceRules(groupFrameIds));
 const outsideCluster = clusterIds.filter(id => !groupFrameIds.has(id));
 if (outsideCluster.length > 0) {
 return { ok: false, message: 'Diese Gruppe ist durch fixierte Abstände mit Bildern ausserhalb der Gruppe verbunden. Löse die Abstands-Regel oder füge die verbundenen Bilder zur Gruppe hinzu.' };

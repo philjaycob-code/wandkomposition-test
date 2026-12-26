@@ -49,39 +49,36 @@ return `${(wCm * UNIT_INCH_PER_CM).toFixed(d)}×${(hCm * UNIT_INCH_PER_CM).toFix
 const d = decimals !== undefined ? decimals : 0;
 return `${wCm.toFixed(d)}×${hCm.toFixed(d)} cm`;
 };
-WandUnits.parseInput = function(raw) {
-if (typeof raw === 'number') {
-return WandUnits.displayToCm(raw);
+const _WU_PART = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+const _WU_NUM = '\\d+(?:\\.\\d*)?|\\.\\d+';
+const _WU_PLAIN = new RegExp(`^(-?)(${_WU_NUM}) ?(cm|mm)?$`);
+const _WU_FEET = new RegExp(`^(-?)(?:(${_WU_NUM}) ?'(?: ?-? ?(?=[\\d.]))?)?(?:(${_WU_NUM})|(?:(\\d+)[ -])?(\\d+) ?/ ?(\\d+))? ?("?)$`);
+function _wuTidy(raw) {
+return String(raw).toLowerCase().replace(/[‐‑‒–−]/g, '-').replace(/⁄/g, '/').replace(/,/g, '.')
+.replace(/\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g, (_, c, at, all) => `${/\d/.test(all[at - 1] || '') ? ' ' : ''}${_WU_PART[c]} `)
+.replace(/[’‘‚‹›′ʹ`´]/g, "'").replace(/''/g, '"').replace(/[”“„‟«»″ʺ]/g, '"').replace(/[cz]enti(?:meter|metre)(?![a-zäöüß])/g, 'cm').replace(/milli(?:meter|metre)(?![a-zäöüß])/g, 'mm')
+.replace(/(?:feet|foot|ft|fuss|fuß)(?![a-zäöüß])\.?/g, "'").replace(/(?:inches|inch|in|zoll)(?![a-zäöüß])\.?/g, '"')
+.replace(/\s+/g, ' ').trim();
 }
+WandUnits.parseInput = function (raw, system = WandUnits.getSystem()) {
+const inch = system === 'imperial';
+if (typeof raw === 'number') return !Number.isFinite(raw) ? NaN : inch ? raw * UNIT_CM_PER_INCH : raw;
 if (typeof raw !== 'string') return NaN;
-let s = raw.trim().toLowerCase().replace(',', '.');
-if (!s) return NaN;
-const fi = WandUnits.parseFeetInches(s);
-if (fi != null) return fi;
-if (s.endsWith('cm')) {
-return parseFloat(s);
+const s = _wuTidy(raw), plain = s.match(_WU_PLAIN);
+if (plain) {
+const v = Number(plain[2]) * (plain[1] ? -1 : 1);
+return plain[3] === 'cm' ? v : plain[3] === 'mm' ? v / 10 : inch ? v * UNIT_CM_PER_INCH : v;
 }
-if (s.endsWith('in') || s.endsWith('"') || s.endsWith('″') || s.endsWith('zoll')) {
-const num = parseFloat(s);
-return num * UNIT_CM_PER_INCH;
-}
-if (s.endsWith('mm')) {
-return parseFloat(s) / 10;
-}
-const num = parseFloat(s);
-if (isNaN(num)) return NaN;
-return WandUnits.displayToCm(num);
-};
-WandUnits.parseFeetInches = function (s) {
-const t = String(s).trim().toLowerCase().replace(/[’‘‚′]|ft|fuss|fuß/g, "'").replace(/[”“„″]|zoll|in\b/g, '"').replace(/\s+/g, ' ');
-const m = t.match(/^(?:(\d+(?:\.\d+)?)\s*')?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?|(\d+)\s*\/\s*(\d+))?\s*("?)$/);
-if (!m || !(m[1] != null || m[7] || m[3] || m[5])) return null;       // a bare number is the display unit, not this
-const ft = m[1] != null ? parseFloat(m[1]) : 0;
-let inch = m[2] != null ? parseFloat(m[2]) : 0;
-if (m[3] && +m[4]) inch += +m[3] / +m[4];
-if (m[5] && +m[6]) inch += +m[5] / +m[6];
-const total = ft * 12 + inch;
-return Number.isFinite(total) ? total * UNIT_CM_PER_INCH : null;
+const m = s.match(_WU_FEET);
+if (!m) return NaN;
+const [, sign, feet, dec, whole, num, den, mark] = m, hasFeet = feet != null, hasInch = dec != null || num != null;
+if (!hasInch && (!hasFeet || mark)) return NaN;                         // only a sign or a mark
+if (num != null && !(+num > 0 && +num < +den)) return NaN;              // 31/2 is more likely 3 1/2 than 15.5
+if (!hasFeet && !mark && !inch) return NaN;                             // 2 1/2 in a project in cm: of what?
+if (hasFeet && /^\d{3}/.test(dec || whole || '')) return NaN;            // 1'000 is a thousand, not one foot
+const inches = dec != null ? Number(dec) : num != null ? Number(whole || 0) + num / den : 0;
+if (hasFeet && hasInch && (feet.includes('.') || inches >= 12)) return NaN;      // 4' 95" is a slip, not 11' 11"
+return (Number(feet || 0) * 12 + inches) * UNIT_CM_PER_INCH * (sign ? -1 : 1);
 };
 WandUnits.feetInches = function (cm) {
 const n = Math.round(cm / UNIT_CM_PER_INCH * 8), neg = n < 0 ? '−' : '', a = Math.abs(n);
@@ -90,7 +87,7 @@ const gcd = (x, y) => (y ? gcd(y, x % y) : x), g = e ? gcd(e, 8) : 1, frac = e ?
 const inch = whole || !frac ? `${whole}${frac ? ' ' + frac : ''}″` : `${frac}″`;
 return neg + (ft ? (rest ? `${ft}′ ${inch}` : `${ft}′`) : inch);
 };
-WandUnits.parseNumberInput = val => WandUnits.parseInput(String(val));
+WandUnits.parseNumberInput = val => WandUnits.parseInput(typeof val === 'number' ? val : String(val));
 WandUnits.unitLabel = function() {
 return WandUnits.isImperial() ? 'in' : 'cm';
 };
@@ -140,11 +137,11 @@ return v.toFixed(exact ? d : d + 1);
 WandUnits.setInputValue = function(el, cmValue, decimals) {
 if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return;
-const text = decimals !== undefined ? WandUnits.formatValue(cmValue, decimals) : WandUnits.formatInputValue(cmValue);
+const text = cmValue == null ? '' : decimals !== undefined ? WandUnits.formatValue(cmValue, decimals) : WandUnits.formatInputValue(cmValue);
 if (WandUnits.tape() && (el.type === 'number' || 'figure' in el.dataset)) { el.type = 'text'; el.inputMode = 'text'; el.dataset.figure = ''; el.autocomplete = 'off'; }
 else if ('figure' in el.dataset) el.inputMode = 'decimal';
 el.value = text;
-el._wandShown = { text, cm: cmValue };
+el._wandShown = cmValue == null ? null : { text, cm: cmValue };
 el.step = WandUnits.inputStep();
 };
 WandUnits.getInputValueOr = function(el, currentCm) {
@@ -152,8 +149,21 @@ if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return currentCm;
 const shown = el._wandShown || (el.dataset.cm ? { text: el.defaultValue, cm: Number(el.dataset.cm) } : null);
 if (shown && el.value === shown.text && Math.abs(shown.cm - currentCm) < 1e-9) return currentCm;
+if (WandUnits.unread(el)) return NaN;
 const v = WandUnits.getInputValue(el);
 return Number.isFinite(v) ? v : currentCm;
+};
+WandUnits.unread = function (el) {
+if (!el || !(el.type === 'number' || (el.dataset && 'figure' in el.dataset))) return false;
+if (el.validity && el.validity.badInput) return true;
+return el.value.trim() !== '' && !Number.isFinite(WandUnits.parseInput(el.value));
+};
+WandUnits.unreadText = () => (WandUnits.tape() ? 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 4′ 9 3/8″.'
+: WandUnits.isImperial() ? 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 57.5.' : 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 60.5.');
+WandUnits.sayUnread = function (el) {
+if (!WandUnits.unread(el)) return false;
+showRuleToast(WandUnits.unreadText());
+return true;
 };
 WandUnits.getInputValue = function(el) {
 if (typeof el === 'string') el = document.getElementById(el);

@@ -528,8 +528,10 @@ html[data-app="home"] .zone-mode-banner { display: none; }
 html[data-app="home"] .zone-handle { stroke: var(--blue); }
 html[data-app="home"] #wall-svg .zone-tap { cursor: pointer; }
 /* Changes nothing to see. Chrome moves a finger's tap to the nearest thing that answers to touch; without a rule for
-   :active an outlet does not count as one, and the strip of the neighbour wall beside it took the tap (job 48). */
+   :active an outlet does not count as one, and the strip of the neighbour wall beside it took the tap (job 48). The chosen thing
+   and its corners as well: the strip kept a chosen outlet beside the corner from being dragged (KW-1; touch.js does the rest). */
 html[data-app="home"] #wall-svg .zone-tap:active { cursor: pointer; }
+html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit, .zone-grip):active { -webkit-tap-highlight-color: transparent; }
 html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit) { cursor: move; }
 html[data-app="home"] #wall-svg :is(.zone-handle-nw, .zone-handle-se) { cursor: nwse-resize; }
 html[data-app="home"] #wall-svg :is(.zone-handle-ne, .zone-handle-sw) { cursor: nesw-resize; }
@@ -621,7 +623,7 @@ html[data-app="home"] .look-tip { position: fixed; z-index: 75; left: 50%; top: 
 html[data-app="home"] .look-tip[hidden] { display: none; }
 html[data-app="home"] #home-many { display: none; }
 @media screen {
-  html[data-app="home"] { --header-h: 96px; --bar-h: 62px; --seg-w: 58px; --step-x: 12px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: var(--card); --foot: var(--card); }
+  html[data-app="home"] { --header-h: 96px; --bar-h: 62px; --seg-w: 58px; --step-x: 12px; --step-fs: 15px; --edge-t: env(safe-area-inset-top, 0px); --edge-b: env(safe-area-inset-bottom, 0px); --edge-l: env(safe-area-inset-left, 0px); --edge-r: env(safe-area-inset-right, 0px); --desk: var(--card); --foot: var(--card); }
 
   /* The wall: ceiling above, floor below, the side walls beside it (home-full.js says where) */
   html[data-app="home"] .app-body > .canvas-area { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 0; box-shadow: none; background: var(--board); }
@@ -632,9 +634,9 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] :is(.home-ideas, .app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
   /* What now: three steps, undo, menu. Where am I, how do I look: wall, idea, view. */
-  html[data-app="home"] .app-header { position: fixed; z-index: 80; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--header-h) + var(--edge-t)); min-height: 0; padding: var(--edge-t) calc(8px + var(--edge-r)) 0 calc(8px + var(--edge-l)); display: grid; grid-template: "steps acts" 52px "place view" 44px / minmax(0, 1fr) auto; gap: 0; background: var(--card); }
-  html[data-app="home"] #home-steps { grid-area: steps; display: flex; align-items: center; min-width: 0; margin-left: calc(8px - var(--step-x)); }      /* the first word begins on the line of the wall's name */
-  html[data-app="home"] #home-steps button { position: relative; flex: none; height: 44px; min-width: 44px; margin: 0; padding: 0 var(--step-x); border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 15px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] .app-header { position: fixed; z-index: 80; top: 0; left: 0; right: 0; box-sizing: border-box; height: calc(var(--header-h) + var(--edge-t)); min-height: 0; padding: var(--edge-t) calc(8px + var(--edge-r)) 0 calc(8px + var(--edge-l)); display: grid; grid-template: "steps steps acts" 52px "place view view" 44px / minmax(0, 1fr) min-content minmax(min-content, 44px); gap: 0; background: var(--card); }      /* the steps have all the room beside undo and menu; the middle column gives "Ganz, Fokus, 3D" what those two do not need */
+  html[data-app="home"] #home-steps { grid-area: steps; display: flex; align-items: center; min-width: 0; margin-left: calc(8px - var(--step-x)); }      /* the first word begins on the line of the wall's name. Short of room (large type, a magnified page) the words get less air and then a smaller size, never less than their column: WandHome.fitSteps */
+  html[data-app="home"] #home-steps button { position: relative; flex: none; height: 44px; min-width: 44px; margin: 0; padding: 0 var(--step-x); border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 calc(var(--step-fs) * var(--step-k, 1))/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #home-steps button::before { content: ""; position: absolute; left: var(--step-x); right: var(--step-x); bottom: 5px; height: 2px; border-radius: 1px; background: var(--blue); opacity: 0; transition: opacity var(--feel-fast, 120ms); }
   html[data-app="home"] #home-steps button[aria-current] { color: var(--ink); font-weight: 500; }
   html[data-app="home"] #home-steps button[aria-current]::before { opacity: 1; }
@@ -646,15 +648,15 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] .app-header > :is(.header-left, #view-switch, .header-actions)[inert] { opacity: 0.4; }
   html[data-app="home"] .app-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   html[data-app="home"] .app-header .header-left { grid-area: place; min-width: 0; display: flex; align-items: center; gap: 0; }
-  html[data-app="home"] #home-wall-pick { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; flex: none; min-width: 44px; height: 44px; padding: 0 6px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
+  html[data-app="home"] #home-wall-pick { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 44px; overflow-x: clip; height: 44px; padding: 0 6px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
   html[data-app="home"] #home-wall-pick select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; -webkit-appearance: none; font-size: 16px; cursor: pointer; }      /* the choice lies over colour and name; 16 px: iOS does not zoom in */
   html[data-app="home"] #home-wall-pick:has(select:focus-visible) { outline: 3px solid var(--blue); outline-offset: -3px; }
   html[data-app="home"] #home-wall-pick i { display: none; }
   html[data-app="home"] #home-wall-pick i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(20, 26, 22, 0.3); }
-  html[data-app="home"] #home-idea-pick { display: block; flex: 0 1 auto; min-width: 0; max-width: 190px; height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 10px; appearance: none; -webkit-appearance: none; background: none; color: var(--text-muted); font: 400 16px/1.25 'Onest', sans-serif; letter-spacing: -0.02em; text-overflow: ellipsis; }
+  html[data-app="home"] #home-idea-pick { display: block; flex: 0 999 auto; min-width: 44px; max-width: 190px; height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: 10px; appearance: none; -webkit-appearance: none; background: none; color: var(--text-muted); font: 400 16px/1.25 'Onest', sans-serif; letter-spacing: -0.02em; text-overflow: ellipsis; }
   html[data-app="home"] .header-actions > .btn { background: none; border: 0; box-shadow: none; border-radius: 10px; }
   html[data-app="home"] .header-actions > .btn:disabled { color: var(--faint); }
-  html[data-app="home"] .header-actions { grid-area: acts; gap: 0; flex: none; justify-content: flex-end; overflow: visible; }
+  html[data-app="home"] .header-actions { grid-area: acts; position: relative; z-index: 1; gap: 0; flex: none; justify-content: flex-end; overflow: visible; }      /* above the steps: whatever happens there, a tap on undo is a tap on undo */
 
   /* How do I look: one of three */
   html[data-app="home"] #view-switch { grid-area: view; display: grid; align-items: center; pointer-events: none; }
@@ -676,6 +678,7 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] .view-more button[hidden] { display: none; }
   html[data-app="home"] #view-switch #btn-look { background: var(--fill); color: var(--on-fill); }
   html[data-app="home"] #view-switch #btn-look[aria-pressed="true"] { background: var(--inv); color: var(--on-inv); }
+  html[data-app="home"] body[data-home-select="on"] #view-switch { display: grid !important; visibility: hidden; }      /* "Auswählen": out of sight, but it keeps its column, so the three steps stay where they are */
   html[data-app="home"] body[data-look] #btn-view-back { display: none !important; }
   html[data-app="home"] body[data-look] .view-seg { visibility: hidden; }      /* it keeps its place: "Fertig" hangs under the header, not on "Rückgängig" */
 
@@ -741,10 +744,6 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] :is(.hc-head, .iez-title) { touch-action: none; }
   html[data-app="home"] body:not([data-home-settings]) #hc-sub { display: none; }
 
-  /* Nothing chosen and tapped beside: only the wall */
-  html[data-app="home"] :is(.app-header, #home-dock, #view-switch) { transition: opacity var(--feel-normal, 220ms), visibility 0s; }
-  html[data-app="home"] body[data-home-bare] :is(.app-header, #home-dock, #home-ask) { opacity: 0; visibility: hidden; transition: opacity var(--feel-normal, 220ms), visibility 0s var(--feel-normal, 220ms); }
-
   html[data-app="home"] .home-sheet-grab { flex: none; align-self: center; width: 80px; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }
   html[data-app="home"] .home-sheet-grab::before { content: ""; position: absolute; left: 22px; right: 22px; top: 8px; height: 5px; border-radius: 3px; background: var(--border); }
   html[data-app="home"] .home-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -799,7 +798,7 @@ html[data-app="home"] #home-many { display: none; }
 /* Wider than high: the bar in a column on the right, the header in one row, sheets beside the bar. */
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
   html[data-app="home"] { --header-h: 44px; --bar-w: 80px; --seg-w: 58px; --step-x: 8px; }
-  html[data-app="home"] .app-header { grid-template: "place steps view acts" 44px / minmax(0, 1fr) auto auto auto; column-gap: 6px; }
+  html[data-app="home"] .app-header { grid-template: "place steps view acts" 44px / minmax(108px, 1fr) minmax(0, max-content) auto auto; column-gap: 6px; }      /* 108 px: wall and idea keep a finger's size each; short of room the steps shrink in their own column */
   html[data-app="home"] #home-steps { margin-left: 0; }
   html[data-app="home"] #home-dock { left: auto; top: calc(var(--header-h) + var(--edge-t)); height: auto; width: calc(var(--bar-w) + var(--edge-r)); padding: 4px calc(4px + var(--edge-r)) 4px 4px; border-top: 0; border-left: 1px solid var(--border); }
   html[data-app="home"] #home-dock > div { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, 1fr); }
@@ -819,20 +818,18 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] { --step-x: 8px; }
 }
 @media (max-width: 350px) and (orientation: portrait) {                 /* 344 px is a folded phone */
-  html[data-app="home"] { --seg-w: 55px; }
+  html[data-app="home"] { --seg-w: 55px; --step-fs: 14px; }
   html[data-app="home"] .app-header { padding-inline: 8px 2px; }
-  html[data-app="home"] #home-steps button { font-size: 14px; }
-  html[data-app="home"][data-plan="free"] #home-steps button { font-size: 13px; }
+  html[data-app="home"][data-plan="free"] { --step-fs: 13px; }
   html[data-app="home"][data-plan="free"] #btn-step-hang::after { width: 10px; margin-left: 3px; }
   html[data-app="home"] #home-wall-pick { padding-right: 2px; font-size: 14px; }
   html[data-app="home"] #view-switch button { font-size: 14px; }
 }
 /* Small phones on their side: all in one row, the narrowest is 568 px. */
 @media (max-width: 660px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html[data-app="home"] { --seg-w: 44px; }
+  html[data-app="home"] { --seg-w: 44px; --step-fs: 14px; }
   html[data-app="home"] .app-header { padding-inline: 4px; column-gap: 3px; }
-  html[data-app="home"] #home-steps button { font-size: 14px; }
-  html[data-app="home"][data-plan="free"] #home-steps button { font-size: 13px; }
+  html[data-app="home"][data-plan="free"] { --step-fs: 13px; }
   html[data-app="home"][data-plan="free"] #btn-step-hang::after { width: 10px; margin-left: 3px; }
   html[data-app="home"] #home-wall-pick { padding-right: 2px; font-size: 14px; }
   html[data-app="home"] #home-idea-pick { padding: 0 0 0 4px; font-size: 15px; }
@@ -874,16 +871,24 @@ html[data-app="home"] #home-many { display: none; }
 }
 
 /* "Nicht gespeichert" (autosave.js), there only while saving does not work: a soft patch, one line, 44 px high. In the header where
-   it has room: before "Rückgängig", from 701 px upright and 901 px on its side. A phone's header is full: there it hangs under
+   it has room: at the right end of the free place beside the idea (a long idea gives way), so nothing else moves when it comes or
+   goes; from 701 px upright and 901 px on its side. A phone's header is full: there it hangs under
    it, over the ceiling of the wall, at the right, or at the left where the sheets stand at the right; "Umschauen" and the hint
    of 3D step down for it on an upright phone, the small bar and messages as well (home-full.js headEnd). */
 @media screen {
-  html[data-app="home"] #save-state { order: 3; flex: none; box-sizing: border-box; height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); font: 500 14px/1 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #save-state { flex: none; box-sizing: border-box; height: 44px; margin: 0 8px 0 auto; padding: 0 12px; border: 0; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); font: 500 14px/1 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #save-state[hidden] { display: none; }
-  html[data-app="home"] #save-state:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+  html[data-app="home"] #save-state:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+  /* Large type: no room beside the idea (WandHome.fitSign). At the left, away from the sheets of a wide screen; what hangs in the middle steps down. */
+  html[data-app="home"] #save-state.is-below { position: absolute; top: calc(100% + 8px); left: calc(8px + var(--edge-l)); margin: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
+  html[data-app="home"]:has(#save-state.is-below:not([hidden])) .view-more { top: calc(var(--header-h) + var(--edge-t) + 64px); }
+  html[data-app="home"]:has(#save-state.is-below:not([hidden])) .look-tip { margin-top: 48px; }
+}
+@media (min-width: 701px) and (orientation: portrait), (min-width: 901px) and (orientation: landscape) {
+  html[data-app="home"]:has(#save-state:not([hidden])) #home-idea-pick { margin-right: 8px; }
 }
 @media (max-width: 700px), (max-width: 900px) and (orientation: landscape) {
-  html[data-app="home"] #save-state { position: absolute; top: calc(100% + 8px); right: calc(8px + var(--edge-r)); padding: 0 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
+  html[data-app="home"] #save-state { position: absolute; top: calc(100% + 8px); right: calc(8px + var(--edge-r)); margin: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
 }
 @media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (pointer: fine) {
   html[data-app="home"]:has(#save-state:not([hidden])) .view-more { top: calc(var(--header-h) + var(--edge-t) + 64px); }
@@ -1366,8 +1371,14 @@ html[data-app="home"] .hc-tile { display: flex; flex-direction: column; align-it
 html[data-app="home"] .hc-tile[hidden] { display: none; }
 html[data-app="home"] .hc-tile[aria-pressed="true"] { background: var(--pick); box-shadow: inset 0 0 0 2px var(--blue); }
 html[data-app="home"] .hc-tile:disabled { color: var(--faint); cursor: default; }
+html[data-app="home"] .hc-tile:disabled .hc-prev { opacity: 0.45; }
 html[data-app="home"] :is(.hc-tile, .hc-pic, .hc-forall, .hc-back, .hc-pm):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 15px; font-variant-numeric: tabular-nums; }
+/* Feet and inches: "1 1/4″" is longer than any figure in centimetres and keeps its 8 px of air. */
+html[data-app="home"] #home-card[data-tape] .hc-tiles.is-5 :is(.hc-tile.is-number, .hc-number) { font-size: 13px; letter-spacing: -0.02em; }
+/* A width of one's own of 10 inches and more ("10 3/4″"): each tile as wide as its text and 8 px on both sides, the rest is shared. */
+html[data-app="home"] .hc-tiles.is-5.is-long { grid-template-columns: repeat(5, minmax(min-content, auto)); }
+html[data-app="home"] .hc-tiles.is-5.is-long .hc-tile { width: auto; min-width: auto; padding-inline: 8px; }
 html[data-app="home"] .hc-tile svg { flex: none; width: 22px; height: 22px; margin: 0; }
 /* What the tile does to the frame: its corner, moulding and passepartout, a piece of the picture. */
 html[data-app="home"] .hc-prev { display: block; flex: none; position: relative; overflow: hidden; width: 44px; height: 36px; border-radius: 7px; background: var(--prev-wall); }
@@ -1529,6 +1540,7 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] .hc-subs button { font-size: 13px; }
   html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; }
   html[data-app="home"] .hc-tiles.is-5 .hc-tile:not(.is-number) { font-size: 12px; }
+  html[data-app="home"] #home-card[data-tape] .hc-tiles.is-5 :is(.hc-tile.is-number, .hc-number) { font-size: 12px; letter-spacing: -0.03em; }
 }
 /* Beside the wall: every topic, one under the other, with its name and "Für alle" in its head. */
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
@@ -1546,6 +1558,9 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] .hc-tiles.is-5 { gap: 4px; }
   html[data-app="home"] .hc-tiles.is-4 { gap: 6px; }
   html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 14px; }
+  html[data-app="home"] #home-card[data-tape] .hc-tiles.is-5 :is(.hc-tile.is-number, .hc-number) { font-size: 12px; letter-spacing: -0.03em; }
+  html[data-app="home"] .hc-tiles.is-5.is-long { gap: 3px; }
+  html[data-app="home"] #home-card[data-tape] .hc-tiles.is-5.is-long :is(.hc-tile.is-number, .hc-number) { letter-spacing: -0.04em; }
   html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; }
   html[data-app="home"] #hc-formats { gap: 4px; }
   html[data-app="home"] .hc-strip { flex-wrap: wrap; gap: 8px; max-height: 314px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: thin; }      /* two rows and a half: "Deine Fotos" is near, and one sees that it goes on */
@@ -1560,11 +1575,16 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
 @media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {      /* the sheet of a small phone on its side is 229 px inside: two and three tiles beside each other */
   html[data-app="home"] .hc-tiles.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 76px; }
   html[data-app="home"] .hc-tiles#hc-formats { grid-auto-rows: 48px; }
-  html[data-app="home"] .hc-tiles.is-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 44px; }
+  html[data-app="home"] .hc-tiles.is-5, html[data-app="home"] .hc-tiles.is-5.is-long { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 44px; }
   html[data-app="home"] .hc-tiles.is-3 .hc-tile { font-size: 13px; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html[data-app="home"] .hc-strip { max-height: 190px; }
+}
+
+/* A low screen on its side: the open card is as high as its place on every page, a short one ("Breite der Leiste") too. min-height: the shared rule of the sheets says height: auto and is the stronger one. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (max-height: 500px) and (orientation: landscape) {
+  html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .app-body > .panel-right { min-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
 }
 
 /* ---- Studio look, step 2b: the small bar for the chosen picture, at a fixed place (WandFull.task) ---- */
@@ -1598,14 +1618,14 @@ html[data-app="home"] #home-task #hc-delete { color: var(--bad); }
 html[data-app="home"] #home-task svg { width: 22px; height: 22px; margin: 0; }
 html[data-app="home"] #home-task button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 html[data-app="home"] #home-card .hc-acts:empty { display: none; }
-html[data-app="home"] body[data-home-bare] #home-task, html[data-app="home"] body[data-look] #home-task { display: none; }
+html[data-app="home"] body[data-look] #home-task { display: none; }
 
 /* ---- Studio look, step 3: the drawing of the wall. A board with a soft shadow, frames that hang, figures in the one blue. ---- */
 html[data-app="home"] #wall-svg .wall-shade { display: none; }
 html[data-app="home"] #wall-svg .wall-board { stroke: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.14)) drop-shadow(0 14px 28px rgba(0, 0, 0, 0.14)); }
 html[data-app="home"] #wall-svg g[data-frame-id]:not(.is-lifted) { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28)) drop-shadow(0 7px 10px rgba(0, 0, 0, 0.2)); }
 /* A frame without a picture is a frame: its moulding, paper inside, a quiet cross. */
-html[data-app="home"] #wall-svg g[data-frame-id]:not(:has(> image)) > :is(rect, ellipse):first-child { fill: #fbfaf6; stroke: #26262a; stroke-width: 2; }
+html[data-app="home"] #wall-svg g[data-frame-id]:not(:has(> image)) > :is(rect, ellipse):first-child { fill: #fbfaf6; stroke: var(--moulding, #26262a); stroke-width: var(--moulding-w, 2); }      /* --moulding: the chosen moulding (app.js, renderFrame) */
 html[data-app="home"] #wall-svg g[data-frame-id]:not(:has(> image)) > line:not([stroke="#e63946"]) { stroke: #8b8e99; opacity: 0.5; }
 html[data-app="home"] #wall-svg .frame-name { fill: var(--ink); font-weight: 500; }
 html[data-app="home"] #wall-svg .frame-size { fill: var(--text-muted); }

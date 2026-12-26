@@ -229,6 +229,7 @@ y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), WandExport.allFramed(model, Math.min((cw - 46) / model.wall.widthMm, 206 / model.wall.heightMm))); if (stop) notes.push([stop, S.ink, 'bold']);
+const over = WandExport.overlapNote(model); if (over) notes.push([over, S.ink, 'bold']);
 if (model.hung) notes.push([WandExport.hungText(model) + (model.frames.some(f => f.hangs) ? ' Bilder, die schon hängen, sind im Plan grau.' : ''), S.ink, 'text']);
 if (studs) notes.push(['Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 for (const t of WandExport.riskNotes(rows)) notes.push([t, S.alarm, 'bold']);

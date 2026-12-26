@@ -29,7 +29,7 @@ const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(ki
 let ty = top + mh + 22;
 for (const [t, font] of r.gap ? [['Hier hängt es', 'bold'], [r.gap === 'size' ? 'Miss das Bild mit Rahmen und bestätige die Grösse in der App.' : r.edgeFloorMm == null ? 'Dieses Bild hat mehrere Aufhänger. Miss sie in der App, dann stehen hier die Nägel.' : 'Der Aufhänger ist nicht gemessen. Unten steht, wie du die Höhe des Nagels ausrechnest.', 'text']] : [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
 [r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text'],
-...(f.sizeAssumed ? [['Grösse nicht gemessen, nur angenommen: zuerst das Bild mit Rahmen nachmessen.', 'text']] : [])]) {
+...(f.sizeAssumed ? [['Grösse nicht gemessen, nur angenommen: zuerst das Bild mit Rahmen nachmessen.', 'text']] : []), ...[WandExport.overlapNote(model, f.id)].filter(Boolean).map(t => [t, 'text'])]) {
 for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
 ty += 4;
 }

@@ -71,13 +71,13 @@ WandSafety.atHole = function (g, x, y, owner) {
 const spot = [{ id: owner, name: '', x, y, width: 0, height: 0, drillPoints: [{ x, y }] }];
 const out = WandZones.findIssues({ zones: g.zones, frames: spot }).drillHits.map(h => {
 const zone = g.zones.find(z => z.id === h.zoneId);
-return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das Loch liegt zu nah an „${zone.label}“.` };
+return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: WandZones.kindOf(zone).body ? `Das Loch liegt in „${zone.label}“.` : `Das Loch liegt zu nah an „${zone.label}“.` };
 });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
 const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
 for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
-for (const l of inside) if (l.reason === 'flue') out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
+for (const l of inside) if (l.reason === 'flue' && !said.has(l.zoneId)) out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
 if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
 text: `Das Loch liegt ${_wsAt(t.dist)} neben der Ecke zu Wand ${t.letter}. Unter ${_wsAt(t.limit)} ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });

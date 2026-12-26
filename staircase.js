@@ -140,6 +140,7 @@ if (frames.length === 0) return;
 for (const f of frames) {
 alignFrameToStaircase(f.id);
 }
+applyAndCommit(frames.map(f => f.id), true, true);       // a rule may hold them; others stay
 saveToHistory();
 refreshUI();
 }
@@ -261,22 +262,25 @@ function alignSelectedFramesToStaircaseSafetyLine() {
 if (!isStaircaseWall()) return;
 const frames = state.frames.filter(f => state.selectedFrameIds.has(f.id) && !f.locked);
 if (frames.length === 0) { showRuleToast('Keine bewegbaren Bilder ausgewählt.'); return; }
-let moved = 0, skipped = 0;
+let skipped = 0;
+const ids = [];
 for (const f of frames) {
 const corner = getCriticalStaircaseCorner(f);
 if (!isXWithinStaircaseSegment(corner.x)) { skipped++; continue; }
 moveFrameToStaircaseSafetyLine(f);
-moved++;
+ids.push(f.id);
 }
+const moved = ids.length;
 if (moved === 0) {
 showRuleToast('Auswahl liegt ausserhalb der Treppenlinie.');
 return;
 }
+applyAndCommit(ids, true, true);
 saveToHistory();
 refreshUI();
 let msg = `${moved === 1 ? 'Bild' : moved + ' Bilder'} an Sicherheitslinie ausgerichtet.`;
 if (skipped > 0) msg += ` ${skipped} ausserhalb.`;
-showRuleToast(msg);
+sayAfter(msg);
 }
 function findNearestStaircaseSafetySnap(f, proposedX, proposedY) {
 if (!isStaircaseWall()) return null;
@@ -317,7 +321,8 @@ return;
 f.staircaseLineLocked = !f.staircaseLineLocked;
 if (f.staircaseLineLocked) {
 moveFrameToStaircaseSafetyLine(f);
-showRuleToast('An Sicherheitslinie fixiert.');
+applyAndCommit([f.id], true, true);
+sayAfter('An Sicherheitslinie fixiert.');
 } else {
 showRuleToast('Fixierung gelöst.');
 }
@@ -332,7 +337,7 @@ f.staircaseLineLocked = false;
 function enforceAllStaircaseLineLocks() {
 if (!isStaircaseWall()) return;
 for (const f of state.frames) {
-if (f.staircaseLineLocked) {
+if (f.staircaseLineLocked && !f.locked) {                // a locked picture never moves
 enforceStaircaseLineLock(f);
 }
 }

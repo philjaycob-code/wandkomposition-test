@@ -2205,6 +2205,10 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
   .print-overlay { position: static; background: none; }
   .print-content { box-shadow: none; max-height: none !important; overflow: visible !important; }
   .print-content tr { break-inside: avoid; }
+  /* The inner margin below the last line is no reason for one more page: it came out empty when the text ended just above the
+     edge (GG-6, audit ab2297e). A block, not a flex row: the end of the sheet is the end of its text. */
+  #print-overlay:not([style*="none"]) { display: block !important; }
+  #print-overlay .print-content { min-height: 0 !important; margin: 0 auto; padding-bottom: 0 !important; }
   body > .app { display: none; }
   .error-banner { display: none !important; }
   /* An open sheet is printed alone: a card or message that floats over the app ("Bereit zum Aufhängen", tour, question, toast)
@@ -2628,9 +2632,11 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
   align-items: center;
   gap: 12px;
   padding: 6px 8px 6px 14px;
+  width: max-content;                       /* a short message stays one line, a long one wraps; the button is always on the screen */
+  max-width: min(560px, calc(100vw - 32px));
 }
 .wand-pool-toast.has-action.show { pointer-events: auto; }
-.wand-pool-toast-msg { white-space: nowrap; }
+.wand-pool-toast-msg { line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
 .wand-pool-toast-action {
   appearance: none;
   background: transparent;
@@ -2643,7 +2649,9 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
   cursor: pointer;
   transition: background 120ms, border-color 120ms;
   white-space: nowrap;
+  flex: none;
 }
+@media (pointer: coarse) { .wand-pool-toast-action { min-height: 44px; } }
 .wand-pool-toast-action:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.6);

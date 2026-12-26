@@ -13,6 +13,7 @@ WandSelect.start = function () {
 WandSelect._view = document.body.dataset.homeView === 'settings' ? 'settings' : 'start';      // the card closes; the wall keeps its place
 WandSelect.on = true; WandSelect._order = [];
 document.body.dataset.homeSelect = 'on';
+document.getElementById('view-switch').inert = true;                      // unseen, but it keeps its column in the header (theme-home.css)
 WandSelect._place(); requestAnimationFrame(WandSelect._place);
 document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'true');
 _wsSet([]);
@@ -20,6 +21,7 @@ _wsSet([]);
 WandSelect.stop = function () {
 WandSelect.on = false;
 delete document.body.dataset.homeSelect;
+document.getElementById('view-switch').inert = false;
 document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'false');
 WandSelect._closeAlign();
 _wsSet([]);
@@ -70,7 +72,8 @@ if (open) f.assumedSize = { ...first.assumedSize }; else delete f.assumedSize;  
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
 }
 applyAndCommit(ids); saveToHistory(); refreshUI();
-showRuleToast(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}`);
+const said = applyAndCommit.said;
+sayHeld({ rules: [], ...said, text: _andOver(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}${said ? ` ${said.text}` : ''}`) });
 };
 WandSelect.ALIGN = [['ALIGN_TOP', 'Oben', 'align-top', 'Oben bündig'], ['ALIGN_CENTER_V', 'Mitte', 'align-middle', 'Mitte, in einer Reihe'], ['ALIGN_BOTTOM', 'Unten', 'align-bottom', 'Unten bündig'],
 ['ALIGN_LEFT', 'Links', 'align-left', 'Links bündig'], ['ALIGN_CENTER_H', 'Mitte', 'align-center', 'Mitte, untereinander'], ['ALIGN_RIGHT', 'Rechts', 'align-right', 'Rechts bündig']];

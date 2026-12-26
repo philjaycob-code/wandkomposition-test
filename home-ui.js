@@ -292,8 +292,36 @@ WandHangMode.enter(document.getElementById('btn-step-hang'));
 if (WandSelect.on) WandSelect.stop();
 if (window.Wand3D && Wand3D.active) Wand3D.setViewMode('2d');            // in 3D nothing can be placed or moved
 WandHome.act('start');
+if (window.WandList && WandList.on()) WandHome.act('figures');           // the list of figures of a phone lies over the wall as well
 document.getElementById('btn-step-design').focus({ preventScroll: true });      // closing a sheet may have moved it
 }
+};
+WandHome.STEP_AIR = 4;
+WandHome.fitSteps = function () {
+const nav = document.getElementById('home-steps');
+if (!nav) return;
+WandHome.fitSign();
+const width = e => e.getBoundingClientRect().width, words = [...nav.children], need = () => words.reduce((n, b) => n + width(b), 0), over = () => need() > width(nav) + 0.5;
+nav.style.removeProperty('--step-x'); nav.style.removeProperty('--step-k');
+if (!over()) return;                                                       // also while the header is not shown
+for (let air = parseFloat(getComputedStyle(words[0]).paddingLeft), i = 0; i < 8 && air > WandHome.STEP_AIR && over(); i++) {
+air = Math.max(WandHome.STEP_AIR, air - (need() - width(nav)) / (2 * words.length) - 0.1);
+nav.style.setProperty('--step-x', `${air.toFixed(2)}px`);
+}
+for (let k = 1, i = 0; i < 6 && over(); i++) {
+const fix = 2 * WandHome.STEP_AIR * words.length;
+k = Math.max(0.3, k * 0.995 * (width(nav) - fix) / (need() - fix));
+nav.style.setProperty('--step-k', k.toFixed(3));
+}
+};
+WandHome.fitSign = function () {
+const sign = document.getElementById('save-state'), wall = document.getElementById('home-wall-pick');
+if (!sign || !wall) return false;
+const was = sign.classList.contains('is-below'), right = e => e.getBoundingClientRect().right;
+sign.classList.remove('is-below');
+const short = !sign.hidden && getComputedStyle(sign).position !== 'absolute' && (right(sign) > right(sign.parentElement) + 0.5 || right(wall.querySelector('span')) > right(wall) + 0.5);
+sign.classList.toggle('is-below', short);
+return was !== short;
 };
 function _whKeyOpens(e) {
 const s = e.currentTarget, key = /^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.key.length === 1 && e.key !== ' ');
@@ -314,6 +342,7 @@ WandHome.fieldError(i, null, box);
 };
 WandHome.update = function () {
 WandHome._fillNote();
+if (window.zoneSaidCheck) zoneSaidCheck();                   // the message about a window ends with the wall it is on (zones-ui.js)
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 const view = WandHome.view();
@@ -468,7 +497,7 @@ start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {
 const t = document.getElementById('wand-toast-pool');
-if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && e.key !== 'Tab' && e.key !== 'Shift') WandImagePool._toastDismiss();
+if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
@@ -528,6 +557,20 @@ steps.id = 'home-steps'; steps.className = 'home-steps'; steps.setAttribute('ari
 steps.innerHTML = '<button type="button" id="btn-step-room" data-home="step:room">Raum</button><button type="button" id="btn-step-design" data-home="step:design">Gestalten</button><button type="button" id="btn-step-hang" data-home="step:hang" data-insight="hang-entry">Aufhängen</button>';
 document.querySelector('.app-header').prepend(steps);
 WandHome.stepMark();
+const fits = new ResizeObserver(() => requestAnimationFrame(WandHome.fitSteps));      // in the next frame: an observer that changes what it observes reports an error
+for (const e of [steps, ...steps.children]) fits.observe(e);
+const sign = document.getElementById('save-state');             // the same for "Nicht gespeichert" beside wall and idea
+if (sign) {
+const signFits = new ResizeObserver(() => requestAnimationFrame(() => {
+if (!WandHome.fitSign()) return;
+if (window.WandFull) WandFull.task();                        // the small bar and a message keep clear of it
+if (document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();
+}));
+for (const e of [sign, sign.parentElement, wallPick]) signFits.observe(e);
+}
+addEventListener('resize', WandHome.fitSteps);
+document.fonts?.ready.then(WandHome.fitSteps);
+WandHome.fitSteps();
 const hang = document.createElement('button'), hang2 = document.createElement('button');
 hang.id = 'btn-hang-mode'; hang2.id = 'btn-hang-menu';
 for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Jetzt aufhängen'; }

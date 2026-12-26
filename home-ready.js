@@ -81,14 +81,14 @@ WandReady.show(s);
 WandReady.NOTE_MAX = 110;                                              // letters; more would cover the wall of a phone held sideways
 WandReady._note = function () {
 const no = new Map(WandList.order().map((f, i) => [f, i + 1])), name = f => (WandExport.autoName(f.name) ? `Nummer ${no.get(f)}` : WandChecks.called(f.name));
-const pairs = WandChecks.overlapPairs(state.frames), near = WandChecks.nearFurniture(state.frames, WandZones.list(state));
+const pairs = WandChecks.overlapPairs(state.frames), near = WandChecks.nearFurniture(state.frames, WandZones.list(state)), up = WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state));
 const ledges = window.WandLedge ? WandLedge.list(state).filter(z => WandExport.noDrill(z, state)) : [], off = [...ledges.map(z => WandChecks.called(z.label)), ...[...no.keys()].filter(f => WandExport.noDrill(f, state)).map(name)];
 const stop = off.length ? `${WandExport.noDrillText({ noDrill: true })}: ${off.join(', ')}.` : '';      // its holes are counted above
 const things = WandReady._besides();
-const said = [stop, things, ...WandChecks.overlapTexts(pairs, name), ...WandChecks.nearTexts(near, name)].filter(Boolean), text = said.join(' ');
+const said = [stop, things, ...WandChecks.hungOverTexts(up, name), ...WandChecks.overlapTexts(pairs, name), ...WandChecks.nearTexts(near, name)].filter(Boolean), text = said.join(' ');
 if (said.length < 3 && text.length <= WandReady.NOTE_MAX) return text;
-const over = new Set(pairs.flat()).size, close = new Set(near.map(n => n.f)).size;
-return [stop && (off.length === 1 ? `An einer Stelle hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.` : `An ${off.length} Stellen hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.`), things, over && `${over} Bilder liegen übereinander.`, close && (close === 1 ? 'Ein Bild hängt nah an einem Möbel.' : `${close} Bilder hängen nah an Möbeln.`), 'Der Plan nennt sie.'].filter(Boolean).join(' ');
+const over = new Set(pairs.flat()).size, close = new Set(near.map(n => n.f)).size, hung = new Set(up.map(h => h.f)).size;
+return [stop && (off.length === 1 ? `An einer Stelle hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.` : `An ${off.length} Stellen hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.`), things, over && `${over} Bilder liegen übereinander.`, close && (close === 1 ? 'Ein Bild hängt nah an einem Möbel.' : `${close} Bilder hängen nah an Möbeln.`), hung && (hung === 1 ? 'Ein Bild hängt schon, passt im Plan aber nicht. Miss nochmals nach.' : `${hung} Bilder hängen schon, passen im Plan aber nicht. Miss nochmals nach.`), 'Der Plan nennt sie.'].filter(Boolean).join(' ');
 };
 WandReady._say = function (box, s) {
 const holes = s.holes === 1 ? '1 Loch' : `${s.holes} Löcher`, note = s.out ? WandReady._besides() : WandReady._note(), open = (s.out || []).filter(h => !h.up);

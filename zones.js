@@ -51,8 +51,8 @@ WandZones.kindOf = function (z) {
 const k = WandZones.KINDS[z && z.kind] || WandZones.KINDS.custom;
 const m = z && z.kind === 'furniture' && z.furniture && window.WandFurniture && WandFurniture.MODELS[z.furniture.model];
 if (z && z.kind === 'niche') return z.niche && z.niche.pictures ? { ...k, blocks: 'edge' } : k;
-if (!m || !(m.free || m.lanes)) return k;
-return { ...k, ...(m.free ? { blocks: null, clearanceCm: 0 } : {}), ...(m.lanes ? { cables: true, lanes: m.lanes } : {}) };
+if (!m || !(m.free || m.lanes || m.hang)) return k;
+return { ...k, ...(m.lanes || m.hang ? { body: true } : {}), ...(m.free ? { blocks: null, clearanceCm: 0 } : {}), ...(m.lanes ? { cables: true, lanes: m.lanes } : {}) };
 };
 WandZones.expanded = function (z) {
 const c = Math.max(0, Number(z.clearanceCm) || 0);
@@ -139,9 +139,13 @@ const oy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
 return (ox > 0 && oy > 0) ? Math.min(ox, oy) : 0;
 }
 function _wzInsideDepth(px, py, r) {
+if (r.round) { const a = r.width / 2, b = r.height / 2; return Math.max(0, 1 - Math.hypot((px - r.x - a) / a, (py - r.y - b) / b)) * Math.max(a, b); }
 const d = Math.min(px - r.x, r.x + r.width - px, py - r.y, r.y + r.height - py);
 return d > 0 ? d : 0;
 }
+WandZones.noHole = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : []; };
+const _wzHoleDepth = (parts, p) => Math.max(0, ...parts.map(r => _wzInsideDepth(p.x, p.y, r)));
+const _wzNoHole = (f, z) => { const parts = f.id === z.id ? [] : WandZones.noHole(z); return p => _wzHoleDepth(parts, p) > WandZones.HOLE_TOL_CM; };
 const _wzLen = cm => `${cm.toFixed(1)} cm`;
 function _wzClearanceNote(z, len = _wzLen) {
 return z.clearanceCm > 0 ? ` (inkl. ${len(Number(z.clearanceCm))} Abstand)` : '';
@@ -159,6 +163,8 @@ if (d > tol && !inside) frameHits.push({ frameIds: [f.id], zoneId: z.id, residua
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
 message: `${f.name} ragt ${len(d)} in „${z.label}“${_wzClearanceNote(z, len)}.` });
+const bad = kind.body ? (f.drillPoints || []).filter(_wzNoHole(f, z)) : [];      // a sofa stands in front: no body in the wall
+if (bad.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, message: `Bohrpunkt von ${f.name} liegt in „${z.label}“.` });
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
@@ -170,8 +176,8 @@ message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z,
 }
 if (input.wall) for (const f of input.frames || []) {
 for (const z of input.zones || []) {
-const kind = WandZones.kindOf(z), r = kind.blocks === 'drill' ? WandZones.expanded(z) : null;
-const near = (f.drillPoints || []).filter(p => !(r && _wzInsideDepth(p.x, p.y, r) > holeTol))      // this hole is an error here already: say it once
+const kind = WandZones.kindOf(z), bad = _wzNoHole(f, z);
+const near = (f.drillPoints || []).filter(p => !bad(p))      // this hole is an error here already: say it once
 .map(p => WandZones.nearCable([z], input.wall, p.x, p.y, holeTol)).filter(Boolean), c = near[0];
 if (c) cableHits.push({ frameIds: [f.id], zoneId: z.id, residual: c.depth, holes: near.length,
 message: kind.lanes === 'pipes'                                      // basin, radiator: a careful hint, not a measure
@@ -183,7 +189,7 @@ return { frameHits, drillHits, cableHits };
 };
 WandZones.flueHits = function (input) {
 return (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {
-const l = WandZones.flueLane(z, input.wall), deep = l ? (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, l)).filter(d => d > WandZones.HOLE_TOL_CM) : [];
+const l = WandZones.flueLane(z, input.wall), bad = _wzNoHole(f, z), deep = l ? (f.drillPoints || []).filter(p => !bad(p)).map(p => _wzInsideDepth(p.x, p.y, l)).filter(d => d > WandZones.HOLE_TOL_CM) : [];
 return deep.length ? [{ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, message: `Bohrpunkt von ${f.name}: ${WandZones.flueText(z.label)}` }] : [];
 }));
 };

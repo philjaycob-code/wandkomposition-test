@@ -81,7 +81,7 @@ return fr;
 });
 state.selectedIds = made.map(f => f.id);
 if (typeof setEditMode === 'function') setEditMode('frames');
-applyAndCommit();
+applyAndCommit(made.map(f => f.id));                     // what they come to lie on is said with the button's message
 saveToHistory();
 refreshUI();
 return made;
@@ -137,7 +137,9 @@ rep.closest('label').style.display = state.frames.length ? '' : 'none';
 const lvl = document.getElementById('tpl-level');
 if (lvl) { lvl.checked = st.level; lvl.closest('label').hidden = !up; }
 const gapIn = document.getElementById('tpl-gap');
-gapIn.value = st.gap ? _wtFmt(st.gap) : '';
+gapIn.dataset.figure = ''; gapIn.inputMode = WandUnits.tape() ? 'text' : 'decimal';
+gapIn.closest('label').querySelector('span').textContent = `Abstand (${WandUnits.fieldUnit()})`;
+if (WandUnits.isImperial() && st.gap) WandUnits.setInputValue(gapIn, st.gap); else gapIn.value = st.gap ? _wtFmt(st.gap) : '';
 if (up) {                                                                   // up a stair: one drawing for the chosen number
 const p = usable.length ? WandTemplatesUI.preview(`stairs-${st.count}`, { gapCm: st.gap, ..._wtPlace(place) }) : null, pl = p && p.placed;
 list.innerHTML = !p ? '<li class="zone-empty">Die Treppe ist zu kurz für drei Bilder. Wähle „Freie Wand“.</li>' : `<li class="tpl-item" data-template-id="${p.template.id}">
@@ -198,8 +200,13 @@ document.getElementById('tpl-where').addEventListener('change', e => { st.where 
 document.getElementById('tpl-replace').addEventListener('change', e => { st.replace = e.target.checked; });
 document.getElementById('tpl-level')?.addEventListener('change', e => { st.level = e.target.checked; WandTemplatesUI._render(); });
 document.getElementById('tpl-gap').addEventListener('change', e => {
-const v = WandUnits.parseNumberInput(e.target.value);
-const gap = (Number.isFinite(v) && v >= 1 && v <= 30) ? v : null;   // empty / invalid = each template's own gap
+const v = WandUnits.parseNumberInput(e.target.value), typed = e.target.value.trim() !== '';
+if (typed && !(v >= 0.95 && v <= 30)) {                              // said; it used to be each template's own gap without a word
+showRuleToast(`Der Abstand muss zwischen ${WandUnits.screenLength(1)} und ${WandUnits.screenLength(30)} liegen.`);
+e.target.value = !st.gap ? '' : WandUnits.isImperial() ? WandUnits.formatInputValue(st.gap) : _wtFmt(st.gap);
+return;
+}
+const gap = typed ? v : null;                                       // empty = each template's own gap
 if (gap === st.gap) return;
 st.gap = gap;
 WandTemplatesUI._render();

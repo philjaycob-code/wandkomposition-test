@@ -99,7 +99,8 @@ body.innerHTML = !s ? '' : `
     <button type="button" class="home-link stairs-remove" id="btn-shape-straight">Wieder gerade</button>`;
 };
 WandShape._read = function (changed) {
-const s = state.wall.slope, v = (id, now) => WandUnits.getInputValueOr(document.getElementById(id), now);
+const s = state.wall.slope, v = (id, now) => { const cm = WandUnits.getInputValueOr(document.getElementById(id), now); return Number.isFinite(cm) ? cm : now; };
+if (WandUnits.sayUnread(document.getElementById(changed))) { WandShape._render(); document.getElementById(changed)?.focus(); return; }      // what counts stands there again
 WandShape.set({ ...s, startCm: v('shape-start', s.startCm), lowCm: v('shape-low', s.lowCm), gapCm: v('shape-gap', s.gapCm), gable: document.getElementById('shape-gable').checked });
 WandShape._render();
 document.getElementById(changed)?.focus();

@@ -50,7 +50,9 @@ updateWallTypeUI();
 saveToHistory();
 render();
 }
+const _scUnread = (...ids) => ids.some(id => WandUnits.sayUnread(document.getElementById(id))) && (updateWallTypeUI(), true);
 function setStaircaseSafetyDistance(val) {
+if (_scUnread('staircase-safety-dist')) return;
 const dist = Math.max(0, Math.min(200, WandUnits.parseNumberInput(val) || 20));
 if (!state.wall.staircase) return;
 state.wall.staircase.safetyDistanceCm = dist;
@@ -97,6 +99,7 @@ else if (mode === 'percent') handleStaircasePercentInput();
 function handleStaircasePointsInput() {
 const sc = state.wall.staircase;
 if (!sc) return;
+if (_scUnread('sc-start-x', 'sc-start-y', 'sc-end-x', 'sc-end-y')) return;
 sc.startXcm = WandUnits.getInputValue('sc-start-x') || 0;
 sc.startYcm = WandUnits.getInputValue('sc-start-y') || 0;
 sc.endXcm = WandUnits.getInputValue('sc-end-x') || 0;
@@ -110,6 +113,7 @@ render();
 function handleStaircaseRunRiseInput() {
 const sc = state.wall.staircase;
 if (!sc) return;
+if (_scUnread('sc-start-x', 'sc-start-y', 'sc-run', 'sc-rise')) return;
 sc.startXcm = WandUnits.getInputValue('sc-start-x') || 0;
 sc.startYcm = WandUnits.getInputValue('sc-start-y') || 0;
 sc.runCm = Math.max(0.1, WandUnits.getInputValue('sc-run') || sc.runCm || state.wall.width);
@@ -123,6 +127,7 @@ render();
 function handleStaircaseDiagonalInput() {
 const sc = state.wall.staircase;
 if (!sc) return;
+if (_scUnread('sc-start-x', 'sc-start-y', 'sc-diagonal', 'sc-diag-rise')) return;
 sc.startXcm = WandUnits.getInputValue('sc-start-x') || 0;
 sc.startYcm = WandUnits.getInputValue('sc-start-y') || 0;
 sc.diagonalLengthCm = Math.max(0.1, WandUnits.getInputValue('sc-diagonal') || sc.diagonalLengthCm || state.wall.width);
@@ -137,6 +142,7 @@ render();
 function handleStaircasePercentInput() {
 const sc = state.wall.staircase;
 if (!sc) return;
+if (_scUnread('sc-start-x', 'sc-start-y', 'sc-pct-run', 'sc-pct-slope')) return;
 sc.startXcm = WandUnits.getInputValue('sc-start-x') || 0;
 sc.startYcm = WandUnits.getInputValue('sc-start-y') || 0;
 sc.runCm = Math.max(0.1, WandUnits.getInputValue('sc-pct-run') || sc.runCm || state.wall.width);

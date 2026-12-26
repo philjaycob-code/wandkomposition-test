@@ -111,7 +111,7 @@ return r && { right: WandGuide.slopeInWay(r.height, 'right') ? null : state.wall
 const _wgCrossDue = () => { const r = WandGuide.reference(); return !!r && r.kind === 'cross' && !WandGuide.niche(r.left, r.height) && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
 const _wgPair = (a, b) => [a.id, b.id].sort().join('|');
 const _wgOver = (p, all) => (p.f ? all.filter(q => q.f && q.id !== p.id && !G.over.has(_wgPair(p, q)) && _overlapDepth(p.f, q.f) > WandChecks.DEFAULT_TOLERANCE_CM) : []);
-WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id); for (const q of _wgOver(p, all)) G.over.add(_wgPair(p, q)); };
+WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id), named = [p, ..._wgOver(p, all)]; for (const q of named) for (const r of _wgOver(q, named)) G.over.add(_wgPair(q, r)); };
 const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(state)) : []);
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
 WandGuide.screen = function () {

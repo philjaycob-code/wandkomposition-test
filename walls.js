@@ -150,6 +150,7 @@ _wwPark(s);
 _wwApply(s, target.data);
 target.data = null;
 s.activeWallId = target.id;
+if (s === window.state && window.rememberRules) rememberRules();      // which rules are met on this wall (app.js)
 return true;
 };
 WandWalls.rename = function (s, id, name) {

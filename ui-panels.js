@@ -58,6 +58,7 @@ item.style.display = (!q || text.includes(q)) ? '' : 'none';
 }
 }
 function createSafeZoneGuides() {
+if (['sz-left', 'sz-right', 'sz-top', 'sz-bottom'].some(id => WandUnits.sayUnread(document.getElementById(id)))) return;
 const left   = WandUnits.getInputValue('sz-left')   || 0;
 const right  = WandUnits.getInputValue('sz-right')  || 0;
 const top    = WandUnits.getInputValue('sz-top')    || 0;

@@ -82,6 +82,7 @@ WandDialogs.top = function () {
 const open = WandDialogs.openOverlays();
 return open[open.length - 1] || null;
 };
+WandDialogs.overWall = () => !!(window.WandHome && WandHome.on() && (WandDialogs.top() || document.getElementById('wand-ask')));
 WandDialogs._focusable = function (ov) {
 return [...ov.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
 .filter(el => !el.disabled && el.offsetParent !== null);

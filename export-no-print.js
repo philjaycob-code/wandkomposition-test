@@ -72,7 +72,7 @@ return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
 WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
-...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan)].filter(Boolean),
+...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.overlapNote(model)].filter(Boolean),
 ...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? ['Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.'] : []),
 'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
 'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
