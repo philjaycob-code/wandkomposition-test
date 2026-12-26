@@ -71,7 +71,7 @@ ov.innerHTML = `<form class="first-page" novalidate>
   </form>`;
 document.body.append(ov);
 document.body.classList.add('has-first');
-WandFirst._locked = [...document.body.children].filter(el => el !== ov && !el.inert && el.tagName !== 'SCRIPT');
+WandFirst._locked = [...document.body.children].filter(el => el !== ov && el.id !== 'pass-overlay' && !el.inert && el.tagName !== 'SCRIPT');
 for (const el of WandFirst._locked) el.inert = true;
 const form = ov.querySelector('form');
 const fit = i => { i.style.width = `${Math.max(2, String(i.value).length) + 0.6}ch`; };
