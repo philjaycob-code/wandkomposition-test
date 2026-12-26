@@ -2199,10 +2199,17 @@ html:not([data-partner]) .app-header .app-name { display: inline-block; height: 
 
 @media print {
   .no-print { display: none !important; }
+  /* A sheet runs over as many pages as it needs. On the screen the page itself never scrolls and the sheet scrolls in its box:
+     on paper both cut it off after page one. !important: paper is narrow, so the phone rules of Zuhause (theme-home.css) apply, too. */
+  html, body { height: auto !important; overflow: visible !important; }
   .print-overlay { position: static; background: none; }
-  .print-content { box-shadow: none; max-height: none; }
+  .print-content { box-shadow: none; max-height: none !important; overflow: visible !important; }
+  .print-content tr { break-inside: avoid; }
   body > .app { display: none; }
   .error-banner { display: none !important; }
+  /* An open sheet is printed alone: a card or message that floats over the app ("Bereit zum Aufhängen", tour, question, toast)
+     is fixed and would lie over the rows of every page. */
+  body:has(> #print-overlay:not([style*="none"])) > :not(#print-overlay) { display: none !important; }
 }
 
 /* ============================================================
