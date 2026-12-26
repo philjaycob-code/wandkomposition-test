@@ -176,7 +176,7 @@ solver.addConstraint(new K.Constraint(
 new K.Expression(put(hi) ? v[hi.id][ax] : hi[ax], put(lo) ? [-1, v[lo.id][ax]] : -lo[ax], -size), Op.Ge, 0, ORDER));
 }
 }
-for (const z of _ksZones(s)) {
+for (const z of _ksZones(s).filter(z => !opts.overFurniture || z.kind !== 'furniture')) {
 const r = WandZones.expanded(z);
 const ledge = window.WandLedge && WandLedge.is(z);
 for (const p of fr) {
@@ -286,11 +286,12 @@ return [...soft.map(id => but([id])), ...soft.map((id, i) => but(soft.slice(0, i
 }
 function _ksInWall(s, opts) {
 const free = _ksBeside(s, opts), room = WandSolver.room(s, opts.from, opts.along), was = new Map((opts.from || []).map(p => [p.id, p]));
-const sized = s.frames.some(f => (opts.movedFrameIds || []).includes(f.id) && _ksGrown(f, was.get(f.id)));
+const sized = s.frames.some(f => (!(opts.movedFrameIds || []).length || opts.movedFrameIds.includes(f.id)) && _ksGrown(f, was.get(f.id)));      // a frame type holds nobody at the place: nobody is moved, but some have another size
 const bad = r => WandSolver.leaves(room, r.pos), shoved = r => (sized ? WandSolver.shovedOn(s, opts.from, r.pos).length : 0), first = free.degraded ? [] : bad(free), onto = free.degraded ? 0 : shoved(free);
 if (!first.length && !onto) return { ...free, edge: [], out: [] };
 const moved = opts.movedFrameIds || [], own = moved.filter(id => !(opts.along || []).includes(id)), again = (hold, more) => _ksBeside(s, { ...opts, passThrough: opts.passThrough && !onto, room, hold, ...more });      // another size is no drag: a window counts then, under both solvers
 let r = again(opts.hold), out = r.degraded ? first : bad(r), on = r.degraded ? onto : shoved(r);
+if (sized && (out.length || on) && !opts.overFurniture && _ksZones(s).some(z => z.kind === 'furniture')) return _ksInWall(s, { ...opts, overFurniture: true });
 if ((out.length || on) && opts.hold && opts.hold.size) {  // another size: rather a soft rule not quite met than a picture outside the wall or on a window
 for (const hold of _ksLessHeld(s, opts, out.length ? out : WandSolver.shovedOn(s, opts.from, r.pos).map(q => q.id))) {
 const soft = again(hold), left = soft.degraded ? first : bad(soft), still = soft.degraded ? onto : shoved(soft);

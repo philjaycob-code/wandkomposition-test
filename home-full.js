@@ -43,19 +43,37 @@ return state.view.userAdjusted === false ? 'whole' : 'free';
 };
 const _wfLook = o => ({ transform: `translate(${o.x || 0}px, ${o.y || 0}px) scale(${1 + (o.s || 0)})` });
 const _wfSeen = () => { const q = WandFeel.seen(document.getElementById('wall-svg')), v = k => (q[k] ? q[k].p : 0); return { x: v('x'), y: v('y'), s: v('s') }; };
+WandFull._beyond = function (way) {
+const svg = document.getElementById('wall-svg'), w = document.getElementById('svg-wrapper'), W = w.clientWidth, H = w.clientHeight;
+if (!way) {
+if (WandFull._out) { WandFull._out = null; delete svg.dataset.beyond; svg.querySelector('.rp-far')?.remove(); }
+return null;
+}
+const at = (edge, k) => way.map(o => (edge - o[k]) / (1 + o.s)), x = Math.min(0, ...at(0, 'x')), y = Math.min(0, ...at(0, 'y'));
+svg.dataset.beyond = '';
+return WandFull._out = { x, y, w: Math.max(W, ...at(W, 'x')) - x, h: Math.max(H, ...at(H, 'y')) - y };
+};
+const _wfThere = out => () => { if (WandFull._out === out) WandFull._beyond(null); };
 WandFull.glideTo = function (to, vel) {
 cancelCameraAnimation();
-const v = state.view, k0 = v.pxPerCm * v.zoom, k1 = to.pxPerCm * to.zoom, o = _wfSeen(), s = (1 + o.s) * k0 / k1;
+const v = state.view, k0 = v.pxPerCm * v.zoom, k1 = to.pxPerCm * to.zoom, o = _wfSeen(), s = (1 + o.s) * k0 / k1, run = WandFeel.seen(document.getElementById('wall-svg'));
 const add = { x: (1 + o.s) * v.panX - s * to.panX, y: (1 + o.s) * v.panY - s * to.panY, s: s - 1 - o.s };
+if (!vel && run.s) {
+const vs = run.s.v * k0 / k1;
+vel = { x: run.x.v + run.s.v * v.panX - vs * to.panX, y: run.y.v + run.s.v * v.panY - vs * to.panY, s: vs };
+}
 Object.assign(v, to);
 if (window.WandGlow) WandGlow.viewRests(false);                  // drawn once, then only moved: the soft glow
+const from = WandFeel.gliding() ? WandFeel.way({ x: o.x + add.x, y: o.y + add.y, s: s - 1 }, vel) : null;
+let out = WandFull._beyond(from);
 render();
-WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel });
+if (WandFull._out !== out) out = WandFull._beyond(from);         // the drawing itself sent the view somewhere (WandFocus.sync)
+WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel, end: _wfThere(out) });
 };
 WandFull.freeze = function () {
 const el = document.getElementById('wall-svg'), o = _wfSeen(), v = state.view, held = _wfSame(WandFull._held, v), near = _wfSame(WandFull._near, v);
 if (!WandFeel.seen(el).x) return;
-WandFeel.stop(el); WandFull._late = true;                        // it was on its way: it goes on when the finger is up
+WandFeel.stop(el); WandFull._beyond(null); WandFull._late = true;                        // it was on its way: it goes on when the finger is up
 v.zoom *= 1 + o.s; v.panX = o.x + (1 + o.s) * v.panX; v.panY = o.y + (1 + o.s) * v.panY;
 if (held) WandFull._held = { ...v };                             // still the finger's view: `settle` brings it home when nothing else happens
 if (near) Object.assign(WandFull._near, v);
@@ -69,6 +87,7 @@ WandFull.afterFinger();
 const soft = d => Math.sign(d) * 70 * (1 - 1 / (1 + Math.abs(d) * 0.45 / 70));
 WandFull._over = { x: soft(want.x - v.panX), y: soft(want.y - v.panY) };
 if (window.WandGlow) WandGlow.viewMoves();
+WandFull._beyond(WandFull._over.x || WandFull._over.y ? [{ ...WandFull._over, s: 0 }] : null);
 render();
 WandFeel.hold(document.getElementById('wall-svg'), { ...WandFull._over, s: 0 }, _wfLook);
 };
@@ -81,7 +100,7 @@ Object.assign(v, to); WandFull.afterFinger();
 const end = { ...v };
 Object.assign(v, was);
 WandFull.glideTo(end, speed);
-} else WandFeel.glide(document.getElementById('wall-svg'), {}, { show: _wfLook });
+} else WandFeel.glide(document.getElementById('wall-svg'), {}, { show: _wfLook, end: _wfThere(WandFull._out) });
 };
 WandFull.settle = function () {
 if (!WandFull.on() || !document.getElementById('svg-wrapper').clientWidth) return;

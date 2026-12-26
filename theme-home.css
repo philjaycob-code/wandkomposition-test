@@ -612,6 +612,7 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] .canvas-with-rulers { grid-template-columns: 0 1fr; grid-template-rows: 0 1fr; }
   html[data-app="home"] :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
   html[data-app="home"] #wall-svg { transform-origin: 0 0; background: none; }
+  html[data-app="home"] #wall-svg[data-beyond] { overflow: visible; }      /* only while it glides (home-full.js _beyond): its box is seen smaller than the screen then. .svg-wrapper and .canvas-area still end where the wall's area ends */
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map, #wall-svg [data-room-pill]) { display: none !important; }
   html[data-app="home"] :is(.home-ideas, .app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
@@ -2036,6 +2037,9 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
     background-size: var(--rp-coarse, 50px) var(--rp-coarse, 50px), var(--rp-coarse, 50px) var(--rp-coarse, 50px), var(--rp-fine, 10px) var(--rp-fine, 10px), var(--rp-fine, 10px) var(--rp-fine, 10px);
     background-position: var(--rp-x, 0) var(--rp-y, 0);
   }
+  html[data-app="home"] body[data-room="plan"] #wall-svg[data-beyond] { background-image: none; }      /* a background ends at the box: while it glides the squares are drawn (.rp-far, room-page.js grid) */
+  html[data-app="home"] #wall-svg .rp-far { fill: none; stroke: #ffffff1f; pointer-events: none; }
+  html[data-app="home"] #wall-svg .rp-far .is-fine { stroke: #ffffff0b; }
   html[data-app="home"] body[data-room] #wall-svg [data-frame-id], html[data-app="home"] body[data-room="wall"] #wall-svg .wall-zones { pointer-events: none; }
   html[data-app="home"] body[data-room] #wall-svg .frame-key { display: none; }
   html[data-app="home"] body[data-room="plan"] #wall-svg :is(.wall-shade, .studs-nails, .room-clash, .room-tight) { display: none; }

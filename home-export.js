@@ -89,10 +89,14 @@ WandWays.render();
 const back = document.createElement('button');
 back.type = 'button'; back.id = 'ways-back'; back.className = 'home-link'; back.textContent = 'Zurück'; back.hidden = true;
 modal.querySelector('.print-header').prepend(back);
+WandWays.toWall = function () {
+WandExport.closeExportModal();
+return !(window.WandRoomPage && WandRoomPage.on) || WandRoomPage.leave();
+};
 WandWays.measure = function () {
+if (!WandWays.toWall()) return;
 const open = WandList.order().find(f => !WandExport.holeKnown(f, state));
 const away = !open && WandExport._allWalls() ? WandExport.roomWalls(state).walls.find(w => WandExport.openFrames(w.model).length) : null;
-WandExport.closeExportModal();
 if (away) { WandRoomUI.open(away.wallId); return; }
 if (!open) return;
 if (getEditMode() === 'zones') setEditMode('frames');
@@ -101,8 +105,9 @@ const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : 
 if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 };
 WandWays.width = function () {
-const away = WandExport._allWalls() ? WandWays.widthOpen(WandExport.roomWalls(state).walls)[0] : null;
-WandExport.closeExportModal();
+if (!WandWays.toWall()) return;
+const all = WandExport._allWalls(), away = all ? WandWays.widthOpen(WandExport.roomWalls(state).walls)[0] : null;
+if (all ? !away : WandReady.widthSure(state)) return;                     // a width typed in the room counts on the way out: that was the answer
 if (away && away.wallId !== state.activeWallId) WandRoomUI.open(away.wallId);
 WandReady.ask();
 };
@@ -112,7 +117,7 @@ if (!b) return;
 if (b.id === 'ways-measure') WandWays.measure();
 else if (b.id === 'ways-width') WandWays.width();
 else if (b.id === 'ways-more') { WandWays.show('more'); back.focus(); }
-else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls()) { const ok = WandWays.overlapOk('Trotzdem öffnen'); if (ok !== true && !(await ok)) return; WandExport.closeExportModal(); selectFrame(null); if (getEditMode() === 'zones') setEditMode('frames'); WandHome._figures = true; WandHome.update(); render(); }
+else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls()) { const ok = WandWays.overlapOk('Trotzdem öffnen'); if (ok !== true && !(await ok)) return; if (!WandWays.toWall()) return; selectFrame(null); if (getEditMode() === 'zones') setEditMode('frames'); WandHome._figures = true; WandHome.update(); render(); }
 else if (b.dataset.way) WandExport._doExport(b.dataset.way === 'screen' ? 'noprint' : b.dataset.way, b);
 });
 back.addEventListener('click', () => { WandWays.show('ways'); document.getElementById('ways-more').focus(); });

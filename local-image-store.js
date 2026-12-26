@@ -5,6 +5,7 @@ const DB_VERSION = 1;
 const STORE_NAME = 'images';
 let _db = null;                        // IDBDatabase instance
 const _objectUrls = new Map();         // imageId → objectURL (for revocation)
+const _types = new Map();              // objectURL → type of the file (wall-photo.js)
 function initImageStore() {
 if (_db) return Promise.resolve(_db);
 return new Promise((resolve, reject) => {
@@ -118,17 +119,23 @@ const blob = await getImageBlob(imageId);
 if (!blob) return null;
 const url = URL.createObjectURL(blob);
 _objectUrls.set(imageId, url);
+_types.set(url, blob.type);
 return url;
+}
+function _revoke(url) {
+URL.revokeObjectURL(url);
+_types.delete(url);
+if (window.WandWallPhoto) WandWallPhoto.forget(url);
 }
 function revokeImageObjectUrl(imageId) {
 if (_objectUrls.has(imageId)) {
-URL.revokeObjectURL(_objectUrls.get(imageId));
+_revoke(_objectUrls.get(imageId));
 _objectUrls.delete(imageId);
 }
 }
 function revokeAllObjectUrls() {
 for (const [id, url] of _objectUrls) {
-URL.revokeObjectURL(url);
+_revoke(url);
 }
 _objectUrls.clear();
 }
@@ -410,6 +417,9 @@ function getCachedObjectUrl(imageId) {
 if (!imageId) return null;
 return _objectUrls.get(imageId) || null;
 }
+function typeOf(url) {
+return _types.get(url) || '';
+}
 async function preloadProjectImages(frames) {
 const imageIds = new Set();
 for (const f of (frames || [])) {
@@ -433,6 +443,7 @@ getImageRecord,
 getImageBlob,
 getImageObjectUrl,
 getCachedObjectUrl,
+typeOf,
 revokeImageObjectUrl,
 revokeAllObjectUrls,
 preloadProjectImages,

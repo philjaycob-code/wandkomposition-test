@@ -1402,5 +1402,19 @@ WandRoomPage.wallSvg = (u, d) => `<g class="rp-next"><rect class="rp-board" widt
 WandRoomPage.grid = function () {
 if (!WandRoomPage.plan()) return;
 const o = toSvg(0, 0), k = state.view.pxPerCm * state.view.zoom, st = _rpEl('wall-svg').style, set = (n, v) => st.setProperty(n, `${_rpNum(v)}px`);
-set('--rp-x', o.x); set('--rp-y', o.y); set('--rp-coarse', 50 * k); set('--rp-fine', (k < 0.5 ? 50 : 10) * k);
+const coarse = 50 * k, fine = (k < 0.5 ? 50 : 10) * k;
+set('--rp-x', o.x); set('--rp-y', o.y); set('--rp-coarse', coarse); set('--rp-fine', fine);
+_rpEl('wall-svg').querySelector('.rp-far')?.remove();
+const far = WandFull._out;
+if (!far) return;
+const lines = step => {
+if ((far.w + far.h) / step > 1200) return '';                    // a whole house far away: squares nobody could tell apart
+let d = '';
+for (let x = far.x + ((o.x - far.x) % step + step) % step; x < far.x + far.w; x += step) d += `M${_rpNum(x + 0.5)} ${_rpNum(far.y)}v${_rpNum(far.h)}`;
+for (let y = far.y + ((o.y - far.y) % step + step) % step; y < far.y + far.h; y += step) d += `M${_rpNum(far.x)} ${_rpNum(y + 0.5)}h${_rpNum(far.w)}`;
+return d;
+};
+const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+g.setAttribute('class', 'rp-far'); g.innerHTML = `<path class="is-fine" d="${lines(fine)}"/><path d="${lines(coarse)}"/>`;
+_rpEl('wall-svg').prepend(g);
 };

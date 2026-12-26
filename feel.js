@@ -29,6 +29,14 @@ function spot(c, t, T) {
 const w = DAMP / T, e = Math.exp(-w * t), rest = (c.a + c.b * T) * Math.exp(-DAMP);
 return { p: (c.a + c.b * t) * e - rest * (t / T) ** 2, v: (c.b - w * (c.a + c.b * t)) * e - 2 * rest * t / (T * T) };
 }
+function channel(a, v, T) {
+const b = v + DAMP / T * a;
+return { a, b: a * b < 0 ? 0 : b };                         // too fast for the way left: it would swing over
+}
+function way(from, vel) {
+const T = ms('glide') / 1000, ch = Object.keys(from).map(k => [k, channel(from[k], (vel && vel[k]) || 0, T)]);
+return Array.from({ length: STEPS + 1 }, (_, i) => Object.fromEntries(ch.map(([k, c]) => [k, i === STEPS ? 0 : spot(c, i / STEPS * T, T).p])));
+}
 function seen(el) {
 const g = glides.get(el), out = {};
 if (!g) return out;
@@ -56,9 +64,7 @@ let far = false;
 for (const k of new Set([...Object.keys(from), ...Object.keys(add), ...Object.keys(to), ...Object.keys(vel || {})])) {
 aim[k] = to[k] || 0;
 const a = (from[k] ? from[k].p : 0) + (add[k] || 0) - aim[k], v = vel ? vel[k] || 0 : from[k] ? from[k].v : 0;
-let b = v + DAMP / T * a;
-if (a * b < 0) b = 0;                                     // too fast for the way left: it would swing over
-ch[k] = { a, b };
+ch[k] = channel(a, v, T);
 if (Math.abs(a) > 0.0005 || Math.abs(v) > 0.01) far = true;
 }
 drop(el);
@@ -98,7 +104,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => { if (e.matches) finish(); });
 return {
 reduced,
-glide, hold, finish,
+glide, hold, finish, way,
 stop(el) { drop(el); },
 seen,
 go(el, to, end, opts) { return glide(el, {}, { ...opts, to, end, going: true }); },

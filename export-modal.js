@@ -649,7 +649,10 @@ WandExport._refreshModalEstimates();
 document.querySelectorAll('input[name="export-scope"]').forEach(r => r.addEventListener('change', () => { WandExport._refreshModalEstimates(); WandSafety.renderPanel(); }));
 document.getElementById('export-warning').addEventListener('click', e => {
 const b = e.target.closest('[data-open-wall]');
-if (b) { WandExport.closeExportModal(); WandRoomUI.open(b.dataset.openWall); }
+if (!b) return;
+WandExport.closeExportModal();
+if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;      // what stops the plan there is about pictures: in "Dein Raum" they are at rest
+WandRoomUI.open(b.dataset.openWall);
 });
 const customWidth = document.getElementById('export-ps-custom-roll-width');
 if (customWidth) {
