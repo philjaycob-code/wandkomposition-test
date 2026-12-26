@@ -406,8 +406,9 @@ return;
 }
 const at = (id, now) => { const t = document.getElementById(id); return t.value === t.defaultValue ? now : WandUnits.getInputValue(t); };      // untouched: the exact size stays
 const w = at('home-wall-width', state.wall.width), h = at('home-wall-height', state.wall.height), bad = wallSizeProblem(w, h);
-if (bad) { const i = document.getElementById(`home-wall-${bad.field}`); WandHome.fieldError(i, bad.text, '.home-wall'); i.select(); } else if (setWallSize(w, h)) closeWall();
+if (bad) { const i = document.getElementById(`home-wall-${bad.field}`); WandHome.fieldError(i, bad.text, '.home-wall'); i.select(); } else if (setWallSize(w, h, !!document.getElementById('home-wall-width').dataset.typed || w !== state.wall.width)) closeWall();
 };
+document.addEventListener('input', e => { if (e.target.id === 'home-wall-width') e.target.dataset.typed = '1'; });
 start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {

@@ -15,6 +15,7 @@ message: 'Keine Rahmen vorhanden. Bitte mindestens einen Rahmen anlegen.',
 });
 return _finalize(issues);
 }
+const len = cm => (window.WandUnits && WandUnits.isImperial() ? WandUnits.screenLength(cm) : `${cm.toFixed(1)} cm`);
 const wall = model.wall || {};
 const wallW = wall.widthMm;
 const wallH = wall.heightMm;
@@ -66,7 +67,7 @@ issues.push({
 severity: 'critical',
 type: 'drill-point-outside-wall',
 message: `"${f.name}": Bohrpunkt liegt ausserhalb der Wand ` +
-`(${(x / 10).toFixed(1)} cm / ${(y / 10).toFixed(1)} cm).`,
+`(${len(x / 10)} / ${len(y / 10)}).`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Aufhängung prüfen',
@@ -98,7 +99,7 @@ if (ox > 0 && oy > 0 && depth > OVERLAP_TOL_MM) {
 issues.push({
 severity: 'critical',
 type: 'frames-overlap',
-message: `"${a.name}" und "${b.name}" überlappen um ${(depth / 10).toFixed(1)} cm.`,
+message: `"${a.name}" und "${b.name}" überlappen um ${len(depth / 10)}.`,
 frameId: a.id,
 frameName: a.name,
 actionLabel: 'Rahmen verschieben',
@@ -120,7 +121,7 @@ frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width:
 byId.set(l.id, { id: l.id, name: l.label });
 }
 const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
-const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames, wall }, OVERLAP_TOL_MM / 10);
+const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames, wall, len }, OVERLAP_TOL_MM / 10);
 for (const h of WandZones.once(frameHits)) {
 const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.message,
@@ -289,6 +290,11 @@ message: 'Kalibrierung als "Unsicher" eingestuft. Druckeinstellungen prüfen ' +
 }
 }
 return _finalize(issues);
+};
+WandExport.wallCheck = function (s) {
+const quiet = { onWarn() {}, onError() {} }, model = WandExport.createExportModelFromState(s, quiet);
+const r = WandExport._preflightOf(model, 'plan', 'auto', NaN);
+return { hasCritical: r.hasCritical, critical: r.issues.filter(i => i.severity === 'critical') };
 };
 function _collectTileEdgeIssues(model, issues) {
 const W = WandExport;

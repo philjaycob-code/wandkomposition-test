@@ -132,11 +132,12 @@ function _wzInsideDepth(px, py, r) {
 const d = Math.min(px - r.x, r.x + r.width - px, py - r.y, r.y + r.height - py);
 return d > 0 ? d : 0;
 }
-function _wzClearanceNote(z) {
-return z.clearanceCm > 0 ? ` (inkl. ${Number(z.clearanceCm).toFixed(1)} cm Abstand)` : '';
+const _wzLen = cm => `${cm.toFixed(1)} cm`;
+function _wzClearanceNote(z, len = _wzLen) {
+return z.clearanceCm > 0 ? ` (inkl. ${len(Number(z.clearanceCm))} Abstand)` : '';
 }
 WandZones.findIssues = function (input, tol = 0) {
-const frameHits = [], drillHits = [], cableHits = [], holeTol = WandZones.HOLE_TOL_CM;
+const frameHits = [], drillHits = [], cableHits = [], len = input.len || _wzLen, holeTol = WandZones.HOLE_TOL_CM;
 for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z);
 const r = WandZones.expanded(z);
@@ -147,13 +148,13 @@ if (d > tol && !inside) frameHits.push({ frameIds: [f.id], zoneId: z.id, residua
 } else if (kind.blocks === 'frame') {
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
-message: `${f.name} ragt ${d.toFixed(1)} cm in „${z.label}“${_wzClearanceNote(z)}.` });
+message: `${f.name} ragt ${len(d)} in „${z.label}“${_wzClearanceNote(z, len)}.` });
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
 const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > holeTol);
 if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length,
-message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z)}.` });
+message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.` });
 }
 }
 }

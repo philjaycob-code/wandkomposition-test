@@ -34,7 +34,7 @@ return false;
 const m = document.querySelector('#home-first [data-first-material][aria-pressed="true"]');
 const before = state.historyIndex;
 if (m && window.WandStuds) state.wall.studs = WandStuds.sanitize({ ...(state.wall.studs || {}), material: m.dataset.firstMaterial });
-if (!setWallSize(w, h)) return false;
+if (!setWallSize(w, h, WandFirst._typed || w !== state.wall.width)) return false;      // typed in: that is its width, also when it is the one that stood there. "Weiter" alone confirms nothing (home-ready.js asks)
 if (m && state.historyIndex === before) saveToHistory();                 // the size stayed: the material is its own step
 return true;
 };
@@ -74,6 +74,8 @@ document.body.classList.add('has-first');
 WandFirst._locked = [...document.body.children].filter(el => el !== ov && el.id !== 'pass-overlay' && !el.inert && el.tagName !== 'SCRIPT');
 for (const el of WandFirst._locked) el.inert = true;
 const form = ov.querySelector('form');
+WandFirst._typed = false;
+document.getElementById('first-width').addEventListener('input', () => { WandFirst._typed = true; });
 const fit = i => { i.style.width = `${Math.max(2, String(i.value).length) + 0.6}ch`; };
 for (const i of form.querySelectorAll('.first-value input')) { fit(i); i.addEventListener('input', () => fit(i)); }
 form.addEventListener('input', () => { const { w: nw, h: nh } = WandFirst._read(); if (nw > 0 && nh > 0) document.getElementById('first-picture').innerHTML = WandFirst._drawing(nw, nh); });

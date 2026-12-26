@@ -554,7 +554,7 @@ if (!(h >= 50 && h <= 1000)) { document.getElementById('room-height').focus(); r
 WandRoomUI._ensure(); from = state.activeWallId;
 const color = state.wall.color || null, wall = WandWalls.create(state, {});
 if (!wall) return _ruBad(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.`);
-state.wall.width = w; state.wall.height = h; state.wall.color = color;
+state.wall.width = state.wall.widthConfirmed = w; state.wall.height = h; state.wall.color = color;      // the width was typed: nobody has to confirm it again (home-ready.js)
 WandWalls.switchTo(state, from);
 other = wall.id;
 }

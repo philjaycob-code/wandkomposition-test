@@ -3578,18 +3578,21 @@ const shown = names.slice(0, 3), rest = names.length - shown.length;
 return rest ? `${shown.join(', ')} und ${rest} weitere hängen zu hoch und ragen über die Decke. Häng sie tiefer.`
 : `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]} hängen zu hoch und ragen über die Decke. Häng sie tiefer.`;
 }
-function setWallSize(width, height) {
+function setWallSize(width, height, sure = width !== state.wall.width) {
 const bad = wallSizeProblem(width, height);
 if (bad) { showRuleToast(bad.text); return false; }
-if (width === state.wall.width && height === state.wall.height) return true;
-if (!WandPlan.allowWallSize(width, height)) return false;
+const same = width === state.wall.width && height === state.wall.height;
+if (same && (!sure || state.wall.widthConfirmed === width)) return true;
+if (!same && !WandPlan.allowWallSize(width, height)) return false;
 const was = state.wall.height;
+if (sure) state.wall.widthConfirmed = width;
 state.wall.width = width; state.wall.height = height;
 if (was !== height) {
 layoutToHeight(state, was, height); wallThingsToHeight(was, height); parkedIdeasToHeight(was, height);
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;        // both remember heights of the old wall
 }
-fitView(); applyAndCommit();
+if (!same) fitView();
+applyAndCommit();
 saveToHistory();
 refreshAll();
 const high = was !== height && tooHighText();

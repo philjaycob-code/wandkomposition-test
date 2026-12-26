@@ -1032,6 +1032,10 @@ html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; t
   background: var(--raised); color: var(--ink); border-radius: 20px; padding: 18px 20px; box-shadow: 0 14px 34px rgba(20, 26, 22, 0.22); display: grid; gap: 10px; }
 html[data-app="home"] #home-ready h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 html[data-app="home"] #home-ready p { margin: 0; font-size: 15px; line-height: 1.4; }
+html[data-app="home"] #home-ready form { display: grid; gap: inherit; margin: 0; }      /* the question for the wall's width */
+html[data-app="home"] #home-ready .ready-width { display: flex; }
+html[data-app="home"] #home-ready .nail-field { background: var(--quiet); }
+html[data-app="home"] #home-ready .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 44px; font-size: 18px; -moz-appearance: textfield; }
 html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
 html[data-app="home"] .ready-acts .btn { min-height: 44px; }
 @media screen {
@@ -1115,7 +1119,7 @@ html[data-app="home"] #hang-mode .hm-say { color: var(--hm-text); }
   html[data-app="home"] #hang-mode:is([data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say), [data-screen="cross"], [data-screen="again"]) .is-more .hm-foot::before { height: 20px; }
 }
 html[data-app="home"] #hang-mode .hm-small { font-size: 15px; }
-html[data-app="home"] #hang-mode .hm-caution { color: var(--yellow); }
+html[data-app="home"] #hang-mode :is(.hm-caution, .hm-plan) { color: var(--yellow); }
 html[data-app="home"] #hang-mode button { font: 500 17px/1.2 'Onest', sans-serif; color: var(--hm-text); background: var(--hm-pan); border: 0; border-radius: 14px; min-height: 52px; padding: 6px 12px; cursor: pointer; }
 html[data-app="home"] #hang-mode button.is-main { background: var(--hm-main); color: var(--hm-on-main); font-size: 20px; min-height: 62px; }
 html[data-app="home"] #hang-mode button.hm-link { background: none; min-height: 44px; padding: 0; font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }

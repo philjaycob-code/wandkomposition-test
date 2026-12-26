@@ -637,6 +637,7 @@ const d = projectState;
 const warnings = [];
 d.wall.width  = _safeNum(d.wall.width,  10, 5000, 430);
 d.wall.height = _safeNum(d.wall.height, 10, 5000, 242);
+if (d.wall.widthConfirmed !== d.wall.width) delete d.wall.widthConfirmed;
 if (!d.wall.type || !['flat', 'staircase'].includes(d.wall.type)) d.wall.type = 'flat';
 if (!d.wall.staircase || typeof d.wall.staircase !== 'object') {
 d.wall.staircase = { direction: 'ascending', inputMode: 'points', startXcm: 0, startYcm: d.wall.height * 0.75, endXcm: d.wall.width, endYcm: d.wall.height * 0.75 - d.wall.width * 0.3 };
