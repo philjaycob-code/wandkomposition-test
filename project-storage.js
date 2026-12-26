@@ -180,7 +180,7 @@ updatedAt:        a.updatedAt,
 ...(typeof a.motifId === 'string' && a.motifId ? { motifId: a.motifId } : {}),
 };
 });
-return {
+const out = {
 wall:             JSON.parse(JSON.stringify(s.wall)),
 frameTypes:       JSON.parse(JSON.stringify(s.frameTypes || [])),
 frames,
@@ -203,6 +203,9 @@ rooms:            JSON.parse(JSON.stringify(Array.isArray(s.rooms) ? s.rooms : [
 walls:            window.WandWalls ? WandWalls.forSave(s) : [],
 activeWallId:     (s.walls || []).length ? s.activeWallId : null,
 };
+const layouts = d => [d, ...(d.variants || []).map(v => v.layout)];
+for (const l of [...layouts(out), ...out.walls.flatMap(w => (w.data ? layouts(w.data) : []))]) for (const f of (l && l.frames) || []) delete f._top;
+return out;
 };
 WandProjects.serializeCurrentProject = function() {
 WandProjects.ensureProjectState();
@@ -729,6 +732,7 @@ f.hardware    = (f.hardware != null && window.WandHardware) ? WandHardware.norma
 if (window.WandHardware) WandHardware.stamp([f]);             // from before: measured at the size it has
 f.locked      = !!f.locked;
 f.staircaseLineLocked = !!f.staircaseLineLocked;
+delete f._top;                                          // never saved (drawOrder in app.js)
 f.weightKg    = window.WandRail ? WandRail.kg(f.weightKg) : null;
 f.work        = window.WandWorks ? WandWorks.sanitize(f.work) : null;
 if (/^#[0-9a-fA-F]{6}$/.test(f.mouldingHex || '')) f.mouldingHex = f.mouldingHex.toLowerCase(); else delete f.mouldingHex;

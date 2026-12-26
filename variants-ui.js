@@ -200,7 +200,7 @@ if (window.WandHome && WandHome.on()) out += WandHome.roomSvg(z => [z.x, z.y, z.
 else for (const z of (window.WandZones ? WandZones.list(state) : [])) {
 out += `<rect x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" fill="#e4ddd1" stroke="#cfc5b5" stroke-width="${line}"/>`;
 }
-(layout.frames || []).forEach((f, i) => {
+drawOrder(layout.frames || []).forEach((f, i) => {
 const id = `${prefix}-${i}`, imageId = _vcImageId(f);
 const url = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId))
 || f.imageDataUrl || f.thumbnailDataUrl || null;

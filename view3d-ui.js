@@ -37,6 +37,12 @@ profile: f.look ? f.look.barCm : (ft && ft.profileCm) || D.frameProfileCm,      
 profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) || D.frameProfileColor,
 });
 }
+const below = [];
+for (const f of drawOrder(d.frames)) {
+const m = frames[d.frames.indexOf(f)];
+m.lift = Math.max(0, ...below.filter(q => _overlapDepth(q, m) > 0.05).map(q => q.lift + q.depth + 0.2));
+below.push(m);
+}
 for (const z of (window.WandZones ? WandZones.list(d) : [])) {
 const fu = z.kind === 'furniture' ? z.furniture : null;
 zones.push({ kind: z.kind, x: z.x, y: z.y, width: z.width, height: z.height,

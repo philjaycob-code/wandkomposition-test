@@ -63,6 +63,17 @@ function _ksStrength(c) {
 const S = window.kiwi.Strength;
 return c.priority <= 2 ? S.required : S.medium;
 }
+function _ksTied(rules, ids) {
+const out = new Set(ids);
+for (let size = -1; size !== out.size;) {
+size = out.size;
+for (const c of rules) {
+const f = [c.frameA, c.frameB, c.frameC, c.frameD].filter(Boolean);
+if (f.some(id => out.has(id))) f.forEach(id => out.add(id));
+}
+}
+return out;
+}
 WandSolver.solveKiwi = function (s, opts = {}) {
 try {
 return _ksSolve(s, opts, true);
@@ -86,6 +97,10 @@ v[fr.id] = { x: new K.Variable(), y: new K.Variable() };
 f[fr.id] = fr;
 }
 const moved = new Set(opts.movedFrameIds || []);
+const rules = (opts.constraints || s.constraints || []).filter(c => c && c.enabled !== false);
+const free = opts.passThrough ? _ksTied(rules, moved) : new Set();
+const ORDER = K.Strength.create(100, 0, 0);
+const stay = opts.passThrough ? fr => (free.has(fr.id) ? S.weak : ORDER) : () => S.weak;
 for (const fr of s.frames) {
 if (moved.has(fr.id)) {
 solver.addEditVariable(v[fr.id].x, S.strong);
@@ -93,11 +108,10 @@ solver.addEditVariable(v[fr.id].y, S.strong);
 solver.suggestValue(v[fr.id].x, fr.x);
 solver.suggestValue(v[fr.id].y, fr.y);
 } else {
-solver.addConstraint(new K.Constraint(new K.Expression(v[fr.id].x), Op.Eq, fr.x, S.weak));
-solver.addConstraint(new K.Constraint(new K.Expression(v[fr.id].y), Op.Eq, fr.y, S.weak));
+solver.addConstraint(new K.Constraint(new K.Expression(v[fr.id].x), Op.Eq, fr.x, stay(fr)));
+solver.addConstraint(new K.Constraint(new K.Expression(v[fr.id].y), Op.Eq, fr.y, stay(fr)));
 }
 }
-const rules = (opts.constraints || s.constraints || []).filter(c => c && c.enabled !== false);
 const rejected = [], unsupported = [];
 for (const c of rules) {
 const r = _ksRuleExpr(c, v, f, s.wall);
@@ -110,11 +124,11 @@ rejected.push(c.id);   // contradicting required rule; solver stays valid
 }
 }
 if (withOrder) {
-const ORDER = K.Strength.create(100, 0, 0);
 const at = id => (opts.orderFrom && opts.orderFrom[id]) || f[id];
 const fr = s.frames;
 for (let i = 0; i < fr.length; i++) {
 for (let j = i + 1; j < fr.length; j++) {
+if (free.has(fr[i].id) || free.has(fr[j].id)) continue;
 const p = fr[i], q = fr[j], pp = at(p.id), qq = at(q.id);
 const ovX = Math.min(pp.x + p.width, qq.x + q.width) - Math.max(pp.x, qq.x);
 const ovY = Math.min(pp.y + p.height, qq.y + q.height) - Math.max(pp.y, qq.y);
@@ -133,6 +147,7 @@ for (const z of zones) {
 const r = WandZones.expanded(z);
 const ledge = window.WandLedge && WandLedge.is(z);
 for (const p of fr) {
+if (free.has(p.id)) continue;
 const pp = ledge && moved.has(p.id) ? p : at(p.id);
 const ovX = Math.min(pp.x + p.width, r.x + r.width) - Math.max(pp.x, r.x);
 const ovY = Math.min(pp.y + p.height, r.y + r.height) - Math.max(pp.y, r.y);

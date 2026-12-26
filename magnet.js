@@ -67,12 +67,34 @@ if (c !== 'line') out.suggestions.push(gap.bestV);
 }
 return out;
 };
-WandMagnet.settle = function (dx, dy) {
-if (!WandMagnet.on()) return;
+WandMagnet.offMargin = function (boxes) {
+if (!WandMagnet.on() || !window.WandZones) return null;
+const all = _dropOpenings().map(z => [z, WandZones.expanded(z)]), on = (b, r) => _overlapDepth(b, r) > _DROP_TOL, W = state.wall.width, H = state.wall.height;
+let best = null;
+for (const [z, r] of all) for (const b of boxes) {
+if (!on(b, r) || on(b, z)) continue;
+for (const [dx, dy, guide] of [[r.x - b.width - b.x, 0, r.x], [r.x + r.width - b.x, 0, r.x + r.width], [0, r.y - b.height - b.y, r.y], [0, r.y + r.height - b.y, r.y + r.height]]) {
+const d = Math.abs(dx + dy);
+if (d > z.x - r.x + 0.01 || (best && d >= best.d)) continue;
+const bad = q => q.x < -0.01 || q.y < -0.01 || q.x + q.width > W + 0.01 || q.y + q.height > H + 0.01 || all.some(([, s]) => on(q, s));
+if (!boxes.some(q => bad({ x: q.x + dx, y: q.y + dy, width: q.width, height: q.height }))) best = { dx, dy, guide, d };
+}
+}
+return best;
+};
+WandMagnet.settle = function (dx, dy, everywhere) {
+if (!everywhere && !WandMagnet.on()) return;
 const sp = state.smartSpacing, off = { horizontal: Math.abs(dx) > 0.05, vertical: Math.abs(dy) > 0.05 };
 if (off.horizontal) state.snapGuides.x = null;
 if (off.vertical) state.snapGuides.y = null;
-if (!sp || !(off.horizontal || off.vertical)) return;
+if (!(off.horizontal || off.vertical)) return;
+const g = state._activeGuideSnap;                                      // the guide line's own highlight and its small label
+if (g) {
+const left = { snapX: off.horizontal ? null : g.snapX, snapY: off.vertical ? null : g.snapY };
+state._activeGuideSnap = left.snapX || left.snapY ? left : null;
+if (!state._activeGuideSnap && window.hideGuideSnapTooltip) hideGuideSnapTooltip();
+}
+if (!sp) return;
 sp.currentSuggestions = (sp.currentSuggestions || []).filter(s => !off[s.direction]);
 const a = sp.activeSnap;
 if (a) sp.activeSnap = { snappedH: off.horizontal ? null : a.snappedH, snappedV: off.vertical ? null : a.snappedV };

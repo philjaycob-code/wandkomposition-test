@@ -8,7 +8,7 @@ out += `<rect x="0" y="0" width="${n(W)}" height="${n(H)}" fill="#fff" stroke="#
 for (const z of (Array.isArray(data.wall.zones) ? data.wall.zones : [])) {
 out += `<rect x="${n(z.x)}" y="${n(z.y)}" width="${n(z.width)}" height="${n(z.height)}" fill="#f1ece4" stroke="#d8cdbd" stroke-width="0.6"/>`;
 }
-for (const f of data.frames || []) {
+for (const f of drawOrder(data.frames || [])) {
 const c = /^#[0-9a-fA-F]{6}$/.test(f.color || '') ? f.color : '#4361ee';
 out += `<rect x="${n(f.x)}" y="${n(f.y)}" width="${n(f.width)}" height="${n(f.height)}" fill="${hexToRgba(c, 0.22)}" stroke="${c}" stroke-width="0.8"/>`;
 }

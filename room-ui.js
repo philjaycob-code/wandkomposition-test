@@ -23,7 +23,7 @@ for (const z of WandZones.list(d).filter(z => order.includes(z.kind)).sort((a, b
 out += home ? WandFurniture.frontSvg(z, z.x, z.y, z.width, z.height)
 : `<rect x="${_ruNum(z.x)}" y="${_ruNum(z.y)}" width="${_ruNum(z.width)}" height="${_ruNum(z.height)}" fill="#e4ddd1" stroke="#cfc5b5" stroke-width="0.6"/>`;
 }
-d.frames.forEach((f, i) => {
+drawOrder(d.frames).forEach((f, i) => {
 const id = `rn-${u.wallId}-${i}`, imageId = _vcImageId(f), round = f.shape === 'circle' || f.shape === 'oval';
 const url = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId)) || f.imageDataUrl || f.thumbnailDataUrl || null;
 const shape = a => round ? `<ellipse cx="${_ruNum(f.x + f.width / 2)}" cy="${_ruNum(f.y + f.height / 2)}" rx="${_ruNum(f.width / 2)}" ry="${_ruNum(f.height / 2)}" ${a}/>`
@@ -281,13 +281,14 @@ cleanupInvalidGroups();
 applyAndCommit();
 WandWalls.switchTo(state, toWallId);
 _ruShift(u, k);                                            // the walls stay where they are on screen
-f.x = x; f.y = y; f.staircaseLineLocked = false;
+f.x = x; f.y = y; f.staircaseLineLocked = false; delete f._top;      // what lies on top is a matter of each wall
 while (state.frames.some(q => q.id === f.id)) f.id = `f${state.nextFrameId++}`;
 state.frames.push(f);
-WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id]); selectFrame(f.id); }, 'step');
+let told = '';
+WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true); told = settleDrop([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
-showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}`);
+showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
 return true;
 };
 WandRoomUI.cornerGaps = function (wallId) {

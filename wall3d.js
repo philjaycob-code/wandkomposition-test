@@ -561,7 +561,7 @@ _buildFrame(f, H) {
 const g = new THREE.Group();
 g.name = 'frame:' + f.id;
 const cx = f.x + f.width / 2, cy = H - (f.y + f.height / 2);
-g.position.set(cx, cy, FRAME_Z_GAP - (f.back || 0));                        // in a niche: on its back wall
+g.position.set(cx, cy, FRAME_Z_GAP - (f.back || 0) + (f.lift || 0));        // in a niche: on its back wall; over another picture: in front of it
 const depth = f.depth, bar = Math.min(f.profile, f.width / 4, f.height / 4);
 const profileMat = mat(f.profileColor, { roughness: 0.36, metalness: 0.05 });
 const shadow = o => { o.castShadow = true; o.receiveShadow = true; return o; };

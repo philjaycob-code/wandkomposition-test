@@ -37,7 +37,7 @@ return out;
 };
 WandMeasure.targetAt = function (x, y) {
 const hit = i => x >= i.x && x <= i.x + i.width && y >= i.y && y <= i.y + i.height;
-const f = [...state.frames].reverse().find(i => !state.selectedFrameIds.has(i.id) && hit(i));
+const f = drawOrder().reverse().find(i => !state.selectedFrameIds.has(i.id) && hit(i));
 if (f) return f;
 const z = (window.WandZones ? WandZones.list(state) : []).find(hit);
 return z || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
