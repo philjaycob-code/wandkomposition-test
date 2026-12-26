@@ -38,6 +38,7 @@ html[data-app="home"] {
   --warn-bg: #fff0cc; --warn-ink: #7a4b00; /* something still open */
   --on-loud: #141a16;      /* text on the red and the yellow, the same in every tone */
   --ok: #1e6b32;           /* a check that passed */
+  --glow: #1f8a56; --glow-mid: #d9f5e4; --glow-dark: #9fe0bb;      /* the soft glow around what is chosen on a light, a middle and a dark wall (home-glow.js); the wall is the same in both tones */
 
   --bg: var(--shell);
   --panel-bg: var(--raised);
@@ -522,7 +523,7 @@ html[data-app="home"] #hc-exact[aria-expanded="true"]::after { transform: rotate
 html[data-app="home"] #hc-exact:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }
 /* "Möbel": the card says what to do, so no banner over the wall; what is chosen is marked like a picture. */
 html[data-app="home"] .zone-mode-banner { display: none; }
-html[data-app="home"] #wall-svg .wall-zone, html[data-app="home"] .zone-handle { stroke: var(--blue); }
+html[data-app="home"] .zone-handle { stroke: var(--blue); }
 html[data-app="home"] #wall-svg .zone-tap { cursor: pointer; }
 html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit) { cursor: move; }
 html[data-app="home"] #wall-svg :is(.zone-handle-nw, .zone-handle-se) { cursor: nwse-resize; }
@@ -531,7 +532,6 @@ html[data-app="home"] .furniture-fixed { display: flex; flex-wrap: wrap; gap: va
 html[data-app="home"] .inspector-empty-zone .iez-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: var(--s4); }
 html[data-app="home"] .inspector-empty-zone .iez-swatch { display: none; }
 html[data-app="home"] .inspector-empty-zone > .hc-delete { width: 100%; margin-top: var(--s5); }
-html[data-app="home"] .sel-ring { stroke: var(--blue); stroke-width: 2.5; opacity: 1; }
 html[data-app="home"] #measure-layer { --m: var(--blue); }
 
 /* ============================================================
@@ -1403,9 +1403,8 @@ html[data-app="home"] .wand-quicklook .image-asset-stars:has(.image-asset-star:h
 html[data-app="home"] #wall-svg .snap-guides line { stroke: var(--blue); }
 html[data-app="home"] #wall-svg .marquee { stroke: var(--blue); fill: var(--blue); fill-opacity: .07; }
 html[data-app="home"] #wall-svg .frame-drop-hover :is(rect, ellipse) { filter: drop-shadow(0 0 6px var(--blue)); }
-html[data-app="home"] #wall-svg .group-sel-outline { stroke: var(--blue); }
 html[data-app="home"]:not([data-tone="dark"]) #wall-svg .mark-halo.is-mid { display: none; }      /* a mid wall colour: the light edge helps only the lighter green of the dark tone (app.js, markHalo) */
-html[data-app="home"] #wall-svg .group-sel-label { fill: var(--blue); opacity: 1; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }      /* a light halo in both tones: on a dark wall colour the green alone is lost (audit of d9c4485, A7-1) */
+html[data-app="home"] #wall-svg :is(.group-sel-label, .group-context-label) { fill: var(--blue); opacity: 1; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }      /* a light halo in both tones: on a dark wall colour the green alone is lost (audit of d9c4485, A7-1) */
 html[data-app="home"] .conflict-badge { background: var(--fill); color: var(--on-fill); }
 html[data-app="home"] .conflict-preview .conflict-moved { stroke: var(--blue); fill: var(--blue); fill-opacity: .12; }
 html[data-app="home"] #home-task-guard { position: fixed; z-index: 10001; touch-action: none; -webkit-tap-highlight-color: transparent; }      /* audit of 84e0af2, BH1: over the sheet and the message */
@@ -1433,7 +1432,16 @@ html[data-app="home"] #wall-svg g[data-frame-id]:not(:has(> image)) > :is(rect, 
 html[data-app="home"] #wall-svg g[data-frame-id]:not(:has(> image)) > line:not([stroke="#e63946"]) { stroke: #8b8e99; opacity: 0.5; }
 html[data-app="home"] #wall-svg .frame-name { fill: var(--ink); font-weight: 500; }
 html[data-app="home"] #wall-svg .frame-size { fill: var(--text-muted); }
-html[data-app="home"] .sel-ring { stroke-width: 2; }
+/* What is chosen: a soft glow on the wall (home-glow.js), the tone of it by how light the wall is. */
+html[data-app="home"] #wall-svg .wall-glow { color: var(--glow); }
+html[data-app="home"] #wall-svg .wall-glow.on-mid { color: var(--glow-mid); }
+html[data-app="home"] #wall-svg .wall-glow.on-dark { color: var(--glow-dark); }
+/* Its wide shadow would lie on the glow and swallow it on a middle wall; the narrow one keeps it on the wall. */
+html[data-app="home"] #wall-svg g[data-frame-id].is-chosen:not(.is-lifted) { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28)); }
+/* Several chosen: a small tick in each; the empty circle only before the first one. */
+html[data-app="home"] #wall-svg .select-tick circle { fill: var(--blue); stroke: var(--on-fill); stroke-width: 1.2; }
+html[data-app="home"] #wall-svg .select-tick path { fill: none; stroke: var(--on-fill); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-app="home"] #wall-svg .select-tick.is-empty circle { fill: #fff; stroke: var(--text-muted); }
 /* The figures at the chosen picture: a thin line and a pill, both in the one blue. */
 html[data-app="home"] #wall-svg .focus-figures line { stroke: var(--blue); stroke-width: 1; }
 html[data-app="home"] #wall-svg .focus-figures line[stroke="#fff"] { stroke: #fff; stroke-width: 3; opacity: 0.6; }
@@ -1511,8 +1519,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   html[data-app="home"][data-tone="dark"] :is(.guide-dist-label, .image-asset-thumb-placeholder) { color: var(--text-muted); }
   html[data-app="home"][data-tone="dark"] .band-new { fill: #12472f; }
   /* marks that also cross the dark area beside the wall: a green that tells on both grounds (4.8:1 on the board, 3.8:1 on the wall) */
-  html[data-app="home"][data-tone="dark"] #wall-svg :is(.marquee, .snap-guides line, .group-sel-outline) { stroke: #3d8f66; opacity: 1; }
-  html[data-app="home"][data-tone="dark"] #wall-svg .group-sel-label { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }      /* its name can stand above the wall, on the dark area: dark green with a light halo reads on both */
+  html[data-app="home"][data-tone="dark"] #wall-svg :is(.marquee, .snap-guides line) { stroke: #3d8f66; opacity: 1; }
   html[data-app="home"][data-tone="dark"] #wall-svg .marquee { fill: #3d8f66; }
   /* pressed on a dark sheet: the chosen ground and a ring (a darker grey would not tell) */
   html[data-app="home"][data-tone="dark"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"],

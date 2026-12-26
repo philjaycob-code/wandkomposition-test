@@ -44,12 +44,17 @@ if (!b) { if (el) el.remove(); return; }
 if (!el) { el = document.createElement('div'); el.id = 'home-select-rect'; document.body.append(el); }
 Object.assign(el.style, { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(a.x - b.x)}px`, height: `${Math.abs(a.y - b.y)}px` });
 };
-WandSelect.badge = function (id, x, y, w = 40, h = 40) {
-if (!WandSelect.on) return '';
-const on = state.selectedFrameIds && state.selectedFrameIds.has(id), r = Math.max(4, Math.min(10, Math.max(6, Math.min(w, h) * 0.2), Math.min(w, h) / 2 - 1)), gap = Math.max(1, Math.min(3, w / 2 - r)), k = Math.min(1, r / 6);
-x -= r + gap; y += r + gap;
-return `<g class="select-tick" pointer-events="none"><circle cx="${x}" cy="${y}" r="${r}" fill="${on ? 'var(--blue, #2b3bff)' : '#fff'}" stroke="${on ? '#fff' : '#5d606b'}" stroke-width="1.5"/>` +
-(on ? `<path d="M${x - 4.5 * k} ${y}l${3 * k} ${3 * k}l${6 * k} ${-6 * k}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') + '</g>';
+WandSelect.ticks = function (order) {
+const ids = state.selectedFrameIds, n = ids ? ids.size : 0;
+if (!window.WandGlow || !WandGlow.on() || !(WandSelect.on || n > 1)) return '';
+const shapes = order.map(f => WandGlow.shapeOf(f)), num = v => +v.toFixed(3);
+return order.map((f, i) => {
+const on = n > 0 && ids.has(f.id), t = on || !n ? WandGlow.tick(shapes[i], shapes.slice(i + 1)) : null;
+if (!t) return '';
+const h = WandGlow.inHand(f), s = shapes[i], z = h ? 1 + 2 * h.lift : 1;       // in the hand: along with the lifted picture
+const at = (p, mid, give) => num(mid + (p - mid) * z + give);
+return `<g class="select-tick${on ? '' : ' is-empty'}" data-tick-for="${escHtml(f.id)}" pointer-events="none"><g transform="translate(${at(t.cx, s.x + s.w / 2, h ? h.x : 0)} ${at(t.cy, s.y + s.h / 2, h ? h.y : 0)}) scale(${num(t.k)})"><circle r="8"/>${on ? '<path d="M-3.4 .2-1 2.6 3.6-2.4"/>' : ''}</g></g>`;
+}).join('');
 };
 WandSelect.sameSize = function () {
 const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.includes(id)) || ids[0]);

@@ -46,6 +46,7 @@ cancelCameraAnimation();
 const v = state.view, k0 = v.pxPerCm * v.zoom, k1 = to.pxPerCm * to.zoom, o = _wfSeen(), s = (1 + o.s) * k0 / k1;
 const add = { x: (1 + o.s) * v.panX - s * to.panX, y: (1 + o.s) * v.panY - s * to.panY, s: s - 1 - o.s };
 Object.assign(v, to);
+if (window.WandGlow) WandGlow.viewRests(false);                  // drawn once, then only moved: the soft glow
 render();
 WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel });
 };
@@ -65,6 +66,7 @@ const want = { x: v.panX, y: v.panY };
 WandFull.afterFinger();
 const soft = d => Math.sign(d) * 70 * (1 - 1 / (1 + Math.abs(d) * 0.45 / 70));
 WandFull._over = { x: soft(want.x - v.panX), y: soft(want.y - v.panY) };
+if (window.WandGlow) WandGlow.viewMoves();
 render();
 WandFeel.hold(document.getElementById('wall-svg'), { ...WandFull._over, s: 0 }, _wfLook);
 };

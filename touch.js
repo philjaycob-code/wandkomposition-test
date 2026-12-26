@@ -59,6 +59,7 @@ zoomAtPoint(a.x, a.y, p.d / a.d);
 pan(p.x - a.x, p.y - a.y);
 if (window.WandFull) WandFull.afterFinger();
 last = p;
+if (window.WandGlow) WandGlow.viewMoves();          // no blur until the fingers let go (home-glow.js)
 render();
 return;
 }
@@ -68,11 +69,11 @@ if (mode === 'mouse') { if (moved) fire('mousemove', plan, t); return; }
 if (mode === 'select') { if (moved) WandSelect.draw({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); return; }
 if (mode === 'wait' && moved) mode = 'pan';
 if (mode === 'pan' && phone()) { way.track.add(t.clientX, t.clientY); WandFull.push(way.from, t.clientX - way.x, t.clientY - way.y); return; }
-if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; render(); }
+if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; if (window.WandGlow) WandGlow.viewMoves(); render(); }
 });
 const end = once(e => {
 e.preventDefault();
-if (e.touches.length) { if (mode === 'pinch') { mode = 'done'; } return; }     // a finger left over from a pinch does nothing
+if (e.touches.length) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); } return; }     // a finger left over from a pinch does nothing
 const t = e.changedTouches[0];
 if (mode === 'select') {
 WandSelect.draw(null);
@@ -90,6 +91,7 @@ if (window.WandFocus && WandFocus.tapped()) lastTap = 0;                       /
 else if (now - lastTap < WandTouch.DOUBLE_MS) { if (phone()) { WandFull.bare(false); WandFull.look('ganz'); } else fitViewAnimated(); lastTap = 0; }
 else { lastTap = now; if (bare) WandFull.bare(); }                              // nothing chosen: the buttons go or come back
 }
+if (window.WandGlow) WandGlow.viewRests();
 mode = null; start = null;
 });
 plan.addEventListener('touchmove', move, { passive: false });

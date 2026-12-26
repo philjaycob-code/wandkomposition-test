@@ -1054,9 +1054,10 @@ const calm = !!window.WandHome && WandHome.calm();
 if (state.showConstraintLines && !calm) html += renderConstraintLines();
 const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
-const order = drawOrder();
-for (const f of order) if (!dragIds || !dragIds.has(f.id)) html += renderFrame(f);
-if (dragIds) for (const f of order) if (dragIds.has(f.id)) html += renderFrame(f);
+const order = drawOrder(), drawn = dragIds ? [...order.filter(f => !dragIds.has(f.id)), ...order.filter(f => dragIds.has(f.id))] : order;
+if (window.WandGlow) html += WandGlow.chosen();          // Zuhause: the soft glow around what is chosen, on the wall and under every picture
+for (const f of drawn) html += renderFrame(f);
+if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
 const focus = calm && window.WandFocus ? WandFocus.svg() : '';              // home-focus.js: the figures of the one chosen thing
@@ -1115,14 +1116,15 @@ function renderFrame(f) {
 const { x, y } = toSvg(f.x, f.y);
 const w = scale(f.width), h = scale(f.height);
 const isSel = state.selectedFrameIds.has(f.id);
+const marked = isSel && !(window.WandGlow && WandGlow.on());
 const asSeen = !!window.WandHome && WandHome.calm() && frameHasImage(f);
-const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : isSel ? '#4361ee' : escHtml(f.color);
-const sw = !asSeen && isSel ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
+const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : marked ? '#4361ee' : escHtml(f.color);
+const sw = !asSeen && marked ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
 const dropOn = window.WandPoolDrag && WandPoolDrag.over === f.id;          // job 9: a picture held over it by finger
-let html = `<g data-frame-id="${escHtml(f.id)}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : dropOn ? ' class="frame-drop-hover"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
+let html = `<g data-frame-id="${escHtml(f.id)}"${lifted ? ` class="is-lifted${_isHeavy(f) ? ' is-heavy' : ''}"` : dropOn ? ' class="frame-drop-hover"' : isSel && !marked ? ' class="is-chosen"' : ''} style="cursor:${f.locked ? 'default' : lifted ? 'grabbing' : 'grab'}${over ? `;--over-x:${over.x}px;--over-y:${over.y}px` : ''}">`;
 const shape = f.shape || 'rectangle';
 const isCirc = (shape === 'circle' || shape === 'oval');
 const cx = x + w/2, cy = y + h/2, rx = w/2, ry = h/2;
@@ -1136,11 +1138,10 @@ return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${fillAttr} stroke=
 return `<rect x="${x}" y="${y}" width="${w}" height="${h}"${corner ? ` rx="${corner}"` : ''} ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 };
 const selRing = () => {
-if (!isSel) return '';
+if (!marked) return '';
 const o = 4, tag = isCirc ? 'ellipse' : 'rect';
 const at = isCirc ? `cx="${cx}" cy="${cy}" rx="${rx + o}" ry="${ry + o}"` : `x="${x - o}" y="${y - o}" width="${w + 2 * o}" height="${h + 2 * o}"`;
-return (window.WandHome ? markHalo(tag, at, WandHome.WALL_DARK) : '')
-+ `<${tag} class="sel-ring" ${at} fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
+return `<${tag} class="sel-ring" ${at} fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
 };
 const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {
@@ -1222,7 +1223,6 @@ if (window.WandHome && WandHome.on()) {
 html += `<rect class="frame-key" data-key-for="${escHtml(f.id)}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
       aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }
-if (window.WandSelect) html += WandSelect.badge(f.id, x + w, y, w, h);          // choosing several on a phone (home-select.js)
 html += `</g>`;
 return html;
 }
@@ -1428,10 +1428,10 @@ clearTimeout(_snapSignal._t);
 _snapSignal._t = setTimeout(() => { if (state.drag || state.zoneDrag) render(); }, _SNAP_FLASH_MS + 20);      // the flash ends even when the hand rests
 }
 const _SNAP_FLASH_MS = 200;
-function markHalo(tag, attrs, below = 0.4, wall) {
+function markHalo(tag, attrs, wall) {
 if (!(window.WandHome && WandHome.on())) return '';
 const lum = WandHome.wallLum(wall);
-if (lum >= below) return '';
+if (lum >= 0.4) return '';
 const one = (w, o) => `<${tag} class="mark-halo${lum < 0.22 ? '' : ' is-mid'}" ${attrs} fill="none" stroke="#fff" stroke-width="${w}" opacity="${o}" pointer-events="none"/>`;
 return one(10, 0.14) + one(4, 0.5);      // owner, 25.12.: "Weicher" (before: 8 at 0.22 and 4 at 0.7)
 }
@@ -1451,7 +1451,7 @@ html += `<line x1="${px}" y1="${o.y}" x2="${px}" y2="${end.y}" stroke="#4361ee" 
 if (y !== null) {
 const py = toSvg(0, y).y;
 const span = window.WandRoomUI ? WandRoomUI.spanPx() : null;      // across all joined walls
-if (span) for (const u of WandRoomUI.flat()) halo += markHalo('line', `x1="${toSvg(u.x, 0).x}" y1="${py}" x2="${toSvg(u.x + u.width, 0).x}" y2="${py}"`, undefined, WandRoom.stateOf(state, u.wallId));
+if (span) for (const u of WandRoomUI.flat()) halo += markHalo('line', `x1="${toSvg(u.x, 0).x}" y1="${py}" x2="${toSvg(u.x + u.width, 0).x}" y2="${py}"`, WandRoom.stateOf(state, u.wallId));
 else halo += markHalo('line', `x1="${o.x}" y1="${py}" x2="${end.x}" y2="${py}"`);
 html += `<line x1="${span ? span[0] : o.x}" y1="${py}" x2="${span ? span[1] : end.x}" y2="${py}" stroke="#4361ee" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.8"/>`;
 }
@@ -1680,6 +1680,7 @@ if (state.isPanning && state.panStart) {
 state.view.panX = state.panStart.panX + (e.clientX - state.panStart.x);
 state.view.panY = state.panStart.panY + (e.clientY - state.panStart.y);
 state.view.userAdjusted = true;
+if (window.WandGlow) WandGlow.viewMoves();          // no blur while the view moves (home-glow.js)
 render(); return;
 }
 if (state.marquee) {
@@ -1947,7 +1948,7 @@ if (window.clearSmartSpacingSuggestions) clearSmartSpacingSuggestions();
 saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
-if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y, _isHeavy(getFrame(overId))); }
+if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y, _isHeavy(getFrame(overId))); if (window.WandGlow) WandGlow.fly(overId, over.x, over.y, _isHeavy(getFrame(overId))); }
 const say = (stuck && !slid && pinned) || told || pinned;
 if (say) showRuleToast(say);
 if (hadSmartSnap && window.showSmartSpacingFixAction) {
@@ -1959,6 +1960,7 @@ if (state.isPanning) {
 state.isPanning = false;
 state.panStart = null;
 if (wrapper) wrapper.classList.remove('is-panning');
+if (window.WandGlow) WandGlow.viewRests();
 }
 });
 const ZOOM_MIN = 0.2, ZOOM_MAX = 10;
@@ -1968,6 +1970,7 @@ if (!_cameraAnim) return;
 cancelAnimationFrame(_cameraAnim.raf);
 const end = _cameraAnim.end;
 _cameraAnim = null;
+if (window.WandGlow) WandGlow.viewMoves(WandGlow.REST_MS);      // stopped on its way: soft again when nothing takes over
 return end;
 }
 function _cameraAnimationEnabled() {
@@ -1984,13 +1987,14 @@ state.view.userAdjusted = true;
 }
 let _viewRenderQueued = false;
 function requestViewRender() {
+if (window.WandGlow) WandGlow.viewMoves(WandGlow.REST_MS);
 if (_viewRenderQueued) return;
 _viewRenderQueued = true;
 requestAnimationFrame(() => { _viewRenderQueued = false; render(); renderFloatingControls(); });
 }
 function animateViewTo(target) {
 cancelCameraAnimation();
-const done = () => { Object.assign(state.view, target); render(); renderFloatingControls(); };
+const done = () => { Object.assign(state.view, target); if (window.WandGlow) WandGlow.viewRests(false); render(); renderFloatingControls(); };
 if (!_cameraAnimationEnabled()) { done(); return; }
 const wrapper = document.getElementById('svg-wrapper');
 const W = wrapper.clientWidth, H = wrapper.clientHeight;
@@ -2007,6 +2011,7 @@ const sc = s0 * Math.pow(s1 / s0, k);
 state.view.zoom = sc / state.view.pxPerCm;
 state.view.panX = W / 2 - (c0.x + (c1.x - c0.x) * k) * sc;
 state.view.panY = H / 2 - (c0.y + (c1.y - c0.y) * k) * sc;
+if (window.WandGlow) WandGlow.viewMoves();
 render();
 _cameraAnim.raf = requestAnimationFrame(step);
 };

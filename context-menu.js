@@ -620,7 +620,7 @@ function handleCanvasContextMenu(e) {
 e.preventDefault();
 if (state.drag) { state.drag = null; }
 if (state.marquee) { state.marquee = null; const w = document.getElementById('svg-wrapper'); if (w) w.classList.remove('is-marquee'); render(); }
-if (state.isPanning) { state.isPanning = false; state.panStart = null; const w = document.getElementById('svg-wrapper'); if (w) w.classList.remove('is-panning'); }
+if (state.isPanning) { state.isPanning = false; state.panStart = null; const w = document.getElementById('svg-wrapper'); if (w) w.classList.remove('is-panning'); if (window.WandGlow) WandGlow.viewRests(); }
 const pt = getSvgPoint(e);
 const wallPt = toWall(pt.x, pt.y);
 const frameEl = e.target.closest('[data-frame-id]');

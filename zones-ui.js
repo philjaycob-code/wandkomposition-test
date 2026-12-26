@@ -187,7 +187,7 @@ const holes = !calm ? []
 const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, 0.05));
 let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hit(z)).map(_cableLanesSvg).join('')}</g>`;
 const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind));
-let top = '';
+let top = '', glow = '';
 for (const z of shown) {
 const k = WandZones.kindOf(z), p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), sel = z.id === selId;
 const r = z.clearanceCm > 0 && (sel || !seen(z)) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
@@ -195,8 +195,9 @@ if (r) {
 const q = toSvg(r.x, r.y);
 top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
 }
+if (sel && window.WandGlow) glow = WandGlow.thing({ x: p.x, y: p.y, w, h });
 if (seen(z)) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
-if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${k.color}" stroke-width="2.5"/>`;
+if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;      // no ring: it glows (home-glow.js)
 else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;
 if (!seen(z)) top += `<text x="${p.x + 4}" y="${h >= 19 ? p.y + 14 : p.y - 4}" font-size="11" font-family="system-ui" fill="${k.color}" font-weight="600" pointer-events="none">${escHtml(z.label)}</text>`;
 if (state.showDrillPoints && (!calm || sel)) for (const s of WandLedge.screws(z)) {
@@ -205,7 +206,7 @@ top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" f
 }
 top += _zoneKeySvg(z, p, w, h, sel) + (sel ? _zoneGripsSvg(z, p, w, h, true, true) : '');
 }
-return out + top + '</g>';
+return out + glow + top + '</g>';
 }
 function renderZonesSvg() {
 const zones = WandZones.list(state);
