@@ -4544,22 +4544,28 @@ body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet, #view-swi
 #home-select-bar .hs-count { flex: 1; font-size: 18px; font-weight: 600; }
 #home-select-bar .hs-head .home-link { min-height: 44px; }
 #home-select-bar .hs-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-#home-select-bar .hs-acts button, #home-select-bar .hs-align button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 6px 2px; border: 0; border-radius: 13px; background: var(--quiet, #f1f2f5); color: var(--ink, #15161a); font: inherit; font-size: 12px; cursor: pointer; }
+#home-select-bar .hs-acts button, #home-select-bar .hs-align button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; padding: 6px 8px; border: 0; border-radius: 13px; background: var(--quiet, #f1f2f5); color: var(--ink, #15161a); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 #home-select-bar button:disabled { opacity: .45; cursor: default; }
 #home-select-bar .is-danger { color: #b3261e; }
 #home-select-bar .hs-align[hidden] { display: none; }
-#home-select-bar .hs-align { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#home-select-bar .hs-align { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }      /* always three: a row is one direction */
+#home-select-bar .hs-align button { flex-direction: row; gap: 6px; min-height: 44px; }      /* sign beside the word: the bar stays low */
 #home-select-rect { position: fixed; z-index: 55; border: 1.5px dashed var(--blue, #2b3bff); background: rgba(43, 59, 255, .08); border-radius: 4px; pointer-events: none; }
 #home-select-bar button { -webkit-tap-highlight-color: transparent; }
 #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--ink, #15161a); color: #fff; }
-/* Landscape phone: the bar beside the wall, where the card is (F4) */
-@media (max-height: 500px) and (pointer: coarse) {
-  body[data-home-select="on"] #home-select-bar { left: auto; top: calc(var(--header-h, 52px) + 8px); width: min(46vw, 420px); overflow-y: auto; justify-content: flex-start; }
+/* Five in a row need 454 px for "Ausrichten" with 8 px of air; below that three and two (owner: never two lines in a button) */
+@media (max-width: 459px) {
+  #home-select-bar .hs-acts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #home-select-bar .hs-acts button { grid-column: span 2; }
+  #home-select-bar .hs-acts button:nth-child(n+4) { grid-column: span 3; }
+}
+/* Landscape phone: the bar beside the wall, where the card is (F4). 280 px: sign and "Rechts" are 63.4 px, three in a row keep 8 px of air */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  body[data-home-select="on"] #home-select-bar { left: auto; top: calc(var(--header-h, 52px) + 8px); width: clamp(280px, 46vw, 420px); overflow-y: auto; justify-content: flex-start; }
   body[data-home-select="on"] #home-select-bar .hs-acts { grid-template-columns: repeat(3, 1fr); }
-  body[data-home-select="on"] #home-select-bar .hs-align { grid-template-columns: 1fr 1fr; }
+  body[data-home-select="on"] #home-select-bar .hs-acts button:nth-child(n) { grid-column: auto; }      /* half a screen (412 × 390) is under 460 px too: no spans here */
 }
 #home-select-bar .hs-head .home-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
 #home-select-bar .hs-done { min-height: 44px; }
 #home-select-bar .hs-head { gap: 16px; }      /* "Alle" clear of "Fertig" (alignment) */
-#home-select-bar .hs-acts span { hyphens: manual; overflow-wrap: normal; }
-#home-select-bar .hs-acts button { justify-content: flex-start; padding-top: 10px; }      /* icons and first lines on one line, whatever wraps (alignment) */
+#home-select-bar .hs-acts button { justify-content: flex-start; padding-top: 10px; }      /* icons and words on one line (alignment) */

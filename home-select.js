@@ -67,8 +67,8 @@ f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y =
 applyAndCommit(ids); saveToHistory(); refreshUI();
 showRuleToast(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}`);
 };
-WandSelect.ALIGN = [['ALIGN_TOP', 'Oben bündig', 'align-top'], ['ALIGN_CENTER_V', 'Mittig in einer Reihe', 'align-middle'], ['ALIGN_BOTTOM', 'Unten bündig', 'align-bottom'],
-['ALIGN_LEFT', 'Links bündig', 'align-left'], ['ALIGN_CENTER_H', 'Mittig untereinander', 'align-center'], ['ALIGN_RIGHT', 'Rechts bündig', 'align-right']];
+WandSelect.ALIGN = [['ALIGN_TOP', 'Oben', 'align-top', 'Oben bündig'], ['ALIGN_CENTER_V', 'Mitte', 'align-middle', 'Mitte, in einer Reihe'], ['ALIGN_BOTTOM', 'Unten', 'align-bottom', 'Unten bündig'],
+['ALIGN_LEFT', 'Links', 'align-left', 'Links bündig'], ['ALIGN_CENTER_H', 'Mitte', 'align-center', 'Mitte, untereinander'], ['ALIGN_RIGHT', 'Rechts', 'align-right', 'Rechts bündig']];
 WandSelect._closeAlign = function () { const m = document.getElementById('home-select-align'); if (m) m.hidden = true; document.querySelector('[data-select="align"]')?.setAttribute('aria-expanded', 'false'); };
 WandSelect.act = function (what) {
 const n = WandSelect.ids().length;
@@ -121,9 +121,9 @@ zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? Wa
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>
-    <div class="hs-acts">${[['align', 'Aus\u00adrichten', 'align-left'], ['spread', 'Ver\u00adteilen', 'distribute-h'], ['size', 'Gleich', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
-.map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'size' ? ' aria-label="Gleich gross"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
-    <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i]) => `<button type="button" data-sel-align="${k}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;
+    <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
+.map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'size' ? ' aria-label="Gleich gross" title="Gleich gross"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
+    <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i, name]) => `<button type="button" data-sel-align="${k}" aria-label="${name}" title="${name}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;
 document.body.append(bar);
 bar.addEventListener('click', e => {
 const a = e.target.closest('[data-sel-align]');
