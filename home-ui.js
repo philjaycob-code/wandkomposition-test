@@ -302,6 +302,16 @@ try { if (s.matches(':open')) return; } catch { /* a browser that does not know 
 e.preventDefault();
 try { s.showPicker(); } catch { /* not allowed now: nothing opens and nothing changes */ }
 }
+WandHome.putAway = function () {
+for (const [ids, box] of [['#home-size-all', '.home-sizes-row'], ['#studs-next', '.studs-field'], ['#hc-drop, #hc-side', '.nail-form']]) {
+for (const i of document.querySelectorAll(ids)) {
+if (box === '.nail-form' ? WandHome.view() === 'picture' && !!WandCard.frame() && 'homeSettings' in document.body.dataset : i.checkVisibility()) continue;
+if (i.value !== i.defaultValue) i.value = i.defaultValue;
+i._waTyped = false;
+WandHome.fieldError(i, null, box);
+}
+}
+};
 WandHome.update = function () {
 WandHome._fillNote();
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
@@ -313,6 +323,7 @@ document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
 document.body.dataset.homePool = state.ui && state.ui.imageStripExpanded ? 'open' : 'closed';
 document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
+if (WandHome._wall && !document.getElementById('home-start').checkVisibility()) WandHome._wall = false;      // "Mehr" closed over the open form: "Fertig" there is not "Übernehmen"
 const wall = document.getElementById('home-wall-pick');
 if (wall) {
 const name = `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`, t = wall.querySelector('span'), c = WandHome.wallFill(), choice = wall.querySelector('select'), opts = _whWallPick();
@@ -356,6 +367,7 @@ const key = [state.imageAssets.length, ...state.frames.map(f => f.imageAssetId |
 if (WandHome._poolKey !== key) { WandHome._poolKey = key; WandImagePool.renderStrip(); }
 }
 if (!WandHome._sheet && view === 'start' && window.WandFull && WandFull.wide() && !(window.WandSelect && WandSelect.on)) WandHome.tool('pictures', true);      // the column is never empty
+WandHome.putAway();
 WandTour.check();
 };
 WandHome.act = function (what) {
@@ -377,7 +389,7 @@ else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side
 else if (what === 'idea') createVariant();
 else if (what === 'tour') WandTour.start();
 else if (what.startsWith('tone-')) { WandTone.set(what.slice(5)); WandHome.toneMark(); }      // the menu stays open: the change is seen at once
-else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width').select(); }
+else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width')?.select(); }
 else if (what === 'figures') {
 if (WandHome._sheet === 'menu') WandHome.tool(null);
 WandHome._figures = !WandHome._figures;

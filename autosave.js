@@ -38,8 +38,9 @@ const half = _waDrag();
 if (field && !half) _waTake(field === 'all');
 if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
-const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next';
+const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
 const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility());
+const _waCorner = () => !!window.WandRoomUI && WandRoomUI.pending();
 const _WA_CODES = '.wc-code input, #home-wall-code';
 function _waTake(all) {
 const el = document.activeElement;
@@ -50,7 +51,7 @@ const code = el.matches('.wc-code input') && el.value;
 el.blur();
 const back = el.isConnected ? el : el.id && document.getElementById(el.id);
 if (back) back.focus({ preventScroll: true });
-if (back && back.getAttribute('aria-invalid') === 'true') return false;
+if (back && back.getAttribute('aria-invalid') === 'true' && !back.matches('[data-hang-field]')) return false;      // in "Aufhängen" the mark stays until the form is sent again
 if (code !== false && !WandColour.parse(code)) return false;                      // colour.js has said so and put the old code back
 if (el.id === 'home-wall-code' && !document.getElementById('room-colour-bad').hidden) return false;
 }
@@ -61,6 +62,7 @@ if (!form.isConnected) continue;
 form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));       // not requestSubmit: the page may be on its way out
 if (form.isConnected) return false;                                                 // taken over, each of them goes or is drawn anew
 }
+if (_waCorner()) { WandRoomUI.apply(); return !_waCorner(); }                         // SV-2: refused, the sheet says why
 return true;
 }
 function _waFinished(project) {
@@ -117,13 +119,14 @@ return;
 }
 WandAutosave.ask(why);
 }
-const _waHalf = () => (!!WandAutosave._half && WandAutosave._half === document.activeElement) || _waOpenFigures().length > 0;
+const _waHalf = () => (!!WandAutosave._half && WandAutosave._half === document.activeElement) || _waOpenFigures().length > 0 || _waCorner();
 function _waFresh() {
 clearTimeout(WandAutosave._look);
 if (document.hidden || WandProjects.hasUnsavedChanges()) return;
+if (!_waHeld() && WandProjects.changedElsewhere() === 'newer' && WandProjects.sameElsewhere(!_waTyping() && !_waHalf())) return;
 if (_waBusy() || _waTouched() || _waHalf() || WandAutosave._holds || (window.WandTour && WandTour.running())) { WandAutosave._look = setTimeout(_waFresh, 1000); return; }
 if (WandProjects.changedElsewhere() !== 'newer') return;
-if (WandProjects.openProject(state.project.currentProjectId)) WandProjects._showToast('Du siehst jetzt den Stand aus dem anderen Fenster.');
+if (WandProjects.openProject(state.project.currentProjectId, { stay: true })) WandProjects._showToast('Du siehst jetzt den Stand aus dem anderen Fenster.');
 }
 WandAutosave.now = function () {
 if (document.querySelector('#wand-ask, #home-first')) return false;            // that is answered first
@@ -146,6 +149,7 @@ const had = document.activeElement === b;
 b.hidden = !failed;
 document.getElementById('save-state-say').textContent = failed ? 'Deine letzten Änderungen sind nicht gespeichert.' : '';
 if (had) document.getElementById('btn-header-more').focus({ preventScroll: true });
+WandProjects.updateStorageInfo();                                              // the open list says "Voll" exactly as long
 if (window.WandFull) WandFull.task();                                          // the small bar and a message keep clear of it
 if (document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();
 };
@@ -202,7 +206,7 @@ WandDialogs.ask(text, { ...opts, calm: true }, answer => {
 if (answer === 'backup') { WandProjects.exportBackup({ plain: true }); return; }
 if (answer === 'projects') { WandProjects.openProjectManagerModal(); return; }
 if (p.currentProjectId !== id) return;                   // another project was opened meanwhile
-if (answer === 'open') WandProjects.openProject(id);
+if (answer === 'open') WandProjects.openProject(id, { stay: true });
 else if (answer === 'copy' || answer === 'keep') {
 if (answer === 'copy') {
 p.currentProjectId = WandProjects._generateId();

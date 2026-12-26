@@ -367,7 +367,7 @@ if (b) { _hmAct(b.dataset.hang, b.dataset.note); return; }
 if (row) { const id = row.dataset.hangRow; if (WandGuide.session().bad.has(id)) { WandGuide.row(id, null); WandHangMode._row = null; } else WandHangMode._row = WandHangMode._row === id ? null : id; WandHangMode.render(`[data-hang-row="${CSS.escape(id)}"]`); return; }
 if (g) _hmPick(g.dataset.hangItem);
 });
-root.addEventListener('submit', e => { e.preventDefault(); if (!_hmHeld()) _hmSubmit(e.target); });
+root.addEventListener('submit', e => { e.preventDefault(); if (!e.isTrusted || !_hmHeld()) _hmSubmit(e.target); });      // the hold is for a double tap, not for what autosave.js takes over on leaving
 for (const t of ['keydown', 'keyup', 'keypress']) addEventListener(t, _hmKeys, true);
 document.addEventListener('visibilitychange', _hmAwake); addEventListener('resize', _hmMoreBelow);
 WandHangMode._until = 0; WandHangMode._row = null; WandHangMode._screen = null;

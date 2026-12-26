@@ -1641,6 +1641,7 @@ html[data-app="home"] #insight-ask { box-shadow: 0 16px 44px rgba(20, 26, 22, 0.
 html[data-app="home"] .room-equal { border-top-color: var(--hair); }
 html[data-app="home"] :is(.room-band-view, .room-corner-list label, .room-other) { background: var(--quiet); }
 html[data-app="home"] :is(.room-hint, .room-corner-list small) { color: var(--text-muted); }
+html[data-app="home"] .room-acts + .room-hint { margin-top: 10px; }      /* the sentence keeps clear of the buttons (GP-1) */
 html[data-app="home"] .room-colour-now i { border-color: var(--line-strong); }
 html[data-app="home"] .band-wall, html[data-app="home"] .band-old, html[data-app="home"] .room-map-wall line:not(.room-map-hit) { stroke: var(--faint); }
 html[data-app="home"] .room-top-map .room-map-wall line:not(.room-map-hit) { stroke: var(--line-strong); }

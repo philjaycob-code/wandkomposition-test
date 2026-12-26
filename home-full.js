@@ -245,7 +245,7 @@ open = !!open || (WandFull.wide() && ['picture', 'zone'].includes(document.body.
 if (open === was) return;
 const before = el.checkVisibility() ? el.getBoundingClientRect() : null, seen = WandFeel.seen(el).y;
 if (!open && before) WandFull.leave(el, vel);
-if (open) document.body.dataset.homeSettings = 'open'; else delete document.body.dataset.homeSettings;
+if (open) document.body.dataset.homeSettings = 'open'; else { delete document.body.dataset.homeSettings; WandHome.putAway(); }
 document.getElementById('home-many')?.setAttribute('aria-expanded', String(open));
 el.scrollTop = 0;
 const now = el.getBoundingClientRect();

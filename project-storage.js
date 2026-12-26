@@ -62,6 +62,47 @@ if (!id || !known || known.id !== id || !(window.WandAutosave && WandAutosave.on
 const at = WandProjects._storedAt(id);
 return at === known.at ? null : at === null ? 'gone' : 'newer';
 };
+WandProjects._planText = function(d) {
+const keys = WandVariants.LAYOUT_KEYS, layout = s => Object.fromEntries(keys.map(k => [k, s[k] || []]));
+const wall = s => ({ wall: s.wall, ideas: (s.variants || []).length ? s.variants.map(v => ({ ...v, layout: v.id === s.activeVariantId ? layout(s) : v.layout })) : layout(s) });
+const plan = {
+types: d.frameTypes, settings: d.projectSettings, pool: d.imageAssets, rooms: d.rooms,
+walls: (d.walls || []).length ? d.walls.map(w => ({ ...w, data: wall(w.id === d.activeWallId ? d : w.data) })) : wall(d),
+};
+return JSON.stringify(plan, (k, v) => (k === 'updatedAt' || k === 'mounting' || v === null ? undefined
+: v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v));
+};
+WandProjects.sameElsewhere = function(draw) {
+const p = state.project, theirs = WandProjects.loadProject(p.currentProjectId);
+if (!theirs || theirs._newerSchema || !WandProjects.validateProjectData(theirs).valid) return false;
+const mine = WandProjects.migrateProjectData(JSON.parse(JSON.stringify(WandProjects.serializeCurrentProject())));
+for (const q of [theirs, mine]) {
+WandProjects.sanitizeProjectState(q.state);
+for (const w of q.state.walls || []) if (w.data) _wallFields(w.data.wall);
+}
+if (WandProjects._planText(theirs.state) !== WandProjects._planText(mine.state)) return false;
+const notes = (s, id) => { const w = (s.walls || []).find(q => q.id === id); return (((w && w.data) || s).wall.mounting) || null; };
+const ids = WandWalls.list(state).length ? WandWalls.list(state).map(w => w.id) : [null];
+let changed = p.currentProjectName !== theirs.name;
+for (const id of ids) {
+const now = notes(theirs.state, id);
+if (JSON.stringify(now) === JSON.stringify(notes(mine.state, id))) continue;
+const w = WandWalls.list(state).find(q => q.id === id);
+((w && w.data) || state).wall.mounting = now; changed = true;
+}
+for (const k of Object.keys(theirs.state)) if (/^next[A-Z]\w*Id$/.test(k)) state[k] = Math.max(Number(state[k]) || 1, Number(theirs.state[k]) || 1);      // no number is given twice
+p.currentProjectName = theirs.name;
+p.lastSavedAt = theirs.updatedAt || null;
+WandProjects._stored = { id: p.currentProjectId, at: WandProjects._storedAt(p.currentProjectId) || '' };
+WandProjects.updateProjectHeader();
+if (changed && draw) refreshUI();
+return true;
+};
+WandProjects._goTo = function(d, at) {
+const first = list => (list && list[0] ? list[0].id : null), wall = at.wall || first(d.walls);
+if (wall !== (d.activeWallId || null) && !WandWalls.switchTo(d, wall)) return;
+WandVariants.switchTo(d, at.idea || first(d.variants));
+};
 WandProjects._newerId = null;
 WandProjects.loadProject = function(projectId) {
 try {
@@ -569,6 +610,24 @@ to: 23,
 name: 'passepartout-colour',
 up() {},
 });
+function _wallFields(wall) {
+if (!wall.type) wall.type = 'flat';
+if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
+if (typeof migrateOldStaircaseData === 'function') migrateOldStaircaseData(wall);
+const sc = wall.staircase;
+if (sc.safetyDistanceCm === undefined) sc.safetyDistanceCm = 20;
+if (sc.showSafetyLine === undefined) sc.showSafetyLine = true;
+if (sc.showSafetyBand === undefined) sc.showSafetyBand = true;
+sc.steps = Number.isInteger(sc.steps) && sc.steps >= 2 && sc.steps <= 40 ? sc.steps : null;
+sc.handrail = sc.handrail === true;
+sc.handrailCm = Number.isFinite(sc.handrailCm) ? Math.max(60, Math.min(120, sc.handrailCm)) : 90;
+sc.landing = sc.landing === true;
+if (sc.snapToSafetyLine === undefined) {
+sc.snapToSafetyLine = sc.snapBottomCenterToSafetyLine !== undefined ? sc.snapBottomCenterToSafetyLine : true;
+}
+if (!Array.isArray(wall.zones)) wall.zones = [];
+if (!Array.isArray(wall.datums)) wall.datums = [];
+}
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;
 WandProjects.cleanFile(project);
@@ -606,22 +665,7 @@ d.nextTypeId       = d.nextTypeId || 1;
 d.nextGuideId      = d.nextGuideId || 1;
 d.nextGuideLockId  = d.nextGuideLockId || 1;
 if (!d.wall) d.wall = { width: 430, height: 242 };
-if (!d.wall.type) d.wall.type = 'flat';
-if (!d.wall.staircase) d.wall.staircase = { direction: 'ascending', slopePercent: 30 };
-if (typeof migrateOldStaircaseData === 'function') migrateOldStaircaseData(d.wall);
-const sc = d.wall.staircase;
-if (sc.safetyDistanceCm === undefined) sc.safetyDistanceCm = 20;
-if (sc.showSafetyLine === undefined) sc.showSafetyLine = true;
-if (sc.showSafetyBand === undefined) sc.showSafetyBand = true;
-sc.steps = Number.isInteger(sc.steps) && sc.steps >= 2 && sc.steps <= 40 ? sc.steps : null;
-sc.handrail = sc.handrail === true;
-sc.handrailCm = Number.isFinite(sc.handrailCm) ? Math.max(60, Math.min(120, sc.handrailCm)) : 90;
-sc.landing = sc.landing === true;
-if (sc.snapToSafetyLine === undefined) {
-sc.snapToSafetyLine = sc.snapBottomCenterToSafetyLine !== undefined ? sc.snapBottomCenterToSafetyLine : true;
-}
-if (!Array.isArray(d.wall.zones)) d.wall.zones = [];
-if (!Array.isArray(d.wall.datums)) d.wall.datums = [];
+_wallFields(d.wall);
 for (const f of d.frames) {
 if (f.staircaseLineLocked === undefined) f.staircaseLineLocked = false;
 }
@@ -1029,8 +1073,9 @@ WandProjects._showToast('Kopie erstellt und geöffnet.');
 }
 return result;
 };
-WandProjects.openProject = function(projectId) {
+WandProjects.openProject = function(projectId, { stay = false } = {}) {
 WandProjects.ensureProjectState();
+const at = stay && state.project.currentProjectId === projectId ? { wall: state.activeWallId || null, idea: state.activeVariantId || null } : null;
 const project = WandProjects.loadProject(projectId);
 if (!project) {
 alert('Projekt konnte nicht geladen werden.');
@@ -1049,6 +1094,7 @@ WandProjects._showToast(`Projekt bereinigt (${sanitizeResult.warnings.length} Pr
 if (project._newerSchema) {
 WandProjects._showToast('Dieses Projekt stammt aus einer neueren App-Version. Beim Speichern können neuere Daten verloren gehen.');
 }
+if (at) WandProjects._goTo(project.state, at);
 WandProjects.restoreProjectToState(project);
 state.project.currentProjectId = project.id;
 state.project.currentProjectName = project.name || 'Unbenanntes Projekt';
@@ -1343,6 +1389,7 @@ WandProjects.updateProjectHeader();
 }
 }
 WandProjects.renderProjectManagerList();
+if (window.WandAutosave && WandAutosave._stopped === 'full') WandAutosave.touch();      // there may be room now: not only after ten seconds
 WandProjects._showToast('Projekt gelöscht.');
 };
 WandProjects.exportProjectFile = function() {
@@ -1359,18 +1406,24 @@ a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
 WandProjects._showToast('Projekt exportiert.');
 };
+WandProjects._readFile = async function(file) {
+let text;
+try { text = await file.text(); }
+catch (err) { throw new Error('Die Datei lässt sich nicht lesen. Prüfe, ob sie noch da ist, und wähle sie noch einmal aus.', { cause: err }); }
+return WandProjects.cleanFile(JSON.parse(text));
+};
 WandProjects.importProjectFile = function() {
 if (!WandPlan.allowNewProject()) return;
 const input = document.createElement('input');
 input.type = 'file';
 input.accept = '.json';                                    // also the old ".wandkomposition.json": the last part counts
-input.onchange = function(e) {
+input.onchange = async function(e) {
 const file = e.target.files[0];
 if (!file) return;
-const reader = new FileReader();
-reader.onload = function(ev) {
 try {
-const project = WandProjects.cleanFile(JSON.parse(ev.target.result));
+WandProjects._showToast('Die Datei wird gelesen …');      // with pictures it can be large
+const project = await WandProjects._readFile(file);
+if (project && project._format === 'wandkomposition-backup') { await WandProjects._restoreBackup(project); return; }      // "Mit Bildern sichern" made it (SF-1)
 const v = WandProjects.validateProjectData(project);
 if (!v.valid) {
 alert('Ungültige Projektdatei: ' + v.reason);
@@ -1392,10 +1445,11 @@ WandProjects.renderProjectManagerList();
 alert('Fehler beim Importieren: ' + err.message);
 }
 };
-reader.readAsText(file);
-};
 input.click();
 };
+const _insidePictures = project => new Set(WandWalls.allFrames(project.state).filter(f => f && f.imageDataUrl && !f.imageId).map(f => f.imageDataUrl)).size;
+const _picturesGone = (project, ids) => [...new Set(WandProjects._imageIdsIn(JSON.stringify(project)))].filter(id => !ids.includes(id)).length;
+const _goneText = n => (n === 1 ? '1 Bild fehlt in der Datei.' : `${n} Bilder fehlen in der Datei.`);
 WandProjects.exportBackup = async function({ plain = false } = {}) {
 if (!window.WandLocalImages) {
 alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
@@ -1415,11 +1469,12 @@ a.href = url;
 a.download = safeName + '.wandbackup.json';
 a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
-const inside = new Set(WandWalls.allFrames(project.state).filter(f => f && f.imageDataUrl && !f.imageId).map(f => f.imageDataUrl)).size;
-const imgCount = (backup.images ? backup.images.length : 0) + inside;
+const imgCount = backup.images.length + _insidePictures(project);
+const gone = _picturesGone(project, backup.images.map(q => q.id));
+if (plain && gone) { WandProjects._showToast(gone === 1 ? 'Dein Projekt ist gesichert, aber 1 Bild fehlt in der Datei.' : `Dein Projekt ist gesichert, aber ${gone} Bilder fehlen in der Datei.`); return; }
 if (plain) { WandProjects._showToast(imgCount ? `Dein Projekt ist mit ${imgCount} ${imgCount === 1 ? 'Bild' : 'Bildern'} als Datei gesichert.` : 'Dein Projekt ist als Datei gesichert.'); return; }
 const sizeStr = _formatBackupSize(json.length);
-WandProjects._showToast(`Backup exportiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}, ${sizeStr}).`);
+WandProjects._showToast(`Backup exportiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}, ${sizeStr}).${gone ? ` ${_goneText(gone)}` : ''}`);
 } catch (err) {
 console.error('[Backup] Export failed:', err);
 alert('Backup-Export fehlgeschlagen: ' + err.message);
@@ -1437,15 +1492,28 @@ input.accept = '.json,.wandbackup.json';
 input.onchange = async function(e) {
 const file = e.target.files[0];
 if (!file) return;
-const stored = [];                                           // the pictures written so far
 try {
 WandProjects._showToast('Backup wird geladen…');
-const text = await file.text();
-const backup = WandProjects.cleanFile(JSON.parse(text));      // project AND pictures: their ids belong together
+const backup = await WandProjects._readFile(file);      // project AND pictures: their ids belong together
 if (backup._format !== 'wandkomposition-backup') {
 alert('Keine gültige Backup-Datei. Verwende "Projekt importieren" für normale Projektdateien.');
 return;
 }
+await WandProjects._restoreBackup(backup);
+} catch (err) {
+console.error('[Backup] Import failed:', err);
+alert('Backup-Import fehlgeschlagen: ' + err.message);
+}
+};
+input.click();
+};
+WandProjects._restoreBackup = async function(backup) {
+if (!window.WandLocalImages) {
+alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
+return;
+}
+const stored = [];                                           // the pictures written so far
+try {
 const v = WandProjects.validateProjectData(backup.project);
 if (!v.valid) {
 alert('Ungültige Projektdaten im Backup: ' + v.reason);
@@ -1463,9 +1531,9 @@ WandProjects._quiet = true;
 try { WandProjects.saveProject(migrated); }
 catch (err) { localStorage.removeItem(_PK.PREFIX + migrated.id); throw err; }      // written, but no room for its line in the list
 finally { WandProjects._quiet = false; }
-const imgCount = (backup.images || []).length;
+const imgCount = stored.length + _insidePictures(migrated), gone = _picturesGone(migrated, stored);
 WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
-WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?', { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?' + (gone ? `\n\n${_goneText(gone)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
 if (result !== 'cancel') WandProjects.openProject(migrated.id);
 }));
 WandProjects.renderProjectManagerList();
@@ -1475,8 +1543,6 @@ if (stored.length) await WandProjects.removeLooseImages(img => stored.includes(i
 if (err.message === WandLocalImages.STORE_FULL || err.name === 'QuotaExceededError') WandProjects._showToast(`Das Backup wurde nicht importiert. ${WandLocalImages.STORE_FULL}`);
 else alert('Backup-Import fehlgeschlagen: ' + err.message);
 }
-};
-input.click();
 };
 function _formatBackupSize(bytes) {
 if (bytes < 1024) return bytes + ' B';
@@ -1492,6 +1558,13 @@ return;
 }
 try {
 const est = await WandLocalImages.estimateStorageUsage();
+if (window.WandAutosave && WandAutosave._stopped === 'full') {
+const fill = document.getElementById('pm-storage-fill');
+container.style.display = '';
+document.getElementById('pm-storage-text').textContent = 'Voll';
+fill.style.width = '100%'; fill.style.background = '#e53935';
+return;
+}
 if (!est) { container.style.display = 'none'; return; }
 container.style.display = '';
 const textEl = document.getElementById('pm-storage-text');

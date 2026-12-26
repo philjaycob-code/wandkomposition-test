@@ -556,8 +556,14 @@ says.textContent = a == null ? (chord.value || angle.value ? 'Das ergibt keine E
 }
 const which = document.getElementById('room-which');
 if (which) { const fresh = !which.value; document.getElementById('room-size').hidden = !fresh; document.getElementById('room-size-hint').hidden = !fresh; }
+if (from !== undefined && WandRoomUI._sheet) WandRoomUI._sheet.changed = _ruOtherAngle();      // by hand; a radio has no id, so `from` is '' then
 };
 function _ruBad(text) { const b = document.getElementById('room-bad'); b.textContent = text || ''; b.hidden = !text; return !!text; }
+function _ruOtherAngle() {
+const what = WandRoomUI._sheet, row = what && what.mode === 'corner' && WandRoom.row(state, what.wallId);
+return !!row && _ruAngle() !== row.corners[row.wallIds.indexOf(what.wallId)];
+}
+WandRoomUI.pending = () => !!WandRoomUI._sheet && !!WandRoomUI._sheet.changed && _ruOtherAngle();
 WandRoomUI.apply = function () {
 if (WandRoomUI._sheet.mode === 'band') return WandRoomUI.applyBand();
 const what = WandRoomUI._sheet, a = _ruAngle();
