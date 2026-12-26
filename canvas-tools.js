@@ -119,7 +119,7 @@ const tag = e.target && e.target.tagName;
 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
 }
 const ctl = e.target && e.target.closest && !e.target.closest('#wall-svg') && e.target.closest(_SPACE_OWN_CONTROL);
-if (ctl && (!_spaceByPointer || ctl.closest('[aria-modal="true"], dialog'))) return;
+if (ctl && (!_spaceByPointer || ctl.closest('[aria-modal], dialog'))) return;
 e.preventDefault();
 ensureCanvasToolState();
 if (!state.ui.spacePanActive) {

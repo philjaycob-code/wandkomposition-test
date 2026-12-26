@@ -81,7 +81,8 @@ if (WandDialogs._openers.has(ov)) return;
 ov._holdUntil = performance.now() + WandDialogs.HOLD_MS;
 if (window.WandInsight) WandInsight.dialog(ov.id, true);
 if (window.WandHome && WandHome.on()) WandImagePool._toastDismiss();      // the message belongs to the wall
-const active = document.activeElement;
+const active = ov._from || document.activeElement;      // `_from`: noted by a dialog that takes the focus itself, before it did (room-ui.js)
+ov._from = null;
 WandDialogs._openers.set(ov, active && active !== document.body && !ov.contains(active) ? active : null);
 if (ov.contains(document.activeElement)) return;
 const panel = ov.firstElementChild || ov;
@@ -136,11 +137,12 @@ const items = WandDialogs._focusable(ov);
 if (!items.length) { e.preventDefault(); return; }
 const first = items[0], last = items[items.length - 1];
 const a = document.activeElement;
-if (!ov.contains(a) || (e.shiftKey && (a === first || a === ov.firstElementChild))) {
-e.preventDefault(); (e.shiftKey ? last : first).focus();
-} else if (!e.shiftKey && a === last) {
-e.preventDefault(); first.focus();
-}
+const beside = ov._beside ? ov._beside().filter(el => !el.disabled && el.checkVisibility()) : [], ring = [...beside, ...items], at = beside.indexOf(a);
+const go = el => { e.preventDefault(); el.focus(); };
+if (at >= 0) go(ring[(at + (e.shiftKey ? -1 : 1) + ring.length) % ring.length]);
+else if (!ov.contains(a)) go(e.shiftKey ? last : first);
+else if (e.shiftKey && (a === first || a === ov.firstElementChild)) go(beside[beside.length - 1] || last);
+else if (!e.shiftKey && a === last) go(ring[0]);
 }
 }, true);
 };

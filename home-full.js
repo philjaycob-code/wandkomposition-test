@@ -135,10 +135,11 @@ WandFull._held = { ...v };
 WandFull.afterFinger = function () {
 if (!(window.WandFocus && WandFocus.on) && WandFull.on()) WandFull.holdWall(); else WandFull.keepWall();
 };
+const _wfComesClose = q => WandFocus._WORD[q.kind] && !WandZones.builtIn(q);
 WandFull._nearest = function () {
 const w = document.getElementById('svg-wrapper'), i = WandFull.insets(), c = toWall(i.left + (w.clientWidth - i.left - i.right) / 2, i.top + (w.clientHeight - i.top - i.bottom) / 2);
 const by = q => Math.hypot(q.x + q.width / 2 - c.x, q.y + q.height / 2 - c.y), first = l => l.slice().sort((a, b) => by(a) - by(b))[0];
-const f = first(state.frames), z = !f && first(WandZones.list(state).filter(q => WandFocus._WORD[q.kind]));
+const f = first(state.frames), z = !f && first(WandZones.list(state).filter(_wfComesClose));
 return f ? { frame: f.id } : z ? { zone: z.id } : null;
 };
 WandFull.near = function (frames) {
@@ -177,7 +178,7 @@ if (!WandFull.on()) return;
 if (on === undefined) on = document.body.dataset.homeBare !== 'on';
 if (on && (WandHome.view() !== 'start' || WandHome._sheet || (window.WandList && WandList.on()) || (window.WandTour && WandTour.running()))) on = false;
 if (on) document.body.dataset.homeBare = 'on'; else delete document.body.dataset.homeBare;
-for (const e of document.querySelectorAll('.app-header, #home-dock, #view-switch')) e.inert = on;
+for (const e of document.querySelectorAll('.app-header, #home-dock')) e.inert = on;
 };
 WandFull.step = function (id, dir) {
 const f = WandCard.frame();
@@ -384,7 +385,7 @@ if (sw.dataset.now !== now) {
 sw.dataset.now = now;
 for (const [id, k] of [['btn-view-whole', 'ganz'], ['btn-focus', 'fokus'], ['btn-wall-3d', '3d']]) document.getElementById(id).setAttribute('aria-pressed', String(k === now));
 }
-const none = !state.frames.length && !WandZones.list(state).some(z => WandFocus._WORD[z.kind]), f = document.getElementById('btn-focus');
+const none = !state.frames.length && !WandZones.list(state).some(_wfComesClose) && !WandFocus.thing(), f = document.getElementById('btn-focus');
 if (f.disabled !== none) f.disabled = none;
 const back = document.getElementById('btn-view-back'), look = document.getElementById('btn-look');
 if (back.hidden !== !(in3d && where === 'free')) back.hidden = !(in3d && where === 'free');
@@ -399,11 +400,11 @@ const ui = document.createElement('div');
 ui.id = 'view-switch'; ui.className = 'view-switch';
 ui.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button></div>
     <div class="view-seg" role="group" aria-label="Ansicht der Wand"><i class="view-thumb" aria-hidden="true"></i><button type="button" id="btn-view-whole" aria-pressed="true">Ganz</button></div>`;
-document.querySelector('.app-body').after(ui);
+document.querySelector('.header-actions').before(ui);      // in the header's own rows (job 48), so it can never lie on the steps, the wall's name or "Rückgängig"
 const task = document.createElement('div');
 task.id = 'home-task'; task.hidden = true; task.setAttribute('role', 'toolbar'); task.setAttribute('aria-label', 'Gewähltes Bild');
 task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button><button type="button" id="ht-group" aria-label="Ganze Gruppe" title="Ganze Gruppe" aria-pressed="false" hidden>${ic('group', 22)}</button>`;
-ui.after(task);
+document.querySelector('.app-body').after(task);
 const guard = document.createElement('div');
 guard.id = 'home-task-guard'; guard.hidden = true; guard.setAttribute('aria-hidden', 'true');
 task.after(guard);

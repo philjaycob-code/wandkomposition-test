@@ -10,6 +10,7 @@ custom:     { label: 'Sperrfläche',          color: '#78909c', clearanceCm: 0, 
 niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  blocks: 'frame' },   // a recess in the wall (W2, schema 20)
 };
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
+WandZones.builtIn = z => ['window', 'door', 'outlet', 'switch', 'niche'].includes(z.kind);
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
 WandZones.CABLE_LANE_CM = 20;
 WandZones.HOLE_TOL_CM = 0.05;

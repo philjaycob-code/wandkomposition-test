@@ -224,11 +224,22 @@ const items = list.length ? list : [{ id: '', name: 'Deine Wand' }];
 return items.map((v, i) => `<option value="${escHtml(v.id)}"${!v.id || v.id === now ? ' selected' : ''}>${escHtml(WandHome.ideaName(v, i))}</option>`).join('')
 + '<option value="+new">Neue Idee</option>' + (list.length > 1 ? '<option value="+compare">Ideen vergleichen</option>' : '');
 }
+function _whWallName(w) {
+const alone = WandWalls.wallsOf(state, w.roomId).length === 1, letter = WandRoom.letter(state, w.id) || (alone ? 'A' : ''), plain = !w.name || /^(Wand( \d+)?|Aktuelle Wand)$/.test(w.name);
+const name = !letter ? w.name || 'Wand A' : plain ? `Wand ${letter}` : `Wand ${letter} · ${w.name}`, open = WandWalls.active(state);
+const room = open && open.roomId !== w.roomId && WandWalls.rooms(state).find(r => r.id === w.roomId);
+return room ? `${room.name} · ${name}` : name;
+}
+function _whWallPick() {
+const row = WandRoom.row(state, state.activeWallId), ids = row ? row.wallIds : [], list = WandWalls.list(state);
+const walls = [...ids.map(id => list.find(w => w.id === id)).filter(Boolean), ...list.filter(w => !ids.includes(w.id))];
+return (walls.length ? walls.map(w => `<option value="${escHtml(w.id)}"${w.id === state.activeWallId ? ' selected' : ''}>${escHtml(_whWallName(w))}</option>`).join('') : '<option value="" selected>Wand A</option>')
++ (window.WandRoomUI && WandRoomUI.canAdd() ? '<option value="+new">Neue Wand</option>' : '');
+}
 function _whMenuRows() {
 const row = (act, title, more, extra = '') => `<button type="button" class="home-row" data-home="${act}"${more ? ` aria-description="${more}"` : ''}${extra}><b>${title}</b></button>`;
 const redo = document.getElementById('btn-redo'), room = window.WandRoom && window.WandRoomUI && WandRoom.row(state, state.activeWallId) && !(window.Wand3D && Wand3D.active);
 return `<div class="home-rows">
-    ${row('hang', 'Aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
     ${row('click:btn-export-open', 'Exportieren', 'Masse, Bohrplan, Einkaufsliste')}
     <button type="button" class="home-row" id="btn-home-select" data-home="select" aria-description="Mehrere Bilder ausrichten, verteilen, gleich gross machen"${state.frames.length ? '' : ' disabled'}><b>Auswählen</b></button>
@@ -260,6 +271,37 @@ return `<button id="image-strip-upload-btn" class="home-idea is-new" type="butto
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
     ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;
 };
+WandHome.stepMark = function () {
+const room = document.getElementById('room-overlay'), now = room && room.style.display !== 'none' ? 'room' : 'design';
+for (const b of document.querySelectorAll('#home-steps button')) {
+const on = b.dataset.home === `step:${now}`;
+if (b.hasAttribute('aria-current') !== on) { if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
+}
+};
+WandHome.step = function (to) {
+const open = WandRoomUI._sheet;
+if (to === 'room' && open && open.mode === 'room') return;                 // it is open: also the second half of a double tap
+if (to !== 'room' && open) WandRoomUI.closeSheet();                        // one tap leads from "Raum" to the other two
+document.getElementById(`btn-step-${to}`).focus({ preventScroll: true });  // where the focus comes back to; a finger on an iPhone sets none
+if (to === 'room') WandRoomUI.openSheet({ mode: 'room' });
+else if (to === 'hang') {
+if (WandHome._sheet && !WandFull.wide()) WandHome.tool(null, true);      // the column of a computer stays as it is
+if (WandPlan.canHang() && WandSelect.on) WandSelect.stop();
+WandHangMode.enter(document.getElementById('btn-step-hang'));
+} else {                                                      // the wall with pictures and furniture, nothing over it, nothing chosen
+if (WandSelect.on) WandSelect.stop();
+if (window.Wand3D && Wand3D.active) Wand3D.setViewMode('2d');            // in 3D nothing can be placed or moved
+WandHome.act('start');
+document.getElementById('btn-step-design').focus({ preventScroll: true });      // closing a sheet may have moved it
+}
+};
+function _whKeyOpens(e) {
+const s = e.currentTarget, key = /^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.key.length === 1 && e.key !== ' ');
+if (!key || e.ctrlKey || e.metaKey || e.altKey || !s.showPicker) return;
+try { if (s.matches(':open')) return; } catch { /* a browser that does not know ":open" gives its open list the keys itself */ }
+e.preventDefault();
+try { s.showPicker(); } catch { /* not allowed now: nothing opens and nothing changes */ }
+}
 WandHome.update = function () {
 WandHome._fillNote();
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
@@ -273,8 +315,9 @@ document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
 const wall = document.getElementById('home-wall-pick');
 if (wall) {
-const name = `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`, t = wall.lastElementChild, c = WandHome.wallFill();
-if (t.textContent !== name) { t.textContent = name; wall.setAttribute('aria-label', `Dein Raum: ${name}`); }
+const name = `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`, t = wall.querySelector('span'), c = WandHome.wallFill(), choice = wall.querySelector('select'), opts = _whWallPick();
+if (t.textContent !== name) t.textContent = name;
+if (choice._html !== opts) choice.innerHTML = choice._html = opts;
 if (wall._color !== c) wall.firstElementChild.style.background = wall._color = c;
 }
 const pick = document.getElementById('home-idea-pick');
@@ -323,6 +366,7 @@ else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
 else if (what === 'motifs') WandMotifs.open();
+else if (what.startsWith('step:')) WandHome.step(what.slice(5));
 else if (what === 'room') WandRoomUI.openSheet({ mode: 'room' });
 else if (what === 'select') { if (WandHome._sheet) WandHome.tool(null); WandSelect.start(); }
 else if (what.startsWith('zone-tab:')) WandFull.zoneTab(what.slice(9));
@@ -333,7 +377,6 @@ else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side
 else if (what === 'idea') createVariant();
 else if (what === 'tour') WandTour.start();
 else if (what.startsWith('tone-')) { WandTone.set(what.slice(5)); WandHome.toneMark(); }      // the menu stays open: the change is seen at once
-else if (what === 'hang') { if (WandHome._sheet) WandHome.tool(null); WandHangMode.enter(null); }
 else if (what === 'wall') { WandHome._wall = true; WandHome.update(); document.getElementById('home-wall-width').select(); }
 else if (what === 'figures') {
 if (WandHome._sheet === 'menu') WandHome.tool(null);
@@ -455,10 +498,24 @@ body.append(ask, sheet, dock);
 ask.addEventListener('submit', onStartSubmit);
 const pick = document.createElement('select');
 pick.id = 'home-idea-pick'; pick.className = 'home-idea-pick'; pick.setAttribute('aria-label', 'Idee');
-const wallPick = document.createElement('button');
-wallPick.type = 'button'; wallPick.id = 'home-wall-pick'; wallPick.className = 'home-wall-pick'; wallPick.dataset.home = 'room';
-wallPick.innerHTML = '<i aria-hidden="true"></i><span></span>';
+const wallPick = document.createElement('div');
+wallPick.id = 'home-wall-pick'; wallPick.className = 'home-wall-pick';
+wallPick.innerHTML = '<i aria-hidden="true"></i><span aria-hidden="true"></span><select id="home-wall-choice" aria-label="Wand"></select>';
 document.querySelector('.app-header h1').after(wallPick, pick);
+const choice = wallPick.querySelector('select');
+choice.addEventListener('keydown', _whKeyOpens); pick.addEventListener('keydown', _whKeyOpens);
+choice.addEventListener('change', () => {
+const v = choice.value;
+choice._html = null;                                        // what the list shows is told anew: "Neue Wand" may be refused (Gratis)
+if (v === '+new') WandRoomUI.addSide('right');
+else if (v && v !== state.activeWallId && !WandRoomUI.open(v)) switchWall(v);      // beside the open wall the view glides there; a wall elsewhere opens
+WandHome.update();
+});
+const steps = document.createElement('nav');
+steps.id = 'home-steps'; steps.className = 'home-steps'; steps.setAttribute('aria-label', 'Schritte');
+steps.innerHTML = '<button type="button" id="btn-step-room" data-home="step:room">Raum</button><button type="button" id="btn-step-design" data-home="step:design">Gestalten</button><button type="button" id="btn-step-hang" data-home="step:hang" data-insight="hang-entry">Aufhängen</button>';
+document.querySelector('.app-header').prepend(steps);
+WandHome.stepMark();
 const hang = document.createElement('button'), hang2 = document.createElement('button');
 hang.id = 'btn-hang-mode'; hang2.id = 'btn-hang-menu';
 for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Jetzt aufhängen'; }

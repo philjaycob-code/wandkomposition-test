@@ -277,7 +277,7 @@ function _hmLeave() {
 const from = WandHangMode._from;
 WandHangMode.close();
 WandHangMode._from = null;
-(from && from.isConnected && from.checkVisibility() ? from : document.getElementById('btn-header-more'))?.focus({ preventScroll: true });
+(from && from.isConnected && from.checkVisibility() ? from : document.getElementById('btn-step-hang') || document.getElementById('btn-header-more'))?.focus({ preventScroll: true });
 }
 const _hmDo = {
 nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,

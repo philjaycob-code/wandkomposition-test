@@ -20,6 +20,7 @@ return el;
 };
 WandImagePool._toastSchedule = function(durationMs) {
 clearTimeout(WandImagePool._toastTimer);
+WandImagePool._toastEnds();                                  // another message takes its place
 WandImagePool._toastPlace();
 WandImagePool._toastDuration = durationMs;
 WandImagePool._toastDeadline = Date.now() + durationMs;
@@ -67,7 +68,14 @@ if (remaining <= 0) { WandImagePool._toastDismiss(); return; }
 WandImagePool._toastDeadline = Date.now() + remaining;
 WandImagePool._toastTimer = setTimeout(() => WandImagePool._toastDismiss(), remaining);
 };
+WandImagePool._toastGone = null;
+WandImagePool._toastEnds = function() {
+const gone = WandImagePool._toastGone;
+WandImagePool._toastGone = null;
+if (gone) gone();
+};
 WandImagePool._toastDismiss = function() {
+WandImagePool._toastEnds();
 const el = document.getElementById('wand-toast-pool');
 clearTimeout(WandImagePool._toastTimer);
 WandImagePool._toastTimer = null;
@@ -90,7 +98,7 @@ const words = String(msg || '').trim().split(/\s+/).filter(Boolean).length;
 return Math.min(8000, Math.max(2500, 2000 + 60 * words));
 };
 window.showAppToast = function(msg) { WandImagePool._toast(msg); };
-WandImagePool.showUndoToast = function(message, onUndo, timeout = 4500) {
+WandImagePool.showUndoToast = function(message, onUndo, timeout = 4500, label = '') {
 const el = WandImagePool._toastEnsureNode();
 el.classList.add('has-action');
 el.innerHTML = '';
@@ -100,8 +108,8 @@ span.textContent = String(message || '');
 const btn = document.createElement('button');
 btn.type = 'button';
 btn.className = 'wand-pool-toast-action';
-btn.textContent = 'Rückgängig';
-btn.setAttribute('aria-label', 'Letzte Aktion rückgängig machen');
+btn.textContent = label || 'Rückgängig';
+if (!label) btn.setAttribute('aria-label', 'Letzte Aktion rückgängig machen');
 el.appendChild(span);
 el.appendChild(btn);
 el.classList.add('show');

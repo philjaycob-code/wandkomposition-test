@@ -85,11 +85,12 @@ if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDra
 fire('mouseup', plan, t);
 if (!moved && e.type !== 'touchcancel') { fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
 } else if (mode === 'wait' && e.type !== 'touchcancel') {
+const onThing = bare && !!_zoneAt(local(t));                                    // a window opens nothing (zones-ui.js), and the buttons stay
 fire('mousedown', plan, t); fire('mouseup', plan, t); fire('click', plan, t);
 const now = performance.now();
 if (window.WandFocus && WandFocus.tapped()) lastTap = 0;                       // twice on a piece of furniture
 else if (now - lastTap < WandTouch.DOUBLE_MS) { if (phone()) { WandFull.bare(false); WandFull.look('ganz'); } else fitViewAnimated(); lastTap = 0; }
-else { lastTap = now; if (bare) WandFull.bare(); }                              // nothing chosen: the buttons go or come back
+else { lastTap = now; if (bare) WandFull.bare(onThing ? false : undefined); }      // nothing chosen: the buttons go or come back
 }
 if (window.WandGlow) WandGlow.viewRests();
 mode = null; start = null;

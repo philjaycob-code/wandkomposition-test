@@ -197,7 +197,8 @@ if (r) {
 const q = toSvg(r.x, r.y);
 top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
 }
-if (sel && window.WandGlow) glow = WandGlow.thing({ x: p.x, y: p.y, w, h });
+if (sel && window.WandGlow) glow += WandGlow.thing({ x: p.x, y: p.y, w, h });
+else if (z.id === _zoneSaid && window.WandGlow) glow += WandGlow.around('said', [{ x: p.x, y: p.y, w, h, round: false, corner: 0 }]);      // the message on screen is about this one
 if (seen(z)) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
 if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;      // no ring: it glows (home-glow.js)
 else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;
@@ -310,10 +311,11 @@ return { x: left, y: top, width: _zoneRound(right - left), height: _zoneRound(bo
 }
 function _zoneAt(pt) {
 const pad = _zoneFinger() ? _ZONE_FINGER_PX : 24, selId = getEditMode() === 'zones' ? state.ui.selectedZoneId : null;
-const all = WandZones.list(state).filter(z => _ZONE_ORDER.includes(z.kind) || !WandHome.calm() || z.id === selId).map(z => {
+let all = WandZones.list(state).filter(z => _ZONE_ORDER.includes(z.kind) || !WandHome.calm() || z.id === selId).map(z => {
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), dx = Math.abs(pt.x - p.x - w / 2), dy = Math.abs(pt.y - p.y - h / 2);
 return { z, d: Math.hypot(dx, dy), inside: dx <= w / 2 && dy <= h / 2, near: dx <= Math.max(w, pad) / 2 && dy <= Math.max(h, pad) / 2 };
 });
+if (all.some(q => q.inside && q.z.kind === 'furniture')) all = all.filter(q => !WandZones.builtIn(q.z) || q.z.id === selId);
 const first = list => (list.sort((a, b) => a.d - b.d)[0] || {}).z || null, small = q => q.z.kind === 'outlet' || q.z.kind === 'switch';
 return first(all.filter(q => small(q) && q.near)) || (all.find(q => q.inside && q.z.id === selId) || {}).z
 || (all.filter(q => q.inside).sort((a, b) => _ZONE_ORDER.indexOf(b.z.kind) - _ZONE_ORDER.indexOf(a.z.kind))[0] || {}).z || first(all.filter(q => q.near));
@@ -380,11 +382,28 @@ renderZonesPanel();   // the panel's numbers follow too
 renderZoneInspector();
 return true;
 }
+let _zoneSaid = null;      // the built-in thing the message on screen is about: it glows as long as the message stands, and so does "Raum"
+const _ZONE_ROOM_SAYS = { window: 'Das Fenster gehört zum Raum.', door: 'Die Tür gehört zum Raum.', outlet: 'Die Steckdose gehört zum Raum.', switch: 'Der Lichtschalter gehört zum Raum.', niche: 'Die Nische gehört zum Raum.' };
+function _builtInTap(z) {
+if (getEditMode() === 'zones') setEditMode('frames');
+if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
+WandImagePool.showUndoToast(_ZONE_ROOM_SAYS[z.kind], () => {
+document.getElementById('btn-step-room')?.focus({ preventScroll: true });      // where the focus comes back to when the sheet closes (`_ruShow`): the message is gone then
+WandRoomUI.openSheet({ mode: 'room', zone: z.id });
+}, 5000, 'Im Raum ändern');
+_zoneSaid = z.id;
+const step = document.getElementById('btn-step-room');
+if (step) step.classList.add('is-meant');
+WandImagePool._toastGone = () => { _zoneSaid = null; if (step) step.classList.remove('is-meant'); document.querySelector('#wall-svg [data-glow="said"]')?.remove(); };      // no new drawing: a finger may be on the wall
+render();
+}
 function onZoneMouseUp() {
 if (state.zonePress) {
 const { id } = state.zonePress;
 state.zonePress = null; state.marquee = null;
 document.getElementById('svg-wrapper')?.classList.remove('is-marquee');
+const z = WandZones.list(state).find(x => x.id === id);
+if (z && WandZones.builtIn(z)) { _builtInTap(z); return true; }
 selectZone(id);
 return true;
 }
