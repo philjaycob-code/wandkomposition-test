@@ -186,6 +186,7 @@ cancelCameraAnimation();
 _ruShift(u, k);
 if (state.ui) state.ui.selectedZoneId = null;
 WandRoomUI._keepHistory(() => _afterVariantSwap(), 'replace');
+if (window.WandFull && WandFull.on()) { refreshUI(); WandFull.arrive(); return true; }
 if (fitted) { if (WandRoomUI.whole()) Object.assign(state.view, computeFitView()); else animateViewTo(computeFitView()); }
 refreshUI();
 return true;
@@ -217,7 +218,10 @@ for (const key of then || []) {                                                /
 const w = WandRoomUI._gone.get(key);
 if (w && !_ruWall(w.id) && WandWalls.rooms(state).some(r => r.id === w.roomId)) { state.walls.push(w); WandRoomUI._gone.delete(key); changed = true; }
 }
-if (d.wallId && d.wallId !== state.activeWallId && _ruWall(d.wallId)) WandWalls.switchTo(state, d.wallId);
+if (d.wallId && d.wallId !== state.activeWallId && _ruWall(d.wallId)) {
+const flat = window.WandFull && WandFull.on() ? WandRoomUI.flat() : null, u = flat && flat.find(q => q.wallId === d.wallId), k = state.view.pxPerCm * state.view.zoom;
+if (WandWalls.switchTo(state, d.wallId) && u) _ruShift(u, k);                // as in `open`; undo and redo then bring the wall into view (`WandFull.arrive`)
+}
 const later = () => state.history.slice(state.historyIndex + 1).flatMap(s => JSON.parse(s).wallKeys || []);      // read only when a wall is in question
 let made = null;
 if (then && d.wallId === state.activeWallId) for (const w of WandWalls.list(state).slice()) {      // a step back: walls made since. Only with the step's own wall open, and only for a step that names its walls
@@ -288,6 +292,7 @@ let told = '';
 WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true); told = settleDrop([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
+if (window.WandFull) WandFull.arrive();
 showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
 return true;
 };

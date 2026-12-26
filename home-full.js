@@ -93,6 +93,20 @@ WandFull.holdWall(); to = { ...state.view }; Object.assign(state.view, was);
 } else to = computeFitView();
 if (!_wfSame(to, state.view)) WandFull.glideTo(to);
 };
+WandFull.arrive = function () {
+const w = document.getElementById('svg-wrapper'), v = state.view;
+if (!WandFull.on() || !w.clientWidth) return;
+cancelCameraAnimation();
+if (WandFull._down || v.userAdjusted === false || (window.WandFocus && WandFocus.on)) { WandFull.settle(); return; }
+const was = { ...v }, i = WandFull.insets(), k = v.pxPerCm * v.zoom, half = (pan, size, from, to) => Math.min(to, pan + size) - Math.max(from, pan) >= Math.min(size, to - from) / 2;
+const far = !half(v.panX, state.wall.width * k, i.left, w.clientWidth - i.right) || !half(v.panY, state.wall.height * k, i.top, w.clientHeight - i.bottom);
+if (!far && !_wfSame(WandFull._held, v)) return;
+if (far) WandFull.holdWall({ x: 0, y: 0, width: state.wall.width, height: state.wall.height });      // "Ganzer Raum": first the wall itself, then the row
+WandFull.holdWall();
+const to = { ...v };
+Object.assign(v, was);
+if (!_wfSame(to, v)) WandFull.glideTo(to);
+};
 WandFull.keepWall = function () {
 const w = document.getElementById('svg-wrapper'), v = state.view, W = w.clientWidth / 2, H = w.clientHeight / 2;
 const fit = computeFitView().pxPerCm, s = v.pxPerCm * v.zoom;
@@ -101,11 +115,11 @@ const k = v.pxPerCm * v.zoom;
 v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
 v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 };
-WandFull.holdWall = function () {
+WandFull.holdWall = function (only) {
 const open = document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility();
 const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
 if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); WandFull._held = null; return; }
-const k = v.pxPerCm * v.zoom, i = WandFull.insets(open), box = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
+const k = v.pxPerCm * v.zoom, i = WandFull.insets(open), box = only || (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 const keep = (pan, at, size, from, to) => {                      // the edge of the wall in px → allowed range
 const edge = pan + at;
 return (size <= to - from ? Math.min(to - size, Math.max(from, edge)) : Math.min(from, Math.max(to - size, edge))) - at;

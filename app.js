@@ -872,20 +872,22 @@ if (window.WandImagePool) WandImagePool.renderStrip();
 function undo() {
 if (state.historyIndex <= 0) return;
 if (window.WandInsight) WandInsight.note('undo');
-const was = _framePlaces();
+const was = _framePlaces(), wall = state.activeWallId;
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex]);
 if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
+if (state.activeWallId !== wall && window.WandFull) WandFull.arrive();      // Zuhause: the step belongs to another wall, that one comes into view
 _flyBack(was);
 }
 function redo() {
 if (state.historyIndex >= state.history.length - 1) return;
-const was = _framePlaces();
+const was = _framePlaces(), wall = state.activeWallId;
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex]);
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
+if (state.activeWallId !== wall && window.WandFull) WandFull.arrive();
 _flyBack(was);
 }
 function _framePlaces() {
