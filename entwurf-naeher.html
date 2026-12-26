@@ -1,0 +1,89 @@
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Entwurf: Näher zeigt mehr</title>
+<style>
+@font-face{font-family:'Instrument Sans';font-weight:400 700;src:url(entwurf-schrift/instrument.ttf)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:500 15px/1.35 'Instrument Sans',system-ui,sans-serif;color:#141a16;background:#efede7;display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible{outline:2px solid #12472f;outline-offset:-3px;border-radius:8px}
+#probe{background:#141a16;color:#f3eee1;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;display:grid;gap:6px;justify-items:center;text-align:center;font-size:14px}
+#seg{display:flex;background:#313732;border-radius:10px;padding:3px}#seg button{min-width:92px;height:40px;border-radius:8px;white-space:nowrap}#seg button[aria-pressed=true]{background:#f3eee1;color:#141a16}
+#head{height:52px;flex:none;background:#fcfbf8;display:grid;grid-template-columns:repeat(3,1fr);max-width:none;border-bottom:1px solid #c6c4bc}#head span{display:grid;place-items:center;color:#4d5851;white-space:nowrap}#head .an{color:#12472f;font-weight:650;box-shadow:inset 0 -3px #12472f}
+#stage{flex:1;min-height:0;position:relative;background:#d7d6d2;touch-action:none;overflow:hidden}#w{position:absolute;inset:0;width:100%;height:100%;display:block}
+.f{cursor:pointer;outline:none}.f:focus-visible .r{stroke:#12472f;stroke-width:1.5}
+#dock{flex:none;height:calc(64px + env(safe-area-inset-bottom));padding:0 12px env(safe-area-inset-bottom);background:#fcfbf8;border-top:1px solid #c6c4bc;display:flex;justify-content:space-between}
+#dock button{width:76px;height:64px;display:grid;place-content:center;justify-items:center;gap:3px;font-size:12px}#dock button[hidden]{display:none}#dock button[aria-pressed=true]{color:#12472f;font-weight:650}#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#mess{position:absolute;left:8px;top:8px;font-size:12px;background:#fcfbf8;border-radius:8px;touch-action:auto}#mess summary{padding:8px 12px;cursor:pointer}#mess p{padding:0 12px 10px;max-width:240px;white-space:pre-line;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#zahl{transition:opacity .12s}@media(prefers-reduced-motion:reduce){#zahl{transition:none}}
+@media(max-height:500px){#probe{grid-template-columns:auto 1fr;align-items:center;text-align:left;padding-block:4px 5px}#head{height:44px}#dock{height:56px}#dock button{height:56px}}
+</style></head><body>
+<div id="probe"><div id="seg" role="group" aria-label="Fassung"><button data-m="heute" aria-pressed="false">Heute</button><button data-m="neu" aria-pressed="true">Neu</button></div><p>Tippe ein Bild an und zieh es mit zwei Fingern gross.</p></div>
+<div id="head" aria-hidden="true"><span>Raum</span><span class="an">Gestalten</span><span>Aufhängen</span></div>
+<main id="stage"><svg id="w" role="group" aria-label="Wand mit sechs Bildern"><defs><filter id="b1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter></defs><g id="g1"></g><g id="glow"></g><g id="g2"></g><g id="zahl" pointer-events="none"></g></svg>
+<details id="mess" hidden><summary>Messwerte</summary><p id="mt"></p></details></main>
+<div id="dock"><button id="fok" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/><circle cx="12" cy="12" r="2.500"/></svg>Fokus</button><button id="ganz" hidden style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="7.500" y="8.500" width="9" height="7"/></svg>Ganz</button></div>
+<div class="sr" aria-live="polite" id="say"></div>
+<script>
+const $=s=>document.getElementById(s),W=320,H=250,SOFA={x:70,y:170,w:180,h:80,n:'Sofa'},
+F=[['hokusai-welle',10,66,36,36],['redon-vase',54,60,40,50],['vangogh-iris',100,50,50,70],['atkins-hirschzunge',158,60,40,50],['monet-seerosen',206,50,100,70],['koson-fuchs',100,13,50,30]].map(([m,x,y,w,h],i)=>({m,x,y,w,h,i}));
+const EIN=.75,AUS=.45,MIND=1.4,RUHE=matchMedia('(prefers-reduced-motion:reduce)');   // Annahmen, im Test zu prüfen
+let mode='neu',sel=null,fok=false,near=false,v={s:1,x:0,y:0},raf=0,wechsel=0,gestOn=false;
+const z=c=>(Math.round(c*10)/10).toFixed(1).replace('.0','').replace('.',',')+' cm',cl=(a,b,c)=>Math.max(b,Math.min(c,a));
+const size=()=>[$('stage').clientWidth,$('stage').clientHeight];
+function ganz(){const[a,b]=size(),s=Math.min((a-32)/W,(b-32)/H);return{s,x:(a-W*s)/2,y:(b-H*s)/2}}
+function fokus(p){const[a,b]=size(),luft=cl(b-100,60,84),s=cl(Math.min((a-(a<480?150:240))/p.w,(b-luft)/p.h),ganz().s,ganz().s*8);return{s,x:(a-p.w*s)/2-p.x*s,y:(b-p.h*s)/2-p.y*s}}
+const nah=p=>Math.log(v.s/ganz().s)/Math.log(fokus(p).s/ganz().s),lohnt=p=>fokus(p).s/ganz().s>=MIND;
+function sicht(p){const[a,b]=size(),x0=Math.max(0,v.x+p.x*v.s),x1=Math.min(a,v.x+(p.x+p.w)*v.s),y0=Math.max(0,v.y+p.y*v.s),y1=Math.min(b,v.y+(p.y+p.h)*v.s);return Math.max(0,x1-x0)*Math.max(0,y1-y0)/(p.w*p.h*v.s*v.s)}
+/** Entscheidet nur, wenn kein Finger liegt und nichts gleitet. */
+function entscheide(){const alt=near,p=sel;if(!p){near=fok=false}else if(mode==='heute'){near=fok}else if(fok&&!lohnt(p)){near=true}else{const n=nah(p);if(lohnt(p)&&n>=EIN&&sicht(p)>=.5)near=true;else if(n<AUS||!lohnt(p)){near=false;fok=false}else if(fok)near=true}
+ if(alt!==near){wechsel++;const g=$('zahl');g.style.transition='none';g.style.opacity=0;requestAnimationFrame(()=>{g.style.transition='';g.style.opacity=1});if(p)$('say').textContent=near?'Abstände zu den Nachbarn: '+rund(p).map(d=>`${WO[d.d]} ${d.t}`).join(', ')+'.':`Von links ${z(p.x)}, ab Boden ${z(H-p.y-p.h)}.`}
+ zeichne()}
+const WO={l:'links',r:'rechts',o:'oben',u:'unten'};
+function rund(p){const B={},nimm=(d,cm,a,b,at,t,q)=>{if(cm>=-.05&&(!B[d]||cm<B[d].cm))B[d]={d,cm,a,b,at,q,t:(t?t+' ':'')+z(cm)}};
+ for(const q of[...F,SOFA]){if(q===p)continue;const y0=Math.max(p.y,q.y),y1=Math.min(p.y+p.h,q.y+q.h),x0=Math.max(p.x,q.x),x1=Math.min(p.x+p.w,q.x+q.w);
+  if(y1>y0){nimm('l',p.x-q.x-q.w,p.x,q.x+q.w,(y0+y1)/2,q.n,q);nimm('r',q.x-p.x-p.w,p.x+p.w,q.x,(y0+y1)/2,q.n,q)}if(x1>x0){nimm('o',p.y-q.y-q.h,p.y,q.y+q.h,(x0+x1)/2,q.n,q);nimm('u',q.y-p.y-p.h,p.y+p.h,q.y,(x0+x1)/2,q.n,q)}}
+ const cx=p.x+p.w/2,cy=p.y+p.h/2;B.l||nimm('l',p.x,p.x,0,cy,'Wand');B.r||nimm('r',W-p.x-p.w,p.x+p.w,W,cy,'Wand');B.o||nimm('o',p.y,p.y,0,cx,'Decke');B.u||nimm('u',H-p.y-p.h,p.y+p.h,H,cx,'Boden');return Object.values(B).filter(d=>d.cm>.05)}
+function zahlen(){const p=sel;if(!p)return'';const[a,b]=size(),X=c=>v.x+c*v.s,Y=c=>v.y+c*v.s,fs=near?15:13,h=fs+9,br=t=>Math.round(t.length*fs*.56+14),weg=[];let L='',T='';
+ const strich=(x0,y0,x1,y1)=>{for(const[c,w,o]of[['#fff',4,.7],['#141a16',1.5,1]])L+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`};
+ const boxen=[...F].map(q=>[X(q.x),Y(q.y),X(q.x+q.w),Y(q.y+q.h)]);
+ const schild=(t,orte)=>{const w=br(t),K=orte.map(([x,y])=>[cl(x,w/2+4,a-w/2-4),cl(y,h/2+4,b-h/2-4)]),tr=(o,q,m)=>o[0]-w/2<q[2]+m&&o[0]+w/2>q[0]-m&&o[1]-h/2<q[3]+m&&o[1]+h/2>q[1]-m,o=K.find(o=>!weg.some(q=>tr(o,q,2))&&!boxen.some(q=>tr(o,q,0)))||K.find(o=>!weg.some(q=>tr(o,q,2)))||K[0];
+  weg.push([o[0]-w/2,o[1]-h/2,o[0]+w/2,o[1]+h/2]);T+=`<rect x="${o[0]-w/2}" y="${o[1]-h/2}" width="${w}" height="${h}" rx="6" fill="#fff"/><text x="${o[0]}" y="${o[1]}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="600" fill="#141a16">${t}</text>`};
+ if(!near){const y=Y(p.y+p.h/2),x=X(p.x+p.w/2);if(p.x>.05){strich(X(0),y,X(p.x)-5,y);schild(z(p.x),[[X(p.x/2),y],[X(0)+34,y]])}const u=H-p.y-p.h;if(u>.05){strich(x,Y(p.y+p.h)+5,x,Y(H));schild(z(u),[[x,Y(H-u/2)],[x,Y(H)-18]])}}
+ else for(const d of rund(p)){const hz=d.d==='l'||d.d==='r',s=d.d==='l'||d.d==='o'?-1:1,P=hz?X:Y,A=P(d.a)+s*5,E=P(d.b),at=hz?Y(d.at):X(d.at);if(s*(E-A)>2)hz?strich(A,at,E,at):strich(at,A,at,E);const m=(cl(Math.min(A,E),0,1e4)+cl(Math.max(A,E),0,hz?a:b))/2,w=br(d.t);
+  schild(d.t,hz?[[m,at],...(d.q?[[A+s*w/2,Y(d.q.y+d.q.h)+h/2+5],[A+s*w/2,Y(d.q.y)-h/2-5]]:[]),[A+s*w/2,Y(p.y+p.h)+h/2+8],[A+s*w/2,Y(p.y)-h/2-8]]:[[at,m],[X(p.x+p.w)+w/2+8,m],[X(p.x)-w/2-8,m]])}
+ return L+T}
+function zeichne(){const t=`translate(${v.x} ${v.y}) scale(${v.s})`;$('g1').setAttribute('transform',t);$('g2').setAttribute('transform',t);F.forEach(p=>{p.el.setAttribute('transform',`translate(${p.x} ${p.y})`);p.el.setAttribute('aria-pressed',p===sel)});
+ const p=sel,r=(e,f,o)=>`<rect x="${v.x+p.x*v.s-e}" y="${v.y+p.y*v.s-e}" width="${p.w*v.s+2*e}" height="${p.h*v.s+2*e}" fill="#1f8a56" opacity="${o}" filter="url(#${f})"/>`;$('glow').innerHTML=p?r(4,'b1',.62)+r(1,'b2',.45):'';$('zahl').innerHTML=zahlen();
+ $('fok').hidden=!p;$('fok').setAttribute('aria-pressed',fok);$('ganz').hidden=v.s<ganz().s*1.05;
+ if($('mess').open)$('mt').textContent=`Nähe ${p?nah(p).toFixed(2).replace('.',','):'–'} (0 ganz, 1 Fokus)\nZahlen: ${p?near?'Nachbarn':'Wand und Boden':'keine'}\nWechsel bisher: ${wechsel}\n${p&&!lohnt(p)?'Bild ist schon fast so gross wie im Fokus.\n':''}Ein ab 0,75, aus unter 0,45. Beides sind Annahmen.`}
+function gleite(z1,ms=460,fertig){cancelAnimationFrame(raf);raf=0;const a={...v},t0=performance.now();if(RUHE.matches||!ms){v={...z1};zeichne();return fertig&&fertig()}
+ const [bw,bh]=size(),cx=bw/2,cy=bh/2,ma=[(cx-a.x)/a.s,(cy-a.y)/a.s],mb=[(cx-z1.x)/z1.s,(cy-z1.y)/z1.s],anders=Math.abs(Math.log(z1.s/a.s))>.01,k=t=>{const q=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-q,3),s=a.s*Math.pow(z1.s/a.s,e),g=anders?(1/a.s-1/s)/(1/a.s-1/z1.s):e,mx=ma[0]+(mb[0]-ma[0])*g,my=ma[1]+(mb[1]-ma[1])*g;v=q<1?{s,x:cx-mx*s,y:cy-my*s}:{...z1};zeichne();if(q<1)raf=requestAnimationFrame(k);else{raf=0;fertig&&fertig()}};raf=requestAnimationFrame(k)}
+/** Ausserhalb der Grenzen gleitet die Wand hinein, sonst bleibt sie genau stehen. */
+function halten(){const g=ganz(),[a,b]=size(),s=cl(v.s,g.s,g.s*8),q=s/v.s,n={s,x:a/2-(a/2-v.x)*q,y:b/2-(b/2-v.y)*q},ax=(l,len,w)=>len+32<=w?(w-len)/2:cl(l,w-len-16,16);n.x=ax(n.x,W*s,a);n.y=ax(n.y,H*s,b);if(s<=g.s*1.04)Object.assign(n,g);return Math.abs(n.x-v.x)+Math.abs(n.y-v.y)+Math.abs(n.s/v.s-1)*200>1?n:null}
+function ruhe(){const h=!fok&&halten();h?gleite(h,260,entscheide):entscheide()}
+function waehle(p){if(p===sel)return;sel=p;if(!p&&fok){fok=false;return gleite(ganz(),460,entscheide)}if(p&&fok)return gleite(fokus(p),460,entscheide);entscheide()}
+function hin(){if(!sel)return;fok=true;near=true;gleite(fokus(sel),460,entscheide)}
+function zurueck(){fok=false;near=false;gleite(ganz(),460,entscheide)}
+/* Finger */
+const pf=new Map(),st=$('stage');let ein=null,zwei=null,tipp={t:0,p:null};
+const bei=e=>{const g=e.target.closest&&e.target.closest('.f');return g?F[+g.dataset.i]:null};
+st.addEventListener('pointerdown',e=>{if(e.target.closest('#mess')||e.button)return;const r=st.getBoundingClientRect(),P=[e.clientX-r.left,e.clientY-r.top];cancelAnimationFrame(raf);raf=0;try{st.setPointerCapture(e.pointerId)}catch(_){}
+ pf.set(e.pointerId,P);if(pf.size===1){const p=bei(e);ein={p,P,v:{...v},x:p&&p.x,y:p&&p.y,vor:sel,w:false};if(mode==='heute'&&p&&p!==sel){sel=p;if(fok)near=true;zeichne()}}
+ else if(pf.size===2){if(ein){if(ein.w&&ein.p){ein.p.x=ein.x;ein.p.y=ein.y}if(mode==='neu')sel=ein.vor;ein=null}const[a,b]=[...pf.values()];zwei={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],v:{...v}};tipp.t=0}});
+st.addEventListener('pointermove',e=>{if(!pf.has(e.pointerId))return;const r=st.getBoundingClientRect(),P=[e.clientX-r.left,e.clientY-r.top];pf.set(e.pointerId,P);
+ if(zwei&&pf.size>1){const[a,b]=[...pf.values()],g=ganz().s,s=cl(zwei.v.s*Math.hypot(a[0]-b[0],a[1]-b[1])/zwei.d,g*.8,g*8.5),q=s/zwei.v.s,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];v={s,x:m[0]-(zwei.m[0]-zwei.v.x)*q,y:m[1]-(zwei.m[1]-zwei.v.y)*q};if(fok)fok=false;zeichne()}
+ else if(ein){const dx=P[0]-ein.P[0],dy=P[1]-ein.P[1];if(!ein.w&&Math.hypot(dx,dy)<6)return;if(!ein.w&&ein.p&&sel!==ein.p){sel=ein.p}ein.w=true;const p=ein.p;if(p){p.x=cl(Math.round((ein.x+dx/v.s)*2)/2,0,W-p.w);p.y=cl(Math.round((ein.y+dy/v.s)*2)/2,0,H-p.h)}else if(v.s>ganz().s*1.04)v={...ein.v,x:ein.v.x+dx,y:ein.v.y+dy};zeichne()}});
+const los=e=>{if(!pf.delete(e.pointerId))return;if(zwei){if(!pf.size){zwei=null;ruhe()}return}const g=ein;ein=null;if(!g)return;if(g.w||e.type==='pointercancel')return ruhe();
+ const jetzt=performance.now();if(g.p&&tipp.p===g.p&&jetzt-tipp.t<340){tipp.t=0;sel=g.p;return near||fok?zurueck():hin()}tipp={t:jetzt,p:g.p};if(mode==='heute'&&g.p&&g.p!==g.vor){if(fok)return gleite(fokus(g.p),460,entscheide);return entscheide()}if(g.p===sel)return ruhe();waehle(g.p)};
+st.addEventListener('pointerup',los);st.addEventListener('pointercancel',los);
+let rad=0;st.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;const r=st.getBoundingClientRect(),g=ganz().s;if(e.ctrlKey){const s=cl(v.s*Math.exp(-e.deltaY*.01),g*.8,g*8.5),q=s/v.s,x=e.clientX-r.left,y=e.clientY-r.top;v={s,x:x-(x-v.x)*q,y:y-(y-v.y)*q};fok=false}else if(v.s>g*1.04)v={...v,x:v.x-e.deltaX,y:v.y-e.deltaY};zeichne();clearTimeout(rad);rad=setTimeout(ruhe,180)},{passive:false});
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault());
+/* Ohne Geste */
+$('fok').onclick=()=>fok?zurueck():hin();$('ganz').onclick=zurueck;$('mess').ontoggle=zeichne;
+addEventListener('keydown',e=>{if(e.key==='Escape'){v.s>ganz().s*1.05?zurueck():waehle(null)}const g=e.target.closest&&e.target.closest('.f');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();waehle(F[+g.dataset.i])}});
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('seg').children].forEach(q=>q.setAttribute('aria-pressed',q===b));fok=near=false;gleite(ganz(),260,entscheide)};
+$('g1').innerHTML=`<rect width="${W}" height="${H}" fill="#d9caab"/><rect y="${H-5}" width="${W}" height="5" fill="#fbfaf6"/><g fill="#7b7b50"><rect x="76" y="238" width="6" height="12" fill="#5a4336"/><rect x="238" y="238" width="6" height="12" fill="#5a4336"/><rect x="78" y="170" width="164" height="50" rx="7"/><rect x="70" y="190" width="20" height="50" rx="6"/><rect x="230" y="190" width="20" height="50" rx="6"/><rect x="88" y="206" width="144" height="34" rx="4" fill="#6c6c45"/><path d="M160 206v34" stroke="#5d5d3a" stroke-width="1"/></g>`;
+$('g2').innerHTML=F.map(p=>`<g class="f" data-i="${p.i}" tabindex="0" role="button" aria-label="Bild ${p.w} mal ${p.h} cm"><rect class="r" width="${p.w}" height="${p.h}" fill="#2a2a2c"/><rect x="1.5" y="1.5" width="${p.w-3}" height="${p.h-3}" fill="#fbfaf6"/><image href="motifs/${p.m}.jpg" x="4.5" y="4.5" width="${p.w-9}" height="${p.h-9}" preserveAspectRatio="xMidYMid slice"/></g>`).join('');F.forEach(p=>p.el=$('g2').children[p.i]);
+addEventListener('resize',()=>{const p=sel;fok&&p?gleite(fokus(p),0,entscheide):(v=ganz(),near=false,entscheide())});$('mess').hidden=!/mess/.test(location.search);v=ganz();zeichne();
+window.T={stand:()=>({s:v.s,x:v.x,y:v.y,near,fok,sel:sel&&sel.i,n:sel?nah(sel):null,wechsel,raf}),F};
+</script></body></html>
