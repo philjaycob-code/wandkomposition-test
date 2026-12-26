@@ -48,6 +48,8 @@ if (q.top) add({ reason: 'ceiling' }, `${cm(q.top)} unter der Decke`, 0, q.top[0
 if (q.bottom) add({ reason: 'floor' }, `${cm(q.bottom)} über dem Boden`, 0, H - q.bottom[1], W, q.bottom[1] - q.bottom[0]);
 if (q.corner) for (const [x, known] of [[q.corner[0], !ends || ends.left], [W - q.corner[1], !ends || ends.right]]) add({ reason: 'corner' }, `${cm(q.corner)} neben der Ecke${known ? '' : ', falls hier eine Ecke ist'}`, x, 0, q.corner[1] - q.corner[0], H);
 for (const z of zones || []) {
+const flue = WandZones.flueLane(z, wall);
+if (flue) add({ reason: 'flue', zoneId: z.id }, `Kaminzug über „${z.label}“`, flue.x, flue.y, flue.width, flue.height);
 const side = z.kind === 'door' ? q.door : z.kind === 'window' ? q.window : null;
 if (side) for (const x of [z.x - side[1], z.x + z.width + side[0]]) add({ reason: z.kind, zoneId: z.id }, `${cm(side)} neben „${z.label}“`, x, 0, side[1] - side[0], H);
 if (!WandZones.kindOf(z).cables || z.cables === 'none') continue;
@@ -56,7 +58,7 @@ for (const l of WandZones.cableLanes({ ...z, cables: c.level ? 'both' : z.cables
 return out;
 };
 WandSafety.near = function (zones, wall, country, x, y, tol = WandZones.HOLE_TOL_CM, ends) {
-const hits = WandSafety.lanes(zones, wall, country, ends).filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
+const hits = WandSafety.lanes(zones, wall, country, ends).filter(l => l.reason !== 'flue' && x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 return hits.find(l => l.why.includes(' bei ')) || hits[0] || null;
 };
 WandSafety.ground = function (s) {
@@ -74,7 +76,8 @@ return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das 
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
 const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
-for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
+for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
+for (const l of inside) if (l.reason === 'flue') out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
 if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
 text: `Das Loch liegt ${_wsAt(t.dist)} neben der Ecke zu Wand ${t.letter}. Unter ${_wsAt(t.limit)} ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
@@ -87,7 +90,7 @@ if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, Array.isArray
 for (const f of list) {
 out.holes += f.drillPoints.length;
 const each = f.drillPoints.map(p => WandSafety.atHole(g, p.x, p.y, f.id)), all = each.flat(), corner = all.find(h => h.corner), said = new Set();
-const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null });
+const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), ...(h.reason === 'flue' ? { flue: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null });
 out.hit += each.filter(q => q.length).length;
 for (const h of all) if (!h.corner && !said.has(h.text)) { said.add(h.text); out.findings.push(say(h)); }
 if (corner) corners.push(say(corner));

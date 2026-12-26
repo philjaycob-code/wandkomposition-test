@@ -17,7 +17,7 @@ bett:          { label: 'Bett',          w: 160, d: 210, h: 100, color: '#f1efea
 spiegel:       { label: 'Spiegel',       w: 60,  d: 3,  h: 80,  color: '#c9d2d6', params: { round: false }, hang: { middle: 150 } },
 lavabo:        { label: 'Lavabo',        w: 60,  d: 45, h: 30,  color: '#f4f4f2', params: {}, hang: { bottom: 82 }, lanes: 'pipes' },
 heizkoerper:   { label: 'Heizkörper',    w: 100, d: 10, h: 60,  color: '#f4f4f2', params: {}, hang: { bottom: 12 }, lanes: 'pipes' },
-cheminee:      { label: 'Cheminée',      w: 120, d: 45, h: 110, color: '#d6d0c6', params: {} },
+cheminee:      { label: 'Cheminée',      w: 120, d: 45, h: 110, color: '#d6d0c6', params: {}, lanes: 'flue' },      // not a cable: the flue above it (zones.js flueLane)
 pflanze:       { label: 'Pflanze',       w: 50,  d: 50, h: 120, color: '#5f7f4e', params: {}, free: true },
 stehlampe:     { label: 'Stehlampe',     w: 40,  d: 40, h: 160, color: '#2b2b2e', params: {}, free: true },
 wandlampe:     { label: 'Wandlampe',     w: 18,  d: 16, h: 24,  color: '#2b2b2e', params: {}, hang: { middle: 175 }, lanes: 'cable' },

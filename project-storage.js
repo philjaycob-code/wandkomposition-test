@@ -558,7 +558,7 @@ up(project) {
 const d = project.state;
 for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(x => x && x.data && x.data.wall)]) {
 for (const z of (w && Array.isArray(w.zones) ? w.zones : [])) {
-if (z && z.kind === 'furniture' && z.cables === 'none' && z.furniture && ['wandlampe', 'lavabo', 'heizkoerper'].includes(z.furniture.model)) z.cables = 'vertical';
+if (z && z.kind === 'furniture' && z.cables === 'none' && z.furniture && ['wandlampe', 'lavabo', 'heizkoerper', 'cheminee'].includes(z.furniture.model)) z.cables = 'vertical';
 }
 }
 },

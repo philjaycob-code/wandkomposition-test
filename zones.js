@@ -16,8 +16,17 @@ WandZones.HOLE_TOL_CM = 0.05;
 WandZones.cablesOf = function (z) {
 return z.cables === undefined ? 'vertical' : Object.keys(WandZones.CABLES).includes(z.cables) ? z.cables : 'both';
 };
+WandZones.isFlue = z => WandZones.kindOf(z).lanes === 'flue';
+WandZones.FLUE_COLOR = '#a4572a';                                    // brick, so that nobody takes it for a cable zone
+WandZones.FLUES = { vertical: 'bis zur Decke', none: 'kein Kaminzug hier' };
+WandZones.flueLane = function (z, wall) {
+if (!wall || !WandZones.isFlue(z) || WandZones.cablesOf(z) === 'none') return null;
+return WandZones.clipToWall({ x: z.x, y: 0, width: z.width, height: z.y + z.height }, wall);
+};
+WandZones.nearFlue = (zones, wall, x, y, tol = 0) => (zones || []).find(z => { const l = WandZones.flueLane(z, wall); return !!l && _wzInsideDepth(x, y, l) > tol; }) || null;
+WandZones.flueText = label => `Hier kann der Kaminzug über „${label}“ liegen. Klär vor dem Bohren, wo er verläuft.`;
 WandZones.cableLanes = function (z, wall) {
-if (!WandZones.kindOf(z).cables || !wall) return [];
+if (!WandZones.kindOf(z).cables || !wall || WandZones.isFlue(z)) return [];
 const mode = WandZones.cablesOf(z);
 if (mode === 'none') return [];
 const w = Math.max(WandZones.CABLE_LANE_CM, z.width), h = Math.max(WandZones.CABLE_LANE_CM, z.height);
@@ -170,6 +179,12 @@ message: kind.lanes === 'pipes'                                      // basin, r
 }
 }
 return { frameHits, drillHits, cableHits };
+};
+WandZones.flueHits = function (input) {
+return (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {
+const l = WandZones.flueLane(z, input.wall), deep = l ? (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, l)).filter(d => d > WandZones.HOLE_TOL_CM) : [];
+return deep.length ? [{ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, message: `Bohrpunkt von ${f.name}: ${WandZones.flueText(z.label)}` }] : [];
+}));
 };
 WandZones.once = function (hits) {
 const said = new Set(), key = h => JSON.stringify([h.frameIds, h.message]);

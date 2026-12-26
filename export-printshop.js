@@ -240,13 +240,19 @@ for (const z of live) for (const l of WandZones.cableLanes(z, { width: wall.widt
 kit.box(page, X(l.x * 10), Y(l.y * 10), mmToPt(l.width * 10), mmToPt(l.height * 10), 'none', 0, `stroke="#8a5a00" stroke-width="0.8" stroke-dasharray="2 5"`);
 kit.text(page, 'mögliche Leitung', Math.max(6, X(l.x * 10)) + 5, Math.max(6, Y(l.y * 10)) + 14, { size: 10, color: '#8a5a00' });
 }
+for (const z of live) {
+const l = WandZones.flueLane(z, { width: wall.widthMm / 10, height: wall.heightMm / 10 });
+if (!l) continue;
+kit.box(page, X(l.x * 10), Y(l.y * 10), mmToPt(l.width * 10), mmToPt(l.height * 10), 'none', 0, `stroke="${WandZones.FLUE_COLOR}" stroke-width="0.8" stroke-dasharray="2 5"`);
+kit.text(page, 'möglicher Kaminzug', Math.max(6, X(l.x * 10)) + 5, Math.max(6, Y(l.y * 10)) + 28, { size: 10, color: WandZones.FLUE_COLOR });
+}
 for (const z of model.zones || []) {
 kit.box(page, X(z.xMm), Y(z.yMm), mmToPt(z.widthMm), mmToPt(z.heightMm), '#ffffff', 0, `stroke="${S.quiet}" stroke-width="0.9" stroke-dasharray="7 4"`);
 const from = Math.max(0, X(z.xMm)) + 8, room = Math.min(W, X(z.xMm + z.widthMm)) - from - 6;
 const free = !model.frames.some(f => X(f.xMm) < from + room && X(f.xMm + f.widthMm) > from && f.yMm < z.yMm + 12 && f.yMm + f.heightMm > z.yMm);
 if (room > 50 && free) kit.text(page, kit.fit(`${z.label}, ${_ioLen(z.widthMm, units)} × ${len(z.heightMm)}`, room, { size: 12 }), from, Math.max(6, Y(z.yMm)) + 18, { size: 12, color: S.quiet });
 }
-const step = new Map(), risky = new Map(); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, r.cable); }
+const step = new Map(), risky = WandExport.risks(rows); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
 for (const f of model.frames) {
 const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], at = `fill="#ffffff" stroke="${S.ink}" stroke-width="1.4"${f.sizeAssumed ? ' stroke-dasharray="12 6"' : ''}`;
 kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${at}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${at}/>`);
@@ -275,7 +281,8 @@ const x = X(d.absXMm), y = Y(d.absYMm); if (x < -30 || x > W + 30) continue;
 WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
 const t = `${_ioLen(d.fromLeftWallMm, units)} ${WandExport.sides(model).left}`, t2 = `${len(d.fromFloorMm)} vom Boden`, right = x + 28 + kit.width(t2, { size: 9 }) > Math.min(W - 6, X(f.xMm + f.widthMm)), tx = right ? x - 28 : x + 28, al = right ? 'right' : 'left';
 kit.text(page, t, tx, y + 14, { size: 9, color: S.alarm, align: al }); kit.text(page, t2, tx, y + 25, { size: 9, color: S.alarm, align: al });
-if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
+const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
+if (risk) kit.text(page, WandExport.riskLabel(risk), x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
 }
 return { top: Y(b.minY), bottom: Y(b.maxY) };
 };

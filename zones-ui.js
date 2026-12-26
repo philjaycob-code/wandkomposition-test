@@ -60,7 +60,8 @@ box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="backgrou
       <dt>Abstand Decke</dt><dd>${f(z.y)}</dd>
       <dt>Über Boden</dt><dd>${f(H - z.y - z.height)}</dd>
     </dl>`}
-    ${k.cables ? `<label class="iez-cables">Leitung in der Wand <select data-zone-cables="${escHtml(z.id)}">${_cableOptions(z)}</select><span>Vermutung, kein Messwert: vor dem Bohren mit einem Ortungsgerät prüfen.</span></label>` : ''}
+    ${WandZones.isFlue(z) ? `<label class="iez-cables">Kaminzug in der Wand <select data-zone-cables="${escHtml(z.id)}">${_cableOptions(z)}</select><span>Vermutung, kein Messwert: vor dem Bohren klären, wo er verläuft, am besten mit einer Fachperson.</span></label>`
+: k.cables ? `<label class="iez-cables">Leitung in der Wand <select data-zone-cables="${escHtml(z.id)}">${_cableOptions(z)}</select><span>Vermutung, kein Messwert: vor dem Bohren mit einem Ortungsgerät prüfen.</span></label>` : ''}
     ${WandFurniture.openingOf(z) ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_openingOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}</div>` : ''}
     ${z.furniture ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_furnitureOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex)}</div>` : ''}
     ${WandLedge.is(z) ? `<div class="iez-hint">${_ledgeText(z)}</div>` : ''}
@@ -136,10 +137,11 @@ const byId = byIdOf();
 return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
 }
 function _cableLanesSvg(z) {
-return WandZones.cableLanes(z, state.wall).map(l => {
+const flue = WandZones.flueLane(z, state.wall);
+return (flue ? [flue] : WandZones.cableLanes(z, state.wall)).map(l => {
 const p = toSvg(l.x, l.y);
-return `<rect class="zone-cable" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${scale(l.width)}" height="${scale(l.height)}" ` +
-`fill="${hexToRgba('#f9a825', 0.13)}" stroke="#c77f00" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
+return `<rect class="zone-cable${flue ? ' zone-flue' : ''}" data-cable-of="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${scale(l.width)}" height="${scale(l.height)}" ` +
+`fill="${hexToRgba(flue ? WandZones.FLUE_COLOR : '#f9a825', 0.13)}" stroke="${flue ? WandZones.FLUE_COLOR : '#c77f00'}" stroke-width="1" stroke-dasharray="2 5" opacity="0.9" pointer-events="none"/>`;
 }).join('');
 }
 const _ZONE_FINGER_PX = 44;
@@ -184,7 +186,7 @@ const calm = WandHome.calm(), selId = getEditMode() === 'zones' ? state.ui.selec
 const seen = z => _ZONE_ORDER.includes(z.kind);
 const holes = !calm ? []
 : [...WandZones.framesForCheck(state.frames), ...(window.WandLedge ? WandLedge.asFrames(state) : [])].flatMap(f => f.drillPoints);
-const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, WandZones.HOLE_TOL_CM));
+const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, WandZones.HOLE_TOL_CM) || WandZones.nearFlue([z], state.wall, p.x, p.y, WandZones.HOLE_TOL_CM));
 let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hit(z)).map(_cableLanesSvg).join('')}</g>`;
 const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind));
 let top = '', glow = '';
@@ -448,8 +450,9 @@ return WandZones.KIND_IDS.map(id =>
 `<option value="${id}"${id === selected ? ' selected' : ''}>${escHtml(WandZones.KINDS[id].label)}</option>`).join('');
 }
 function _cableOptions(z) {
-return Object.entries(WandZones.CABLES).map(([id, label]) =>
-`<option value="${id}"${id === (z.cables || 'vertical') ? ' selected' : ''}>${label}</option>`).join('');
+const flue = WandZones.isFlue(z), now = flue && z.cables !== 'none' ? 'vertical' : z.cables || 'vertical';      // "both", said about a lamp before, means one flue
+return Object.entries(flue ? WandZones.FLUES : WandZones.CABLES).map(([id, label]) =>
+`<option value="${id}"${id === now ? ' selected' : ''}>${label}</option>`).join('');
 }
 function _zoneFieldValue(z, field) {
 if (field === 'left') return z.x;
@@ -466,7 +469,7 @@ function _zoneHitCounts() {
 const counts = { cables: {} };
 if (!window.WandChecks) return counts;
 for (const c of WandChecks.evaluate(state).implicit) {
-if (c.check === 'cable-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + f.holes;
+if (c.check === 'cable-lanes' || c.check === 'flue-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + f.holes;
 if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
 for (const f of c.failures) counts[f.zoneId] = (counts[f.zoneId] || 0) + (f.holes || 1);
 }
@@ -489,7 +492,7 @@ const k = WandZones.kindOf(z);
 const n = hits[z.id] || 0;
 const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
 const hit = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
-const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} bei der Leitung</div>` : '';
+const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}</div>` : '';
 const status = hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
 return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
@@ -503,7 +506,7 @@ return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="
 `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" ` +
 `value="${WandUnits.formatValue(_zoneFieldValue(z, f), 1)}"></label>`).join('')}
       </div>
-      ${k.cables ? `<div class="zone-grid"><label class="zone-kind">Leitung <select data-f="cables">${_cableOptions(z)}</select></label></div>` : ''}
+      ${k.cables ? `<div class="zone-grid"><label class="zone-kind">${WandZones.isFlue(z) ? 'Kaminzug' : 'Leitung'} <select data-f="cables">${_cableOptions(z)}</select></label></div>` : ''}
       ${WandFurniture.openingOf(z) ? `<div class="zone-grid zone-furniture">${_openingOptions(z)}</div>${WandFurnitureUI.colourButtons(z.kind, WandFurniture.openingOf(z).colorHex)}` : ''}
       ${z.kind === 'furniture' ? `<div class="zone-grid zone-furniture">
         <label>Form (3D) <select data-f="model">

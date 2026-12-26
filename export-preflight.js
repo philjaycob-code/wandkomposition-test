@@ -137,6 +137,10 @@ const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'warning', type: 'drill-point-near-cable', message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
+for (const h of WandZones.once(WandZones.flueHits({ zones, frames, wall }))) {
+const f = byId.get(h.frameIds[0]);
+issues.push({ severity: 'warning', type: 'drill-point-near-flue', message: h.message, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
+}
 }
 const assumed = model.frames.filter(f => f.sizeAssumed);
 if (assumed.length) {

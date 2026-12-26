@@ -32,7 +32,7 @@ const check = all ? WandExport.roomPreflight(WandExport.roomWalls(state), m => W
 const issues = check.issues.filter(i => !SAID.includes(i.type)), stop = issues.filter(i => i.severity === 'critical'), notes = issues.filter(i => i.severity !== 'critical');
 const walls = all ? WandExport.roomWalls(state).walls : null, open_ = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges).findings; };
 for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
-const text = [...new Set(notes.filter(i => i.type !== 'drill-point-near-cable').map(i => i.message))];
+const text = [...new Set(notes.filter(i => !['drill-point-near-cable', 'drill-point-near-flue'].includes(i.type)).map(i => i.message))];
 const open = WandWays.widthOpen(walls || [{ src: state, letter: '' }]);
 const empty = !st.pictures, missing = [st.hanger ? n(st.hanger, 'Aufhänger ist nicht gemessen', 'Aufhänger sind nicht gemessen') : '', st.size ? n(st.size, 'Bildgrösse ist nur angenommen', 'Bildgrössen sind nur angenommen') : ''].filter(Boolean).join(', ');
 const hung = !st.up ? '' : `<p>${st.up === 1 ? '1 Bild hängt schon und braucht' : `${st.up} Bilder hängen schon und brauchen`} kein Loch mehr.</p>`;

@@ -72,9 +72,9 @@ if (free(r) && !own.some(q => _stOver(q, r))) { label = { mm: x, below }; break;
 return { mark, label: label || { mm: s.from + 4, below: true } };
 }
 WandExport.stripLayout = function (model, rows) {
-const T = WandExport.STRIP, W = model.wall.widthMm, H = model.wall.heightMm, step = new Map(), risky = new Map();
-for (const r of rows || []) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, r.cable); }
-const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, cable: risky.has(f.id) || risky.has(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
+const T = WandExport.STRIP, W = model.wall.widthMm, H = model.wall.heightMm, step = new Map(), risky = WandExport.risks(rows || []);
+for (const r of rows || []) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
+const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
 return _stripRows(nails, T, H, W).map(r => {
 const band = r.nails.sort((a, b) => a.x - b.x), mid = (Math.min(...band.map(n => n.y)) + Math.max(...band.map(n => n.y))) / 2, floor = Math.round((H - mid) / 10) * 10, line = H - floor;
 const sheets = _stripSheets(band, T, W);
@@ -159,7 +159,7 @@ const tx = x + side * 28; dot(p, tx + side * 8, up - 14, 9, q.no);
 const put = (t, lx, ly, o) => { const w = kit.width(t, o); kit.box(p, (side < 0 ? lx - w : lx) - 3, ly - o.size, w + 6, o.size * 1.35, '#ffffff'); kit.text(p, t, lx, ly, { ...o, align: al }); };
 if (q.name && !/\d/.test(q.name)) put(kit.fit(q.name, 150, { size: 9 }), tx + side * 22, up - 10, { size: 9, color: S.quiet });
 put(`${len(q.left)} ${words.left}, ${len(q.floor)} über dem Boden`, tx, dn + 14, { size: 9, color: S.alarm });
-if (q.cable) put('Leitung möglich: zuerst prüfen', tx, dn + 27, { size: 9, font: 'bold', color: S.alarm });
+if (q.cable) put(WandExport.riskLabel(q.risk), tx, dn + 27, { size: 9, font: 'bold', color: S.alarm });
 }
 for (const r of [[0, 0, PW, M], [0, PH - M, PW, M], [0, 0, M, PH], [PW - M, 0, M, PH]]) kit.box(p, ...r, '#ffffff');       // nothing outside what a printer reaches
 const upright = (x, dash) => line(x, M, x, PH - M, S.blue, 1, dash);

@@ -104,7 +104,7 @@ const S = WandExport.SHEET, W = model.wall.widthMm, H = model.wall.heightMm, k =
 x += (w - pw) / 2;
 const px = mm => x + mm * k, py = mm => y + mm * k, zones = WandZones.list(WandExport.sourceOf(model)), wall = { width: W / 10, height: H / 10 };
 kit.box(page, x, y, pw, h, '#ffffff');
-for (const l of opts.lanes || []) kit.box(page, px(l.x * 10), py(l.y * 10), l.width * 10 * k, l.height * 10 * k, '#ffc93c', 0, 'opacity="0.28"');
+for (const l of opts.lanes || []) kit.box(page, px(l.x * 10), py(l.y * 10), l.width * 10 * k, l.height * 10 * k, l.reason === 'flue' ? WandZones.FLUE_COLOR : '#ffc93c', 0, 'opacity="0.28"');
 for (const z of zones) {
 const a = [px(z.x * 10), py(z.y * 10), z.width * 10 * k, z.height * 10 * k];
 if (z.kind === 'niche' && window.WandShape) kit.svg(page, WandShape.nicheSvg(...a));             // a niche (W2)
@@ -211,6 +211,7 @@ kit.text(page, 'Das gilt: ' + c.label, tx, y + 12, { size: 12, font: 'bold', tra
 let ty = y + 28;
 for (const t of c.facts) { for (const line of kit.wrap(t, tw, { size: 8.8 })) { kit.text(page, line, tx, ty, { size: 8.8 }); ty += 11.5; } ty += 4; }
 kit.box(page, tx, ty - 6, 14, 9, S.yellow, 2); kit.text(page, 'übliche Leitungszone', tx + 20, ty + 1.5, { size: 8.5, color: S.quiet }); ty += 14;
+if (lanes.some(l => l.reason === 'flue')) { kit.box(page, tx, ty - 6, 14, 9, WandZones.FLUE_COLOR, 2, 'opacity="0.45"'); kit.text(page, 'möglicher Kaminzug', tx + 20, ty + 1.5, { size: 8.5, color: S.quiet }); ty += 14; }
 y = Math.max(y + mapH, ty) + 34;
 kit.text(page, 'Zum Abhaken', S.m, y, { size: 15, track: -0.035 }); y += 18;
 for (const t of [...(ledge ? [WandLedge.SCREWS] : []), ...WandSafety.CHECKLIST]) {

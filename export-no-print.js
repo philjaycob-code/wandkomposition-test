@@ -80,7 +80,7 @@ WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder st
 WandExport.renderNoPrintGuideHtml = function (model, options = {}) {
 const units = window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => _ioLen(mm, units);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps } = _npSteps(model, units), controls = WandExport.generateControlMeasurements(_npKnown(model));
-const open = !WandExport.fillIn() && model.plan && model.plan.kind !== 'drill', risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+const open = !WandExport.fillIn() && model.plan && model.plan.kind !== 'drill';
 return `<style>
 .nopg{font-size:14px;line-height:1.45;color:#0c0c0f;max-width:760px}
 .nopg h2{font-size:30px;font-weight:500;letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}
@@ -105,9 +105,9 @@ ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_es
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
 <table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${u ? ` (${u})` : ''}</th></tr></thead><tbody>
-${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable ? ' <span class="alarm">!</span>' : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable || r.flue ? ' <span class="alarm">!</span>' : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
 </tbody></table>
-${risky.length ? `<p class="alarm">! = Hier könnte eine Leitung liegen (${_esc(risky.join(', '))}): vor dem Bohren mit dem Ortungsgerät prüfen.</p>` : ''}
+${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
 <table><thead><tr><th>Von</th><th>Nach</th><th>Waagrecht${u ? ` (${u})` : ''}</th><th>Senkrecht${u ? ` (${u})` : ''}</th><th>Direkt${u ? ` (${u})` : ''}</th></tr></thead><tbody>
 ${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td><td>${len(c.horzMm)}</td><td>${len(c.vertMm)}</td><td>${len(c.distanceMm)}</td></tr>`).join('\n')}
@@ -139,7 +139,7 @@ const more = async () => { at.page = await WandExport.sheetPage(doc, kit, at.pag
 await more();
 if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
-{ x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable ? ' !' : ''), color: r.cable ? S.alarm : S.ink, font: r.cable ? 'bold' : 'text' }) },
+{ x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable || r.flue ? ' !' : ''), color: r.cable || r.flue ? S.alarm : S.ink, font: r.cable || r.flue ? 'bold' : 'text' }) },
 { x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
 { x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
 ], rows, { size: 10, rowH: 19, over: (r, p, y) => {                    // gaps instead of figures nobody measured
@@ -148,8 +148,7 @@ if (!r.gap) return;
 if (r.edgeFloorMm == null) { kit.box(p, S.m + 156, y + 1, cw - 156, 17, S.yellow, 0, 'opacity="0.34"'); kit.text(p, kit.fit(r.gapText, cw - 170, { size: 9 }), S.m + 162, y + 12.5, { size: 9 }); return; }
 kit.box(p, S.m + 314, y + 1, 84, 17, '#ffffff'); kit.box(p, S.m + 314, y + 1, 84, 17, S.yellow, 0, 'opacity="0.34"'); WandExport.drawSum(kit, p, S.m + 317, y + 12.5, r.edgeFloorMm, units, { size: 8.5, line: 18 });
 } });
-const risky = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
-if (risky.length) for (const l of kit.wrap(`! = Hier könnte eine Leitung liegen (${risky.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, cw, { size: 9, font: 'bold' })) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
+for (const l of WandExport.riskNotes(rows).flatMap(t => kit.wrap(t, cw, { size: 9, font: 'bold' }))) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
 const controls = WandExport.generateControlMeasurements(_npKnown(model));
 if (controls.length) {
 if (at.y + 110 > S.h - 44) await more(); else at.y += 36;

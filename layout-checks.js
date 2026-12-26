@@ -125,6 +125,11 @@ if (drilled && zones.some(z => WandZones.cableLanes(z, wall).length)) {
 out.push({ kind: 'implicit', check: 'cable-lanes', label: 'Bohrpunkte abseits möglicher Leitungen',
 pass: true, status: cableHits.length ? 'warn' : 'pass', failures: cableHits });
 }
+if (drilled && zones.some(z => WandZones.flueLane(z, wall))) {
+const flues = WandZones.flueHits({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall });
+out.push({ kind: 'implicit', check: 'flue-lanes', label: 'Bohrpunkte abseits des möglichen Kaminzugs',
+pass: true, status: flues.length ? 'warn' : 'pass', failures: flues });
+}
 }
 if (window.WandLedge && frames.some(f => WandLedge.under(f, s))) {
 const over = WandLedge.findIssues(s, tol);

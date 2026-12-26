@@ -3043,6 +3043,7 @@ for (const h of cableHits) cableAt.add(h.zoneId);
 }
 if (window.WandSafety) {
 for (const s of WandSafety.check(state, [f], false).findings) {
+if (s.flue) { warnings.push({ severity: 'warning', text: s.text }); continue; }      // the flue above a fireplace: its own words, no detector
 if (s.zoneId && !s.wallId && (cableAt.has(s.zoneId) || (s.level === 'danger' && blockedAt.has(s.zoneId)))) continue;
 warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
 }
@@ -4330,10 +4331,11 @@ allWarnings.push(`<div class="violation-item staircase-violation">${icon} ${escH
 }
 }
 if (window.WandChecks) {
-const cables = WandChecks.evaluate(state).implicit.find(c => c.check === 'cable-lanes');
+const checks = WandChecks.evaluate(state).implicit, cables = checks.find(c => c.check === 'cable-lanes'), flues = checks.find(c => c.check === 'flue-lanes');
 for (const f of WandZones.once(cables ? cables.failures : [])) {
 allWarnings.push(`<div class="violation-item cable-warning">${WandIcons.svg('warning', 14)} ${escHtml(f.message)} Vor dem Bohren mit einem Ortungsgerät prüfen.</div>`);
 }
+for (const f of WandZones.once(flues ? flues.failures : [])) allWarnings.push(`<div class="violation-item flue-warning">${WandIcons.svg('warning', 14)} ${escHtml(f.message)}</div>`);
 }
 container.innerHTML = allWarnings.length
 ? allWarnings.join('')

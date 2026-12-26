@@ -117,8 +117,8 @@ const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).fl
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
 doc.setTitle('Schablone'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
-const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country, ledges: true }), step = new Map(), risky = new Map();
-for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); if (r.cable) risky.set(r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, r.cable); }
+const rows = WandExport.buildDrillRows(exportModel, { order: options.installOrder, country: options.country, ledges: true }), step = new Map(), risky = WandExport.risks(rows);
+for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
 const own = new Map(WandExport.printItems(exportModel).map(f => [f.id, f])), boards = (model.ledges || []).filter(l => l.drillPoints.length);
 {
 const page = await WandExport.sheetPage(doc, kit, 'Deine *Schablone*');
@@ -150,7 +150,7 @@ kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5,
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set((open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : []).concat(model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky].map(([id, why]) => `${own.get(id.replace(/:\d+$/, '')).name}: Hier könnte eine Leitung liegen (${why}).`).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
+const notes = [...new Set((open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : []).concat(model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -189,7 +189,8 @@ const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
 WandExport.drawTarget(kit, page, x, y, mmToPt(3), mmToPt(8));
 const label = `${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}, ${_ioWith(real.fromFloorMm, units)} vom Boden`, left = x + 26 + kit.width(label, { size: 8 }) > W - M;
 kit.text(page, label, left ? x - 26 : x + 26, y + 15, { size: 8, color: S.alarm, align: left ? 'right' : 'left' });
-if (risky.has(f.id) || risky.has(`${f.id}:${i}`)) kit.text(page, 'Leitung möglich: zuerst prüfen', left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
+const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
+if (risk) kit.text(page, WandExport.riskLabel(risk), left ? x - 26 : x + 26, y + 25, { size: 8, font: 'bold', color: S.alarm, align: left ? 'right' : 'left' });
 });
 for (const b of [[0, 0, W, M], [0, H - M, W, M], [0, 0, M, H], [W - M, 0, M, H]]) kit.box(page, ...b, '#ffffff');
 kit.box(page, M, M, W - 2 * M, H - 2 * M, 'none', 0, `stroke="${S.line}" stroke-width="0.5"`);

@@ -53,8 +53,8 @@ if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 123, r.edgeTopMm, uni
 kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
 });
 let by = my + 172;
-if (r.cable) {
-const lines = kit.wrap(`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`, cw - 32, { size: 10.5, font: 'bold' });
+if (r.cable || r.flue) {                                            // one box for both: a card has room for one
+const lines = [...(r.cable ? [`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`] : []), ...(r.flue ? [WandZones.flueText(r.flue)] : [])].flatMap(t => kit.wrap(t, cw - 32, { size: 10.5, font: 'bold' }));
 kit.box(page, S.m, by - 4, cw, lines.length * 14 + 18, S.red, 12);
 lines.forEach((l, i) => kit.text(page, l, S.m + 16, by + 14 + i * 14, { size: 10.5, font: 'bold' }));
 by += lines.length * 14 + 28;
@@ -63,7 +63,7 @@ kit.text(page, 'So geht es', S.m, by + 8, { size: 13, track: -0.03 }); by += 26;
 for (const t of [...(r.gap ? [/^Draht/.test(r.gapText) ? 'Draht nach oben ziehen, von der Oberkante bis zum Draht messen und die Zahl oben eintragen.' : 'Am Rahmen von der Oberkante bis zum Aufhänger messen und die Zahl oben eintragen.'] : []), 'Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
 kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
 }
-if (!n && model.hung) kit.text(page, kit.fit(WandExport.hungText(model).replace('Bohrloch', 'Karte'), cw, { size: 9 }), S.m, Math.min(by + 6, S.h - 44), { size: 9, color: S.quiet });
+if (!n && model.hung) kit.text(page, kit.fit(WandExport.hungText(model).replace('Bohrloch', 'Karte'), cw, { size: 9 }), S.m, 129, { size: 9, color: S.quiet });
 }
 WandExport.sheetFooters(kit, doc.getPages(), model);
 kit.finish();

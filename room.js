@@ -226,7 +226,7 @@ if (!n || seen.has(n.wallId) || n.wallId === wallId) continue;
 seen.add(n.wallId);
 const d = WandRoom.stateOf(s, n.wallId), letter = WandRoom.letter(s, n.wallId);
 for (const z of WandZones.list(d)) {
-if (!WandZones.kindOf(z).cables || z.cables === 'none' || !(level || z.cables === 'both')) continue;
+if (!WandZones.kindOf(z).cables || WandZones.isFlue(z) || z.cables === 'none' || !(level || z.cables === 'both')) continue;
 const h = Math.max(WandZones.CABLE_LANE_CM, z.height), mid = d.wall.height - (z.y + z.height / 2);
 const r = WandZones.clipToWall({ x: 0, y: me.height - mid - h / 2, width: me.width, height: h }, me);
 if (r && r.height > 0) out.push({ reason: 'cable', zoneId: z.id, dir: 'waagrecht', why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
