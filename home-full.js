@@ -469,7 +469,7 @@ many.type = 'button'; many.id = 'home-many'; many.setAttribute('aria-label', 'We
 many.innerHTML = ic('settings', 22);
 many.addEventListener('click', () => WandFull.settings(document.body.dataset.homeSettings !== 'open'));
 document.querySelector('#frame-editor > .inspector-header').append(many);
-WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .iez-title, #home-many', v => {
+WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .hc-subs, .iez-title, #home-many', v => {
 if (document.body.dataset.homeSettings === 'open') { WandFull.settings(false, v); return; }
 WandFull._vel = v; WandHome.act('start'); WandFull._vel = null;
 });

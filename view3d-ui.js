@@ -35,6 +35,7 @@ depth: (ft && ft.depthCm) || D.frameDepthCm,
 profile: f.look ? f.look.barCm : (ft && ft.profileCm) || D.frameProfileCm,          // F3: this picture's own moulding
 ...(f.look ? (p => ({ imageWidth: p.width, imageHeight: p.height }))({ width: f.width - 2 * (f.look.barCm + f.look.matCm), height: f.height - 2 * (f.look.barCm + f.look.matCm) }) : {}),
 profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) || D.frameProfileColor,
+matColor: (window.WandCard && WandCard.mat(f)) || null,
 });
 }
 const below = [];

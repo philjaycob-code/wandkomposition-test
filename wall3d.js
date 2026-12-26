@@ -603,7 +603,7 @@ let picW = innerW, picH = innerH;
 const face = depth * 0.45;
 if (f.imageWidth && f.imageHeight && f.imageWidth < innerW - 0.2 && f.imageHeight < innerH - 0.2) {
 picW = f.imageWidth; picH = f.imageHeight;
-const matBoard = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), mat('#f6f3ec', { roughness: 0.95 }));
+const matBoard = new THREE.Mesh(new THREE.PlaneGeometry(innerW, innerH), mat(f.matColor || '#f6f3ec', { roughness: 0.95 }));
 matBoard.position.z = face;
 matBoard.receiveShadow = true;
 matBoard.name = 'passepartout';

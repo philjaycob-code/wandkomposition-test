@@ -75,9 +75,11 @@ out += line(`M0 ${H}H${W}`, 'hm-floor', 2);
 for (const p of it.all.filter(q => q.f)) {
 const f = p.f, st = WandGuide.stateOf(p), me = p.id === sel, hung = st === 'hung', cx = f.x + f.width / 2, cy = f.y + f.height / 2, img = _vcImageId(f);
 const url = (img && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(img)) || f.imageDataUrl || f.thumbnailDataUrl || null, round = f.shape === 'circle' || f.shape === 'oval', id = `hm-clip-${p.no}`;
+const mat = url && !round && window.WandCard && WandCard.board(f);          // job 37: a passepartout in its own colour
 const shape = a => (round ? `<ellipse cx="${cx}" cy="${cy}" rx="${f.width / 2}" ry="${f.height / 2}" ${a}/>` : `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" ${a}/>`);
 out += `<g role="button" tabindex="0" data-hang-item="${escHtml(p.id)}" aria-label="${p.name}, ${_HM_SAY[st]}"${me ? ' aria-current="true"' : ''} class="hm-pic${hung ? ' is-hung' : ''}${me ? ' is-on' : ''}">`
-+ (url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('class="hm-blank"'))
++ (mat ? `${shape(`fill="${mat.colour}"`)}<image href="${escHtml(url)}" x="${f.x + mat.inset}" y="${f.y + mat.inset}" width="${f.width - 2 * mat.inset}" height="${f.height - 2 * mat.inset}" preserveAspectRatio="xMidYMid slice"/>`
+: url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('class="hm-blank"'))
 + shape(`class="hm-edge" stroke-width="${(me ? 3 : 1.2) * u}"`);
 if (hung && !me) out += `<circle class="hm-tick" cx="${cx}" cy="${cy}" r="${10 * u}"/><path class="hm-tick-v" d="M${cx - 4.5 * u} ${cy}l${3 * u} ${3.4 * u} ${6 * u} ${-6.8 * u}" stroke-width="${2 * u}"/>`;
 else if (!me) { const y = Math.min(f.y + f.height - 11 * u, cy + 8 * u); out += `<circle class="hm-dot" cx="${cx}" cy="${y}" r="${9.5 * u}"/><text x="${cx}" y="${y + 4.2 * u}" font-size="${12.5 * u}">${p.no}</text>`; }

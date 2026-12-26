@@ -67,8 +67,10 @@ const bar = Math.min(((type && type.profileCm) || 2) * 10 * k, w / 4, h / 4), wo
 const shape = (d, dx, dy, fill, extra = '') => kit.svg(page, round ? `<ellipse cx="${x + w / 2 + dx}" cy="${y + h / 2 + dy}" rx="${w / 2 - d}" ry="${h / 2 - d}" fill="${fill}" ${extra}/>` : `<rect x="${x + d + dx}" y="${y + d + dy}" width="${w - 2 * d}" height="${h - 2 * d}" fill="${fill}" ${extra}/>`);
 shape(0, 0.8, 1.4, '#000000', 'opacity="0.16"'); shape(0, 0, 0, wood); shape(bar, 0, 0, '#ffffff');
 const url = typeof getFrameImageUrl === 'function' ? getFrameImageUrl(live) : null;
-if (url) return kit.picture(page, url, x + bar, y + bar, w - 2 * bar, h - 2 * bar, { round });
-kit.text(page, kit.fit(f.name, w - 2 * bar - 4, { size: 7 }), x + w / 2, y + h / 2 + 2.5, { size: 7, color: WandExport.SHEET.quiet, align: 'center' });
+const mat = window.WandCard && !round ? WandCard.board(live) : null, in_ = mat ? Math.min(mat.inset * 10 * k, w / 2 - 2, h / 2 - 2) : bar, edge = mat ? Math.min(mat.bar * 10 * k, in_) : bar;
+if (mat) { shape(0, 0, 0, wood); shape(edge, 0, 0, mat.colour); shape(in_, 0, 0, '#ffffff'); }
+if (url) return kit.picture(page, url, x + in_, y + in_, w - 2 * in_, h - 2 * in_, { round });
+kit.text(page, kit.fit(f.name, w - 2 * in_ - 4, { size: 7 }), x + w / 2, y + h / 2 + 2.5, { size: 7, color: WandExport.SHEET.quiet, align: 'center' });
 return false;
 };
 WandExport.drawTarget = function (kit, page, x, y, r, arm, color = WandExport.SHEET.alarm) {

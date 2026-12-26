@@ -208,7 +208,9 @@ const round = f.shape === 'circle' || f.shape === 'oval';
 const shape = attrs => round
 ? `<ellipse cx="${f.x + f.width / 2}" cy="${f.y + f.height / 2}" rx="${f.width / 2}" ry="${f.height / 2}" ${attrs}/>`
 : `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" ${attrs}/>`;
-if (url) {
+const mat = url && !round && window.WandCard && WandCard.board(f);          // job 37: a passepartout in its own colour
+if (mat) out += `${shape(`fill="${mat.colour}"`)}<image href="${escHtml(url)}" x="${f.x + mat.inset}" y="${f.y + mat.inset}" width="${f.width - 2 * mat.inset}" height="${f.height - 2 * mat.inset}" preserveAspectRatio="xMidYMid slice"/>`;
+else if (url) {
 out += `<clipPath id="${id}">${shape('')}</clipPath>`
 + `<image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`;
 } else out += shape('fill="#fff"');

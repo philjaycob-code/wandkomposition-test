@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 22;
+const SCHEMA_VERSION = 23;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -563,6 +563,11 @@ if (z && z.kind === 'furniture' && z.cables === 'none' && z.furniture && ['wandl
 }
 },
 });
+SCHEMA_MIGRATIONS.push({
+to: 23,
+name: 'passepartout-colour',
+up() {},
+});
 WandProjects.migrateProjectData = function(project) {
 if (!project) return project;
 WandProjects.cleanFile(project);
@@ -736,6 +741,7 @@ delete f._top;                                          // never saved (drawOrde
 f.weightKg    = window.WandRail ? WandRail.kg(f.weightKg) : null;
 f.work        = window.WandWorks ? WandWorks.sanitize(f.work) : null;
 if (/^#[0-9a-fA-F]{6}$/.test(f.mouldingHex || '')) f.mouldingHex = f.mouldingHex.toLowerCase(); else delete f.mouldingHex;
+if (/^#[0-9a-fA-F]{6}$/.test(f.matHex || '')) f.matHex = f.matHex.toLowerCase(); else delete f.matHex;
 const lk = f.look;
 if (lk && typeof lk === 'object' && Number(lk.barCm) >= 0.5 && Number(lk.barCm) <= 20 && Number(lk.matCm) >= 0 && Number(lk.matCm) <= 30) f.look = { barCm: Number(lk.barCm), matCm: Number(lk.matCm), round: !!lk.round }; else delete f.look;
 const as = f.assumedSize;

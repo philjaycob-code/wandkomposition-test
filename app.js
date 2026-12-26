@@ -1189,13 +1189,14 @@ return `<${tag} class="sel-ring" ${at} fill="none" stroke="#4361ee" stroke-width
 const imageUrl = getFrameImageUrl(f);
 if (imageUrl && state.showImages) {
 if (look && !isCirc) {                                                   // the picture inside moulding and passepartout
-html += outlineSvg(`fill="${look.mat ? '#f6f3ec' : '#26262a'}"`);
+html += outlineSvg(`fill="${look.mat ? WandCard.mat(f) : '#26262a'}"`);
 html += `<image href="${attrUrl(imageUrl)}" x="${x + inset}" y="${y + inset}" width="${Math.max(1, w - 2 * inset)}" height="${Math.max(1, h - 2 * inset)}" preserveAspectRatio="xMidYMid slice"/>`;
 } else html += `<image href="${attrUrl(imageUrl)}" x="${x}" y="${y}" width="${w}" height="${h}"
       clip-path="url(#clip-${escHtml(f.id)})" preserveAspectRatio="xMidYMid slice"/>`;
 html += outlineSvg('fill="none"') + selRing();
 } else {
 html += outlineSvg(`fill="${hexToRgba(f.color, 0.15)}"`) + selRing();
+if (f.matHex && look && look.mat && !isCirc && w - 2 * inset > 6 && h - 2 * inset > 6 && window.WandHome && WandHome.on()) html += `<path class="frame-mat" d="M${x + sw / 2} ${y + sw / 2}h${w - sw}v${h - sw}h${sw - w}zM${x + inset} ${y + inset}v${h - 2 * inset}h${w - 2 * inset}v${2 * inset - h}z" fill="${WandCard.mat(f)}" pointer-events="none"/>`;
 if (look && look.mat && !isCirc && w - 2 * inset > 6) html += `<rect class="frame-opening" x="${x + inset}" y="${y + inset}" width="${w - 2 * inset}" height="${h - 2 * inset}" fill="none" stroke="${stroke}" stroke-width="0.6" stroke-dasharray="3 2" opacity="0.6" pointer-events="none"/>`;
 if (w > 20 && h > 20 && !isCirc) {
 html += `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y+h}" stroke="${stroke}" stroke-width="0.5" opacity="0.35"/>`;
@@ -4801,6 +4802,7 @@ shape:       src.shape,
 weightKg:    src.weightKg != null ? src.weightKg : null,
 work:        src.work ? { ...src.work } : null,
 ...(src.mouldingHex ? { mouldingHex: src.mouldingHex } : {}),
+...(src.matHex ? { matHex: src.matHex } : {}),
 x:           src.x + OFFSET,
 y:           src.y + OFFSET,
 color:       src.color,

@@ -28,7 +28,9 @@ const id = `rn-${u.wallId}-${i}`, imageId = _vcImageId(f), round = f.shape === '
 const url = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId)) || f.imageDataUrl || f.thumbnailDataUrl || null;
 const shape = a => round ? `<ellipse cx="${_ruNum(f.x + f.width / 2)}" cy="${_ruNum(f.y + f.height / 2)}" rx="${_ruNum(f.width / 2)}" ry="${_ruNum(f.height / 2)}" ${a}/>`
 : `<rect x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}" ${a}/>`;
-out += url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('fill="#fff"');
+const mat = url && !round && window.WandCard && WandCard.board(f);          // job 37: a passepartout in its own colour
+if (mat) out += `${shape(`fill="${mat.colour}"`)}<image href="${escHtml(url)}" x="${_ruNum(f.x + mat.inset)}" y="${_ruNum(f.y + mat.inset)}" width="${_ruNum(f.width - 2 * mat.inset)}" height="${_ruNum(f.height - 2 * mat.inset)}" preserveAspectRatio="xMidYMid slice"/>`;
+else out += url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('fill="#fff"');
 out += shape('fill="none" stroke="#2b2b2b" stroke-width="1.4"');
 });
 return out + `<rect class="room-veil" width="${u.width}" height="${u.height}"/>`;

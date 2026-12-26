@@ -18,6 +18,7 @@
 html[data-app="home"] {
   --shell: #efede7;        /* the ground of dialogs and the start */
   --board: #d7d6d2;        /* around the wall: neutral, so the pictures lead */
+  --prev-wall: #cfcabf;    /* the wall behind the small corner of a frame (home-card.js): light in both tones, or a black moulding is lost */
   --card: #fcfbf8;         /* header, bar, column, sheets */
   --ink: #141a16;
   --quiet: #f1efe9;        /* fields and secondary buttons on white */
@@ -361,14 +362,14 @@ html[data-app="home"] .home-wall > span > .home-wall-kind { display: block; marg
 html[data-app="home"] .home-sizes { background: var(--warn-bg); border-radius: 14px; padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-sizes h3 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; } html[data-app="home"] .home-sizes p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .home-sizes-row { display: flex; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .home-sizes .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 42px; font-size: 16px; -moz-appearance: textfield; }
+html[data-app="home"] .nail-box > .is-short { display: none; }
 html[data-app="home"] .hc-size-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .hc-size-acts .btn { flex: 1 1 auto; } html[data-app="home"] .hc-size-acts .btn-secondary { background: var(--raised); }
 html[data-app="home"] .home-wall.is-open { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-wall label { display: grid; gap: var(--s1); font-size: 13px; font-weight: 400; color: var(--text-muted); }
 html[data-app="home"] .home-wall input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid transparent; background: var(--quiet); border-radius: 10px; padding: 9px 12px; font: 400 16px 'Onest', sans-serif; color: var(--ink); }
 html[data-app="home"] .home-wall input:focus { background: var(--raised); border-color: var(--blue); outline: none; }
 html[data-app="home"] .field-error { margin: var(--s2) 0 0; font-size: 13px; line-height: 1.4; color: var(--bad); grid-column: 1 / -1; }
-html[data-app="home"] :is(.home-wall, .hc-figures) input[aria-invalid="true"] { border-color: var(--bad); }
-html[data-app="home"] .hc-figures label:has([aria-invalid="true"]) { border-color: var(--bad); }
+html[data-app="home"] .home-wall input[aria-invalid="true"] { border-color: var(--bad); }
 html[data-app="home"] .home-wall .btn { grid-column: 1 / -1; }
 /* Studs behind a drywall (studs.js): questions in the open wall box, cards below it */
 html[data-app="home"] .studs { grid-column: 1 / -1; display: grid; gap: var(--s2); }
@@ -473,25 +474,14 @@ html[data-app="home"] .hc-stage:has(#hc-img[hidden]) { display: none; }      /* 
 html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 0; object-fit: cover; border: 4px solid #26262a; box-shadow: 0 3px 10px rgba(20, 26, 22, 0.22); }
 html[data-app="home"] .hc-row { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
 html[data-app="home"] .hc-row[hidden] { display: none; }      /* a row with nothing to offer takes no room (job 6, H6) */
-html[data-app="home"] #hc-pool[hidden] { display: none; }
-html[data-app="home"] .hc-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-html[data-app="home"] .hc-figures label { background: var(--quiet); border-radius: 12px; padding: 9px 12px 7px; border: 1px solid transparent; cursor: text; }
-html[data-app="home"] .hc-figures label:hover { border-color: var(--line-strong); }
-html[data-app="home"] .hc-figures label:focus-within { background: var(--raised); border-color: var(--blue); }
-html[data-app="home"] .hc-figures label > span:first-child { display: block; font-size: 12px; color: var(--text-muted); }
-html[data-app="home"] .hc-step { display: contents; }
-html[data-app="home"] .hc-value { display: flex; align-items: baseline; gap: 4px; font-size: 18px; letter-spacing: -0.02em; }
-html[data-app="home"] .panel-right #frame-editor .hc-value input { all: unset; width: 100%; min-width: 0; font-size: 18px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
-html[data-app="home"] .hc-value input::-webkit-inner-spin-button { display: none; }
-html[data-app="home"] .hc-value input:disabled { color: var(--text-muted); }
-html[data-app="home"] .hc-value [data-unit] { font-size: 13px; color: var(--text-muted); }
 /* The nail (home-nail.js): yellow while it is not measured, then large. */
 html[data-app="home"] .nail-box { margin-top: var(--s3); padding: var(--s4); border-radius: 14px; background: var(--quiet); }
 html[data-app="home"] .nail-box.is-open { background: var(--warn-bg); }
 html[data-app="home"] .nail-box h2 { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s1); font-size: 16px; font-weight: 500; letter-spacing: -0.02em; }
 html[data-app="home"] .nail-mark { flex: none; color: #d6321f; }
 html[data-app="home"] .nail-box p { margin: 0; line-height: 1.4; }
-html[data-app="home"] .nail-box > .btn { margin-top: var(--s3); width: 100%; }
+html[data-app="home"] :is(.nail-say, .nail-acts) { display: contents; }      /* boxes of their own only on an upright phone (job 37) */
+html[data-app="home"] :is(.nail-box, .nail-acts) > .btn { margin-top: var(--s3); width: 100%; }
 html[data-app="home"] .nail-form { display: flex; gap: var(--s2); margin-top: var(--s3); }
 html[data-app="home"] .nail-form.is-two { flex-wrap: wrap; } html[data-app="home"] .nail-form.is-two .nail-field { flex-basis: 120px; } html[data-app="home"] .nail-form.is-two .btn { flex-basis: 100%; }
 html[data-app="home"] .nail-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s1); padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: var(--raised); cursor: text; }
@@ -506,11 +496,6 @@ html[data-app="home"] .nail-what { display: block; font-size: 13px; color: var(-
 html[data-app="home"] .nail-box + .field-error { margin-top: var(--s2); }
 html[data-app="home"] .hc-ledge { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--text-muted); }
 html[data-app="home"] .hc-ledge .btn { width: 100%; }
-html[data-app="home"] .hc-frame { display: flex; align-items: center; gap: var(--s3); margin: var(--s6) 0 var(--s4); }
-html[data-app="home"] #hc-colors { display: flex; gap: 10px; margin-left: auto; }
-html[data-app="home"] .hc-color { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.18); cursor: pointer; padding: 0; }
-html[data-app="home"] .hc-color[aria-pressed="true"] { outline: 2px solid var(--blue); outline-offset: 2px; }
-html[data-app="home"] .hc-color:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 html[data-app="home"] #hc-gaps .inspector-section { border: 0; padding: 0; margin: 0 0 12px; }
 html[data-app="home"] #hc-gaps .distance-rule-row { background: var(--accent-bg); border: 0; border-radius: 12px; padding: 9px 12px; }
 html[data-app="home"] .panel-right #frame-editor #hc-gaps .inspector-tiny-btn { background: none; color: var(--blue); padding: 4px 0; }
@@ -562,7 +547,6 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
   html[data-app="home"] body:not([data-home-view="start"]) .home-start { display: none; }
   html[data-app="home"] .home-link { min-height: 44px; }
   html[data-app="home"] #image-strip-upload-btn { display: none; }      /* the red card right above does it */
-  html[data-app="home"] .hc-color { width: 44px; height: 44px; }      /* a finger target (F4) */
   html[data-app="home"] .hc-stage { display: none; }
   html[data-app="home"] .panel-right > .home-back { position: absolute; right: 6px; top: 0; z-index: 2; }
   html[data-app="home"] #frame-editor.has-card { padding-top: var(--s4); }
@@ -722,11 +706,6 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] .panel-right .hc-title .hc-done { padding: 0 4px 0 8px; font-weight: 600; }
   html[data-app="home"] :is(.hc-head, .iez-title) { touch-action: none; }
   html[data-app="home"] body:not([data-home-settings]) #hc-sub { display: none; }
-  html[data-app="home"] .hc-figures:has(.hc-step) { grid-template-columns: minmax(0, 1fr); }
-  html[data-app="home"] .hc-step { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
-  html[data-app="home"] .hc-pm.only-phone { display: block; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 500 24px/1 'Onest', sans-serif; cursor: pointer; touch-action: manipulation; }
-  html[data-app="home"] .hc-pm:disabled { color: var(--faint); }
-  html[data-app="home"] .hc-pm:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
   /* Nothing chosen and tapped beside: only the wall */
   html[data-app="home"] :is(.app-header, #home-dock, #view-switch) { transition: opacity var(--feel-normal, 220ms), visibility 0s; }
@@ -936,31 +915,14 @@ html[data-app="home"] .hc-pane > :empty { display: none; }
 html[data-app="home"] .hc-tabs [role="tab"] { position: relative; }
 html[data-app="home"] .hc-tabs [role="tab"].has-open::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 
-/* F3: moulding, passepartout and corners on the tab Rahmen (wireframe 9) */
-html[data-app="home"] #hc-look { display: flex; flex-direction: column; gap: 12px; }
-html[data-app="home"] .hc-look-row > span { display: block; margin-bottom: 6px; font-size: 14px; color: var(--text-muted); }
-html[data-app="home"] .hc-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(72px, 1.2fr); gap: 6px; }      /* "Eigene" whole (F4) */
-html[data-app="home"] .hc-chips.is-two { grid-template-columns: 1fr 1fr; }
-html[data-app="home"] .hc-chips button { min-height: 44px; border: 0; border-radius: 11px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; padding: 0 4px; }
-html[data-app="home"] .hc-chips button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
 /* A partner's own accent and ink (brand.js writes them on the page): the main button and the dark surfaces
    follow them, text on them is white as before, and the ground of a chosen option is neutral, not our green. */
 html[data-app="home"][data-partner] { --on-loud: var(--ink); --fill: var(--blue); --on-fill: #fff; --inv: var(--ink); --inv-hover: var(--ink); --inv-line: #6b6b6b; --accent-hover: var(--blue); --pick: #efede8; }
 @supports (color: color-mix(in srgb, red, blue)) {
   html[data-app="home"][data-partner] { --inv-hover: color-mix(in srgb, var(--ink) 86%, #fff); --inv-line: color-mix(in srgb, var(--ink) 78%, #fff); --accent-hover: color-mix(in srgb, var(--blue) 82%, #000); }
 }
-html[data-app="home"] .hc-look-own { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 3px; border-radius: 11px; background: var(--quiet); }
-html[data-app="home"] .hc-look-own.is-on { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
-html[data-app="home"] .panel-right #frame-editor .hc-look-own input { all: unset; width: 100%; min-width: 0; font-size: 13px; text-align: center; -moz-appearance: textfield; }
-html[data-app="home"] .hc-look-own input::-webkit-inner-spin-button { display: none; }
-html[data-app="home"] .hc-look-own input::placeholder { color: var(--ink); opacity: 1; }
-html[data-app="home"] .hc-look-own.is-on input::placeholder { color: transparent; }
-html[data-app="home"] .hc-look-sum { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--pick); font-size: 14px; }
-html[data-app="home"] .hc-look-sum span { display: block; color: var(--text-muted); font-size: 13px; }
-html[data-app="home"] .hc-look-own:not(.is-on) > span:last-child { display: none; }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
 html[data-app="home"] #home-card .hc-row .btn { flex: none; width: calc(50% - var(--s2) / 2); min-width: max-content; padding-inline: 8px; text-align: center; line-height: 1.2; }      /* one line each (owner): a label longer than its half takes a row of its own, never past the card */
-html[data-app="home"] #home-card .hc-row :is(#hc-pool, [data-across]) { width: 100%; }      /* under the pair above them, the whole width */
 
 /* A wide touch screen: every small button of dialogs and links made for a finger (P1) */
 html[data-app="home"] .fc-touch-zone { display: none; }
@@ -969,7 +931,6 @@ html[data-app="home"] .fc-touch-zone { display: none; }
   html[data-app="home"] .tpl-item [data-action] { min-height: 44px; }
 }
 html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Duplizieren, Löschen, Quer drehen: finger targets (P1) */
-html[data-app="home"] .panel-right #frame-editor .hc-look-own input { min-height: 44px; }      /* the field fills its 44 px chip (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
 
 /* Job 3: the first start, the wall asked once (home-first.js, wireframe 1) */
@@ -1334,60 +1295,223 @@ html[data-app="home"] #hang-mode[data-done][data-wall-dark] :is(.hm-pic:focus-vi
   html[data-app="home"] #hang-mode[data-done][data-arrive] :is(h1.hm-all, .hm-body > p:not([class])) { animation-delay: 80ms; }
 }
 
-/* ---- Studio look, step 2: topics of a tab, previews in place of words, − and + at every figure ---- */
-html[data-app="home"] .hc-subs { display: flex; gap: 2px; margin: -4px -6px 0; overflow-x: auto; scrollbar-width: none; }
-html[data-app="home"] .hc-subs::-webkit-scrollbar { display: none; }
-html[data-app="home"] .hc-subs button { flex: none; min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--text-muted); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
-html[data-app="home"] .hc-subs button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
-html[data-app="home"] .hc-subs button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-html[data-app="home"] .hc-prev { display: block; flex: none; position: relative; overflow: hidden; width: 56px; height: 56px; border-radius: 8px; background: var(--board); }
-html[data-app="home"] .hc-prev b { position: absolute; left: 12px; top: 12px; width: 70px; height: 70px; background: var(--col); box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.32); }
-html[data-app="home"] .hc-prev u { position: absolute; inset: var(--bar); background: #fbfaf6; }
-html[data-app="home"] .hc-prev em { position: absolute; inset: var(--mat); background: linear-gradient(135deg, #7793a6, #c9ba95); }
-html[data-app="home"] #home-card .hc-opt { display: flex; flex: none; flex-direction: column; align-items: center; gap: 6px; width: auto; height: auto; min-width: 56px; min-height: 0; padding: 0; border: 0; border-radius: 8px; outline: 0; background: none; box-shadow: none; color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; }
-html[data-app="home"] #home-card .hc-opt[aria-pressed="true"] { color: var(--ink); background: none; box-shadow: none; }
-html[data-app="home"] #home-card .hc-opt[aria-pressed="true"] .hc-prev { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--blue); }
-html[data-app="home"] #home-card .hc-opt:focus-visible .hc-prev { box-shadow: 0 0 0 2px var(--card), 0 0 0 5px var(--ink); }
-html[data-app="home"] .hc-frame { display: block; margin: 0; }
+/* ---- Job 37: the card of the chosen picture (home-card.js). Tiles in one grid; on an upright phone every page has the same
+   height, beside the wall the topics stand one under the other. ---- */
 html[data-app="home"] #hc-look { display: contents; }
-html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { display: flex; gap: 12px; padding: 4px; margin: -4px; overflow-x: auto; scrollbar-width: none; }
-html[data-app="home"] .hc-chips:not(.is-two) .hc-look-own { flex: none; width: 76px; height: 56px; min-height: 0; border-radius: 8px; }
-html[data-app="home"] :is(.hc-frame, .hc-look-row) > span { display: block; margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--ink); }
-html[data-app="home"] .hc-figures { grid-template-columns: minmax(0, 1fr); }
-html[data-app="home"] .hc-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; }
-html[data-app="home"] .hc-pm { display: block; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: var(--quiet); color: var(--ink); font: 500 22px/1 'Onest', sans-serif; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .hc-body { position: relative; }
+html[data-app="home"] .hc-pane { gap: 0; margin: 0; }
+html[data-app="home"] .hc-pane.has-own > :not(#hc-own-page), html[data-app="home"] .has-own > #hc-look > *, html[data-app="home"] #hc-own-page[hidden] { display: none; }
+html[data-app="home"] .hc-grid, html[data-app="home"] .hc-figures { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(76px, auto); gap: 8px; }
+html[data-app="home"] #hc-size:empty { display: none; }
+html[data-app="home"] .hc-tiles { display: grid; gap: 8px; min-width: 0; }
+html[data-app="home"] .hc-tiles.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-app="home"] .hc-tiles.is-2:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+html[data-app="home"] .hc-tiles.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-app="home"] .hc-tiles.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-app="home"] .hc-tiles.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html[data-app="home"] .hc-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 100%; min-width: 0; height: 100%; min-height: 44px; margin: 0; padding: 0 2px; border: 0; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 400 14px/17px 'Onest', sans-serif; letter-spacing: -0.01em; text-align: center; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .hc-tile[hidden] { display: none; }
+html[data-app="home"] .hc-tile[aria-pressed="true"] { background: var(--pick); box-shadow: inset 0 0 0 2px var(--blue); }
+html[data-app="home"] .hc-tile:disabled { color: var(--faint); cursor: default; }
+html[data-app="home"] :is(.hc-tile, .hc-pic, .hc-forall, .hc-back, .hc-pm):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 15px; font-variant-numeric: tabular-nums; }
+html[data-app="home"] .hc-tile svg { flex: none; width: 22px; height: 22px; margin: 0; }
+/* What the tile does to the frame: its corner, moulding and passepartout, a piece of the picture. */
+html[data-app="home"] .hc-prev { display: block; flex: none; position: relative; overflow: hidden; width: 44px; height: 36px; border-radius: 7px; background: var(--prev-wall); }
+html[data-app="home"] .hc-prev b { position: absolute; left: 7px; top: 7px; width: 70px; height: 70px; background: var(--col); box-shadow: -1px 1px 3px rgba(0, 0, 0, 0.27); }
+html[data-app="home"] .hc-prev u { position: absolute; inset: var(--bar); background: var(--paper); }
+html[data-app="home"] .hc-prev em { position: absolute; inset: var(--mat); background: linear-gradient(135deg, #7793a6, #c9ba95); }
+html[data-app="home"] .hc-prev.is-empty { box-sizing: border-box; border: 1.5px dashed var(--text-muted); background: linear-gradient(var(--text-muted), var(--text-muted)) center / 12px 1.5px no-repeat, linear-gradient(var(--text-muted), var(--text-muted)) center / 1.5px 12px no-repeat; }
+html[data-app="home"] .hc-shape { display: block; box-sizing: border-box; flex: none; width: 24px; height: 24px; border: 1.5px solid currentColor; }
+html[data-app="home"] .hc-shape.is-round { border-radius: 8px; }
+html[data-app="home"] .hc-shape.is-up { width: 18px; }
+html[data-app="home"] .hc-shape.is-wide { width: 26px; height: 18px; margin: 3px 0; }
+/* A name over a row; a figure with − and + inside one field. */
+html[data-app="home"] .hc-field { display: grid; grid-template-rows: 16px minmax(56px, 1fr); gap: 4px; min-width: 0; }
+html[data-app="home"] :is(.hc-field > span, .hc-step label > span:first-child) { overflow: hidden; font-size: 13px; line-height: 16px; color: var(--text-muted); white-space: nowrap; }
+html[data-app="home"] .hc-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: 16px 56px; row-gap: 4px; min-width: 0; }
+html[data-app="home"] .hc-step::before { content: ""; grid-area: 2 / 1 / 3 / -1; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); }
+html[data-app="home"] .hc-step:focus-within::before { box-shadow: inset 0 0 0 2px var(--blue); }
+html[data-app="home"] .hc-step:has([aria-invalid="true"])::before { box-shadow: inset 0 0 0 2px var(--bad); }
+html[data-app="home"] .hc-grid:has(> #hc-size:not(:empty)) .hc-step:not(:focus-within)::before { outline: 1.5px dashed var(--text-muted); outline-offset: -1.5px; box-shadow: none; }      /* the size is only assumed */
+html[data-app="home"] .hc-step label { display: contents; }
+html[data-app="home"] .hc-step label > span:first-child { grid-area: 1 / 1 / 2 / -1; }
+html[data-app="home"] .hc-value { grid-area: 2 / 2 / 3 / 3; display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; cursor: text; }
+html[data-app="home"] .hc-pm { grid-row: 2; display: block; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 400 22px/1 'Onest', sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .hc-pm:first-of-type { grid-column: 1; }
+html[data-app="home"] .hc-pm:last-of-type { grid-column: 3; }
 html[data-app="home"] .hc-pm:disabled { color: var(--faint); cursor: default; }
-html[data-app="home"] .hc-pm:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-html[data-app="home"] #home-card .hc-row[data-sec] { margin: 0; }
-@media (min-width: 761px) and (orientation: landscape) and (min-height: 501px) {
-  html[data-app="home"] .hc-subs { display: none; }
-  html[data-app="home"] #hc-pane-rahmen > #hc-size:not(:empty) { order: -1; }      /* the open question first: the column is long */
-  html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { gap: 10px; }
-  html[data-app="home"] .hc-prev { width: 48px; height: 48px; }
-  html[data-app="home"] #home-card .hc-opt { min-width: 48px; }
-  html[data-app="home"] .hc-chips:not(.is-two) .hc-look-own { width: 48px; height: 48px; }
-  html[data-app="home"] .panel-right #frame-editor .hc-chips:not(.is-two) .hc-look-own input { font-size: 12px; min-height: 48px; }
-  html[data-app="home"] .hc-pane { gap: 18px; }
-}
-@media not ((min-width: 761px) and (orientation: landscape) and (min-height: 501px)) {
+html[data-app="home"] .panel-right #frame-editor .hc-value input { all: unset; box-sizing: border-box; flex: 0 1 auto; width: 100%; min-width: 0; height: 56px; text-align: center; font-size: 17px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; field-sizing: content; -moz-appearance: textfield; }
+@supports (field-sizing: content) { html[data-app="home"] .panel-right #frame-editor .hc-value input { width: auto; min-width: 44px; max-width: 100%; } }      /* never narrower than a finger */
+html[data-app="home"] .hc-value input::-webkit-inner-spin-button { display: none; }
+html[data-app="home"] .hc-value input:disabled { color: var(--text-muted); }
+html[data-app="home"] .hc-value [data-unit] { flex: none; font-size: 13px; color: var(--text-muted); }
+html[data-app="home"] .hc-value [data-unit]:empty { display: none; }
+html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) { align-self: center; margin: 0; font-size: 14px; line-height: 1.35; text-align: center; font-variant-numeric: tabular-nums; }
+html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) b { font-weight: 500; }
+html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) span { display: block; color: var(--text-muted); font-size: 13px; }
+/* The head of a topic: "Für alle", the way back from "Eigene" */
+html[data-app="home"] .hc-sec > h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--ink); }
+html[data-app="home"] .hc-forall { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--blue); font: 500 14px/1 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .hc-forall svg { flex: none; width: 20px; height: 20px; margin: 0; }
+html[data-app="home"] .hc-back { display: flex; align-items: center; gap: 8px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 500 14px/1 'Onest', sans-serif; white-space: nowrap; cursor: pointer; }
+html[data-app="home"] .hc-back::before { content: ""; width: 8px; height: 8px; margin-left: 3px; border: solid currentColor; border-width: 0 0 1.8px 1.8px; transform: rotate(45deg); }
+/* The museum pictures */
+html[data-app="home"] .hc-strip { display: flex; gap: 12px; }
+html[data-app="home"] .hc-pic { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-muted); font: 400 13px/18px 'Onest', sans-serif; text-align: left; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .hc-pic:not(.is-all) > span { width: 0; min-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }      /* the name is as wide as its picture */
+html[data-app="home"] .hc-pic img { display: block; width: auto; height: 126px; border-radius: 4px; background: var(--quiet); object-fit: cover; }
+html[data-app="home"] .hc-pic[aria-pressed="true"] img { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--blue); }
+html[data-app="home"] .hc-pic[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+html[data-app="home"] .hc-pic:focus-visible { outline-offset: 2px; }
+html[data-app="home"] .hc-pic.is-all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 88px; height: 126px; padding: 0 8px; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 400 14px/17px 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+html[data-app="home"] .hc-pic.is-all svg { width: 22px; height: 22px; margin: 0; }
+html[data-app="home"] .hc-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px; }
+html[data-app="home"] .hc-places .btn { min-width: 0; min-height: 48px; margin: 0; padding: 0 8px; white-space: nowrap; justify-content: center; }
+html[data-app="home"] #hc-across:not([hidden]) { display: contents; }
+html[data-app="home"] #hc-gaps:not(:empty), html[data-app="home"] .hc-places + #hc-gaps + #hc-hint { margin-top: 8px; }
+/* The colour module (colour.js) */
+html[data-app="home"] .wc { display: grid; grid-template-columns: minmax(0, 1fr) 184px; grid-template-rows: 108px 44px; gap: 8px 12px; }
+html[data-app="home"] .wc-field { position: relative; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--border); touch-action: none; cursor: crosshair; }
+html[data-app="home"] .wc-field i { position: absolute; width: 22px; height: 22px; margin: -11px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); pointer-events: none; }
+html[data-app="home"] :is(.wc-field, .wc button, .wc input):focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+html[data-app="home"] .wc-code { display: grid; grid-template-rows: 52px 48px; gap: 8px; }
+html[data-app="home"] .wc-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; }
+html[data-app="home"] .wc-kinds button { min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 13px/1 'Onest', sans-serif; cursor: pointer; }
+html[data-app="home"] .wc-kinds button[aria-pressed="true"] { background: var(--pick); color: var(--ink); font-weight: 500; }
+html[data-app="home"] .panel-right #frame-editor .wc-code input { box-sizing: border-box; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 500 16px/1 'Onest', sans-serif; letter-spacing: -0.02em; }
+html[data-app="home"] .panel-right #frame-editor .wc-hue { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red) center / 100% 14px no-repeat; cursor: pointer; }
+html[data-app="home"] .wc-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+
+/* An upright phone or iPad: one topic at a time. Head 48, content 160, edge 16: 224 px on every page, so the wall never moves between them. */
+@media not (((max-height: 500px) and (orientation: landscape) and (pointer: coarse)) or ((min-width: 761px) and (orientation: landscape))) {
+  html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .app-body > .panel-right { padding-bottom: 0; max-height: min(420px, max(48dvh, 224px)); }
+  html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .hc-head { display: none; }      /* the topic's own head takes its place; a second tap in the bar brings the name and "Fertig" back */
+  html[data-app="home"] .hc-body { max-width: 640px; margin: 0 auto; }
+  html[data-app="home"] .hc-pane { position: relative; box-sizing: border-box; height: 224px; padding-bottom: 16px; }
+  /* "Details" stands in the place of the page, right under the head: below 224 px of page nobody would see it open. */
+  html[data-app="home"] #frame-editor.is-exact .hc-pane { height: 48px; padding-bottom: 0; }
+  html[data-app="home"] #frame-editor.is-exact .hc-pane .hc-sec { display: none; }
+  html[data-app="home"] #frame-editor.is-exact > #fe-single-content { padding-bottom: 16px; }
+  html[data-app="home"] .hc-pane > .hc-sec { flex: none; box-sizing: border-box; height: 160px; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  html[data-app="home"] .hc-pane > .hc-sec::-webkit-scrollbar, html[data-app="home"] #hc-look > .hc-sec::-webkit-scrollbar { display: none; }
+  html[data-app="home"] #hc-look > .hc-sec { flex: none; height: 160px; }
   html[data-app="home"] #home-card [data-sec].hc-off { display: none !important; }
-  html[data-app="home"] :is(.hc-frame, .hc-look-row) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* the topic's name is on its tab */
-  html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { justify-content: safe center; gap: 14px; }
-  html[data-app="home"] .hc-step { grid-template-columns: 52px minmax(0, 1fr) 52px; }
-  html[data-app="home"] .hc-pm { min-height: 52px; border-radius: 12px; }
-  html[data-app="home"] .hc-figures:not(:has(> .hc-step:not(.hc-off))) { display: none; }      /* no empty box, no second gap */
-  html[data-app="home"] .hc-subs { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 22px; scroll-behavior: smooth; }      /* a topic past the edge fades: there is more */
+  html[data-app="home"] .hc-subs { flex: none; display: flex; align-items: center; box-sizing: border-box; height: 48px; margin: 0 -8px; padding: 0; touch-action: none; }
+  html[data-app="home"] .hc-subs.is-title { padding-left: 8px; font-size: 14px; font-weight: 500; color: var(--ink); }
+  html[data-app="home"] .hc-subs button { flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 14px/1 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] .hc-subs button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+  html[data-app="home"] .hc-subs button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+  html[data-app="home"] .has-own > #hc-own-page { padding-top: 0; margin-top: 48px; }
+  html[data-app="home"] .hc-sec > h2 { position: absolute; z-index: 1; top: 0; right: -8px; display: flex; align-items: center; height: 48px; }
+  html[data-app="home"] .hc-sec > h2 > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* the topic's name is on its tab */
+  html[data-app="home"] #hc-own-page > h2 { left: -8px; right: auto; }
+  html[data-app="home"] .hc-grid { grid-auto-rows: 76px; }
+  html[data-app="home"] .hc-tiles.is-2 { height: 160px; }
+  html[data-app="home"] .hc-figures.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] .hc-grid:has(> #hc-size:not(:empty)) > .hc-formats, html[data-app="home"] .hc-grid:has(> .field-error) > :is(#hc-size, .hc-formats) { display: none; }      /* the question, or what is wrong, stands where the usual sizes are */
+  html[data-app="home"] .hc-grid > .field-error { margin: 0; line-height: 1.35; }
+  /* A refused figure in Abstände: what is wrong stands in the row of the other field, the field itself stays where it is. */
+  html[data-app="home"] .hc-pane > .hc-sec[data-sec="abstand"] { display: flex; flex-direction: column; gap: 8px; }
+  html[data-app="home"] [data-sec="abstand"] .hc-figures:has([aria-invalid="true"]) > .hc-step:not(:has([aria-invalid="true"])) { display: none; }
+  html[data-app="home"] [data-sec="abstand"] > .field-error { flex: none; min-height: 76px; margin: 0; line-height: 1.35; }
+  html[data-app="home"] [data-sec="abstand"] > .hc-figures:has(.hc-step:last-child [aria-invalid="true"]) + .field-error { order: -1; }
+  html[data-app="home"] #hc-size .nail-box { margin: 0; padding: 0; background: none; }
+  html[data-app="home"] #hc-size .nail-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; height: 76px; }      /* the sentence and its button in one row; with "Stimmt für alle" the sentence stands above both */
+  html[data-app="home"] #hc-size .nail-box:has([data-size="all"]) { grid-template-columns: minmax(0, 1fr); align-content: center; }
+  html[data-app="home"] #hc-size .nail-box h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }      /* its size stands in the two fields above */
+  html[data-app="home"] #hc-size .nail-box > p { display: none; }
+  html[data-app="home"] #hc-size .nail-box > .is-short { display: block; font-size: 13px; line-height: 18px; }
+  html[data-app="home"] #hc-size .hc-size-acts { flex-wrap: nowrap; margin: 0; }
+  html[data-app="home"] #hc-size .hc-size-acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; white-space: nowrap; }
+  /* The hanger: the field and the buttons always stand in view, only the words above them may scroll. The title is the topic's name. */
+  html[data-app="home"] #hc-hang .nail-box { display: flex; flex-direction: column; box-sizing: border-box; height: 160px; margin: 0; padding: 8px 12px; }
+  html[data-app="home"] #hc-hang .nail-say { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  html[data-app="home"] #hc-hang .nail-say h2 { font-size: 14px; line-height: 17px; }
+  html[data-app="home"] #hc-hang .is-ask .nail-say h2, html[data-app="home"] #hc-hang .nail-say:has(.nail-said) > p:not(.nail-said) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] #hc-hang .nail-say p { font-size: 13px; line-height: 17px; }
+  html[data-app="home"] #hc-hang .nail-box:has(> .field-error) > .nail-say { display: none; }
+  html[data-app="home"] #hc-hang .nail-box > .field-error { order: -1; flex: 1 1 0; margin: 0; line-height: 17px; }      /* what is wrong stands where the words were */
+  html[data-app="home"] #hc-hang .nail-form { flex: none; flex-wrap: nowrap; margin-top: 4px; }
+  html[data-app="home"] #hc-hang .nail-form .btn { flex: none; padding: 0 12px; }
+  html[data-app="home"] #hc-hang .nail-field { margin: -1px 0; }      /* 44 px with its line */
+  html[data-app="home"] #hc-hang .nail-form.is-two { gap: 6px; }
+  html[data-app="home"] #hc-hang .nail-form.is-two .nail-field { flex: 1 1 0; padding: 0 8px; font-size: 13px; }
+  html[data-app="home"] .panel-right #frame-editor #hc-hang .is-two input { font-size: 16px; }
+  html[data-app="home"] #hc-hang .nail-acts { display: flex; flex: none; gap: 8px; margin-top: 8px; }
+  html[data-app="home"] #hc-hang .nail-acts > * { flex: 1 1 0; min-width: 0; height: 44px; margin: 0; padding: 0 8px; white-space: nowrap; text-align: center; }
+  html[data-app="home"] #hc-hang .nail-box > .nail-more-link { flex: none; align-self: flex-start; height: 44px; padding: 0 8px 0 0; }
+  html[data-app="home"] .hc-pane > .hc-sec:has(> #hc-ledge > #hc-stand:not([hidden])) > #hc-ledge { position: absolute; z-index: 2; top: 2px; right: var(--ledge-end, 88px); margin: 0; }      /* "Auf die Leiste stellen": in the head, the page below is full */
+  html[data-app="home"] .hc-ledge #hc-stand { width: auto; height: 44px; padding: 0 8px; background: none; color: var(--blue); white-space: nowrap; }
+  html[data-app="home"] .hc-ledge { margin: 0 0 8px; }
+  html[data-app="home"] .hc-strip { box-sizing: border-box; height: 160px; margin: 0 -16px; padding: 4px 16px 0; align-items: flex-start; overflow-x: auto; scrollbar-width: none; }
+  html[data-app="home"] .hc-pane > .hc-sec[data-sec="museum"] { overflow: visible; }
+  html[data-app="home"] #hc-exact { position: absolute; z-index: 2; top: 2px; right: -8px; display: flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; color: var(--text-muted); font-size: 14px; line-height: 1; letter-spacing: -0.01em; }
+  html[data-app="home"] #hc-exact::after { display: none; }
+  html[data-app="home"] #hc-exact svg { flex: none; width: 20px; height: 20px; margin: 0; }
+  html[data-app="home"] #hc-exact[aria-expanded="true"] { color: var(--blue); }
+  html[data-app="home"] #frame-editor:not(.is-exact) #home-card:is([data-page="rahmen-leiste"], [data-page="rahmen-mat"], [data-page="rahmen-form"], [data-page="eigene"]) #hc-exact { display: none; }      /* there "Für alle" or the way back has the head */
 }
-/* Narrow sheets (a phone under 389 px, every phone on its side: the sheet is 288 px inside): four tiles and "Eigene" fit without scrolling. */
-@media (max-width: 388px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (max-width: 760px) {
-  html[data-app="home"] .hc-prev { width: 46px; height: 46px; }
-  html[data-app="home"] #home-card .hc-opt { min-width: 46px; }
-  html[data-app="home"] #hc-colors, html[data-app="home"] .hc-chips:not(.is-two) { gap: 10px; }
-  html[data-app="home"] .hc-chips:not(.is-two) .hc-look-own { width: 56px; height: 46px; }
-  html[data-app="home"] .hc-subs button { padding: 0 6px; }
+/* 390 px carry the four topics and the word beside its sign; below, the sign alone. */
+@media (max-width: 389px) and (orientation: portrait) {
+  html[data-app="home"] .hc-pane { --ledge-end: 40px; }
+  html[data-app="home"] #hc-formats .hc-tile { font-size: 13px; }      /* 61 × 91.5 keeps its air */
+  html[data-app="home"] :is(.hc-forall, #hc-exact) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (orientation: landscape) and (max-height: 500px), (orientation: landscape) and (max-width: 760px) {
-  html[data-app="home"] .hc-chips:not(.is-two) { flex-wrap: wrap; overflow: visible; }      /* the sheet beside the wall is narrower than four tiles and "Eigene": the field takes a line of its own */
+@media (max-width: 374px) and (orientation: portrait) {
+  html[data-app="home"] body[data-home-bar="picture"] .app-body > .panel-right { padding-inline: 12px; }
+  html[data-app="home"] .hc-tiles { gap: 6px; }
+  html[data-app="home"] .hc-tile { font-size: 13px; }
+  html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 14px; }
+  html[data-app="home"] #hc-formats .hc-tile { font-size: 13px; }
+  html[data-app="home"] .hc-value [data-unit], html[data-app="home"] #hc-hang .is-two .nail-field > span:last-child { display: none; }
+  html[data-app="home"] #hc-hang .nail-say .nail-said { font-size: 12px; letter-spacing: -0.02em; }
+  html[data-app="home"] .wc { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; }      /* four signs of 44 px; the rest is the field's */
+  html[data-app="home"] .hc-strip { margin: 0 -12px; padding-inline: 12px; }
+  html[data-app="home"] #home-card[data-tape] .hc-figures.is-pair { grid-template-columns: minmax(0, 1fr); grid-row: span 2; }      /* 4′ 9 1/2″ needs the whole row: the usual sizes follow below */
+  html[data-app="home"] #home-card[data-tape] :is(#hc-size, .hc-grid > .field-error) { order: -1; }
+}
+@media (max-width: 340px) and (orientation: portrait) {
+  html[data-app="home"] .hc-subs button { font-size: 13px; }
+  html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; }
+  html[data-app="home"] .hc-tiles.is-5 .hc-tile:not(.is-number) { font-size: 12px; }
+}
+/* Beside the wall: every topic, one under the other, with its name and "Für alle" in its head. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] .hc-subs, html[data-app="home"] #hc-exact svg { display: none; }
+  html[data-app="home"] .hc-sec { margin: 0 -16px; padding: 4px 16px 20px; border-top: 1px solid var(--border); }
+  html[data-app="home"] .hc-sec > h2 { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+  html[data-app="home"] .hc-sec > h2 .hc-forall { margin-right: -8px; }
+  html[data-app="home"] .hc-sec > h2 .hc-back { margin-left: -8px; }
+  html[data-app="home"] #hc-pane-rahmen:has(#hc-size:not(:empty)) > [data-sec="groesse"] { order: -1; }      /* the open question first */
+  html[data-app="home"] .hc-stage { order: -2; margin-bottom: 16px; }
+  html[data-app="home"] .hc-tile { font-size: 12px; letter-spacing: 0; }
+  html[data-app="home"] .hc-tiles.is-3 .hc-tile { font-size: 14px; }
+  html[data-app="home"] .hc-tiles.is-2 { grid-auto-rows: 76px; }
+  html[data-app="home"] .hc-tiles.is-2 .hc-tile { font-size: 13px; }
+  html[data-app="home"] .hc-tiles.is-5 { gap: 4px; }
+  html[data-app="home"] .hc-tiles.is-4 { gap: 6px; }
+  html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 14px; }
+  html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; }
+  html[data-app="home"] #hc-formats { gap: 4px; }
+  html[data-app="home"] .hc-strip { flex-wrap: wrap; gap: 8px; max-height: 314px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: thin; }      /* two rows and a half: "Deine Fotos" is near, and one sees that it goes on */
+  html[data-app="home"] .wc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 108px 44px auto; }      /* the field has the whole width of the column */
+  html[data-app="home"] .wc-code { grid-row: 3; }
+  html[data-app="home"] .hc-pic img { height: 92px; }
+  html[data-app="home"] .hc-pic.is-all { height: 92px; }
+  html[data-app="home"] #hc-hang .nail-box, html[data-app="home"] #hc-size .nail-box { margin-top: 0; }
+  html[data-app="home"] #hc-exact { margin: 0; }
+  html[data-app="home"] #home-card[data-page="eigene"] #hc-exact { display: none; }
+}
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {      /* the sheet of a small phone on its side is 229 px inside: two and three tiles beside each other */
+  html[data-app="home"] .hc-tiles.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 76px; }
+  html[data-app="home"] .hc-tiles#hc-formats { grid-auto-rows: 48px; }
+  html[data-app="home"] .hc-tiles.is-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 44px; }
+  html[data-app="home"] .hc-tiles.is-3 .hc-tile { font-size: 13px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] .hc-strip { max-height: 190px; }
 }
 
 /* ---- Studio look, step 2b: the small bar for the chosen picture, at a fixed place (WandFull.task) ---- */
