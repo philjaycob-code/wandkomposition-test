@@ -38,7 +38,7 @@ const task = window.WandFull && WandFull.on() ? WandFull.task(true) : null;
 if (task) row.push(task);
 const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet
 const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
-const phone = room ? r.top + room.top - 8 : 0;
+const phone = room ? Math.max(r.top + room.top - 8, WandFull.headEnd()) : 0;
 const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
 const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
 const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);

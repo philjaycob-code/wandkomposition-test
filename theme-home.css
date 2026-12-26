@@ -762,6 +762,8 @@ html[data-app="home"] #home-many { display: none; }
 
   /* "•••": the start column, without the tools (they are in the dock). */
   html[data-app="home"] .hs-menu .home-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; overflow: visible; }
+  html[data-app="home"] .home-saved { margin: 0; padding-left: 4px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+  html[data-app="home"] .home-saved:empty { display: none; }
   html[data-app="home"] .home-brand { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding-left: 4px; font-size: 17px; font-weight: 500; letter-spacing: -0.04em; text-transform: lowercase; color: var(--ink); }
   html[data-app="home"] .home-brand i { width: 24px; height: 24px; background: var(--brand-mark, url(brand/mark.svg)) center / contain no-repeat; }
   html[data-app="home"] .hs-menu > .toolbar-menu { display: none; }
@@ -847,6 +849,30 @@ html[data-app="home"] #home-many { display: none; }
 @media (min-width: 1100px) and (orientation: landscape) and (pointer: fine) {
   html[data-app="home"] .header-actions > #btn-export-open { display: inline-flex !important; order: 9; height: 36px; min-height: 36px; margin-left: 8px; padding: 0 16px; border-radius: 18px; background: var(--fill); color: var(--on-fill); font-size: 15px; }
   html[data-app="home"] .home-row[data-home="click:btn-export-open"] { display: none; }
+}
+
+/* "Nicht gespeichert" (autosave.js), there only while saving does not work: a soft patch, one line, 44 px high. In the header where
+   it has room: before "Rückgängig", on an upright iPad before the three views. A phone's header is full (at 320 px not one pixel is
+   free): there it hangs under it at the right, over the ceiling of the wall; "Umschauen" and the hint of 3D step down for it,
+   the small bar and messages as well (home-full.js headEnd). */
+@media screen {
+  html[data-app="home"] #save-state { position: absolute; top: calc(var(--edge-t) + 4px); right: calc(104px + 3 * var(--seg-w) + var(--edge-r)); order: 3; flex: none; box-sizing: border-box; height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); font: 500 14px/1 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #save-state[hidden] { display: none; }
+  html[data-app="home"] #save-state:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] #save-state { position: static; padding: 0 10px; }
+}
+@media (max-width: 700px) {
+  html[data-app="home"] #save-state { position: absolute; top: calc(100% + 8px); right: calc(8px + var(--edge-r)); padding: 0 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.12); }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (pointer: fine) {
+  html[data-app="home"]:has(#save-state:not([hidden])) .view-more { top: calc(100% + 64px); }
+  html[data-app="home"]:has(#save-state:not([hidden])) .look-tip { margin-top: 48px; }
+  html[data-app="home"] body:is([data-home-view="settings"], [data-home-sheet-size="large"]) #save-state { display: none; }      /* a sheet pulled up to the header covers it, as it covers the wall: its title and "Fertig" stay free */
+}
+@media (max-width: 700px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] #save-state { right: auto; left: calc(8px + var(--edge-l)); }      /* the sheets stand at the right here */
 }
 
 /* Phone, either way up: every button of the toolbar and the grabber of a sheet can be hit with a finger (44 px),

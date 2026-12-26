@@ -781,6 +781,7 @@ if (window.WandInsight) WandInsight.note('undo');
 const was = _framePlaces();
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex]);
+if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
 _flyBack(was);
 }
@@ -789,6 +790,7 @@ if (state.historyIndex >= state.history.length - 1) return;
 const was = _framePlaces();
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex]);
+if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
 _flyBack(was);
 }
@@ -2521,18 +2523,21 @@ document.getElementById('fe-orient-portrait').addEventListener('click', () => se
 document.getElementById('fe-orient-landscape').addEventListener('click', () => setOrientation('landscape'));
 const fileInput = document.getElementById('fe-image-file');
 document.getElementById('fe-image-upload-label').addEventListener('click', () => { if (WandPlan.allow('images')) fileInput.click(); });
-fileInput.addEventListener('change', async (e) => {
+const readIn = async (e) => {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f || !e.target.files[0] || !WandPlan.allow('images')) return;
-const file = e.target.files[0];
+const file = e.target.files[0], plan = WandProjects._opened;
+const moved = () => { if (WandProjects._opened === plan) return false; showRuleToast('Das Bild wurde nicht eingesetzt, weil inzwischen ein anderes Projekt geöffnet wurde.'); return true; };
 e.target.value = ''; // reset so same file can be re-uploaded
 const store = !!window.WandLocalImages && await WandLocalImages.initImageStore().then(() => true, () => false);
+if (moved()) return;
 if (window.WandImagePool && store) {
 try {
 const asset = await WandImagePool.addImageFromFile(file, {
 onError: (m) => showRuleToast(m),
 onWarn:  (m) => console.warn('[Upload]', m),
 });
+if (moved()) return;
 if (asset) {
 WandImagePool.applyAssetToFrame(asset.id, f.id, { commitHistory: false });
 saveToHistory();
@@ -2572,7 +2577,8 @@ saveToHistory();
 render(); updateFrameEditor();
 };
 reader.readAsDataURL(file);
-});
+};
+fileInput.addEventListener('change', e => { WandAutosave.hold(1); readIn(e).finally(() => WandAutosave.hold(-1)); });
 function _removeImageFromCurrentFrame() {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f) return;

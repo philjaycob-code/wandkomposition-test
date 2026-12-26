@@ -66,10 +66,19 @@ const now = 'tone-' + WandTone.get(), el = document.getElementById('home-start')
 for (const b of document.querySelectorAll('.home-tone [data-home]')) b.setAttribute('aria-pressed', String(b.dataset.home === now));
 if (el && el._html != null) el._html = _whStart();          // the remembered text matches the page again
 };
+const _whSavedText = () => WandProjects.savedText() || (WandAutosave.on() ? 'Dein Plan wird von selbst gespeichert.' : '');
+const _whSaved = t => `<p class="home-saved" id="home-saved">${escHtml(t)}</p>`;
+WandHome.savedMark = () => {
+const p = document.getElementById('home-saved'), el = document.getElementById('home-start'), old = p && p.textContent, now = _whSavedText();
+if (!p || old === now) return;
+p.textContent = now;
+if (el && el._html != null) el._html = el._html.replace(_whSaved(old), _whSaved(now));      // the remembered text matches the page again
+};
 function _whStart() {
 return `${_whWall()}
     ${window.WandStuds && !WandHome._wall ? WandStuds.cardsHtml() : ''}
     ${WandTour.running() ? '' : `<button type="button" class="home-try" data-home="tour" aria-description="${state.frames.length ? 'Drei Handgriffe an deiner Wand' : 'Drei Handgriffe, mit drei Bildern zum Üben'}">Ausprobieren</button>`}
+    ${_whSaved(_whSavedText())}
     ${_whMenuRows()}
     ${_whTone()}
     <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>
@@ -221,7 +230,6 @@ const redo = document.getElementById('btn-redo'), room = window.WandRoom && wind
 return `<div class="home-rows">
     ${row('hang', 'Aufhängen', 'Schritt für Schritt an der Wand', ' data-insight="hang-entry"')}
     ${row('click:btn-project-manager', 'Projekte', 'Öffnen, neu anlegen')}
-    ${row('click:btn-project-save', 'Speichern', '')}
     ${row('click:btn-export-open', 'Exportieren', 'Masse, Bohrplan, Einkaufsliste')}
     <button type="button" class="home-row" id="btn-home-select" data-home="select" aria-description="Mehrere Bilder ausrichten, verteilen, gleich gross machen"${state.frames.length ? '' : ' disabled'}><b>Auswählen</b></button>
     ${row('click:btn-redo', 'Wiederholen', '', redo && redo.disabled ? ' disabled' : '')}

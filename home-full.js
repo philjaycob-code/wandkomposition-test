@@ -297,6 +297,10 @@ if (!bar || !WandFull.on() || (innerHeight < 520 && innerHeight > innerWidth)) r
 return 48 + WandFull._taskAir() + (innerHeight <= 620 ? 0 : 4);
 };
 WandFull.TASK_HOLD_MS = 600;
+WandFull.headEnd = function () {
+const b = document.getElementById('save-state');
+return Math.max(document.querySelector('.app-header').getBoundingClientRect().bottom, b && b.checkVisibility() ? b.getBoundingClientRect().bottom : 0);
+};
 WandFull._guard = function (r) {          // a rectangle: lie there; true: stay a moment longer; null: away
 const g = document.getElementById('home-task-guard');
 if (!g) return;
@@ -331,7 +335,7 @@ const seen = (one ? [one] : whole.frameIds.map(getFrame).filter(Boolean)).filter
 .map(f => { const a = toSvg(f.x, f.y), b = toSvg(f.x + f.width, f.y + f.height); return { left: w.left + a.x, top: w.top + a.y, right: w.left + b.x, bottom: w.top + b.y }; })
 .filter(r => !(r.right < 0 || r.left > edge || r.bottom < top || r.top > bottom));
 show = seen.length > 0;
-const half = span / 2 - off, on = at => seen.some(r => r.left < left + half && r.right > left - half && r.top < at + 48 && r.bottom > at), up = Math.round(top + WandFull._taskAir());
+const half = span / 2 - off, on = at => seen.some(r => r.left < left + half && r.right > left - half && r.top < at + 48 && r.bottom > at), up = Math.round(WandFull.headEnd() + WandFull._taskAir());
 if (show && on(y) && !on(up)) y = up;
 if (ask) return show ? { left: left - half, right: left + half, top: y, bottom: y + 48 } : null;
 }

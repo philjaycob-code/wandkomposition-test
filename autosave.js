@@ -1,0 +1,188 @@
+window.WandAutosave = window.WandAutosave || {};
+WandAutosave.QUIET_MS = 1000;
+WandAutosave.MAX_MS = 10000;
+WandAutosave._timer = WandAutosave._say = 0;
+WandAutosave._since = 0;          // the first change not written yet
+WandAutosave._stopped = null;     // why nothing is written: 'newer' | 'gone' | 'version' | 'full' | 'blocked'
+WandAutosave._told = null;        // the reason already told; both go as soon as all is saved (updateProjectHeader)
+WandAutosave._holds = 0;
+WandAutosave._down = new Set();   // pointers pressed
+WandAutosave._typed = 0;          // the last key in a field, or when it was entered
+const _waTest = new URLSearchParams(location.search);
+WandAutosave.on = () => document.documentElement.dataset.app === 'home' && (!_waTest.has('test') || _waTest.get('autosave') === '1');
+WandAutosave.touch = function () {
+if (!WandAutosave.on()) return;
+const now = Date.now();
+WandAutosave._since = WandAutosave._since || now;
+_waIn(Math.max(0, Math.min(WandAutosave.QUIET_MS, WandAutosave._since + WandAutosave.MAX_MS - now)));
+};
+function _waIn(ms) { clearTimeout(WandAutosave._timer); WandAutosave._timer = setTimeout(_waRun, ms); }
+const _waDrag = () => WandAutosave._down.size > 0 || !!(state.drag || state.zoneDrag || state._guideDrag);
+const _waHeld = () => _waDrag() || !!document.getElementById('hang-mode');
+const _waReading = () => WandAutosave._holds > 0 && !document.hidden && Date.now() - WandAutosave._since < WandAutosave.MAX_MS;
+WandAutosave.hold = by => { WandAutosave._holds = Math.max(0, WandAutosave._holds + by); };
+const _waTyping = () => !!document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]') && Date.now() - WandAutosave._typed < WandAutosave.MAX_MS;
+WandAutosave.why = () => WandProjects.changedElsewhere()
+|| (WandAutosave.on() && WandProjects._newerId && WandProjects._newerId === state.project.currentProjectId ? 'version' : null);
+function _waRun() {
+if (!WandProjects.hasUnsavedChanges()) { WandAutosave._since = 0; return; }
+if (_waHeld() || _waReading()) { _waIn(300); return; }
+WandAutosave._since = 0;
+_waSave();
+}
+WandAutosave.flush = function () {
+if (WandAutosave.on() && WandProjects.hasUnsavedChanges() && !_waDrag()) _waSave();
+};
+function _waSave(asked) {
+const p = state.project;
+if (!asked && !p.currentProjectId && state.historyIndex <= 0 && !(state.walls || []).length && !(state.variants || []).length && !(state.imageAssets || []).length) { WandProjects.markProjectClean(); return; }
+const why = WandAutosave.why();
+if (why) { _waFail(why); return; }
+const known = WandProjects._stored;
+let fresh = false;                                         // not stored at all so far
+WandProjects._quiet = true;
+try {
+if (!p.currentProjectId) {
+p.currentProjectId = WandProjects._generateId();
+p.currentProjectName = p.currentProjectName || 'Unbenanntes Projekt';
+p._createdAt = new Date().toISOString();
+}
+const project = WandProjects.serializeCurrentProject();
+fresh = WandProjects._storedAt(project.id) === null;
+WandProjects.saveProject(project);
+if (WandProjects.getLastProjectId() !== project.id) WandProjects.setLastProjectId(project.id);
+p.lastSavedAt = project.updatedAt;
+WandProjects.markProjectClean();
+} catch (e) {
+console.warn('[Speichern] nicht möglich:', e);
+if (fresh && WandProjects._stored !== known && !WandProjects.getProjectIndex().some(q => q.id === p.currentProjectId)) { localStorage.removeItem(_PK.PREFIX + p.currentProjectId); WandProjects._stored = known; }
+_waFail(e && e.name === 'QuotaExceededError' ? 'full' : 'blocked');
+_waIn(WandAutosave.MAX_MS);                              // room may be made without another change
+} finally { WandProjects._quiet = false; }
+}
+function _waFail(why) {
+WandAutosave._stopped = why;
+WandProjects.updateProjectHeader();
+_waTell();
+}
+function _waTell() {
+clearTimeout(WandAutosave._say);
+const why = WandAutosave._stopped;
+if (!why || WandAutosave._told === why) return;
+if (document.hidden || _waHeld() || _waTyping() || document.querySelector('#wand-ask, #home-first') || (window.WandDialogs && WandDialogs.top())) {
+WandAutosave._say = setTimeout(_waTell, 1000);
+return;
+}
+WandAutosave.ask(why);
+}
+WandAutosave.now = function () {
+if (document.querySelector('#wand-ask, #home-first')) return false;            // that is answered first
+WandAutosave._told = null;
+if (_waHeld()) { _waIn(300); return false; }                                   // something half done: as soon as it ends
+if (WandAutosave.refuse()) return false;
+if (WandProjects.hasUnsavedChanges() || !state.project.currentProjectId) _waSave(true);
+if (WandProjects.hasUnsavedChanges()) {
+if (!WandAutosave._told && WandAutosave._stopped) WandAutosave.ask(WandAutosave._stopped);      // asked for: an answer now, also from within a field or the open list
+return false;
+}
+WandProjects._showToast('Projekt gespeichert.');
+return true;
+};
+WandAutosave.sign = function (failed) {
+const b = document.getElementById('save-state');
+if (!b || b.hidden === !failed) return;
+const had = document.activeElement === b;
+b.hidden = !failed;
+document.getElementById('save-state-say').textContent = failed ? 'Deine letzten Änderungen sind nicht gespeichert.' : '';
+if (had) document.getElementById('btn-header-more').focus({ preventScroll: true });
+if (window.WandFull) WandFull.task();                                          // the small bar and a message keep clear of it
+if (document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();
+};
+WandAutosave.refuse = function () {
+const why = WandAutosave.why();
+if (!why) return false;
+WandAutosave._stopped = why;
+WandProjects.updateProjectHeader();
+WandAutosave.ask(why);
+return true;
+};
+const _WA_FILE = { cancel: 'Weiter planen', buttons: [{ id: 'projects', label: 'Projekte öffnen', kind: 'primary' }] };
+const _WA_ASK = {
+newer: () => (WandPlan.isFree() ? {
+title: 'In einem anderen Fenster gespeichert',
+text: 'Dieses Projekt wurde inzwischen in einem anderen Fenster geändert. Damit dort nichts verloren geht, speichert dieses Fenster nicht mehr.\n\n„Neueren Stand öffnen“ verwirft die letzten Änderungen in diesem Fenster. „Diesen Stand behalten“ überschreibt die Änderungen aus dem anderen Fenster.',
+cancel: 'Später', buttons: [{ id: 'open', label: 'Neueren Stand öffnen', kind: 'primary' }, { id: 'keep', label: 'Diesen Stand behalten', kind: 'danger' }],
+} : {
+title: 'In einem anderen Fenster gespeichert',
+text: 'Dieses Projekt wurde inzwischen in einem anderen Fenster geändert. Damit dort nichts verloren geht, speichert dieses Fenster nicht mehr.\n\n„Als Kopie speichern“ behält beides. „Neueren Stand öffnen“ verwirft die letzten Änderungen in diesem Fenster.',
+cancel: 'Später', buttons: [{ id: 'copy', label: 'Als Kopie speichern', kind: 'primary' }, { id: 'open', label: 'Neueren Stand öffnen', kind: 'danger' }],
+}),
+gone: () => ({
+title: 'In einem anderen Fenster gelöscht',
+text: `Dieses Projekt ist nicht mehr gespeichert, du siehst es nur noch hier. ${WandProjects._blind ? 'Wenn du es wieder speicherst, können eigene Bilder darin fehlen.' : '„Wieder speichern“ holt es mit seinen Bildern zurück.'}`,
+cancel: 'Später', buttons: [{ id: 'keep', label: 'Wieder speichern', kind: 'primary' }],
+}),
+version: () => (WandPlan.isFree() ? {
+title: 'Aus einer neueren Version der App',
+text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Trotzdem speichern“ entfernt, was diese Version noch nicht kennt.',
+cancel: 'Später', buttons: [{ id: 'keep', label: 'Trotzdem speichern', kind: 'danger' }],
+} : {
+title: 'Aus einer neueren Version der App',
+text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Als Kopie speichern“ lässt das Projekt, wie es ist. „Trotzdem speichern“ entfernt, was diese Version noch nicht kennt.',
+cancel: 'Später', buttons: [{ id: 'copy', label: 'Als Kopie speichern', kind: 'primary' }, { id: 'keep', label: 'Trotzdem speichern', kind: 'danger' }],
+}),
+full: () => ({
+title: 'Der Speicher ist voll',
+text: 'Deine letzten Änderungen sind noch nicht gespeichert. Lösch unter „Projekte“ eines, das du nicht mehr brauchst, oder sichere dieses dort als Datei.', ..._WA_FILE,
+}),
+blocked: () => ({
+title: 'Speichern geht gerade nicht',
+text: 'Der Browser lässt hier nichts speichern. Sichere dein Projekt unter „Projekte“ als Datei, bevor du das Fenster schliesst.', ..._WA_FILE,
+}),
+};
+WandAutosave.ask = function (why) {
+WandAutosave._told = why;
+const { text, ...opts } = _WA_ASK[why](), p = state.project, id = p.currentProjectId, at = WandProjects._storedAt(id);
+WandDialogs.ask(text, opts, answer => {
+if (answer === 'projects') { WandProjects.openProjectManagerModal(); return; }
+if (p.currentProjectId !== id) return;                   // another project was opened meanwhile
+if (answer === 'open') WandProjects.openProject(id);
+else if (answer === 'copy' || answer === 'keep') {
+if (answer === 'copy') {
+p.currentProjectId = WandProjects._generateId();
+p.currentProjectName = `${p.currentProjectName || 'Unbenanntes Projekt'} Kopie`;
+p._createdAt = new Date().toISOString();
+} else {
+if (why !== 'version') WandProjects._stored = { id, at };
+if (why !== 'newer') WandProjects._newerId = null;
+}
+WandAutosave._told = null;
+_waSave(true);                                         // the quiet way: a full storage is told by the app, not by the browser
+if (!WandProjects.hasUnsavedChanges()) WandProjects._showToast('Projekt gespeichert.');
+}
+});
+};
+(function initAutosave() {
+if (!WandAutosave.on()) return;
+const sign = document.createElement('button'), say = document.createElement('p');
+sign.type = 'button'; sign.id = 'save-state'; sign.hidden = true; sign.textContent = 'Nicht gespeichert';
+sign.setAttribute('aria-description', 'Zeigt, warum, und was du tun kannst');
+sign.addEventListener('click', () => WandAutosave.now());
+say.id = 'save-state-say'; say.className = 'visually-hidden'; say.setAttribute('role', 'status');
+document.querySelector('.header-actions').prepend(sign);
+document.body.append(say);                                // not in the header: that one is inert while only the wall shows
+const down = WandAutosave._down, up = e => down.delete(e.pointerId);
+const lifted = e => { if (!e.touches.length) down.clear(); };
+addEventListener('pointerdown', e => {
+if (e.isPrimary) down.clear();                          // a first finger: whatever is still noted is long gone
+down.add(e.pointerId);
+for (const [type, fn] of [['pointerup', up], ['pointercancel', up], ['touchend', lifted], ['touchcancel', lifted]]) e.target.addEventListener(type, fn);
+}, true);
+addEventListener('pointerup', up, true);
+addEventListener('pointercancel', up, true);
+addEventListener('pointermove', e => { if (!e.buttons) up(e); }, true);      // let go outside the window
+addEventListener('blur', e => { if (e.target === window) down.clear(); });
+for (const type of ['keydown', 'input', 'focusin']) addEventListener(type, () => { WandAutosave._typed = Date.now(); }, true);
+addEventListener('pagehide', WandAutosave.flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) WandAutosave.flush(); else _waTell(); });
+})();

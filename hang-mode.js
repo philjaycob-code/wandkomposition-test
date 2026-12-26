@@ -32,11 +32,19 @@ const _hmSide = d => (_hmEven(d) ? 'genau senkrecht' : `${_hmLen(Math.abs(d))} n
 const _hmHigh = d => (_hmEven(d) ? 'gleich hoch' : `${_hmLen(Math.abs(d))} ${d > 0 ? 'höher' : 'tiefer'}`);
 const _hmMore = (holes, ledge) => ledge && holes.length > 2 ? [`Alle ${holes.length} Löcher liegen gleich hoch. Von Loch 1 nach rechts: ${holes.slice(1).map(h => _hmLen(h.left - holes[0].left)).join('; ')}.`]
 : holes.slice(1).map((h, i) => `Loch ${i + 2}: ${_hmEven(h.left - holes[0].left) ? 'genau senkrecht zu' : `${_hmSide(h.left - holes[0].left)} von`} Loch 1, ${_hmHigh(h.floor - holes[0].floor)}.`);
+const _HM_UNSAVED = {
+other: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.',
+newer: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
+version: 'Nicht gesichert: Dieses Projekt stammt aus einer neueren Version der App. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
+gone: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gelöscht. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
+};
 WandHangMode.save = function () {
 const p = state.project;
+const why = WandAutosave.why();
+if (why) { WandHangMode._saved = why; WandProjects.markProjectDirty(); return false; }      // autosave.js asks when the mode is left
 try {
 const old = p.currentProjectId && WandProjects.loadProject(p.currentProjectId);
-if (old && WandHangMode._stamp && old.updatedAt !== WandHangMode._stamp) { WandHangMode._saved = 'other'; return false; }
+if (old && !WandAutosave.on() && WandHangMode._stamp && old.updatedAt !== WandHangMode._stamp) { WandHangMode._saved = 'other'; return false; }
 if (!p.currentProjectId) { p.currentProjectId = WandProjects._generateId(); p.currentProjectName = p.currentProjectName || 'Unbenanntes Projekt'; p._createdAt = new Date().toISOString(); WandProjects.setLastProjectId(p.currentProjectId); }
 const project = WandProjects.serializeCurrentProject();
 project.id = p.currentProjectId; project.name = p.currentProjectName;
@@ -232,7 +240,7 @@ const name = fastener && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fast
 const inStep = ['figures', 'size', 'hanger', 'danger', 'check', 'drill', 'cross', 'hung', 'putOff', 'line', 'lineStill'].includes(s.kind), tool = { level: 'Wasserwaage', laser: 'Laser' }[WandGuide.leveling()];
 const link = (act, t) => (t ? `<button type="button" class="hm-link" data-hang="${act}">${t}</button>` : '');
 const row = (list, cls) => (inStep && list.length ? `<div class="hm-links ${cls}">${list.join('')}</div>` : '');
-const saved = WandHangMode._saved === true ? '' : `<p class="hm-caution" role="alert">${WandHangMode._saved === 'other' ? 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.' : 'Nicht gesichert: Der Speicher ist voll oder gesperrt.'}</p>`;
+const saved = WandHangMode._saved === true ? '' : `<p class="hm-caution" role="alert">${_HM_UNSAVED[WandHangMode._saved] || 'Nicht gesichert: Der Speicher ist voll oder gesperrt.'}</p>`;
 const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh das Klebeband ab. ${put.map(escHtml).join(', ')} ${put.length === 1 ? 'ist' : 'sind'} zurückgestellt.</p>` : '';
 const top = same ? root.querySelector('.hm-body').scrollTop : 0;
 const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one; the light end has only the second
@@ -347,6 +355,7 @@ const id = state.project && state.project.currentProjectId, old = id && WandProj
 WandHangMode._stamp = old ? old.updatedAt : null;
 WandGuide.start();
 if (!WandGuide.blocked()) WandHangMode.save();
+else WandAutosave.flush();                                                  // a change of the last second is not written by any step
 WandHangMode.render('.is-main');
 _hmAwake();
 return true;
