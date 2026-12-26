@@ -94,11 +94,17 @@ console.warn('[Bilder] Aufräumen nicht möglich:', err);
 return n;                                                // the rest goes the next time
 }
 };
+WandProjects.openElsewhere = async function() {
+try {
+WandProjects._windowLock = WandProjects._windowLock || new Promise((done, fail) => navigator.locks.request('wand-open', { mode: 'shared' }, () => { done(); return new Promise(() => {}); }).catch(fail));
+await WandProjects._windowLock;
+return (await navigator.locks.query()).held.filter(l => l.name === 'wand-open').length > 1;
+} catch (err) {
+return null;
+}
+};
 WandProjects.tidyImages = async function() {
-if (!navigator.locks) return 0;
-await new Promise(done => navigator.locks.request('wand-open', { mode: 'shared' }, () => { done(); return new Promise(() => {}); }));      // held as long as this tab lives
-const tabs = (await navigator.locks.query()).held.filter(l => l.name === 'wand-open').length;
-return tabs > 1 ? 0 : WandProjects.removeLooseImages();
+return await WandProjects.openElsewhere() === false ? WandProjects.removeLooseImages() : 0;
 };
 WandProjects.getLastProjectId = function() {
 return localStorage.getItem(_PK.LAST) || null;
@@ -1455,6 +1461,13 @@ WandProjects._showToast('Kein Projekt geladen.');
 return;
 }
 try {
+const elsewhere = await WandProjects.openElsewhere();
+if (elsewhere) {
+WandProjects._showToast('Nichts gelöscht: Schliesse zuerst alle anderen Fenster mit dieser App und bereinige dann noch einmal.');
+return;
+}
+if (elsewhere === null && !await new Promise(answer => WandDialogs.confirm('Ist die App nur in diesem Fenster offen?\n\nBilder, die in einem anderen Fenster noch nicht gespeichert sind, gehen beim Bereinigen verloren. Schliesse die anderen Fenster zuerst.',
+{ ok: 'Bereinigen', danger: true }, () => answer(true), () => answer(false)))) return;
 const removed = await WandProjects.removeLooseImages(img => img.projectId === projectId);
 if (removed > 0) {
 WandProjects._showToast(`${removed} ungenutzte${removed > 1 ? '' : 's'} Bild${removed > 1 ? 'er' : ''} entfernt.`);
@@ -1542,6 +1555,7 @@ const btnBackupImport = document.getElementById('btn-pm-backup-import');
 if (btnBackupImport) btnBackupImport.addEventListener('click', () => WandProjects.importBackup());
 const btnCleanup = document.getElementById('btn-pm-cleanup');
 if (btnCleanup) btnCleanup.addEventListener('click', () => WandProjects.cleanupUnusedImages());
+WandProjects.openElsewhere();      // takes this window's lock before a project opens: old photos it moves into files now are known only here
 addEventListener('load', () => WandProjects.tidyImages());
 const lastId = WandProjects.getLastProjectId();
 if (lastId) {
