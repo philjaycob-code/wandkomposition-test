@@ -8,6 +8,8 @@ WandAutosave._told = null;        // the reason already told; both go as soon as
 WandAutosave._holds = 0;
 WandAutosave._down = new Set();   // pointers pressed
 WandAutosave._typed = 0;          // the last key in a field, or when it was entered
+WandAutosave._half = null;        // the field typed in and not taken over yet
+WandAutosave._look = 0;
 const _waTest = new URLSearchParams(location.search);
 WandAutosave.on = () => document.documentElement.dataset.app === 'home' && (!_waTest.has('test') || _waTest.get('autosave') === '1');
 WandAutosave.touch = function () {
@@ -30,10 +32,45 @@ if (_waHeld() || _waReading()) { _waIn(300); return; }
 WandAutosave._since = 0;
 _waSave();
 }
-WandAutosave.flush = function () {
-if (WandAutosave.on() && WandProjects.hasUnsavedChanges() && !_waDrag()) _waSave();
+WandAutosave.flush = function (field) {
+if (!WandAutosave.on()) return;
+const half = _waDrag();
+if (field && !half) _waTake(field === 'all');
+if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
-function _waSave(asked) {
+const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next';
+const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility());
+const _WA_CODES = '.wc-code input, #home-wall-code';
+function _waTake(all) {
+const el = document.activeElement;
+if (el && el.matches('input, textarea') && (all || !el.matches(`[type="number"], [inputmode="decimal"], [inputmode="numeric"], ${_WA_CODES}`))) {
+if (el.closest('#inline-edit-overlay')) commitInlineGapEdit(true);
+else {
+const code = el.matches('.wc-code input') && el.value;
+el.blur();
+const back = el.isConnected ? el : el.id && document.getElementById(el.id);
+if (back) back.focus({ preventScroll: true });
+if (back && back.getAttribute('aria-invalid') === 'true') return false;
+if (code !== false && !WandColour.parse(code)) return false;                      // colour.js has said so and put the old code back
+if (el.id === 'home-wall-code' && !document.getElementById('room-colour-bad').hidden) return false;
+}
+}
+if (!all) return true;
+for (const form of new Set(_waOpenFigures().map(i => i.closest('form')))) {
+if (!form.isConnected) continue;
+form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));       // not requestSubmit: the page may be on its way out
+if (form.isConnected) return false;                                                 // taken over, each of them goes or is drawn anew
+}
+return true;
+}
+function _waFinished(project) {
+const step = state.history[state.historyIndex], d = step && JSON.parse(step), s = project.state;
+if (!d || (d.wallId && d.wallId !== state.activeWallId)) return;
+for (const k of ['frames', 'constraints', 'frameTypes', 'guides', 'guideLocks', 'decisions', 'groups']) if (Array.isArray(d[k])) s[k] = d[k];
+for (const f of s.frames) delete f._top;                   // as in sanitizeStateForSave
+s.wall = { ...d.wall, mounting: s.wall.mounting || null };
+}
+function _waSave(asked, half) {
 const p = state.project;
 if (!asked && !p.currentProjectId && state.historyIndex <= 0 && !(state.walls || []).length && !(state.variants || []).length && !(state.imageAssets || []).length) { WandProjects.markProjectClean(); return; }
 const why = WandAutosave.why();
@@ -48,11 +85,13 @@ p.currentProjectName = p.currentProjectName || 'Unbenanntes Projekt';
 p._createdAt = new Date().toISOString();
 }
 const project = WandProjects.serializeCurrentProject();
+if (half) _waFinished(project);
 fresh = WandProjects._storedAt(project.id) === null;
 WandProjects.saveProject(project);
 if (WandProjects.getLastProjectId() !== project.id) WandProjects.setLastProjectId(project.id);
 p.lastSavedAt = project.updatedAt;
 WandProjects.markProjectClean();
+if (half) { const plan = WandProjects._opened; setTimeout(() => { if (WandProjects._opened === plan) WandProjects.markProjectDirty(); }, 0); }
 } catch (e) {
 console.warn('[Speichern] nicht möglich:', e);
 if (fresh && WandProjects._stored !== known && !WandProjects.getProjectIndex().some(q => q.id === p.currentProjectId)) { localStorage.removeItem(_PK.PREFIX + p.currentProjectId); WandProjects._stored = known; }
@@ -65,20 +104,32 @@ WandAutosave._stopped = why;
 WandProjects.updateProjectHeader();
 _waTell();
 }
+const _waBusy = () => document.hidden || _waHeld() || _waTyping() || !!document.querySelector('#wand-ask, #home-first') || !!(window.WandDialogs && WandDialogs.top());
+WandAutosave.CALM_MS = 1200;
+const _waTouched = () => !!window.WandDialogs && WandDialogs._press.down > 0 && performance.now() - Math.max(WandDialogs._press.down, WandDialogs._press.up) < WandAutosave.CALM_MS;
 function _waTell() {
 clearTimeout(WandAutosave._say);
 const why = WandAutosave._stopped;
 if (!why || WandAutosave._told === why) return;
-if (document.hidden || _waHeld() || _waTyping() || document.querySelector('#wand-ask, #home-first') || (window.WandDialogs && WandDialogs.top())) {
+if (_waBusy() || _waTouched()) {
 WandAutosave._say = setTimeout(_waTell, 1000);
 return;
 }
 WandAutosave.ask(why);
 }
+const _waHalf = () => (!!WandAutosave._half && WandAutosave._half === document.activeElement) || _waOpenFigures().length > 0;
+function _waFresh() {
+clearTimeout(WandAutosave._look);
+if (document.hidden || WandProjects.hasUnsavedChanges()) return;
+if (_waBusy() || _waTouched() || _waHalf() || WandAutosave._holds || (window.WandTour && WandTour.running())) { WandAutosave._look = setTimeout(_waFresh, 1000); return; }
+if (WandProjects.changedElsewhere() !== 'newer') return;
+if (WandProjects.openProject(state.project.currentProjectId)) WandProjects._showToast('Du siehst jetzt den Stand aus dem anderen Fenster.');
+}
 WandAutosave.now = function () {
 if (document.querySelector('#wand-ask, #home-first')) return false;            // that is answered first
 WandAutosave._told = null;
 if (_waHeld()) { _waIn(300); return false; }                                   // something half done: as soon as it ends
+if (!_waTake(true)) return false;
 if (WandAutosave.refuse()) return false;
 if (WandProjects.hasUnsavedChanges() || !state.project.currentProjectId) _waSave(true);
 if (WandProjects.hasUnsavedChanges()) {
@@ -106,12 +157,12 @@ WandProjects.updateProjectHeader();
 WandAutosave.ask(why);
 return true;
 };
-const _WA_FILE = { cancel: 'Weiter planen', buttons: [{ id: 'projects', label: 'Projekte öffnen', kind: 'primary' }] };
+const _WA_FILE = { cancel: 'Weiter planen', buttons: [{ id: 'backup', label: 'Mit Bildern sichern', kind: 'primary' }] };
 const _WA_ASK = {
 newer: () => (WandPlan.isFree() ? {
 title: 'In einem anderen Fenster gespeichert',
 text: 'Dieses Projekt wurde inzwischen in einem anderen Fenster geändert. Damit dort nichts verloren geht, speichert dieses Fenster nicht mehr.\n\n„Neueren Stand öffnen“ verwirft die letzten Änderungen in diesem Fenster. „Diesen Stand behalten“ überschreibt die Änderungen aus dem anderen Fenster.',
-cancel: 'Später', buttons: [{ id: 'open', label: 'Neueren Stand öffnen', kind: 'primary' }, { id: 'keep', label: 'Diesen Stand behalten', kind: 'danger' }],
+cancel: 'Später', buttons: [{ id: 'open', label: 'Neueren Stand öffnen', kind: 'danger' }, { id: 'keep', label: 'Diesen Stand behalten', kind: 'danger' }],
 } : {
 title: 'In einem anderen Fenster gespeichert',
 text: 'Dieses Projekt wurde inzwischen in einem anderen Fenster geändert. Damit dort nichts verloren geht, speichert dieses Fenster nicht mehr.\n\n„Als Kopie speichern“ behält beides. „Neueren Stand öffnen“ verwirft die letzten Änderungen in diesem Fenster.',
@@ -131,19 +182,24 @@ title: 'Aus einer neueren Version der App',
 text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Als Kopie speichern“ lässt das Projekt, wie es ist. „Trotzdem speichern“ entfernt, was diese Version noch nicht kennt.',
 cancel: 'Später', buttons: [{ id: 'copy', label: 'Als Kopie speichern', kind: 'primary' }, { id: 'keep', label: 'Trotzdem speichern', kind: 'danger' }],
 }),
-full: () => ({
+full: () => (WandPlan.isFree() ? {
 title: 'Der Speicher ist voll',
-text: 'Deine letzten Änderungen sind noch nicht gespeichert. Lösch unter „Projekte“ eines, das du nicht mehr brauchst, oder sichere dieses dort als Datei.', ..._WA_FILE,
+text: 'Deine letzten Änderungen sind noch nicht gespeichert. Sichere dein Projekt mit seinen Bildern als Datei, bevor du das Fenster schliesst.', ..._WA_FILE,
+} : {
+title: 'Der Speicher ist voll',
+text: 'Deine letzten Änderungen sind noch nicht gespeichert. Sichere dein Projekt mit seinen Bildern als Datei. Platz gibt es wieder, wenn du unter „Projekte“ eines löschst, das du nicht mehr brauchst.',
+cancel: _WA_FILE.cancel, buttons: [..._WA_FILE.buttons, { id: 'projects', label: 'Projekte öffnen' }],
 }),
 blocked: () => ({
 title: 'Speichern geht gerade nicht',
-text: 'Der Browser lässt hier nichts speichern. Sichere dein Projekt unter „Projekte“ als Datei, bevor du das Fenster schliesst.', ..._WA_FILE,
+text: 'Der Browser lässt hier nichts speichern. Sichere dein Projekt mit seinen Bildern als Datei, bevor du das Fenster schliesst.', ..._WA_FILE,
 }),
 };
 WandAutosave.ask = function (why) {
 WandAutosave._told = why;
 const { text, ...opts } = _WA_ASK[why](), p = state.project, id = p.currentProjectId, at = WandProjects._storedAt(id);
-WandDialogs.ask(text, opts, answer => {
+WandDialogs.ask(text, { ...opts, calm: true }, answer => {
+if (answer === 'backup') { WandProjects.exportBackup({ plain: true }); return; }
 if (answer === 'projects') { WandProjects.openProjectManagerModal(); return; }
 if (p.currentProjectId !== id) return;                   // another project was opened meanwhile
 if (answer === 'open') WandProjects.openProject(id);
@@ -159,6 +215,7 @@ if (why !== 'newer') WandProjects._newerId = null;
 WandAutosave._told = null;
 _waSave(true);                                         // the quiet way: a full storage is told by the app, not by the browser
 if (!WandProjects.hasUnsavedChanges()) WandProjects._showToast('Projekt gespeichert.');
+else if (WandAutosave._stopped && !WandAutosave._told) WandAutosave.ask(WandAutosave._stopped);      // answered just now: the reason at once
 }
 });
 };
@@ -181,8 +238,11 @@ for (const [type, fn] of [['pointerup', up], ['pointercancel', up], ['touchend',
 addEventListener('pointerup', up, true);
 addEventListener('pointercancel', up, true);
 addEventListener('pointermove', e => { if (!e.buttons) up(e); }, true);      // let go outside the window
-addEventListener('blur', e => { if (e.target === window) down.clear(); });
+addEventListener('blur', e => { if (e.target !== window) return; down.clear(); if (!_waHeld() && !_waReading()) WandAutosave.flush(); });
+addEventListener('input', e => { if (e.target.matches && e.target.matches('input, textarea')) { WandAutosave._half = e.target; e.target._waTyped = true; } }, true);
+addEventListener('change', e => { if (e.target === WandAutosave._half) WandAutosave._half = null; }, true);
 for (const type of ['keydown', 'input', 'focusin']) addEventListener(type, () => { WandAutosave._typed = Date.now(); }, true);
-addEventListener('pagehide', WandAutosave.flush);
-document.addEventListener('visibilitychange', () => { if (document.hidden) WandAutosave.flush(); else _waTell(); });
+addEventListener('pagehide', () => WandAutosave.flush('all'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) WandAutosave.flush('text'); else { _waTell(); _waFresh(); } });
+addEventListener('focus', e => { if (e.target === window) { _waFresh(); WandAutosave._look = setTimeout(_waFresh, 500); } });
 })();

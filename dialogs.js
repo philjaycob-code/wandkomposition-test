@@ -17,25 +17,41 @@ WandDialogs.REGISTRY = {
 };
 WandDialogs._openers = new Map();   // overlay → element focused before it opened
 WandDialogs._stubbed = () => typeof window.confirm === 'function' && !/\[native code\]/.test(Function.prototype.toString.call(window.confirm));
+WandDialogs.CALM_MS = 600;
+WandDialogs._press = { down: 0, up: 0 };
+addEventListener('pointerdown', () => { WandDialogs._press = { down: performance.now(), up: 0 }; }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { WandDialogs._press.up = performance.now(); }, true);
 WandDialogs.ask = function (text, opts, done) {
 if (WandDialogs._stubbed()) { done(window.confirm(text) ? opts.buttons[0].id : 'cancel'); return; }
 document.getElementById('wand-ask')?._answer('cancel');
 const opener = document.activeElement;
 const ov = document.createElement('div');
-ov.id = 'wand-ask'; ov.className = 'wand-ask';
+ov.id = 'wand-ask'; ov.className = `wand-ask${opts.calm ? ' is-calm' : ''}`;
 const paras = String(text).split(/\n\s*\n/).map(p => `<p>${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+const no = { id: 'cancel', label: opts.cancel || 'Abbrechen' };
 const btn = b => `<button type="button" class="btn ${b.kind === 'danger' ? 'btn-danger' : b.kind === 'primary' ? 'btn-primary' : 'btn-secondary'}" data-answer="${escHtml(b.id)}">${escHtml(b.label)}</button>`;
 ov.innerHTML = `<div class="wand-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="wand-ask-title" aria-describedby="wand-ask-text">
       <h2 id="wand-ask-title">${escHtml(opts.title || String(text).split(/\n/)[0])}</h2>
       <div id="wand-ask-text">${opts.title ? paras : paras.replace(/^<p>[^]*?<\/p>/, '')}</div>
-      <div class="wand-ask-acts">${btn({ id: 'cancel', label: opts.cancel || 'Abbrechen' })}${opts.buttons.map(btn).join('')}</div></div>`;
+      <div class="wand-ask-acts">${(opts.calm ? [...opts.buttons, no] : [no, ...opts.buttons]).map(btn).join('')}</div></div>`;
 document.body.append(ov);
+let from = opts.calm ? Infinity : 0;                       // taps count from here on
+if (opts.calm) {
+const acts = ov.querySelector('.wand-ask-acts');
+acts.style.pointerEvents = 'none';
+setTimeout(() => { from = performance.now(); acts.style.pointerEvents = ''; }, WandDialogs.CALM_MS);
+}
+const early = e => {                                       // detail 0: a key or a screen reader, never too early
+const p = WandDialogs._press, now = performance.now();
+return e.detail > 0 && (now < from || (p.down > 0 && p.down < from && now - (p.up || p.down) < 1000));
+};
 ov._answer = id => {
 ov.remove();
 if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
 done(id);
 };
 ov.addEventListener('click', e => {
+if (early(e)) return;
 const b = e.target.closest('[data-answer]');
 if (b) ov._answer(b.dataset.answer); else if (e.target === ov) ov._answer('cancel');
 });
@@ -50,7 +66,7 @@ ov.querySelector('[data-answer="cancel"]').focus({ preventScroll: true });
 };
 WandDialogs.confirm = function (text, opts, yes, no) {
 const o = opts || {};
-WandDialogs.ask(text, { title: o.title, cancel: o.cancel, buttons: [{ id: 'ok', label: o.ok || 'OK', kind: o.danger ? 'danger' : 'primary' }] },
+WandDialogs.ask(text, { title: o.title, cancel: o.cancel, calm: o.calm, buttons: [{ id: 'ok', label: o.ok || 'OK', kind: o.danger ? 'danger' : 'primary' }] },
 id => { if (id === 'ok') { if (yes) yes(); } else if (no) no(); });
 };
 WandDialogs.isOpen = function (ov) {

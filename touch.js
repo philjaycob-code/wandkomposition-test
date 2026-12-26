@@ -15,6 +15,7 @@ const pair = e => {
 const a = local(e.touches[0]), b = local(e.touches[1]);
 return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
 };
+const held = list => [...list].find(t => start && t.identifier === start.id);      // the finger that began here, among others that may lie anywhere on the page
 const phone = () => !!window.WandFull && WandFull.on();
 let way = null, bare = null;                              // the finger's speed, the view it began with; what a tap found
 const pan = (dx, dy) => { state.view.panX += dx; state.view.panY += dy; state.view.userAdjusted = true; };
@@ -40,7 +41,7 @@ pinchFrom = { view: { ...state.view }, at: last };          // each step from he
 return;
 }
 const t = e.touches[0];
-start = { clientX: t.clientX, clientY: t.clientY, target: e.target };
+start = { id: t.identifier, clientX: t.clientX, clientY: t.clientY, target: e.target };
 last = local(t); moved = false;
 way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
 way.track.add(t.clientX, t.clientY);
@@ -51,7 +52,7 @@ if (mode === 'mouse') fire('mousedown', e.target, t);
 }, { passive: false });
 const move = once(e => {
 e.preventDefault();
-const t = e.touches[0];
+const t = held(e.touches) || e.touches[0];
 if (mode === 'pinch' && e.touches.length > 1) {
 const p = pair(e), a = pinchFrom.at;
 Object.assign(state.view, pinchFrom.view);
@@ -73,8 +74,8 @@ if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (w
 });
 const end = once(e => {
 e.preventDefault();
-if (e.touches.length) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); } return; }     // a finger left over from a pinch does nothing
-const t = e.changedTouches[0];
+if (e.touches.length && (['pinch', 'done', null].includes(mode) || !held(e.changedTouches))) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); } return; }     // a finger left over from a pinch does nothing
+const t = held(e.changedTouches) || e.changedTouches[0];
 if (mode === 'select') {
 WandSelect.draw(null);
 if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); else WandSelect.tap(start.target); }

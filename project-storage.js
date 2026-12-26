@@ -1394,14 +1394,14 @@ reader.readAsText(file);
 };
 input.click();
 };
-WandProjects.exportBackup = async function() {
+WandProjects.exportBackup = async function({ plain = false } = {}) {
 if (!window.WandLocalImages) {
 alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
 return;
 }
 WandProjects.ensureProjectState();
 try {
-WandProjects._showToast('Backup wird erstellt…');
+WandProjects._showToast(plain ? 'Dein Projekt wird als Datei gesichert …' : 'Backup wird erstellt…');
 const project = WandProjects.serializeCurrentProject();
 const backup = await WandLocalImages.exportProjectBackup(project);
 const json = JSON.stringify(backup);
@@ -1413,7 +1413,9 @@ a.href = url;
 a.download = safeName + '.wandbackup.json';
 a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
-const imgCount = backup.images ? backup.images.length : 0;
+const inside = new Set(WandWalls.allFrames(project.state).filter(f => f && f.imageDataUrl && !f.imageId).map(f => f.imageDataUrl)).size;
+const imgCount = (backup.images ? backup.images.length : 0) + inside;
+if (plain) { WandProjects._showToast(imgCount ? `Dein Projekt ist mit ${imgCount} ${imgCount === 1 ? 'Bild' : 'Bildern'} als Datei gesichert.` : 'Dein Projekt ist als Datei gesichert.'); return; }
 const sizeStr = _formatBackupSize(json.length);
 WandProjects._showToast(`Backup exportiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}, ${sizeStr}).`);
 } catch (err) {
@@ -1550,7 +1552,7 @@ WandProjects.openProjectManagerModal();
 };
 WandProjects._bindBeforeUnload = function() {
 window.addEventListener('beforeunload', (e) => {
-if (window.WandAutosave) WandAutosave.flush();
+if (window.WandAutosave) WandAutosave.flush('all');
 if (WandProjects.hasUnsavedChanges()) {
 e.preventDefault();
 e.returnValue = '';

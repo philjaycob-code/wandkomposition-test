@@ -4683,9 +4683,10 @@ if (window.renderGuideLocksPanel) renderGuideLocksPanel();
 function _setPrintTitle(t) { const el = document.getElementById('print-title'); if (el) el.textContent = t; }
 document.getElementById('btn-print-close').onclick = () => { document.getElementById('print-overlay').style.display = 'none'; };
 document.getElementById('btn-load-example').onclick = loadExample;
-function populateExampleBilderwand() {
+function populateExampleBilderwand(goOn = false) {
 state.frames = []; state.constraints = []; state.frameTypes = [];
-state.selectedFrameId = null; state.selectedFrameIds = new Set(); state.nextFrameId = 1; state.nextConstraintId = 1; state.nextTypeId = 1;
+state.selectedFrameId = null; state.selectedFrameIds = new Set();
+if (!goOn) state.nextFrameId = state.nextConstraintId = state.nextTypeId = 1;
 state.wall = { width: 430, height: 242, type: 'flat', staircase: { inputMode: 'points', startXcm: 0, startYcm: 201.5, endXcm: 430, endYcm: 72.5, runCm: 430, riseCm: 129, diagonalLengthCm: 449, risePercent: 30, direction: 'ascending', safetyDistanceCm: 20, showSafetyLine: true, showSafetyBand: true, snapToSafetyLine: true },
 zones: [{ id: 'z1', kind: 'furniture', label: 'Stuhllehnen', x: 0, y: 242 - 80, width: 430, height: 80, clearanceCm: 10, furniture: null }], hanging: { method: 'drill', railYCm: 3, cordMaxKg: null, railMaxKgPerM: null } };
 const types = [
@@ -4697,8 +4698,7 @@ const types = [
 ];
 for (const td of types) state.frameTypes.push(createFrameType({ ...td,
 hardware: { type: 'sawtooth', dropCm: td.mountOffsetPortrait, insetCm: null, measured: true, measuredUnderLoad: false } }));
-const ftA = state.frameTypes[0], ftB = state.frameTypes[1];
-const ftC = state.frameTypes[2], ftD = state.frameTypes[3], ftE = state.frameTypes[4];
+const [ftA, ftB, ftC, ftD, ftE] = state.frameTypes;
 const fd = [
 { name:'Bild 1', typeId:ftA.id, orient:'portrait',  x:189,   y:80    },
 { name:'Bild 2', typeId:ftA.id, orient:'landscape', x:97,    y:80    },
@@ -4731,13 +4731,25 @@ state.constraints.push({ id:'c'+state.nextConstraintId++, type:'GAP_V', priority
 state.constraints.push({ id:'c'+state.nextConstraintId++, type:'GAP_V', priority:2, frameA:fid('Bild 6'), frameB:fid('Bild 3'), value:10, userLabel:'B6↓→B3↑: 10 cm', enabled:true });
 state.constraints.push({ id:'c'+state.nextConstraintId++, type:'GAP_V', priority:2, frameA:fid('Bild 6'), frameB:fid('Bild 7'), value:-5, userLabel:'B7 5 cm über B6↓', enabled:true });
 }
+function _wallUntouched() {
+const w = state.wall;
+return !state.frames.length && !WandZones.list(state).length && !(state.guides || []).length && !(w.datums || []).length
+&& w.width === 430 && w.height === 242 && !w.widthConfirmed && w.type !== 'staircase' && !w.slope && !w.color && !w.studs && (w.hanging || {}).method !== 'rail';
+}
 function loadExample() {
 if (window.WandWalls && WandWalls.list(state).length > 1) {
 if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Das Beispiel ersetzt Rahmentypen und Bilder. In einem Projekt mit mehreren Wänden lässt es sich nicht laden — lege dafür ein neues Projekt an.');
 return;
 }
-if (state.frames.length > 0 && window.WandHome && WandHome.on()) {                  // H5: one undo step brings the wall back
-_loadExample(); WandImagePool.showUndoToast('Das Beispiel ist jetzt an der Wand.', () => undo(), 7000); return;
+if ((state.variants || []).length > 1) {
+WandProjects._showToast(WandWords.say('Das Beispiel würde die Wand für alle Varianten ersetzen. Lege dafür ein neues Projekt an.'));
+return;
+}
+if (window.WandHome && WandHome.on() && !_wallUntouched()) {
+WandDialogs.confirm('Das Beispiel ersetzt, was an dieser Wand ist: Bilder, Möbel und Masse. Danach wird dein Plan so gespeichert.\n\nDirekt danach bringt „Rückgängig“ alles zurück, später vielleicht nicht mehr.',
+{ title: 'Beispiel laden?', ok: 'Beispiel laden', danger: true, calm: true },
+() => { _loadExample(); WandImagePool.showUndoToast('Das Beispiel ist jetzt an der Wand.', () => undo(), 7000); });
+return;
 }
 if (state.frames.length > 0) {
 if (window.WandProjects && WandProjects.hasUnsavedChanges()) WandProjects.confirmDiscardChanges('Laden', r => { if (r !== 'cancel') _loadExample(); });
@@ -4748,7 +4760,10 @@ _loadExample();
 }
 function _loadExample() {
 saveToHistory();
-populateExampleBilderwand();
+const { mounting } = state.wall;
+populateExampleBilderwand(true);
+state.wall.mounting = mounting || null;                    // the notes from "Aufhängen" are no part of a step: undo could not bring them back
+state.groups = []; state.selectedGroupId = null;
 document.getElementById('wall-width').value  = 430;
 document.getElementById('wall-height').value = 242;
 updateWallTypeUI();

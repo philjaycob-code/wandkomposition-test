@@ -1632,6 +1632,15 @@ html[data-app="home"] :is(.band-thing, .room-map-furniture) { fill: var(--border
 /* ---- Studio look, step 4c: the grounds the shared sheet paints white are roles here.
    In the light tone every value below equals the one it replaces. ---- */
 html[data-app="home"] :is(.print-content, .pm-modal, .export-actions, .wand-ask-box, .nudge-modal, .room-map, #insight-ask, #insight-view, #insight-view header) { background: var(--sheet); color: var(--ink); }
+/* A question that can come up under a finger (dialogs.js, calm): one answer per row, the harmless one last and lowest, where the bar of a phone lies. */
+html[data-app="home"] .is-calm .wand-ask-box { max-height: 100dvh; overflow-y: auto; }
+html[data-app="home"] .is-calm .wand-ask-acts .btn { flex: 1 1 100%; }
+@media (max-height: 480px) {
+  html[data-app="home"] .is-calm .wand-ask-box { padding-top: 14px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  html[data-app="home"] .is-calm .wand-ask-acts { margin-top: 8px; }
+  html[data-app="home"] .is-calm .wand-ask-acts .btn { min-height: 44px; }
+  html[data-app="home"] .is-calm .wand-ask-acts .btn:not([data-answer="cancel"]) { flex-basis: 40%; }
+}
 html[data-app="home"] .project-toast { background: var(--inv); color: var(--on-inv); }   /* the fallback toast only */
 html[data-app="home"] .inspector-chip-action { background: var(--raised); color: var(--ink); }
 html[data-app="home"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"] #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--inv); color: var(--on-inv); }
