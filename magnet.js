@@ -67,20 +67,34 @@ if (c !== 'line') out.suggestions.push(gap.bestV);
 }
 return out;
 };
-WandMagnet.offMargin = function (boxes) {
+const _wmHeld = (boxes, r) => boxes.some(b => _overlapDepth(b, r) > _DROP_TOL);
+WandMagnet.offMargin = function (boxes, pullX = 0, pullY = 0) {
 if (!WandMagnet.on() || !window.WandZones) return null;
-const all = _dropOpenings().map(z => [z, WandZones.expanded(z)]), on = (b, r) => _overlapDepth(b, r) > _DROP_TOL, W = state.wall.width, H = state.wall.height;
-let best = null;
-for (const [z, r] of all) for (const b of boxes) {
-if (!on(b, r) || on(b, z)) continue;
-for (const [dx, dy, guide] of [[r.x - b.width - b.x, 0, r.x], [r.x + r.width - b.x, 0, r.x + r.width], [0, r.y - b.height - b.y, r.y], [0, r.y + r.height - b.y, r.y + r.height]]) {
-const d = Math.abs(dx + dy);
-if (d > z.x - r.x + 0.01 || (best && d >= best.d)) continue;
-const bad = q => q.x < -0.01 || q.y < -0.01 || q.x + q.width > W + 0.01 || q.y + q.height > H + 0.01 || all.some(([, s]) => on(q, s));
-if (!boxes.some(q => bad({ x: q.x + dx, y: q.y + dy, width: q.width, height: q.height }))) best = { dx, dy, guide, d };
-}
-}
-return best;
+const open = _dropOpenings(), rects = open.map(WandZones.expanded), g = state.snapGuides;
+if (!rects.some(r => _wmHeld(boxes, r))) return null;
+const over = open.some(z => _wmHeld(boxes, z));
+if (over && !pullX && !pullY && g.x === null && g.y === null) return null;          // nothing pulls: it passes
+const tol = WandMagnet.tol(), many = boxes.length > 1;
+const way = many && over ? null : _nearestFree(boxes, '', false, many ? Math.hypot(tol + Math.abs(pullX), tol + Math.abs(pullY)) : Infinity);
+if (!way && !many) return null;
+const near = !!way && !over && (!way.dx || Math.abs(way.dx + pullX) <= tol) && (!way.dy || Math.abs(way.dy + pullY) <= tol);
+const line = (d, p, size) => {                                                      // the edge of a margin they lie on then
+if (!near || !d) return null;
+for (const r of rects) for (const at of [r[p], r[p] + r[size]]) if (boxes.some(b => Math.abs(b[p] + d - at) < 0.01 || Math.abs(b[p] + d + b[size] - at) < 0.01)) return at;
+return null;
+};
+if (many && !near) return { dx: -pullX, dy: -pullY, offX: 1, offY: 1, guideX: null, guideY: null };
+return { dx: near ? way.dx : way.dx ? -pullX : 0, dy: near ? way.dy : way.dy ? -pullY : 0, offX: way.dx, offY: way.dy, guideX: line(way.dx, 'x', 'width'), guideY: line(way.dy, 'y', 'height') };
+};
+WandMagnet.keepTrue = function (frames) {
+const g = state.snapGuides, sp = state.smartSpacing;
+if (!WandMagnet.on() || !window.WandZones || (g.x === null && g.y === null && !(sp && sp.activeSnap))) return;
+if (!_dropOpenings().some(z => _wmHeld(frames, WandZones.expanded(z)))) return;
+if (frames.length > 1) { WandMagnet.settle(1, 1); return; }                         // as in offMargin
+const way = _nearestFree(frames), ids = new Set(frames.map(f => f.id));
+if (!way) return;                                                                   // it stays where it is
+if (state.constraints.some(c => c.enabled !== false && WandRules.referencesAny(c, ids))) WandMagnet.settle(1, 1);      // a rule may turn the way (settleDrop)
+else WandMagnet.settle(way.dx, way.dy);
 };
 WandMagnet.settle = function (dx, dy, everywhere) {
 if (!everywhere && !WandMagnet.on()) return;

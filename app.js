@@ -649,15 +649,16 @@ return `„${f.name}“ ist${axis} durch harte Regeln fixiert` +
 }
 const _dropOpenings = () => WandZones.list(state).filter(z => z.kind !== 'furniture' && WandZones.kindOf(z).blocks === 'frame');
 const _DROP_TOL = 0.05;
-function _nearestFree(moved, only) {
+const _DROP_DETOUR_CM = 30;
+function _nearestFree(moved, only, far = false, within = Infinity) {
 const W = state.wall.width, H = state.wall.height, gap = WandHang.GAP_CM, zones = WandZones.list(state), E = 0.002;
-const rest = state.frames.filter(f => !moved.includes(f)), stairs = isStaircaseWall(), slope = !!(window.WandShape && WandShape.slope(state.wall));
+const ids = new Set(moved.map(f => f.id)), rest = state.frames.filter(f => !ids.has(f.id)), stairs = isStaircaseWall(), slope = !!(window.WandShape && WandShape.slope(state.wall));
 const blocked = zones.filter(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach).map(WandZones.expanded);
 const apart = rest.map(f => ({ x: f.x - gap, y: f.y - gap, width: f.width + 2 * gap, height: f.height + 2 * gap }));
 const xLo = -Math.min(...moved.map(f => Math.max(0, f.x))), xHi = Math.min(...moved.map(f => Math.max(0, W - f.width - f.x)));
 const yLo = -Math.min(...moved.map(f => Math.max(0, f.y))), yHi = Math.min(...moved.map(f => Math.max(0, H - f.height - f.y)));
-const heights = dx => {
-let lo = yLo, hi = yHi;
+const heights = (dx, most) => {
+let lo = Math.max(yLo, -most), hi = Math.min(yHi, most);
 for (const f of slope || stairs ? moved : []) {
 const x = f.x + dx;
 if (slope) lo = Math.max(lo, WandShape.needY({ x, width: f.width }) - f.y);
@@ -665,37 +666,45 @@ if (stairs) for (const p of [x, x + f.width / 2, x + f.width]) if (isXWithinStai
 }
 return [lo, hi];
 };
-let wide = null;                                                                          // the place with the usual gap
-for (const [step, taken] of [[...blocked, ...apart], [...blocked, ...rest], _dropOpenings().map(WandZones.expanded)].entries()) {
+const place = (taken, most) => {
+const xFrom = Math.max(xLo, -most), xTo = Math.min(xHi, most);
 const no = new Map();
 for (const f of moved) for (const t of taken) {
 const r = [t.x - f.width - f.x, t.x + t.width - f.x, t.y - f.height - f.y, t.y + t.height - f.y];
-if (r[0] < xHi && r[1] > xLo && r[2] < yHi && r[3] > yLo) no.set(r.map(v => Math.round(v * 1000)).join(), r);
+if (r[0] < xTo && r[1] > xFrom && r[2] < Math.min(yHi, most) && r[3] > Math.max(yLo, -most)) no.set(r.map(v => Math.round(v * 1000)).join(), r);
 }
 const down = [...no.values()].sort((a, b) => a[2] - b[2]), up = [...no.values()].sort((a, b) => b[3] - a[3]);
 const xs = new Map([[0, 0]]);
 if (only !== 'y') {
-for (const r of down) for (const x of [r[0], r[1]]) if (x >= xLo - 1e-6 && x <= xHi + 1e-6) xs.set(Math.round(x * 1000), x);
-if (slope || stairs) for (let x = Math.ceil(xLo); x <= xHi; x++) xs.set(x * 1000, x);
+for (const r of down) for (const x of [r[0], r[1]]) if (x >= xFrom - 1e-6 && x <= xTo + 1e-6) xs.set(Math.round(x * 1000), x);
+if (slope || stairs) for (let x = Math.ceil(xFrom); x <= xTo; x++) xs.set(x * 1000, x);
 }
 let best = null;
 for (const dx of [...xs.values()].sort((a, b) => Math.abs(a) - Math.abs(b))) {
 if (best && Math.abs(dx) >= best.d) break;
-const [lo, hi] = heights(dx);
+const [lo, hi] = heights(dx, most);
 let y0 = lo > 1e-6 ? lo : 0, y1 = hi < -1e-6 ? hi : 0;
 for (const r of down) { if (r[2] + E >= y0) break; if (y0 < r[3] - E && r[0] + E < dx && dx < r[1] - E) y0 = r[3]; }
 for (const r of up)   { if (r[3] - E <= y1) break; if (y1 > r[2] + E && r[0] + E < dx && dx < r[1] - E) y1 = r[2]; }
 for (const dy of [y0, y1]) {
 const d = Math.hypot(dx, dy);
-if (dy < lo - 1e-6 || dy > hi + 1e-6 || (only === 'x' && dy) || (best && d >= best.d)) continue;
+if (dy < lo - 1e-6 || dy > hi + 1e-6 || (only === 'x' && dy) || d > most + 1e-6 || (best && d >= best.d)) continue;
 best = { dx, dy, d };
 }
 }
-if (step === 0) { wide = best; if (wide && wide.d <= 2 * gap) return wide; continue; }
-if (wide && (!best || wide.d <= best.d + 2 * gap)) return wide;
-if (best) return best;
+return best;
+};
+const open = _dropOpenings(), short = place(open.map(WandZones.expanded), Infinity);
+if (within < (short ? short.d : Infinity)) return null;
+let most = short && !far ? short.d + _DROP_DETOUR_CM : Infinity;
+if (short && !far && !moved.some(f => open.some(z => _overlapDepth(f, z) > _DROP_TOL))) {          // only in a margin
+most = Math.min(most, Math.max(short.d, ...open.filter(z => moved.some(f => _overlapDepth(f, WandZones.expanded(z)) > _DROP_TOL)).map(z => z.clearanceCm || 0)));
 }
-return null;
+const wide = place([...blocked, ...apart], most);                                         // with the usual gap
+if (wide && wide.d <= 2 * gap) return wide;
+const near = place([...blocked, ...rest], most);
+if (wide && (!near || wide.d <= near.d + 2 * gap)) return wide;
+return near || place(blocked, most) || short;
 }
 function drawOrder(F = state.frames) {
 const home = !!(window.WandHome && WandHome.on());
@@ -703,35 +712,68 @@ const hidden = (f, i) => F.some((q, j) => j > i && q.x <= f.x && q.y <= f.y && q
 const rank = new Map(F.map((f, i) => [f, Number.isFinite(f._top) ? f._top : home && hidden(f, i) ? 2e6 - f.width * f.height / 1e6 : 1e6]));
 return [...F].sort((a, b) => rank.get(a) - rank.get(b));
 }
+function _stackCopies(copies) {
+const now = drawOrder(), own = now.filter(f => copies.includes(f));
+if (own.every((f, i) => f === copies[i])) return;
+[...now.filter(f => !copies.includes(f)), ...copies].forEach((f, i) => { f._top = i; });
+}
+function _misplaced(f) {
+return Math.max(-f.x, -f.y, f.x + f.width - state.wall.width, f.y + f.height - state.wall.height,
+window.WandShape && WandShape.slope(state.wall) ? WandShape.needY(f) - f.y : 0, ..._dropOpenings().map(z => _overlapDepth(f, WandZones.expanded(z))));
+}
+function _rulesAtRest(frames, held) {
+let at = frames.map(f => ({ ...f }));
+for (let pass = 0; pass < 4; pass++) {                    // a picture that went sideways may only then be free to go up
+const { pos } = WandSolver.solveKiwi({ ...state, frames: at }, { movedFrameIds: held });
+const next = at.map(f => ({ ...f, ...pos[f.id] })), still = next.every((f, i) => Math.hypot(f.x - at[i].x, f.y - at[i].y) <= _DROP_TOL);
+if (still) break;
+at = next;
+}
+return at;
+}
+function _settleSoft(ids, start) {
+if (!start.length || !(window.WandSolver && WandSolver.getSolverId(state) === 'kiwi') || !state.constraints.some(c => c.enabled !== false && c.priority > 2)) return '';
+const F = state.frames, was = new Map(start.map(p => [p.id, p])), before = F.map(f => ({ ...f, ...(was.has(f.id) && { x: was.get(f.id).x, y: was.get(f.id).y }) }));
+const went = (a, b) => a.map((f, i) => i).filter(i => !ids.includes(a[i].id) && Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y) > _DROP_TOL);
+if (!went(_rulesAtRest(F, ids), F).length) return '';
+const byHand = went(_rulesAtRest(before, ids), before).map(i => F[i].id);
+const now = _rulesAtRest(F, [...ids, ...byHand]), off = went(now, F);
+if (!off.length || off.some(i => _misplaced(now[i]) > Math.max(0, _misplaced(F[i])) + _DROP_TOL)) return '';
+F.forEach((f, i) => { f.x = now[i].x; f.y = now[i].y; });
+state.ui._lastSolvedPos = Object.fromEntries(F.map(f => [f.id, { x: f.x, y: f.y }]));      // the order of the neighbours is the new one
+if (window.WandLedge) WandLedge.remember(state);
+return off.length === 1 ? `Eine Regel hat „${F[off[0]].name}“ verschoben.` : `Eine Regel hat ${off.length} Bilder verschoben.`;
+}
 function settleDrop(ids, start = []) {
 const moved = ids.map(getFrame).filter(Boolean), one = moved.length === 1 && moved[0].name, said = [];
+let open = '', free = true;
 const held = () => _dropOpenings().filter(z => moved.some(f => _overlapDepth(f, WandZones.expanded(z)) > _DROP_TOL)), near = held()[0];
 if (near) {
 const on = held().find(z => moved.some(f => _overlapDepth(f, z) > _DROP_TOL));       // only in its margin: a few cm, no words
-const wrong = f => Math.max(-f.x, -f.y, f.x + f.width - state.wall.width, f.y + f.height - state.wall.height,
-window.WandShape && WandShape.slope(state.wall) ? WandShape.needY(f) - f.y : 0, ..._dropOpenings().map(z => _overlapDepth(f, WandZones.expanded(z))));
-const before = state.frames.map(f => [f, f.x, f.y, moved.includes(f) ? Infinity : Math.max(0, wrong(f)) + _DROP_TOL]);
-let free = false;
-for (const only of ['', 'x', 'y']) {                                                    // a rule may hold the height, or the side
-const way = _nearestFree(moved, only);
+const before = state.frames.map(f => [f, f.x, f.y, moved.includes(f) ? Infinity : Math.max(0, _misplaced(f)) + _DROP_TOL]);
+free = false;
+for (const [only, far] of [['', false], ['x', false], ['y', false], ['', true], ['x', true], ['y', true]]) {
+const way = _nearestFree(moved, only, far);
 if (!way) continue;
 for (const f of moved) {
 f.x += way.dx; f.y += way.dy;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 }
 applyAndCommit(ids, true);
-free = !held().length && before.every(([f, , , most]) => wrong(f) <= most);
+free = !held().length && before.every(([f, , , most]) => _misplaced(f) <= most);
 if (free) break;
 for (const [f, x, y] of before) { f.x = x; f.y = y; }
 applyAndCommit(ids, true);
 }
 const far = before.some(([f, x, y]) => Math.hypot(f.x - x, f.y - y) > WandHang.GAP_CM), z = on || near;
-if (on || far) said.push(!free ? (one ? `„${one}“ liegt jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.` : `Bilder liegen jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.`)
-: one ? `„${z.label}“ bleibt frei: „${one}“ hängt jetzt am nächsten freien Platz.` : `„${z.label}“ bleibt frei: Die Bilder hängen jetzt am nächsten freien Platz.`);
+if (on || far) open = !free ? (one ? `„${one}“ liegt jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.` : `Bilder liegen jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.`)
+: one ? `„${z.label}“ bleibt frei: „${one}“ hängt jetzt am nächsten freien Platz.` : `„${z.label}“ bleibt frei: Die Bilder hängen jetzt am nächsten freien Platz.`;
 }
+const soft = _settleSoft(ids, start);
 const rest = state.frames.filter(f => !moved.includes(f)), was = new Map(start.map(p => [p.id, p]));
 const came = rest.filter(f => was.has(f.id) && Math.hypot(f.x - was.get(f.id).x, f.y - was.get(f.id).y) > _DROP_TOL), stayed = rest.filter(f => !came.includes(f));
 const over = [...moved.map(f => [f, rest]), ...came.map(f => [f, stayed])].map(([f, all]) => [f, all.filter(q => _overlapDepth(f, q) > _DROP_TOL)]).filter(([, under]) => under.length);
+if (open && !(free && over.some(([f]) => moved.includes(f)))) said.push(open);              // on a picture it is no free place: then only what it lies over
 if (over.length) {
 const lift = f => (moved.includes(f) ? 2 : over.some(([q]) => q === f) ? 1 : 0);         // drawn last: it lies on top and stays in reach
 const order = drawOrder();
@@ -739,6 +781,7 @@ const order = drawOrder();
 const [f, under] = over[0];
 said.push(moved.length > 1 || over.length > 1 ? 'Bilder liegen jetzt übereinander.' : under.length === 1 ? `„${f.name}“ liegt jetzt über „${under[0].name}“.` : `„${f.name}“ liegt jetzt über ${under.length} Bildern.`);
 }
+if (soft) said.push(soft);
 return said.join(' ');
 }
 function _rubberband(offset, dim = 80, k = 0.55) {
@@ -1834,21 +1877,27 @@ sp.activeSnap = sp.activeSnap.snappedH ? { snappedH: sp.activeSnap.snappedH, sna
 }
 }
 const wantX = smartSnapX, wantY = smartSnapY;
+const block = (x, y) => {
 for (const o of state.drag.others) {
 const q = getFrame(o.id), d = state.drag;
 if (!q) continue;
-smartSnapX = Math.max(d.startFrameX + Math.min(0, -o.startX), Math.min(d.startFrameX + Math.max(0, state.wall.width  - q.width  - o.startX), smartSnapX));
-smartSnapY = Math.max(d.startFrameY + Math.min(0, -o.startY), Math.min(d.startFrameY + Math.max(0, state.wall.height - q.height - o.startY), smartSnapY));
+x = Math.max(d.startFrameX + Math.min(0, -o.startX), Math.min(d.startFrameX + Math.max(0, state.wall.width  - q.width  - o.startX), x));
+y = Math.max(d.startFrameY + Math.min(0, -o.startY), Math.min(d.startFrameY + Math.max(0, state.wall.height - q.height - o.startY), y));
 }
-f.x = Math.max(0, Math.min(state.wall.width  - f.width,  smartSnapX));
-f.y = Math.max(0, Math.min(state.wall.height - f.height, smartSnapY));
+return [x, y];
+};
+const onWall = (x, y) => [Math.max(0, Math.min(state.wall.width - f.width, x)), Math.max(0, Math.min(state.wall.height - f.height, y))];
+[smartSnapX, smartSnapY] = block(smartSnapX, smartSnapY);
+[f.x, f.y] = onWall(smartSnapX, smartSnapY);
 if (state.drag.others.length) WandMagnet.settle(f.x - wantX, f.y - wantY, true);      // stopped at the edge before the line it clicked onto: no line, no distance, in the Galerie too
 _rubberBand(smartSnapX - f.x, smartSnapY - f.y);
-const aside = snapOn && WandMagnet.offMargin([f, ...state.drag.others.map(o => { const q = getFrame(o.id); return q && { x: o.startX + f.x - state.drag.startFrameX, y: o.startY + f.y - state.drag.startFrameY, width: q.width, height: q.height }; }).filter(Boolean)]);
+const [freeX, freeY] = onWall(...block(rawX, rawY));
+const aside = snapOn && WandMagnet.offMargin([f, ...state.drag.others.map(o => { const q = getFrame(o.id); return q && { id: q.id, x: o.startX + f.x - state.drag.startFrameX, y: o.startY + f.y - state.drag.startFrameY, width: q.width, height: q.height }; }).filter(Boolean)], f.x - freeX, f.y - freeY);
 if (aside) {
 f.x += aside.dx; f.y += aside.dy;
-WandMagnet.settle(aside.dx, aside.dy);
-state.snapGuides[aside.dx ? 'x' : 'y'] = aside.guide;
+WandMagnet.settle(aside.offX, aside.offY);
+if (aside.guideX !== null) state.snapGuides.x = aside.guideX;
+if (aside.guideY !== null) state.snapGuides.y = aside.guideY;
 }
 if (f.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(f);
@@ -1877,7 +1926,7 @@ const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)];
 state.drag.requestedX = f.x; state.drag.requestedY = f.y;   // before the solver may pull it back
 applyAndCommit(allMoved);
 WandMagnet.settle(f.x - state.drag.requestedX, f.y - state.drag.requestedY);
-if (snapOn) _snapSignal();
+if (snapOn) { WandMagnet.keepTrue(allMoved.map(getFrame).filter(Boolean)); _snapSignal(); }
 render(); updateFrameEditor(); updateDrillTable(); updateViolations();
 updateConstraintList(); renderSelectionActionBar();
 });
@@ -1949,6 +1998,7 @@ saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
 if (over && window.WandFeel) { const g = svg.querySelector(`[data-frame-id="${CSS.escape(overId)}"]`); if (g) WandFeel.fly(g, over.x, over.y, _isHeavy(getFrame(overId))); if (window.WandGlow) WandGlow.fly(overId, over.x, over.y, _isHeavy(getFrame(overId))); }
+if (slid) bringIntoView(allMoved.map(getFrame).filter(Boolean));
 const say = (stuck && !slid && pinned) || told || pinned;
 if (say) showRuleToast(say);
 if (hadSmartSnap && window.showSmartSpacingFixAction) {
@@ -2016,6 +2066,21 @@ render();
 _cameraAnim.raf = requestAnimationFrame(step);
 };
 _cameraAnim = { end: target, raf: requestAnimationFrame(step) };
+}
+function bringIntoView(frames) {
+const v = state.view, full = window.WandFull && WandFull.on(), wrapper = document.getElementById('svg-wrapper'), W = wrapper.clientWidth, H = wrapper.clientHeight;
+if (!frames.length || !W || v.userAdjusted === false || (window.WandFocus && WandFocus.on)) return;      // "Ganz" shows all, "Fokus" follows by itself
+const i = full ? WandFull.insets(document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility()) : { top: 16, bottom: 16, left: 16, right: 16 }, k = v.pxPerCm * v.zoom;
+const x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y));
+const w = (Math.max(...frames.map(f => f.x + f.width)) - x) * k, h = (Math.max(...frames.map(f => f.y + f.height)) - y) * k, at = toSvg(x, y);
+const seen = (p, size, from, to) => Math.min(to, p + size) - Math.max(from, p) >= Math.min(size, to - from) / 2;
+if (seen(at.x, w, i.left, W - i.right) && seen(at.y, h, i.top, H - i.bottom)) return;
+const inside = (p, size, from, to) => (size <= to - from ? Math.max(from, Math.min(to - size, p)) : (from + to - size) / 2) - p;
+const to = { ...v, panX: v.panX + inside(at.x, w, i.left, W - i.right), panY: v.panY + inside(at.y, h, i.top, H - i.bottom), userAdjusted: true };
+if (!full) { animateViewTo(to); return; }
+const held = _wfSame(WandFull._held, v);
+WandFull.glideTo(to);
+if (held) WandFull._held = { ...to };                              // still the finger's view (WandFull.settle)
 }
 function zoomByAtCenter(factor) {
 const pending = cancelCameraAnimation();
@@ -4699,7 +4764,7 @@ function hexToRgba(hex, alpha) {
 const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
 return `rgba(${r},${g},${b},${alpha})`;
 }
-let _clipboard = null; // { frames: [...], constraints: [...] }
+let _clipboard = null; // { frames: [...], constraints: [...], order: [ids, the lowest first] }
 function copySelectedFrames() {
 const selIds = new Set(state.selectedFrameIds);
 if (selIds.size === 0 && state.selectedFrameId) selIds.add(state.selectedFrameId);
@@ -4710,7 +4775,7 @@ const frames = state.frames
 const constraints = state.constraints
 .filter(c => WandRules.frameIds(c).every(id => selIds.has(id)))
 .map(c => JSON.parse(JSON.stringify(c)));
-_clipboard = { frames, constraints };
+_clipboard = { frames, constraints, order: drawOrder().filter(f => selIds.has(f.id)).map(f => f.id) };      // order: what lies on top
 showRuleToast(`${frames.length} ${frames.length === 1 ? 'Bild' : 'Bilder'} kopiert` +
 (constraints.length > 0 ? ` (+ ${constraints.length} Regeln)` : ''));
 }
@@ -4774,6 +4839,7 @@ enabled:  src.enabled,
 state.selectedFrameIds = new Set(newFrames.map(f => f.id));
 state.selectedFrameId  = newFrames.length === 1 ? newFrames[0].id : null;
 applyAndCommit();
+_stackCopies(_clipboard.order.map(id => newFrames.find(f => f.id === oldToNewId.get(id))));
 saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();

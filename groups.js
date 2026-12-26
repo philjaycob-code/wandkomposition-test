@@ -231,7 +231,7 @@ return { ok: true };
 function duplicateGroup(groupId) {
 const g = getGroupById(groupId);
 if (!g || !WandPlan.allowFrames(g.frameIds.length)) return;
-const oldToNew = {};
+const oldToNew = {}, order = drawOrder().map(f => f.id);
 const offset = 10; // cm offset
 for (const fid of g.frameIds) {
 const f = getFrame(fid);
@@ -257,6 +257,7 @@ collapsed: false,
 color: g.color,
 };
 state.groups.push(newGroup);
+_stackCopies(order.filter(id => oldToNew[id]).map(id => getFrame(oldToNew[id])));      // what lies on top in the group lies on top in the copy
 state.selectedGroupId = newGroup.id;
 state.selectedFrameIds = new Set(newGroup.frameIds);
 state.selectedFrameId = newGroup.frameIds[0] || null;
