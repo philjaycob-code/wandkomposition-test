@@ -61,6 +61,7 @@ const _npKnown = model => model.frames.filter(f => !WandExport.openFrames(model)
 const _npPoint = r => r.point + (!r.gap && r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : '');
 function _npCells(r, len) {
 const line = '<span class="fill"></span>';
+if (r.hangs) return '<td colspan="4">Hängt schon, kein Loch nötig</td>';
 if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(r.gapText)}</td>`;
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(r.edgeTopMm)} + ${line} = ${line}` : len(r.fromTopMm)}</td>`;
 }
@@ -142,6 +143,7 @@ if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
 { x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
 ], rows, { size: 10, rowH: 19, over: (r, p, y) => {                    // gaps instead of figures nobody measured
+if (r.hangs) kit.text(p, 'Hängt schon, kein Loch nötig', S.m + 162, y + 12.5, { size: 9, color: S.quiet });
 if (!r.gap) return;
 if (r.edgeFloorMm == null) { kit.box(p, S.m + 156, y + 1, cw - 156, 17, S.yellow, 0, 'opacity="0.34"'); kit.text(p, kit.fit(r.gapText, cw - 170, { size: 9 }), S.m + 162, y + 12.5, { size: 9 }); return; }
 kit.box(p, S.m + 314, y + 1, 84, 17, '#ffffff'); kit.box(p, S.m + 314, y + 1, 84, 17, S.yellow, 0, 'opacity="0.34"'); WandExport.drawSum(kit, p, S.m + 317, y + 12.5, r.edgeFloorMm, units, { size: 8.5, line: 18 });

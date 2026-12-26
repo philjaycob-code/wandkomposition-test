@@ -69,7 +69,7 @@ if (n === 1) return [{ x: z.x + z.width / 2, y: z.y + down }];
 if (end == null || 2 * end >= z.width) return [];
 return Array.from({ length: n }, (_, i) => ({ x: z.x + end + i * (z.width - 2 * end) / (n - 1), y: z.y + down }));
 };
-WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)).map(z => ({ id: z.id, name: z.label, x: z.x, y: z.y, width: 0, height: 0, drillPoints: WandLedge.screws(z) }))
+WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)).map(z => ({ id: z.id, name: z.label, x: z.x, y: z.y, width: 0, height: 0, drillPoints: window.WandExport && WandExport.hangs && WandExport.hangs(z, s) ? [] : WandLedge.screws(z) }))
 .filter(f => f.drillPoints.length);
 WandLedge.SCREWS = 'Die Löcher der Bilderleiste sind nicht geprüft, die App kennt ihre Lage nicht: dort jede Stelle mit dem Ortungsgerät prüfen. Trag sie bei der Leiste ein, dann prüft die App sie mit.';
 WandLedge.notes = function (model, len) {

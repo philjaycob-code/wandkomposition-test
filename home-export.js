@@ -19,28 +19,31 @@ return m.filter(Boolean);
 };
 const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 WandWays.status = function (list) {
-const all = list.flatMap(m => m.frames), size = all.filter(f => f.sizeAssumed).length;
+const all = list.flatMap(m => m.frames), size = all.filter(f => f.sizeAssumed).length, up = all.filter(f => f.hangs).length;
 const hanger = all.filter(f => f.drillPoints.length && f.drillPoints.some(d => d.hardwareStatus !== 'measured')).length;
-return { pictures: all.length, size, hanger, nails: list.flatMap(m => WandExport.printItems(m)).reduce((k, f) => k + WandExport.knownHoles(f).length, 0) };
+return { pictures: all.length, up, size, hanger, nails: list.flatMap(m => WandExport.printItems(m)).reduce((k, f) => k + WandExport.knownHoles(f).length, 0) };
 };
 const SAID = ['size-assumed', 'hardware-not-measured', 'hardware-estimated', 'hardware-edge-only', 'hardware-standing', 'hardware-invalid', 'no-frames', 'room-skipped'];
+WandWays.widthOpen = walls => walls.filter(w => !WandReady.widthSure(w.src) && [...w.src.frames, ...WandLedge.list(w.src)].some(i => !WandExport.hangs(i, w.src)));
 WandWays.render = function () {
 if (modal.dataset.view !== 'ways') return;
 const rail = !!(window.WandRail && WandRail.isRail(state)), all = WandExport._allWalls(), list = models(), st = WandWays.status(list), ready = !st.size && !st.hanger;
 const check = all ? WandExport.roomPreflight(WandExport.roomWalls(state), m => WandExport._preflightOf(m, 'plan', 'auto', NaN)) : WandExport._preflightOf(list[0] || null, 'plan', 'auto', NaN);
 const issues = check.issues.filter(i => !SAID.includes(i.type)), stop = issues.filter(i => i.severity === 'critical'), notes = issues.filter(i => i.severity !== 'critical');
-const walls = all ? WandExport.roomWalls(state).walls : null, known = s => s.frames.filter(f => WandExport.holeKnown(f, s));
-for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of WandSafety.check(q.s, known(q.s)).findings) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
+const walls = all ? WandExport.roomWalls(state).walls : null, open_ = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges).findings; };
+for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
 const text = [...new Set(notes.filter(i => i.type !== 'drill-point-near-cable').map(i => i.message))];
-const open = (walls || [{ src: state, letter: '' }]).filter(w => !WandReady.widthSure(w.src));
+const open = WandWays.widthOpen(walls || [{ src: state, letter: '' }]);
 const empty = !st.pictures, missing = [st.hanger ? n(st.hanger, 'Aufhänger ist nicht gemessen', 'Aufhänger sind nicht gemessen') : '', st.size ? n(st.size, 'Bildgrösse ist nur angenommen', 'Bildgrössen sind nur angenommen') : ''].filter(Boolean).join(', ');
+const hung = !st.up ? '' : `<p>${st.up === 1 ? '1 Bild hängt schon und braucht' : `${st.up} Bilder hängen schon und brauchen`} kein Loch mehr.</p>`;
 const state_ = empty ? '<p class="ways-title">Noch ist kein Bild an der Wand</p><p>Platzier zuerst ein Bild. Dann bekommst du hier den Plan.</p>'
 : stop.length ? `<p class="ways-title">So geht es noch nicht</p>${stop.map(i => `<p>${esc(i.message)}</p>`).join('')}`
 : rail ? `<p class="ways-title">${n(st.pictures, 'Bild', 'Bilder')} an der Galerieschiene</p>`
-: ready && open.length ? `<p class="ways-title">${esc(`Die Breite ${!all ? 'der Wand' : open.length === 1 ? `von Wand ${open[0].letter}` : `der Wände ${open.slice(0, -1).map(w => w.letter).join(', ')} und ${open[open.length - 1].letter}`} ist noch nicht bestätigt`)}</p><p>Miss sie, bevor du bohrst. Alle Löcher sind ab dem Rand der Wand gemessen.</p>
+: ready && st.up === st.pictures && !st.nails ? `<p class="ways-title">Alle Bilder hängen schon</p><p>Auf dem Plan ist kein Bohrloch mehr offen.</p>`
+: ready && open.length ? `<p class="ways-title">${esc(`Die Breite ${!all ? 'der Wand' : open.length === 1 ? `von Wand ${open[0].letter}` : `der Wände ${open.slice(0, -1).map(w => w.letter).join(', ')} und ${open[open.length - 1].letter}`} ist noch nicht bestätigt`)}</p><p>Miss sie, bevor du bohrst. Alle Löcher sind ab dem Rand der Wand gemessen.</p>${hung}
         <button type="button" class="btn btn-secondary" id="ways-width">Breite bestätigen</button>`
-: ready ? `<p class="ways-title">Alles gemessen: ${n(st.pictures, 'Bild', 'Bilder')}, ${n(st.nails, 'Nagel', 'Nägel')}</p>`
-: `<p class="ways-title">Noch nicht bereit zum Bohren</p><p>${missing}.</p><button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>`;
+: ready ? `<p class="ways-title">Alles gemessen: ${n(st.pictures, 'Bild', 'Bilder')}, ${n(st.nails, 'Nagel', 'Nägel')}</p>${hung}`
+: `<p class="ways-title">Noch nicht bereit zum Bohren</p><p>${missing}.</p>${hung}<button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>`;
 const no = empty ? 'Zuerst ein Bild platzieren' : stop.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
 const strips = list.map(WandExport.stripBlocked).filter(Boolean), sheets = list.reduce((k, m) => k + WandExport.stripSheetCount(m), 0);
 const ways = rail ? [{ id: 'rail', icon: 'plan', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }]
@@ -82,7 +85,7 @@ const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : 
 if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 };
 WandWays.width = function () {
-const away = WandExport._allWalls() ? WandExport.roomWalls(state).walls.find(w => !WandReady.widthSure(w.src)) : null;
+const away = WandExport._allWalls() ? WandWays.widthOpen(WandExport.roomWalls(state).walls)[0] : null;
 WandExport.closeExportModal();
 if (away && away.wallId !== state.activeWallId) WandRoomUI.open(away.wallId);
 WandReady.ask();

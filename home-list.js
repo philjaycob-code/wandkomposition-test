@@ -4,18 +4,18 @@ WandList.on = () => !!window.WandHome && WandHome.on() && WandHome._figures && _
 WandList.order = () => [...state.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y));
 WandList.marks = () => WandList.order().map((f, i) => {
 const p = toSvg(f.x + f.width / 2, f.y + f.height), r = 11, y = p.y - Math.min(r + 4, scale(f.height) / 2);
-return WandNail.points(f).map(n => { const c = toSvg(n.left, state.wall.height - n.floor); return `<g class="list-nail" pointer-events="none"><circle cx="${c.x}" cy="${c.y}" r="6"/><path d="M${c.x - 9} ${c.y}h18M${c.x} ${c.y - 9}v18"/></g>`; }).join('')
+return (WandExport.hangs(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.floor); return `<g class="list-nail" pointer-events="none"><circle cx="${c.x}" cy="${c.y}" r="6"/><path d="M${c.x - 9} ${c.y}h18M${c.x} ${c.y - 9}v18"/></g>`; }).join('')
 + `<g class="list-no" pointer-events="none"><circle cx="${p.x}" cy="${y}" r="${r}"/><text x="${p.x}" y="${y + 0.5}" text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`;
 }).join('');
 const _WL_OPEN = { size: 'Grösse noch nicht bestätigt. Antippen und bestätigen.', ask: 'Aufhänger noch nicht gemessen. Antippen und messen.', wire: 'Draht noch nicht gemessen. Antippen und messen.', again: 'Andere Grösse als beim Messen. Antippen und Aufhänger bestätigen.', copy: 'Kopie: Aufhänger noch nicht bestätigt. Antippen und bestätigen.', two: 'Aufhänger noch nicht gemessen. Antippen und messen.', outside: 'Der Aufhänger liegt ausserhalb des Bildes. Antippen und neu messen.' };
-const _WL_NONE = { rail: 'Hängt an der Galerieschiene.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, es zählt die Bildkante.' };
+const _WL_NONE = { up: 'Hängt schon, kein Loch nötig.', rail: 'Hängt an der Galerieschiene.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, es zählt die Bildkante.' };
 WandList.html = function () {
 const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), items = WandList.order().map((f, i) => {
-const kind = WandNail.later(f) ? 'size' : WandNail.kind(f), pts = WandNail.points(f), size = `Bild ${v(f.width)} × ${v(f.height)} ${WandUnits.unitLabel()}`;
+const up = WandExport.hangs(f, state), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up ? [] : WandNail.points(f), size = `Bild ${v(f.width)} × ${v(f.height)} ${WandUnits.unitLabel()}`;
 return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${i + 1}</span><span class="list-body">
       <span class="visually-hidden">Nummer ${i + 1}, ${escHtml(f.name)}. </span>
       ${pts.length ? pts.map(WandNail.figures).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
-      <span class="list-size">${size}${WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
+      <span class="list-size">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });
 return `<header><h2>Masse zum Aufhängen</h2><button type="button" class="home-link" data-home="figures">Schliessen</button></header>
     ${items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>'}`;

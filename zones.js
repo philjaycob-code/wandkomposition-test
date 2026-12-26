@@ -178,7 +178,7 @@ return hits.filter(h => !said.has(key(h)) && said.add(key(h)));
 WandZones.framesForCheck = function (frames, s) {          // s: the wall's state, when it is not the open one
 const rail = !!(window.WandRail && WandRail.isRail(s));
 return (frames || []).map(f => {
-const edgeOnly = rail ? true : window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
+const edgeOnly = rail || (window.WandExport && WandExport.hangs && WandExport.hangs(f, s || window.state)) ? true : window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
 const mounts = edgeOnly ? [] : (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
 return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height,
 drillPoints: mounts.filter(m => Number.isFinite(m.x) && Number.isFinite(m.y))

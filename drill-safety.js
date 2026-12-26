@@ -108,8 +108,8 @@ if (!box) return;
 const all = window.WandExport && WandExport._allWalls && WandExport._allWalls() ? WandExport.roomWalls(state).walls : null;
 const srcs = all ? all.map(w => w.src) : [state], rail = !!(window.WandRail && WandRail.isRail(state));      // a room is exported with walls of one kind only
 box.hidden = rail && !(window.WandLedge && srcs.some(s => WandLedge.list(s).length));                          // on a rail only the screws of a ledge are drilled
-const known = s => s.frames.filter(f => WandExport.holeKnown(f, s)), unknown = rail ? [] : srcs.flatMap(s => s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name));
-const r = !all ? WandSafety.check(state, known(state)) : all.map(w => ({ w, r: WandSafety.check(w.src, known(w.src)) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
+const checked = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges); }, unknown = rail ? [] : srcs.flatMap(s => WandExport.toDrill(s).unknown), up = srcs.some(s => [...s.frames, ...(window.WandLedge ? WandLedge.list(s) : [])].some(i => WandExport.hangs(i, s)));
+const r = !all ? checked(state) : all.map(w => ({ w, r: checked(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
 findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
 const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
 box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
@@ -117,8 +117,8 @@ box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
 `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
     ${unknown.length ? `<p class="safety-none">${escHtml(WandExport.unknownText(unknown))}</p>` : ''}
     ${!r.holes && unknown.length ? '' : r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
-: `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : 'Noch keine Bohrlöcher.'}</p>`}
-    ${window.WandLedge && srcs.flatMap(s => WandLedge.list(s)).some(z => !WandLedge.screws(z).length) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
+: `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : up ? 'Hier ist kein Bohrloch mehr offen, was gebohrt werden muss, hängt schon.' : 'Noch keine Bohrlöcher.'}</p>`}
+    ${window.WandLedge && srcs.some(s => WandLedge.list(s).some(z => !WandLedge.screws(z).length && !WandExport.hangs(z, s))) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>
       <p>Quelle: ${c.sources.map(q => `<a href="${escHtml(q.url)}" target="_blank" rel="noopener noreferrer">${escHtml(q.name)}</a>`).join(', ')}. Gelesen am ${WandSafety.READ_ON}.</p></details>
     <p class="safety-notice">${WandSafety.NOTICE}</p>`;

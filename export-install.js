@@ -64,6 +64,7 @@ const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.na
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured' };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
+if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (!dps.length && f.standsOn) {
 const y = f.yMm + f.heightMm;
@@ -175,7 +176,7 @@ if (r.fromLeftMm != null) kit.text(page, _ioLen(r.fromLeftMm, units), S.m + at.l
 if (r.fromFloorMm != null) kit.text(page, _ioLen(r.fromFloorMm, units), S.m + at.floor, b + 2, big);
 else if (r.edgeFloorMm != null) WandExport.drawSum(kit, page, S.m + at.floor, b, r.edgeFloorMm, units, { size: 10.5 });
 const nx = S.m + (yellow ?? at.note) + 8, nw = S.w - S.m - nx - 4;
-const note = r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : 'Ohne Aufhänger: Ecke oben links') : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
+const note = r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : 'Ohne Aufhänger: Ecke oben links') : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
 const whole = (t, ty, size, color) => kit.text(page, t, nx, ty, { size: Math.min(size, size * nw / kit.width(t, { size })), color });
 if (fix) {
 let fy = y + 13;
@@ -184,8 +185,8 @@ for (const l of fixLines) { fy += 10; kit.text(page, l, nx, fy, { size: 8, color
 whole(note, fy + 12, 8, S.quiet);
 whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, fy + 22, 8, S.quiet);
 } else {
-whole(note, r.gap ? b : b - 5, 9, S.ink);
-if (!r.gap) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, b + 7, 8, S.quiet);
+whole(note, r.gap || r.hangs ? b : b - 5, 9, r.hangs ? S.quiet : S.ink);
+if (!r.gap && !r.hangs) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, b + 7, 8, S.quiet);
 }
 y += H; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
@@ -203,12 +204,14 @@ kit.text(page, r.step, S.m, b, { ...o, font: 'bold' });
 kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { ...o, font: 'bold' });
 const w = kit.text(page, r.point + (est ? ' ~' : ''), S.m + 150, b, o);
 if (r.cable) { kit.box(page, S.m + 155 + w, y + 3, 11, 11, S.alarm, 5.5); kit.text(page, '!', S.m + 160.5 + w, y + 11.7, { size: 8.5, font: 'bold', color: '#ffffff', align: 'center' }); }
+if (r.hangs) { kit.text(page, 'Hängt schon, kein Loch nötig', S.m + 150, b, { ...o, color: S.quiet }); y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line); continue; }
 [r.fromLeftMm, r.fromRightMm, r.fromTopMm, r.fromFloorMm].forEach((v, i) => kit.text(page, _ioLen(v, units), S.m + cols[3 + i][0], b, { ...o, align: 'right' }));
 kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' || r.statusId === 'standing' ? S.quiet : '#8a5a00' });
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 }
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [], cables = [...new Set(rows.filter(r => r.cable).map(r => r.cable))];
+if (model.hung) notes.push([WandExport.hungText(model) + (model.frames.some(f => f.hangs) ? ' Bilder, die schon hängen, sind im Plan grau.' : ''), S.ink, 'text']);
 if (studs) notes.push(['Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 if (cables.length) notes.push([`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`, S.alarm, 'bold']);
 const sums = rows.filter(r => r.gap && r.edgeFloorMm != null), wires = sums.filter(r => /^Draht/.test(r.gapText)), plain = sums.filter(r => !wires.includes(r)), list = q => q.map(r => r.frameName).join(', ');
@@ -235,7 +238,7 @@ dHeader();
 for (const r of rows) {
 if (y + rowH > end) { await newPage(false); y += 6; dHeader(); }
 const b = y + 11.8, signed = mm => { const t = _ioLen(mm, units); return mm > 0.05 ? '+' + t : t; };
-kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { size: 9.5, font: 'bold' }); kit.text(page, r.point, S.m + 150, b, { size: 9.5 });
+kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { size: 9.5, font: 'bold' }); kit.text(page, r.hangs ? 'Hängt schon, kein Loch nötig' : r.point, S.m + 150, b, { size: 9.5, ...(r.hangs ? { color: S.quiet } : {}) });
 (r.datumsMm || []).forEach((v, i) => kit.text(page, signed(v), right(i), b, { size: 9.5, align: 'right' }));
 y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
 }

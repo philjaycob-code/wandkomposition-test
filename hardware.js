@@ -18,6 +18,7 @@ unmeasured: 'nicht gemessen',
 'edge-only': 'nur Rahmenkante',
 standing:   'steht auf der Leiste',
 invalid:    'ungültig',
+hung:       'hängt schon',                 // only in the plan's model (export-model.js), never of a frame
 };
 function _hwNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
 WandHardware.normalize = function (hw) {

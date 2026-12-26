@@ -138,6 +138,7 @@ const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. 
 `An die Wand kleben, mit der Wasserwaage ausrichten. ${place}.${later ? ` Die Streifen liegen an der Wand teils übereinander: ${bands.map((b, i) => (b.after ? title(i) : '')).filter(Boolean).join(', ')} ${whenText}.` : ''}`,
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
 'Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren.'];
+if (model.hung) steps.push(WandExport.hungText(model).replace('Bohrloch', 'Kreuz'));
 const need = steps.reduce((n, t) => n + kit.wrap(t, cw - 28, { size: 10.5 }).length * 14 + 9, 30);
 if (y + need > S.h - 44) { page = await WandExport.sheetPage(doc, kit, 'Dein *Bohrstreifen*, weiter'); y = 116; }
 WandExport.sheetSteps(kit, page, y + 22, steps);

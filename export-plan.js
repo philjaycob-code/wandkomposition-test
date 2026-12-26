@@ -141,7 +141,7 @@ for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}
 const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
 for (const f of model.frames) {
 const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
-const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : '#ffffff', edge = off ? '#b4b6c0' : S.ink;
+const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.yellow : f.hangs ? '#dfe1e8' : '#ffffff', edge = off ? '#b4b6c0' : S.ink;
 const line = `fill="${paper}" stroke="${edge}" stroke-width="0.9"${WandExport.fillIn() && f.sizeAssumed ? ' stroke-dasharray="3 2"' : ''}`;
 kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${line}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${line}/>`);
 if (step.has(f.id) && !opts.focus) {
@@ -171,9 +171,9 @@ const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExp
 const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? await Wand3D.snapshot(1600, Math.round(1600 * room / cw)) : null;
 const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
 if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
-const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length;
+const ys = model.frames.map(f => f.yMm), ye = model.frames.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length, up = model.frames.filter(f => f.hangs).length;
 const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, 'deine Wand'],
-[S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : `${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown ? ', dazu die Leiste' : ''}`],
+[S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown && !up ? ', dazu die Leiste' : ''}`],
 [S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)}`, 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3, fy = S.h - 92;
 facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: 15, track: -0.04, color: fg }); kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
@@ -181,15 +181,15 @@ return page;
 };
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
-const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, src.frames.filter(f => ids.has(f.id) && WandExport.holeKnown(f, src)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
+const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, WandExport.toDrill(src).frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
 let y = 116;
 const danger = r.findings.some(f => f.level === 'danger'), { shown, more, corners } = WandSafety.forPaper(r.findings, 9);
 const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
 const open = WandExport.openFrames(model), nothing = open.length > 0 && !r.holes;
 const first = open.length > 0 && !nothing, many = `${r.hit} von ${r.holes} ${r.hit === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
-const head = nothing ? 'Noch steht kein Nagel fest.' : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : many;
+const head = nothing ? 'Noch steht kein Nagel fest.' : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && !ledge && model.hung ? 'Was gebohrt werden muss, hängt schon.' : !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : many;
 const missing = kit.wrap(WandExport.unknownText(open.map(f => f.name)), cw - 32, { size: 9.5 }).filter(Boolean).slice(0, 3);
-const calm = 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
+const calm = !r.holes && !ledge && model.hung ? 'Auf diesem Plan ist kein Bohrloch mehr offen.' : 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
 const rest = !first ? [] : kit.wrap(r.findings.length ? `Bei den übrigen: ${many}` : `Bei den übrigen liegt kein Bohrloch in einer üblichen Leitungszone. ${calm}`, cw - 32, { size: 9.5 });
 const lines = first ? [...missing.map(t => [t, 'text']), ...rest.map(t => [t, r.findings.length ? 'bold' : 'text'])] : !shown.length && !nothing ? [[calm, 'text']] : [];
 const tail = first ? [] : missing, listH = (shown.length ? shown.length * 14 + (more ? 14 : 0) : 0) + lines.length * 13 + (nothing ? -4 : 0);

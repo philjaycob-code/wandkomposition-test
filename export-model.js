@@ -117,8 +117,17 @@ const top = Math.min(l.yMm, ...l.drillPoints.map(d => d.absYMm)), low = Math.max
 return { ...l, name: l.label, yMm: top, heightMm: low - top };
 })];
 };
-WandExport.nailGap = f => (f.sizeAssumed ? 'size' : (f.drillPoints || []).some(d => d.hardwareStatus && d.hardwareStatus !== 'measured') ? 'hanger' : null);
+WandExport.hangs = function (item, s) {
+if (!window.WandMounting || !WandMounting.get(s).hung[item.id]) return false;
+if (window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) return false;
+return !WandMounting.status(item, s).changed;
+};
+WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
+ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
+WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
+WandExport.nailGap = f => (f.hangs ? null : f.sizeAssumed ? 'size' : (f.drillPoints || []).some(d => d.hardwareStatus && d.hardwareStatus !== 'measured') ? 'hanger' : null);
 WandExport.noCrossText = function (f) {
+if (f.hangs) return 'Hängt schon, darum kein Bohrkreuz.';
 const gap = WandExport.nailGap(f);
 if (!gap) return '';
 if (gap === 'size') return 'Grösse nur angenommen, darum kein Bohrkreuz.';
@@ -129,7 +138,7 @@ WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
 WandExport.autoName = name => /^Bild \d+$/.test(String(name || '').trim());
 WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
 WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
-WandExport.holeKnown = (f, s) => !WandExport.fillIn() || (!(window.WandHang && WandHang.assumed(f)) && !['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
+WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || (!(window.WandHang && WandHang.assumed(f)) && !['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
 WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, wo der Nagel hinkommt.`);
 WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
 const { cmToMm } = WandExport;
@@ -193,7 +202,7 @@ onWarn(`"${f.name}": Halterung liegt ausserhalb des Rahmens.`);
 break;
 }
 }
-const drillPoints = WandExport.getFrameDrillPointsMm(f, wallW, wallH, appState);
+const hangs = WandExport.hangs(f, appState), drillPoints = hangs ? [] : WandExport.getFrameDrillPointsMm(f, wallW, wallH, appState);
 const shape = f.shape || (ft && ft.shape) || 'rectangle';
 return {
 id:            f.id,
@@ -207,15 +216,17 @@ orientation:   f.orientation,
 shape,
 frameTypeName: ft ? ft.name : null,
 mountOffsetMm: cmToMm(f.mountOffset),
-sizeAssumed: !!(window.WandHang && WandHang.assumed(f)),      // nobody confirmed the size (home-hang.js)
+...(hangs ? { hangs } : {}),
+sizeAssumed: !hangs && !!(window.WandHang && WandHang.assumed(f)),      // nobody confirmed the size (home-hang.js)
 standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
 hardware: {
 type:   f.hardware ? f.hardware.type : null,
-status: window.WandHardware ? WandHardware.frameStatus(f, appState) : 'measured',
+status: hangs ? 'hung' : window.WandHardware ? WandHardware.frameStatus(f, appState) : 'measured',
 },
 drillPoints,
 };
 });
+const hungLedges = (window.WandLedge ? WandLedge.list(appState) : []).filter(z => WandExport.hangs(z, appState)), hung = [...hungLedges.map(z => z.label), ...frames.filter(f => f.hangs).map(f => f.name)];
 const model = {
 wall: {
 widthMm:  cmToMm(wallW),
@@ -234,14 +245,15 @@ datums: (window.WandDatums ? WandDatums.list(appState) : []).map(d => ({
 id: d.id, kind: d.kind, label: d.label, orientation: d.orientation, positionMm: cmToMm(d.positionCm),
 })),
 frames,
-ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => frames.some(f => f.standsOn === z.id) || (!selectedOnly && WandLedge.screws(z).length)).map(z => ({
+ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => !hungLedges.includes(z) && (frames.some(f => f.standsOn === z.id) || (!selectedOnly && WandLedge.screws(z).length))).map(z => ({
 id: z.id, label: z.label, xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
 drillPoints: WandLedge.screws(z).map(p => { const x = cmToMm(p.x), y = cmToMm(p.y);
 return { xMm: x - cmToMm(z.x), yMm: y - cmToMm(z.y), fromFrameLeftMm: x - cmToMm(z.x), fromFrameTopMm: y - cmToMm(z.y), fromFrameRightMm: cmToMm(z.x + z.width) - x, absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
 plan: (() => {
 if (!window.WandHardware) return { kind: 'drill', title: 'Bohrplan', summary: '' };
-const s = WandHardware.planSummary(framesToExport, appState);
-return { kind: s.kind, title: WandHardware.planTitle(s.kind), summary: WandHardware.summaryText(s),
+const s = WandHardware.planSummary(framesToExport.filter(f => !WandExport.hangs(f, appState)), appState), up = frames.filter(f => f.hangs).length;
+if (up) { if (!s.total) s.kind = 'drill'; s.counts.hung = up; }
+return { kind: s.kind, title: WandHardware.planTitle(s.kind), summary: !up ? WandHardware.summaryText(s) : [s.total ? WandHardware.summaryText(s) : '', up === 1 ? '1 hängt schon' : `${up} hängen schon`].filter(Boolean).join(' · '),
 counts: s.counts, problems: s.problems };
 })(),
 checks: WandExport.buildChecksForExport(appState),
@@ -252,6 +264,7 @@ return v ? { id: v.id, name: v.name } : null;
 })(),
 generatedAt: new Date().toISOString(),
 ...(room ? { room } : {}),
+...(hung.length ? { hung } : {}),
 };
 Object.defineProperty(model, 'source', { value: appState });
 return model;

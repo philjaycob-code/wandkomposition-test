@@ -10,11 +10,11 @@ WandReady.status = function () {
 const frames = state.frames;
 if (!frames.length || (window.WandRail && WandRail.isRail(state))) return { ready: false };
 const st = f => window.WandHardware ? WandHardware.frameStatus(f) : 'unmeasured';
-const ready = frames.every(f => !(window.WandHang && WandHang.assumed(f)) && (st(f) === 'measured' || st(f) === 'standing'));
+const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.every(f => up(f) || !(window.WandHang && WandHang.assumed(f)) && (st(f) === 'measured' || st(f) === 'standing'));        // what hangs already asks for nothing
 if (!ready) return { ready: false };
 if (!WandExport.ready) return { ready: null };
 if (WandExport.wallCheck(state).hasCritical) return { ready: false };
-const holes = frames.filter(f => st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
+const holes = frames.filter(f => !up(f) && st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));
 return { ready: WandReady.widthSure(state), holes, middle: state.wall.height - (top + bottom) / 2, ...(WandReady.widthSure(state) ? {} : { ask: 'width' }) };
 };

@@ -6,6 +6,7 @@ const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units ==
 doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
+if (!rows.length && model.hung) throw new Error(`Für keine Karte ist noch ein Loch offen. ${WandExport.hungText(model)}`);
 if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);
 for (const [n, r] of rows.entries()) {
 const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = r.gap ? null : points[seen[f.id] = (seen[f.id] ?? -1) + 1];
@@ -62,6 +63,7 @@ kit.text(page, 'So geht es', S.m, by + 8, { size: 13, track: -0.03 }); by += 26;
 for (const t of [...(r.gap ? [/^Draht/.test(r.gapText) ? 'Draht nach oben ziehen, von der Oberkante bis zum Draht messen und die Zahl oben eintragen.' : 'Am Rahmen von der Oberkante bis zum Aufhänger messen und die Zahl oben eintragen.'] : []), 'Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
 kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
 }
+if (!n && model.hung) kit.text(page, kit.fit(WandExport.hungText(model).replace('Bohrloch', 'Karte'), cw, { size: 9 }), S.m, Math.min(by + 6, S.h - 44), { size: 9, color: S.quiet });
 }
 WandExport.sheetFooters(kit, doc.getPages(), model);
 kit.finish();

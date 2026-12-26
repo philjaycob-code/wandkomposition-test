@@ -115,8 +115,8 @@ await WandExport.ensurePdfLib();
 const done = [], skipped = room.skipped.slice();
 for (const w of room.walls) {
 const holes = [...w.model.frames, ...(w.model.ledges || [])].some(f => (f.drillPoints || []).length);
-if (workflow === 'strip' && WandExport.stripBlocked(w.model)) { skipped.push({ ...w, why: WandExport.openFrames(w.model).length ? 'noch nicht gemessen' : 'ohne Bohrloch' }); continue; }
-if (!holes && workflow === 'cards') { skipped.push({ ...w, why: 'ohne Bohrloch' }); continue; }
+if (workflow === 'strip' && WandExport.stripBlocked(w.model)) { skipped.push({ ...w, why: WandExport.openFrames(w.model).length ? 'noch nicht gemessen' : w.model.hung ? 'hängt schon' : 'ohne Bohrloch' }); continue; }
+if (!holes && workflow === 'cards') { skipped.push({ ...w, why: w.model.hung ? 'hängt schon' : 'ohne Bohrloch' }); continue; }
 done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
 }
 if (!done.length) throw new Error('An keiner Wand wird ein Loch gebohrt.');
