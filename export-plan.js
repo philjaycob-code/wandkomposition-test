@@ -31,7 +31,7 @@ kit.text(p, 'Alle Angaben ohne Gewähr. Vor dem Bohren nachmessen.', S.m, S.h - 
 kit.text(p, `${i + 1} / ${total}`, S.w - S.m, S.h - 24, { size: 7.5, color: S.quiet, align: 'right' });
 });
 };
-WandExport.sheetTable = async function (kit, at, more, cols, rows, { size = 9.5, rowH = 17, over = null } = {}) {
+WandExport.sheetTable = async function (kit, at, more, cols, rows, { size = 9.5, rowH = 17, tall = null, over = null } = {}) {        // tall(row): how much higher this one is
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, end = S.h - 44;
 const head = () => {
 for (const c of cols) kit.text(at.page, c.label, S.m + c.x, at.y, { size: 8, color: S.quiet, align: c.right ? 'right' : 'left' });
@@ -39,13 +39,14 @@ at.y += 6; kit.box(at.page, S.m, at.y, cw, 0.9, S.ink);
 };
 head();
 for (const r of rows) {
-if (at.y + rowH > end) { await more(); at.y += 6; head(); }
+const h = rowH + (tall ? tall(r) : 0);
+if (at.y + h > end) { await more(); at.y += 6; head(); }
 for (const c of cols) {
 const v = c.get(r), t = v && typeof v === 'object' ? v : { text: v }, o = { size: t.size || size, font: t.font || (c.bold ? 'bold' : 'text') };
 kit.text(at.page, kit.fit(t.text, c.w || 400, o), S.m + c.x, at.y + 11.8, { ...o, color: t.color, align: c.right ? 'right' : 'left' });
 }
 if (over) over(r, at.page, at.y);                                    // something else than text in this row
-at.y += rowH; kit.box(at.page, S.m, at.y, cw, 0.5, S.line);
+at.y += h; kit.box(at.page, S.m, at.y, cw, 0.5, S.line);
 }
 };
 WandExport.sheetSteps = function (kit, page, y, steps) {
@@ -75,6 +76,32 @@ return false;
 };
 WandExport.drawTarget = function (kit, page, x, y, r, arm, color = WandExport.SHEET.alarm) {
 kit.svg(page, `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="${color}" stroke-width="1.4"/><path d="M${x - arm} ${y}L${x - 1.6} ${y}M${x + 1.6} ${y}L${x + arm} ${y}M${x} ${y - arm}L${x} ${y - 1.6}M${x} ${y + 1.6}L${x} ${y + arm}" fill="none" stroke="${color}" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="0.5" fill="${color}"/>`);
+};
+WandExport.noDrillSize = (kit, size) => ({ w: kit.width(WandExport.noDrillText({ noDrill: true }), { size, font: 'bold' }) + size * 1.1, h: size * 1.5 });
+WandExport.drawNoDrill = function (kit, page, x, y, size = 8) {
+const { w, h } = WandExport.noDrillSize(kit, size);
+kit.box(page, x, y, w, h, WandExport.SHEET.ink, h * 0.25);
+kit.text(page, WandExport.noDrillText({ noDrill: true }), x + size * 0.55, y + h / 2 + size * 0.35, { size, font: 'bold', color: '#ffffff' });
+};
+WandExport.drawNoDrillRing = function (kit, page, points, half = 6) {
+const xs = points.map(p => p[0]), ys = points.map(p => p[1]), x = Math.min(...xs) - half, y = Math.min(...ys) - half;
+kit.box(page, x, y, Math.max(...xs) + half - x, Math.max(...ys) + half - y, 'none', 0, `stroke="${WandExport.SHEET.ink}" stroke-width="1.5"`);
+};
+WandExport.noDrillSpot = function (x, y, w, h, arm, side, busy, area) {
+const beside = s => (s > 0 ? x + arm + 4 : x - arm - 4 - w);
+let best = null;
+for (let k = 0; k <= 24; k++) for (const top of [y + 2 + k * 4, y - h - 2 - k * 4]) for (const left of [beside(side), beside(-side), x - w / 2]) {
+const r = [left, top, left + w, top + h];
+if (r[0] < area[0] || r[1] < area[1] || r[2] > area[2] || r[3] > area[3]) continue;
+const cost = busy.reduce((n, b) => n + Math.max(0, Math.min(r[2], b[2]) + 1.5 - Math.max(r[0], b[0]) + 1.5) * Math.max(0, Math.min(r[3], b[3]) + 1.5 - Math.max(r[1], b[1]) + 1.5), 0);
+if (!cost) return r;
+if (!best || cost < best.cost) best = { cost, r };
+}
+return best ? best.r : [Math.max(area[0], Math.min(area[2] - w, beside(side))), Math.max(area[1], Math.min(area[3] - h, y + 2))].flatMap((v, i, a) => (i ? [v, a[0] + w, v + h] : [v]));
+};
+WandExport.textBox = function (kit, t, x, y, o) {
+const w = kit.width(t, o), left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+return [left, y - o.size * 0.8, left + w, y + o.size * 0.28];
 };
 WandExport.drawPrintBar = function (kit, page, x, y, units) {
 const inch = units === 'imperial', n = inch ? 4 : 10, len = WandExport.mmToPt(inch ? 101.6 : 100), seg = len / n;
@@ -138,6 +165,7 @@ if (t.found) kit.text(page, _ioLen(t.c * 10, opts.units), a[0] + a[2] / 2 + 2, y
 }
 kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
 for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 3"/>`);
+const frames = opts.focus ? null : WandExport.noDrillFrames(model, k), ring = q => (!q.noDrill ? 0 : frames ? frames.get(q.id) || 0 : 6);       // with a focus no other cross is drawn
 const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
 for (const f of model.frames) {
 const round = f.shape === 'circle' || f.shape === 'oval', a = [px(f.xMm), py(f.yMm), f.widthMm * k, f.heightMm * k];
@@ -145,21 +173,24 @@ const off = opts.focus && opts.focus !== f.id, paper = opts.focus === f.id ? S.y
 const line = `fill="${paper}" stroke="${edge}" stroke-width="0.9"${WandExport.fillIn() && f.sizeAssumed ? ' stroke-dasharray="3 2"' : ''}`;
 kit.svg(page, round ? `<ellipse cx="${a[0] + a[2] / 2}" cy="${a[1] + a[3] / 2}" rx="${a[2] / 2}" ry="${a[3] / 2}" ${line}/>` : `<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}" ${line}/>`);
 if (step.has(f.id) && !opts.focus) {
-const ys = WandExport.shownHoles(f).map(d => py(d.absYMm)), low = ys.length ? Math.max(...ys) + 4.5 : a[1], high = ys.length ? Math.min(...ys) - 4.5 : a[1] + a[3];
-const [from, to] = a[1] + a[3] - low >= high - a[1] ? [low, a[1] + a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, a[2] * 0.6));
-kit.text(page, step.get(f.id), a[0] + a[2] / 2, (from + to) / 2 + size * 0.35, { size, font: 'bold', align: 'center' });
+const ys = WandExport.shownHoles(f).map(d => py(d.absYMm)), clear = ring(f) ? ring(f) + 1.5 : 4.5, low = ys.length ? Math.max(...ys) + clear : a[1], high = ys.length ? Math.min(...ys) - clear : a[1] + a[3];
+const below = a[1] + a[3] - low >= high - a[1], [from, to] = below ? [low, a[1] + a[3]] : [a[1], high], size = Math.max(5, Math.min(16, (to - from) * 0.86, a[2] * 0.6));
+const mid = !ring(f) || to - from >= size ? (from + to) / 2 : below ? low + size / 2 : high - size / 2;       // never on the frame, rather beyond the picture's edge
+kit.text(page, step.get(f.id), a[0] + a[2] / 2, mid + size * 0.35, { size, font: 'bold', align: 'center' });
 }
 if (off) continue;
 for (const d of WandExport.shownHoles(f)) {
 const cx = px(d.absXMm), cy = py(d.absYMm);
 kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="2.3" fill="none" stroke="${S.alarm}" stroke-width="0.8"/><path d="M${cx - 4} ${cy}L${cx + 4} ${cy}M${cx} ${cy - 4}L${cx} ${cy + 4}" fill="none" stroke="${S.alarm}" stroke-width="0.8"/>`);
 }
+if (ring(f) && WandExport.shownHoles(f).length) WandExport.drawNoDrillRing(kit, page, WandExport.shownHoles(f).map(d => [px(d.absXMm), py(d.absYMm)]), ring(f));
 }
 for (const l of model.ledges || []) if (opts.focus === l.id) kit.box(page, px(l.xMm), py(l.yMm), l.widthMm * k, Math.max(3, l.heightMm * k), S.yellow, 0, `stroke="${S.ink}" stroke-width="0.9"`);
 for (const l of model.ledges || []) if (!opts.focus || opts.focus === l.id) for (const d of l.drillPoints || []) {
 const cx = px(d.absXMm), cy = py(d.absYMm);
 kit.svg(page, `<circle cx="${cx}" cy="${cy}" r="1.6" fill="none" stroke="${S.alarm}" stroke-width="0.7"/><path d="M${cx - 3} ${cy}L${cx + 3} ${cy}M${cx} ${cy - 3}L${cx} ${cy + 3}" fill="none" stroke="${S.alarm}" stroke-width="0.7"/>`);
 }
+for (const l of model.ledges || []) if (ring(l) && l.drillPoints.length && (!opts.focus || opts.focus === l.id)) WandExport.drawNoDrillRing(kit, page, l.drillPoints.map(d => [px(d.absXMm), py(d.absYMm)]), Math.min(5, ring(l)));
 return h;
 };
 WandExport.appendLookPage = async function (doc, kit, model, opts) {
@@ -183,7 +214,8 @@ WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Vor dem *Bohren*');
 const ids = new Set(model.frames.map(f => f.id)), src = WandExport.sourceOf(model), r = WandSafety.check(src, WandExport.toDrill(src).frames.filter(f => ids.has(f.id)), (model.ledges || []).map(l => l.id)), c = WandSafety.COUNTRIES[r.country];
 let y = 116;
-const danger = r.findings.some(f => f.level === 'danger'), { shown, more, corners } = WandSafety.forPaper(r.findings, 9);
+const off = kit.wrap(WandExport.noDrillNote(WandExport.noDrillNames(model), WandExport.allFramed(model, Math.min(cw * 0.56 / model.wall.widthMm, 190 / model.wall.heightMm))), cw - 32, { size: 9.5, font: 'bold' }).filter(Boolean);      // each of its lines takes the place of one finding: the page is full with nine
+const danger = r.findings.some(f => f.level === 'danger'), { shown, more, corners } = WandSafety.forPaper(r.findings, Math.max(4, 9 - off.length));
 const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
 const open = WandExport.openFrames(model), nothing = open.length > 0 && !r.holes;
 const first = open.length > 0 && !nothing, many = `${r.hit} von ${r.holes} ${r.hit === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
@@ -192,7 +224,7 @@ const missing = kit.wrap(WandExport.unknownText(open.map(f => f.name)), cw - 32,
 const calm = !r.holes && !ledge && model.hung ? 'Auf diesem Plan ist kein Bohrloch mehr offen.' : 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
 const rest = !first ? [] : kit.wrap(r.findings.length ? `Bei den übrigen: ${many}` : `Bei den übrigen liegt kein Bohrloch in einer üblichen Leitungszone. ${calm}`, cw - 32, { size: 9.5 });
 const lines = first ? [...missing.map(t => [t, 'text']), ...rest.map(t => [t, r.findings.length ? 'bold' : 'text'])] : !shown.length && !nothing ? [[calm, 'text']] : [];
-const tail = first ? [] : missing, listH = (shown.length ? shown.length * 14 + (more ? 14 : 0) : 0) + lines.length * 13 + (nothing ? -4 : 0);
+const tail = [...(first ? [] : missing).map(t => [t, 'text']), ...off.map(t => [t, 'bold'])], listH = (shown.length ? shown.length * 14 + (more ? 14 : 0) : 0) + lines.length * 13 + (nothing ? -4 : 0);
 const boxH = 48 + listH + tail.length * 13;
 kit.box(page, S.m, y, cw, boxH, danger ? S.red : r.findings.length || first ? S.yellow : S.pale, 14);
 kit.text(page, head, S.m + 16, y + 25, { size: 15, track: -0.035 });
@@ -202,7 +234,7 @@ if (lines.length && shown.length) ly += 1;
 const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Nummer 7" for "Bild 13"), not the one in the app
 shown.forEach(f => { const w = kit.text(page, kit.fit(called.get(f.frameId) ?? f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, ly, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, ly, { size: 9.5 }); ly += 14; });
 if (more) { kit.text(page, corners ? `und ${more} weitere, davon ${corners} nahe an einer Ecke (nicht in der Bohrtabelle)` : `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
-tail.forEach((l, i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5 }));
+tail.forEach(([l, font], i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5, font }));
 y += boxH + 14;
 const lanes = WandExport.safetyLanes(model, r.country);
 const mapH = WandExport.drawWallPlan(kit, page, model, S.m, y, cw * 0.56, 190, { lanes, rows: opts.rows, units: opts.units });

@@ -52,12 +52,11 @@ setWallType('flat');
 WandStairs.close();
 refreshUI();
 };
-function _stVal(cm) { return WandUnits.formatInputValue(cm); }
 WandStairs._render = function () {
 const f = WandStairs.figures(), u = WandUnits.fieldUnit(), odd = [];
 if (f.riser < WandStairs.RISER[0] || f.riser > WandStairs.RISER[1]) odd.push(`Stufenhöhe ${WandUnits.screenLength(f.riser)}`);
 if (f.going < WandStairs.GOING[0] || f.going > WandStairs.GOING[1]) odd.push(`Stufentiefe ${WandUnits.screenLength(f.going)}`);
-const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input type="number" step="0.1" inputmode="decimal" id="${id}" value="${_stVal(cm)}"><span>${u}</span></span></label>`;
+const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input ${WandUnits.figureAttrs(cm)} id="${id}"><span>${u}</span></span></label>`;
 document.getElementById('stairs-body').innerHTML = `
     <p class="stairs-q" id="stairs-dir-label">Wohin steigt sie?</p>
     <div class="stairs-seg" role="group" aria-labelledby="stairs-dir-label">${[['right', 'Nach rechts'], ['left', 'Nach links']].map(([v, t]) => `<button type="button" data-stairs-dir="${v}" aria-pressed="${(v === 'right') === f.right}">${t}</button>`).join('')}</div>

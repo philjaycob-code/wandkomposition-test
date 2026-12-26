@@ -86,7 +86,7 @@ refreshUI();
 };
 WandShape._render = function () {
 const s = state.wall.slope, u = WandUnits.fieldUnit(), body = document.getElementById('shape-body');
-const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input type="number" step="0.1" inputmode="decimal" id="${id}" value="${WandUnits.formatInputValue(cm)}"><span>${u}</span></span></label>`;
+const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input ${WandUnits.figureAttrs(cm)} id="${id}"><span>${u}</span></span></label>`;
 const k = WandShape.slope(state.wall);
 body.innerHTML = !s ? '' : `
     <p class="stairs-q" id="shape-side-label">Auf welcher Seite fällt die Decke ab?</p>

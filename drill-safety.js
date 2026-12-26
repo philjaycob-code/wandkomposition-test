@@ -114,11 +114,13 @@ box.hidden = rail && !(window.WandLedge && srcs.some(s => WandLedge.list(s).leng
 const checked = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges); }, unknown = rail ? [] : srcs.flatMap(s => WandExport.toDrill(s).unknown), up = srcs.some(s => [...s.frames, ...(window.WandLedge ? WandLedge.list(s) : [])].some(i => WandExport.hangs(i, s)));
 const r = !all ? checked(state) : all.map(w => ({ w, r: checked(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
 findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
+const off = srcs.flatMap((s, i) => [...(window.WandLedge ? WandLedge.list(s) : []), ...s.frames].filter(q => WandExport.noDrill(q, s)).map(q => `${all ? `Wand ${all[i].letter}, ` : ''}${q.label || q.name}`));
 const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
 box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
     <label class="safety-country">Land <select id="safety-country" class="export-select">${Object.entries(WandSafety.COUNTRIES).map(([id, x]) =>
 `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
     ${unknown.length ? `<p class="safety-none">${escHtml(WandExport.unknownText(unknown))}</p>` : ''}
+    ${off.length ? `<p class="safety-none"><b>${escHtml(WandExport.noDrillNote(off))}</b></p>` : ''}
     ${!r.holes && unknown.length ? '' : r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
 : `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : up ? 'Hier ist kein Bohrloch mehr offen, was gebohrt werden muss, hängt schon.' : 'Noch keine Bohrlöcher.'}</p>`}
     ${window.WandLedge && srcs.some(s => WandLedge.list(s).some(z => !WandLedge.screws(z).length && !WandExport.hangs(z, s))) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}

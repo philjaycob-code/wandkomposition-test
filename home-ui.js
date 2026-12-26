@@ -41,7 +41,7 @@ input.addEventListener('input', () => WandHome.fieldError(input, null, box), { o
 function _whWall() {
 const v = cm => String(Number(WandUnits.formatValue(cm, WandUnits.isImperial() ? 2 : 1))), unit = WandUnits.unitLabel(), w = state.wall;
 if (!WandHome._wall) return `<div class="home-wall"><span>Deine Wand <span>${v(w.width)} × ${v(w.height)} ${unit}</span>${window.WandStuds ? WandStuds.wallWord() : ''}</span><button type="button" class="home-link" data-home="wall" aria-label="Grösse deiner Wand ändern">Ändern</button></div>`;
-const field = (id, label, cm) => `<label>${label} (${unit})<input type="number" step="0.1" id="${id}" value="${v(cm)}"></label>`;
+const field = (id, label, cm) => `<label>${label} (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(cm)} id="${id}"></label>`;
 return `<form class="home-wall is-open" id="home-wall-form" novalidate>${field('home-wall-width', 'Breite', w.width)}${field('home-wall-height', 'Höhe', w.height)}${window.WandStuds ? WandStuds.formHtml() : ''}<button type="submit" class="btn btn-primary">Übernehmen</button></form>`;
 }
 function _whSizes() {
@@ -50,7 +50,7 @@ if (!n) return '';
 const long = Math.max(...WandHang.open().map(f => Math.max(f.width, f.height)));
 return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie gross ist dein Bild?' : `Wie gross sind deine ${n} Bilder?`}</h3>
       <p id="home-sizes-how">Angenommen sind ${WandUnits.formatLength(long, 0)} für die längere Seite, mit Rahmen. ${n === 1 ? 'Miss nach, bevor du bohrst.' : 'Sind sie verschieden gross, tippe sie einzeln an.'}</p>
-      <div class="home-sizes-row"><label class="nail-field"><input type="number" step="0.1" id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how" value="${WandUnits.formatValue(long, 0)}"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
+      <div class="home-sizes-row"><label class="nail-field"><input ${WandUnits.tape() ? WandUnits.figureAttrs(long) : `type="number" step="0.1" value="${WandUnits.formatValue(long, 0)}"`} id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
 function _whTone() {
 if (!window.WandTone || !WandTone.on()) return '';
@@ -168,8 +168,8 @@ return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen kom
       <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
 `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
-      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-w" placeholder="z. B. 45"></label>
-        <label>Höhe (${WandUnits.fieldUnit()})<input type="number" step="0.1" inputmode="decimal" id="hs-own-h" placeholder="z. B. 60"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
+      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
+        <label>Höhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
       <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>`;
 }
 if (kind === 'pictures') {
@@ -443,7 +443,7 @@ const closeWall = () => { WandHome._wall = false; WandHome.update(); document.qu
 const onStartSubmit = e => {
 e.preventDefault();
 if (e.target.id === 'home-sizes') {
-const i = document.getElementById('home-size-all'), cm = WandUnits.getInputValue(i), no = WandHang.sizeAll(cm);
+const i = document.getElementById('home-size-all'), cm = WandUnits.readFigure(i), no = WandHang.sizeAll(cm);
 if (no) { WandHome.fieldError(i, no, '.home-sizes-row'); i.select(); }
 return;
 }
@@ -460,7 +460,7 @@ if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.clo
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
-const FIGURE = 'input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"]';
+const FIGURE = 'input[type="number"], input[inputmode="decimal"], input[inputmode="numeric"], input[data-figure]';
 let fresh = null, away = null, entered = null, due = null;      // fresh: marked by the app, and no key or click in it since
 const mark = () => { const t = due; due = null; if (t && t === document.activeElement && !t.disabled) t.select(); };
 window.addEventListener('blur', () => { away = document.activeElement; });

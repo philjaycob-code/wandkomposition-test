@@ -774,13 +774,16 @@ const rest = state.frames.filter(f => !moved.includes(f)), was = new Map(start.m
 const came = rest.filter(f => was.has(f.id) && Math.hypot(f.x - was.get(f.id).x, f.y - was.get(f.id).y) > _DROP_TOL), stayed = rest.filter(f => !came.includes(f));
 const over = [...moved.map(f => [f, rest]), ...came.map(f => [f, stayed])].map(([f, all]) => [f, all.filter(q => _overlapDepth(f, q) > _DROP_TOL)]).filter(([, under]) => under.length);
 if (open && !(free && over.some(([f]) => moved.includes(f)))) said.push(open);              // on a picture it is no free place: then only what it lies over
+const home = WandChecks.onlyWarns();
 if (over.length) {
 const lift = f => (moved.includes(f) ? 2 : over.some(([q]) => q === f) ? 1 : 0);         // drawn last: it lies on top and stays in reach
 const order = drawOrder();
 [0, 1, 2].flatMap(k => order.filter(f => lift(f) === k)).forEach((f, i) => { f._top = i; });
 const [f, under] = over[0];
-said.push(moved.length > 1 || over.length > 1 ? 'Bilder liegen jetzt übereinander.' : under.length === 1 ? `„${f.name}“ liegt jetzt über „${under[0].name}“.` : `„${f.name}“ liegt jetzt über ${under.length} Bildern.`);
+if (home) said.push(...WandChecks.few(WandChecks.overlapTexts(over.flatMap(([p, all]) => all.map(q => [p, q]))), WandChecks.MORE.over));
+else said.push(moved.length > 1 || over.length > 1 ? 'Bilder liegen jetzt übereinander.' : under.length === 1 ? `„${f.name}“ liegt jetzt über „${under[0].name}“.` : `„${f.name}“ liegt jetzt über ${under.length} Bildern.`);
 }
+if (home) said.push(...WandChecks.few(WandChecks.nearTexts(WandChecks.nearFurniture([...moved, ...came], WandZones.list(state))), WandChecks.MORE.near));
 if (soft) said.push(soft);
 return said.join(' ');
 }
@@ -1129,6 +1132,9 @@ if (window.WandFull) WandFull.update();
 if (window.WandRoomUI) WandRoomUI.update();
 if (window.WandFocus) WandFocus.sync();
 }
+function noDrillRing(x, y, half) {
+return [['#ffffff', 4], ['#0c0c0f', 2]].map(([c, w]) => `<rect class="no-drill-ring" x="${x - half}" y="${y - half}" width="${2 * half}" height="${2 * half}" fill="none" stroke="${c}" stroke-width="${w}" pointer-events="none"/>`).join('');
+}
 var _holeSeen = new Map(), _holeAt = new Map(), _holeCtx = null, _HOLE_POP_MS = 320, _HOLE_MANY = 8;      // var: render() may run before this line
 function _holeScan() {
 if (!(window.WandHome && WandHome.on()) || (state.drag && state.drag.active)) return;
@@ -1236,6 +1242,7 @@ html += `<line x1="${drill.x}" y1="${drill.y-r*1.5}" x2="${drill.x}" y2="${drill
 const age = pops[mounts.indexOf(m)];
 if (age !== undefined) html += `<circle class="hole-pop" cx="${drill.x}" cy="${drill.y}" r="${r * 3}" fill="none" stroke="#e63946" stroke-width="2" style="animation-delay:-${Math.round(age)}ms" pointer-events="none"/>`;
 }
+if (WandExport.noDrill(f, state)) for (const m of mounts) { const d = toSvg(f.x + m.x, f.y + m.y); html += noDrillRing(d.x, d.y, Math.max(3, scale(0.8)) * 1.5 + 3); }
 }
 const own = !!(window.WandFocus && WandHome.calm() && WandFocus.thing());      // Zuhause: the card says its size, the wall says where it is
 if (state.showDimensions && !calm && !own && w > 40) {
@@ -2672,7 +2679,8 @@ return `<p class="nail-line"><b>${name}:</b> ${L(x)} von links, ${L(state.wall.h
       <p class="nail-more">${L(state.wall.width - x)} von rechts, ${L(y)} von der Decke</p>`;
 }).join('');
 const unknown = _asksForNail() ? WandNail.unknown(f) : null;
-document.getElementById('fe-drill-info').innerHTML = unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml;
+document.getElementById('fe-drill-info').innerHTML = (unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml)
++ (WandExport.noDrill(f, state) ? `<p class="nail-line"><b>${WandExport.noDrillText({ noDrill: true })}</b></p>` : '');
 }
 const _FIGURES = { 'fe-width': 'width', 'fe-height': 'height', 'fe-x': 'x', 'fe-y': 'y' };
 function _showFigure(id, f) {
@@ -3018,6 +3026,7 @@ severity: 'error',
 text: 'Rahmen liegt teilweise ausserhalb der Wand.',
 });
 }
+if (WandChecks.onlyWarns()) for (const text of WandChecks.overlapTexts(WandChecks.overlapPairs(state.frames, [f.id]))) warnings.push({ severity: 'warning', text });
 if (typeof isStaircaseWall === 'function' && isStaircaseWall() &&
 typeof getFrameStaircaseViolation === 'function' && !(window.WandHome && WandHome.on())) {      // Zuhause: the card says it with its reason (home-card.js)
 const v = getFrameStaircaseViolation(f);
@@ -3035,7 +3044,9 @@ const [own] = WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]);
 const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones: WandZones.list(state), frames: [own], wall: state.wall }, WandChecks.getToleranceCm(state));
 const label = h => WandZones.list(state).find(z => z.id === h.zoneId).label;
 const covers = h => WandZones.kindOf(WandZones.list(state).find(z => z.id === h.zoneId)).reach;
-for (const h of frameHits) warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
+const soft = WandChecks.onlyWarns(), near = soft ? WandChecks.nearFurniture([f], WandZones.list(state), WandChecks.getToleranceCm(state)) : [];
+for (const n of near) warnings.push({ severity: 'warning', text: `Zu nah an „${n.z.label}“.` });
+for (const h of frameHits) if (!soft || WandZones.list(state).find(z => z.id === h.zoneId).kind !== 'furniture') warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
 for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt zu nah an „${label(h)}“.` });
 for (const h of cableHits) warnings.push({ severity: 'warning', text: `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.` });
 for (const h of drillHits) blockedAt.add(h.zoneId);
@@ -3585,19 +3596,21 @@ if (bad) { showRuleToast(bad.text); return false; }
 const same = width === state.wall.width && height === state.wall.height;
 if (same && (!sure || state.wall.widthConfirmed === width)) return true;
 if (!same && !WandPlan.allowWallSize(width, height)) return false;
-const was = state.wall.height;
+const was = state.wall.height, before = state.wall.width;
 if (sure) state.wall.widthConfirmed = width;
 state.wall.width = width; state.wall.height = height;
 if (was !== height) {
 layoutToHeight(state, was, height); wallThingsToHeight(was, height); parkedIdeasToHeight(was, height);
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;        // both remember heights of the old wall
 }
+if (width < before && window.WandReady) WandReady.narrowed();
 if (!same) fitView();
 applyAndCommit();
 saveToHistory();
 refreshAll();
 const high = was !== height && tooHighText();
-if (high) showRuleToast(high);
+const side = !same && width < before && WandChecks.onlyWarns() && window.WandReady && !document.getElementById('home-ready') ? WandReady.outsideText(high ? ['top', 'slope'] : []) : '';
+if (high || side) showRuleToast([high, side].filter(Boolean).join(' '));
 return true;
 }
 ['wall-width','wall-height'].forEach(id => {
@@ -3681,7 +3694,7 @@ if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-showRuleToast(`${f.name} horizontal auf Wandmitte.`);
+showRuleToast([`${f.name} horizontal auf Wandmitte.`, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function centerFrameOnWallVerticalOnce(frameId) {
 const f = getFrame(frameId);
@@ -3692,7 +3705,7 @@ if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-showRuleToast(`${f.name} vertikal auf Wandmitte.`);
+showRuleToast([`${f.name} vertikal auf Wandmitte.`, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function createAlignmentRuleFromSelection(type, frames) {
 if (frames.length < 2) return;
@@ -4264,6 +4277,7 @@ if (title) title.textContent = rail ? 'Seile (Galerieschiene)' : 'Bohrpunkte';
 if (!state.frames.length) { container.innerHTML = '<span class="text-muted">Keine Rahmen</span>'; return; }
 if (rail) { container.innerHTML = renderRailCordTable(); return; }
 const datums = window.WandDatums ? WandDatums.list(state) : [];
+const off = q => (WandExport.noDrill(q, state) ? `<br><b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : '');
 const rows = state.frames.flatMap(f => {
 const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 const mounts = getFrameDrillMounts(f);
@@ -4273,7 +4287,7 @@ return mounts.map((m, i) => {
 const absX = f.x + m.x, absY = f.y + m.y;
 const label = (mounts.length > 1 ? `${escHtml(f.name)} #${i+1}` : escHtml(f.name)) + mark;
 return `<tr>
-        <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color};margin-right:4px"></span>${label}${ft ? ` <span style="color:#999">(${escHtml(ft.name)})</span>` : ''}</td>
+        <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color};margin-right:4px"></span>${label}${ft ? ` <span style="color:#999">(${escHtml(ft.name)})</span>` : ''}${off(f)}</td>
         <td class="val">${WandUnits.formatValue(absX)}</td>
         <td class="val">${WandUnits.formatValue(state.wall.width - absX)}</td>
         <td class="val">${WandUnits.formatValue(absY)}</td>
@@ -4282,7 +4296,7 @@ return `<tr>
       </tr>`;
 });
 }).join('') + (window.WandLedge ? WandLedge.list(state) : []).flatMap(z => WandLedge.screws(z).map((p, i) => `<tr class="drill-ledge">
-        <td>${escHtml(z.label)} #${i + 1}</td><td class="val">${WandUnits.formatValue(p.x)}</td><td class="val">${WandUnits.formatValue(state.wall.width - p.x)}</td>
+        <td>${escHtml(z.label)} #${i + 1}${off(z)}</td><td class="val">${WandUnits.formatValue(p.x)}</td><td class="val">${WandUnits.formatValue(state.wall.width - p.x)}</td>
         <td class="val">${WandUnits.formatValue(p.y)}</td><td class="val">${WandUnits.formatValue(state.wall.height - p.y)}</td>${datums.map(d =>
 `<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, p.x, p.y)))}</td>`).join('')}</tr>`)).join('');
 container.innerHTML = `
@@ -4551,7 +4565,8 @@ const cy = labelRect.top  + labelRect.height / 2 - wrapperRect.top;
 _inlineOverlay.style.left    = cx + 'px';
 _inlineOverlay.style.top     = cy + 'px';
 _inlineOverlay.style.display = 'flex';
-_inlineInput.value = WandUnits.formatValue(val);
+if (WandUnits.tape()) WandUnits.setInputValue(_inlineInput, val);      // feet and inches, typed as well as shown
+else { _inlineInput.value = WandUnits.formatValue(val); _inlineInput._wandShown = null; }
 _inlineInput.focus();
 _inlineInput.select();
 }
@@ -4561,7 +4576,7 @@ _inlineCtx = null;
 }
 function commitInlineGapEdit(leaving) {
 if (!_inlineCtx) return;
-let newVal = WandUnits.parseNumberInput(_inlineInput.value);
+let newVal = _inlineInput._wandShown && _inlineInput.value === _inlineInput._wandShown.text ? _inlineCtx.oldVal : WandUnits.parseNumberInput(_inlineInput.value);
 if (isNaN(newVal) || newVal < 0) { closeInlineEdit(); return; }
 const { dir, frameAId, frameBId, oldVal } = _inlineCtx;
 if (Math.abs(newVal - oldVal) < 0.01) { closeInlineEdit(); return; }

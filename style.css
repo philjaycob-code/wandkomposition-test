@@ -4417,8 +4417,8 @@ html[data-plan="free"] :is(#btn-variant-new, #btn-wall-new, #btn-room-new, #btn-
 .room-dialog h1 i { font-style: italic; }
 .room-field { display: grid; gap: 6px; font-weight: 500; margin-bottom: 14px; }
 .room-field span { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.room-dialog input[type="number"], .room-dialog select { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #c9ccd5; border-radius: 10px; background: #fff; min-width: 0; width: 100%; }
-.room-dialog input[type="number"]:focus, .room-dialog select:focus { outline: none; border-color: var(--blue, #2b2bff); }
+.room-dialog input:is([type="number"], [data-figure]), .room-dialog select { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #c9ccd5; border-radius: 10px; background: #fff; min-width: 0; width: 100%; }
+.room-dialog input:is([type="number"], [data-figure]):focus, .room-dialog select:focus { outline: none; border-color: var(--blue, #2b2bff); }
 .room-size { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .room-size[hidden], .room-other[hidden], .room-hint[hidden] { display: none; }
 .room-hint { font-size: 13px; color: #5d606b; margin: -4px 0 16px; line-height: 1.45; }
 .room-corners { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; } .room-corners legend { font-weight: 500; margin-bottom: 8px; padding: 0; }

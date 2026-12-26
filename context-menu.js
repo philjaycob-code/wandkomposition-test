@@ -353,6 +353,7 @@ for (const f of frames) {
 const mounts = getFrameMounts(f);
 const e = frameEdges(f);
 text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
+if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
 if (mounts.length > 0) {
 mounts.forEach((m, i) => {
 const fromLeft = WandUnits.formatLength(e.left + m.x);

@@ -43,7 +43,7 @@ const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(
 const _WA_CODES = '.wc-code input, #home-wall-code';
 function _waTake(all) {
 const el = document.activeElement;
-if (el && el.matches('input, textarea') && (all || !el.matches(`[type="number"], [inputmode="decimal"], [inputmode="numeric"], ${_WA_CODES}`))) {
+if (el && el.matches('input, textarea') && (all || !el.matches(`[type="number"], [inputmode="decimal"], [inputmode="numeric"], [data-figure], ${_WA_CODES}`))) {
 if (el.closest('#inline-edit-overlay')) commitInlineGapEdit(true);
 else {
 const code = el.matches('.wc-code input') && el.value;

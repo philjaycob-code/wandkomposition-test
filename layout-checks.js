@@ -86,6 +86,95 @@ const ox = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
 const oy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
 return (ox > 0 && oy > 0) ? Math.min(ox, oy) : 0;
 }
+WandChecks.onlyWarns = () => document.documentElement.dataset.app === 'home';
+WandChecks.called = name => (/^(Bild|Nummer|Rahmen) \d+$/.test(String(name).trim()) ? String(name).trim() : `„${name}“`);
+const _wcAnd = (list, most = 5) => {
+const l = list.length > most ? [...list.slice(0, most - 1), `${list.length - most + 1} weitere`] : list;
+return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`;
+};
+const _wcSort = names => [...names].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+WandChecks.overlapPairs = function (frames, ids = null, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+const out = [];
+for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
+const a = frames[i], b = frames[j];
+if ((!ids || ids.includes(a.id) || ids.includes(b.id)) && _overlapDepth(a, b) > tol) out.push([a, b]);
+}
+return out;
+};
+WandChecks.outside = function (items, wall, but = [], tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+const out = [];
+for (const i of items) {
+const slope = !i.kind && window.WandShape ? WandShape.over(i, wall).cm : 0;
+const by = [['right', i.x + i.width - wall.width], ['left', -i.x], ['top', -i.y], ['slope', slope], ['bottom', i.y + i.height - wall.height]].filter(([side]) => !but.includes(side)).sort((a, b) => b[1] - a[1])[0];
+if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width || i.y >= wall.height || i.x + i.width <= 0 || i.y + i.height <= 0 });
+}
+return out;
+};
+const _WC_OVER = { right: 'über den rechten Rand der Wand hinaus', left: 'über den linken Rand der Wand hinaus', top: 'über die Decke hinaus', slope: 'über die Schräge hinaus', bottom: 'unter den Boden' };
+WandChecks.outsideText = function (hits, len = WandUnits.screenLength) {
+const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name));
+if (!hits.length) return '';
+if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} liegen nicht ganz auf der Wand.`;
+const [h] = hits;
+return h.whole ? `${name(h.i)} liegt ganz ausserhalb der Wand.` : `${name(h.i)} ragt ${len(h.over)} ${_WC_OVER[h.by]}.`;
+};
+WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength) {
+const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name)), again = 'Miss die Wand nochmals.';
+if (!hits.length) return '';
+if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hängen schon, liegen im Plan aber nicht ganz auf der Wand. ${again}`;
+const [h] = hits;
+return `${name(h.i)} hängt schon, ${h.whole ? 'liegt im Plan aber ganz ausserhalb der Wand' : `ragt im Plan aber ${len(h.over)} ${_WC_OVER[h.by]}`}. ${again}`;
+};
+WandChecks.ideasOutsideText = function (s) {
+const off = WandVariants.list(s).filter(v => v.id !== s.activeVariantId && v.layout).map(v => ({ name: `„${v.name}“`, n: WandChecks.outside(v.layout.frames || [], s.wall).length })).filter(v => v.n);
+if (!off.length) return '';
+if (off.length > 1) return `In ${_wcAnd(off.map(v => v.name), 4)} liegen Bilder nicht ganz auf der Wand.`;
+return `In ${off[0].name} ${off[0].n === 1 ? 'liegt ein Bild' : `liegen ${off[0].n} Bilder`} nicht ganz auf der Wand.`;
+};
+WandChecks.overlapPiles = function (pairs) {
+const piles = [];
+for (const pair of pairs) {
+const hit = piles.filter(p => pair.some(f => p.frames.has(f)));
+for (const p of hit) piles.splice(piles.indexOf(p), 1);
+piles.push({ frames: new Set([...hit.flatMap(p => [...p.frames]), ...pair]), pairs: [...hit.flatMap(p => p.pairs), pair] });
+}
+return piles;
+};
+WandChecks.overlapTexts = (pairs, name = f => WandChecks.called(f.name)) => WandChecks.overlapPiles(pairs).map(p => `${_wcAnd(_wcSort([...p.frames].map(name)))} liegen übereinander.`);
+WandChecks.nearFurniture = function (frames, zones, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+const out = [];
+if (!window.WandZones) return out;
+for (const z of zones) {
+if (z.kind !== 'furniture' || WandZones.kindOf(z).blocks !== 'frame') continue;        // a plant, a floor lamp: nothing to say
+const r = WandZones.expanded(z);
+for (const f of frames) {
+if (_overlapDepth(f, r) <= tol) continue;
+const gap = Math.hypot(Math.max(0, z.x - f.x - f.width, f.x - z.x - z.width), Math.max(0, z.y - f.y - f.height, f.y - z.y - z.height));
+if (gap > 0 && gap >= z.clearanceCm - tol) continue;
+const all = f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
+out.push({ f, z, gap, behind: _overlapDepth(f, z) <= tol ? '' : all ? 'all' : 'part' });
+}
+}
+return out;
+};
+WandChecks.nearTexts = function (hits, name = f => WandChecks.called(f.name), len = WandUnits.screenLength) {
+const out = [], none = WandUnits.isImperial() ? 0.16 : 0.05;                    // less than the tape shows: no "nur 0 cm"
+for (const z of new Set(hits.map(h => h.z))) for (const behind of [true, false]) {
+const list = hits.filter(h => h.z === z && !!h.behind === behind), who = _wcAnd(_wcSort(list.map(h => name(h.f)))), thing = `„${z.label}“`;
+if (!list.length) continue;
+if (behind) out.push(list.length > 1 ? `${who} hängen zum Teil hinter ${thing}.` : `${who} hängt ${list[0].behind === 'all' ? 'hinter' : 'zum Teil hinter'} ${thing}.`);
+else if (list.length > 1) out.push(`${who} hängen näher als ${len(z.clearanceCm)} an ${thing}.`);
+else out.push(list[0].gap < none ? `Zwischen ${who} und ${thing} ist kein Platz.` : `Zwischen ${who} und ${thing} sind nur ${len(list[0].gap)} Platz.`);
+}
+return [...new Set(out)];
+};
+WandChecks.few = (list, more) => (list.length > 2 ? [list[0], more] : list);
+WandChecks.MORE = { over: 'An weiteren Stellen liegen auch Bilder übereinander.', near: 'Auch bei anderen Möbeln ist es eng.' };
+WandChecks.saidAt = function (s, ids) {
+if (!WandChecks.onlyWarns()) return '';
+const own = s.frames.filter(f => ids.includes(f.id)), zones = window.WandZones ? WandZones.list(s) : [];
+return [...WandChecks.few(WandChecks.overlapTexts(WandChecks.overlapPairs(s.frames, ids)), WandChecks.MORE.over), ...WandChecks.few(WandChecks.nearTexts(WandChecks.nearFurniture(own, zones)), WandChecks.MORE.near)].join(' ');
+};
 function _implicitChecks(s, tol) {
 const wall = s.wall;
 const frames = s.frames || [];
@@ -106,15 +195,18 @@ if (d > tol) overlaps.push({ frameIds: [frames[i].id, frames[j].id], residual: d
 message: `${_frameName(frames[i])} und ${_frameName(frames[j])} überlappen um ${d.toFixed(1)} cm.` });
 }
 }
+const soft = WandChecks.onlyWarns();
 out.push({ kind: 'implicit', check: 'no-overlap', label: 'Keine Überlappungen',
-pass: overlaps.length === 0, status: overlaps.length ? 'fail' : 'pass', failures: overlaps });
+pass: soft || overlaps.length === 0, status: !overlaps.length ? 'pass' : soft ? 'warn' : 'fail', failures: overlaps });
 if (window.WandZones && WandZones.list(s).length) {
 const zones = WandZones.list(s);
 const ledges = window.WandLedge ? WandLedge.asFrames(s) : [];                                                                    // the ledges with entered screws
-const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall }, tol);
+const found = WandZones.findIssues({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall }, tol), { drillHits, cableHits } = found;
+const near = soft ? WandChecks.nearFurniture(frames, zones, tol) : [], hard = h => !soft || zones.find(z => z.id === h.zoneId).kind !== 'furniture';
+const frameHits = found.frameHits.filter(h => hard(h) || near.some(n => n.z.id === h.zoneId && n.f.id === h.frameIds[0])), fails = frameHits.some(hard);
 if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).blocks === 'edge' || WandZones.kindOf(z).reach)) {
 out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
-pass: frameHits.length === 0, status: frameHits.length ? 'fail' : 'pass', failures: frameHits });
+pass: !fails, status: fails ? 'fail' : frameHits.length ? 'warn' : 'pass', failures: frameHits });
 }
 const drilled = !(window.WandRail && WandRail.isRail(s)) || ledges.length > 0;
 if (drilled && zones.some(z => WandZones.kindOf(z).blocks === 'drill')) {

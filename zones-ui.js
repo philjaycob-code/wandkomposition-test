@@ -79,6 +79,7 @@ const banner = document.getElementById('zone-mode-banner');
 if (banner) banner.hidden = !zones;
 renderZoneInspector();
 }
+const _zoneLength = v => (WandUnits.tape() ? WandUnits.figureAttrs(v) : `type="number" step="${WandUnits.inputStep()}" value="${v == null ? '' : WandUnits.formatValue(v, 1)}"`);
 function _furnitureOptions(z) {
 const model = z.furniture && z.furniture.model;
 if (!model) return '';
@@ -87,8 +88,8 @@ const select = (label, field, options, value) => `<label>${label} <select data-f
 `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const style = styles ? select('Modell', 'design', styles, P.design || styles[0][0]) : '';
 const numbers = (WandFurniture.OPTIONS[model] || []).map(([p, lbl]) => {
-const cm = p.endsWith('Cm'), v = P[p] == null ? '' : cm ? WandUnits.formatValue(P[p], 1) : P[p], [min, max] = WandFurniture.limits(p);
-return `<label><span>${lbl}${cm ? ` <span class="zone-unit">${WandUnits.unitLabelParen()}</span>` : ''}</span><input type="number" data-f="param:${p}" ${cm ? `step="${WandUnits.inputStep()}"` : `min="${min}" max="${max}" step="1"`} value="${v}"></label>`;
+const cm = p.endsWith('Cm'), v = P[p] == null ? '' : P[p], [min, max] = WandFurniture.limits(p);
+return `<label><span>${lbl}${cm ? ` <span class="zone-unit">(${WandUnits.fieldUnit()})</span>` : ''}</span><input ${cm ? _zoneLength(P[p]) : `type="number" min="${min}" max="${max}" step="1" value="${v}"`} data-f="param:${p}"></label>`;
 }).join('');
 if (/tisch$/.test(model)) return select('Platte', 'round', [['', 'Eckig'], ['1', 'Rund']], P.round ? '1' : '');
 if (model === 'tv') {
@@ -96,11 +97,11 @@ const inch = WandFurniture.tvInch(z);
 return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
 }
 if (model === 'bilderleiste' && P.screws) {
-const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">${WandUnits.unitLabelParen()}</span>`;
+const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">(${WandUnits.fieldUnit()})</span>`;
 if (!P.screwAt && P.screws > 1) return numbers + mode;
-const [min, max] = WandFurniture.limits('screws'), down = P.screwDownCm == null ? '' : WandUnits.formatValue(P.screwDownCm, 1), num = (f, lbl, v) => `<label><span>${lbl} ${unit}</span><input type="number" data-f="${f}" step="${WandUnits.inputStep()}" value="${v}"></label>`;
-return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', down)}`
-+ (P.screwAt || []).map((v, i) => num(`screwAt:${i}`, `Loch ${i + 1} ab links`, v == null ? '' : WandUnits.formatValue(v, 1))).join('');
+const [min, max] = WandFurniture.limits('screws'), num = (f, lbl, cm) => `<label><span>${lbl} ${unit}</span><input ${_zoneLength(cm)} data-f="${f}"></label>`;
+return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', P.screwDownCm)}`
++ (P.screwAt || []).map((v, i) => num(`screwAt:${i}`, `Loch ${i + 1} ab links`, v)).join('');
 }
 return style + (model === 'wandregal' ? select('Bretter', 'boards', [1, 2, 3, 4, 5, 6].map(i => [i, i]), P.boards || 1) : numbers);
 }
@@ -117,7 +118,7 @@ return select('Modell', 'look:design', o.designs, look.design)
 }
 function _ledgeText(z) {
 const n = WandLedge.standing(z, state.frames).length;
-return `${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
+return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf und ${n === 1 ? 'kommt' : 'kommen'} beim Verschieben mit.` : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
 function setZoneBoards(z, n) {
 const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
@@ -127,8 +128,8 @@ z.y = Math.max(0, bottom - z.height);
 }
 function byIdOf() { return Object.fromEntries(_ZONE_FIELDS.map(x => [x[0], x])); }
 function _zoneCardFields(z) {
-const unit = WandUnits.unitLabelParen();
-const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input type="number" inputmode="decimal" data-f="${f}" step="${WandUnits.inputStep()}" value="${WandUnits.compact() && !WandUnits.isImperial() ? WandUnits.formatInputValue(v) : WandUnits.formatValue(v, 1)}"></label>`;
+const unit = `(${WandUnits.fieldUnit()})`;
+const field = ([f, lbl], v) => `<label><span>${lbl} <span class="zone-unit">${unit}</span></span><input ${WandUnits.compact() ? WandUnits.figureAttrs(v) : `type="number" inputmode="decimal" step="${WandUnits.inputStep()}" value="${WandUnits.formatValue(v, 1)}"`} data-f="${f}"></label>`;
 const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z.furniture.depthCm : Wand3D.DEFAULTS.furnitureDepthCm)
 : z.kind === 'niche' ? field(['depth', 'Tiefe'], z.niche.depthCm) : '';
 if (z.kind === 'niche') return `<div class="zone-grid">${field(['left', 'Beginnt ab links'], z.x)}${field(['width', 'Breite'], _zoneFieldValue(z, 'width'))}${field(['bottom', 'Unterkante ab Boden'], _zoneFieldValue(z, 'bottom'))}${field(['height', 'Höhe'], _zoneFieldValue(z, 'height'))}${depth}</div>
@@ -205,7 +206,7 @@ else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" 
 if (!seen(z)) top += `<text x="${p.x + 4}" y="${h >= 19 ? p.y + 14 : p.y - 4}" font-size="11" font-family="system-ui" fill="${k.color}" font-weight="600" pointer-events="none">${escHtml(z.label)}</text>`;
 if (state.showDrillPoints && (!calm || sel)) for (const s of WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
-top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>${WandExport.noDrill(z, state) ? noDrillRing(q.x, q.y, 7) : ''}`;
 }
 top += _zoneKeySvg(z, p, w, h, sel) + (sel ? _zoneGripsSvg(z, p, w, h, true, true) : '');
 }
@@ -245,7 +246,7 @@ out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui"
 `font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
 if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
-out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
+out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>${WandExport.noDrill(z, state) ? noDrillRing(q.x, q.y, 7) : ''}`;
 }
 out += _zoneGripsSvg(z, p, w, h, sel, editing);
 }
@@ -510,7 +511,8 @@ list.innerHTML = zones.map(z => {
 const k = WandZones.kindOf(z);
 const n = hits[z.id] || 0;
 const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
-const hit = n ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
+const soft = z.kind === 'furniture' && WandChecks.onlyWarns();             // Zuhause: it is only said
+const hit = n ? `<div class="zone-status zone-status-${soft ? 'warn' : 'fail'}">${WandIcons.svg(soft ? 'warning' : 'close', soft ? 13 : 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
 const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}</div>` : '';
 const status = hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
 return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">

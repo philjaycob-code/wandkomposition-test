@@ -120,7 +120,8 @@ saveToHistory();                                       // also when nothing foun
 refreshUI();
 WandImagePool.renderStrip();
 const wait = left === 1 ? 'Ein Bild hat keinen Platz mehr und wartet in deinen Bildern.' : `${left} Bilder haben keinen Platz mehr und warten in deinen Bildern.`;
-const failed = opts.failed || '';
+const near = opts.at ? WandChecks.saidAt(state, made.map(f => f.id)) : '';
+const failed = (near && ` ${near}`) + (opts.failed || '');
 if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + failed);
 else {
 const short = matchMedia('(max-width: 760px)').matches;

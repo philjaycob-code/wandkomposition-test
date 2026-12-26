@@ -73,7 +73,7 @@ if (isNaN(num)) return NaN;
 return WandUnits.displayToCm(num);
 };
 WandUnits.parseFeetInches = function (s) {
-const t = String(s).trim().toLowerCase().replace(/[’′]|ft|fuss|fuß/g, "'").replace(/[”″]|zoll|in\b/g, '"').replace(/\s+/g, ' ');
+const t = String(s).trim().toLowerCase().replace(/[’‘‚′]|ft|fuss|fuß/g, "'").replace(/[”“„″]|zoll|in\b/g, '"').replace(/\s+/g, ' ');
 const m = t.match(/^(?:(\d+(?:\.\d+)?)\s*')?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\s*\/\s*(\d+))?|(\d+)\s*\/\s*(\d+))?\s*("?)$/);
 if (!m || !(m[1] != null || m[7] || m[3] || m[5])) return null;       // a bare number is the display unit, not this
 const ft = m[1] != null ? parseFloat(m[1]) : 0;
@@ -90,11 +90,7 @@ const gcd = (x, y) => (y ? gcd(y, x % y) : x), g = e ? gcd(e, 8) : 1, frac = e ?
 const inch = whole || !frac ? `${whole}${frac ? ' ' + frac : ''}″` : `${frac}″`;
 return neg + (ft ? (rest ? `${ft}′ ${inch}` : `${ft}′`) : inch);
 };
-WandUnits.parseNumberInput = function(val) {
-const n = parseFloat(val);
-if (isNaN(n)) return NaN;
-return WandUnits.displayToCm(n);
-};
+WandUnits.parseNumberInput = val => WandUnits.parseInput(String(val));
 WandUnits.unitLabel = function() {
 return WandUnits.isImperial() ? 'in' : 'cm';
 };
@@ -129,6 +125,7 @@ if (!WandUnits.compact()) return WandUnits.formatValue(cm);
 const r = Math.round(cm * 10) / 10;
 return Number.isInteger(r) ? String(r) : r.toFixed(1);
 };
+WandUnits.tape = () => WandUnits.compact() && WandUnits.isImperial();
 WandUnits.fieldUnit = () => (WandUnits.compact() && WandUnits.isImperial() ? '″' : WandUnits.unitLabel());
 WandUnits.screenLength = cm => (WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.screen(cm)} ${WandUnits.unitLabel()}`);
 WandUnits.formatInputValue = function(cm) {
@@ -144,7 +141,8 @@ WandUnits.setInputValue = function(el, cmValue, decimals) {
 if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return;
 const text = decimals !== undefined ? WandUnits.formatValue(cmValue, decimals) : WandUnits.formatInputValue(cmValue);
-if (WandUnits.compact() && WandUnits.isImperial() && el.type === 'number') { el.type = 'text'; el.inputMode = 'decimal'; el.autocomplete = 'off'; }
+if (WandUnits.tape() && (el.type === 'number' || 'figure' in el.dataset)) { el.type = 'text'; el.inputMode = 'text'; el.dataset.figure = ''; el.autocomplete = 'off'; }
+else if ('figure' in el.dataset) el.inputMode = 'decimal';
 el.value = text;
 el._wandShown = { text, cm: cmValue };
 el.step = WandUnits.inputStep();
@@ -152,7 +150,7 @@ el.step = WandUnits.inputStep();
 WandUnits.getInputValueOr = function(el, currentCm) {
 if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return currentCm;
-const shown = el._wandShown;
+const shown = el._wandShown || (el.dataset.cm ? { text: el.defaultValue, cm: Number(el.dataset.cm) } : null);
 if (shown && el.value === shown.text && Math.abs(shown.cm - currentCm) < 1e-9) return currentCm;
 const v = WandUnits.getInputValue(el);
 return Number.isFinite(v) ? v : currentCm;
@@ -162,6 +160,11 @@ if (typeof el === 'string') el = document.getElementById(el);
 if (!el) return NaN;
 return WandUnits.parseInput(String(el.value));                    // a number, "60,5", "60 cm", 4' 9 3/8"
 };
+WandUnits.figureAttrs = function (cm, step = '0.1') {
+const kind = WandUnits.tape() ? 'type="text" inputmode="text" data-figure autocomplete="off"' : `type="number" step="${step}" inputmode="decimal"`;
+return `${kind} ${Number.isFinite(cm) ? `value="${WandUnits.formatInputValue(cm)}" data-cm="${cm}"` : 'value=""'}`;
+};
+WandUnits.readFigure = el => (el.dataset.cm && el.value === el.defaultValue ? Number(el.dataset.cm) : WandUnits.getInputValue(el));
 WandUnits.formatExportMm = function(mm, precision) {
 if (WandUnits.isImperial()) {
 const inches = mm / 25.4;
@@ -192,6 +195,7 @@ window.UNIT_INCH_PER_CM = UNIT_INCH_PER_CM;
 (function initCommaKey() {
 let waiting = null;                                    // the field whose comma the browser has not taken (yet)
 const number = el => el instanceof HTMLInputElement && el.type === 'number';
+const figure = el => number(el) || (el instanceof HTMLInputElement && 'figure' in el.dataset);      // feet and inches, too
 const point = () => { const el = waiting; waiting = null; if (el && el === document.activeElement) document.execCommand('insertText', false, '.'); };
 document.addEventListener('beforeinput', e => {
 if (e.data !== ',' || !number(e.target)) return;
@@ -200,5 +204,5 @@ setTimeout(point, 0);
 }, true);
 document.addEventListener('input', () => { waiting = null; }, true);      // taken
 document.addEventListener('keydown', point, true);     // the next key can be faster than the timer
-document.addEventListener('mousedown', e => { const el = document.activeElement; if (number(el) && !el.contains(e.target) && !(el.closest('label') || el).contains(e.target)) el.blur(); }, true);
+document.addEventListener('mousedown', e => { const el = document.activeElement; if (figure(el) && !el.contains(e.target) && !(el.closest('label') || el).contains(e.target)) el.blur(); }, true);
 })();

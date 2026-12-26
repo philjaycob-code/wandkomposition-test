@@ -45,7 +45,10 @@ function _wmIsEmpty(m) { return !m.fastener && !m.answers && ![m.marks, m.putOff
 WandMounting.get = s => ({ ..._wmEmpty(), ...((s && s.wall && s.wall.mounting) || {}) });
 WandMounting.without = function (wall) { const { mounting, ...rest } = wall; return rest; };
 WandMounting.clear = function (d) {
-for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) w.mounting = null;
+for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) {
+const m = w.mounting;
+w.mounting = m && Object.keys(_wmObj(m.putOff)).length ? { ..._wmEmpty(), fastener: m.fastener || null, putOff: m.putOff } : null;
+}
 };
 function _wmChange(fn) {
 const m = WandMounting.get(state), next = { ...m, marks: { ...m.marks }, putOff: { ...m.putOff }, hung: { ...m.hung } };
@@ -84,7 +87,11 @@ return cross && { id: cross.id, kind: 'cross' };
 };
 WandMounting.setFastener = function (kind, hookCm) {
 const f = _wmFastener({ kind, hookCm });
-return !!f && _wmChange(m => { m.fastener = f; });
+return !!f && _wmChange(m => {
+const up = m.fastener ? f.hookCm - m.fastener.hookCm : 0, things = new Set(((state.wall && state.wall.zones) || []).map(z => z.id));
+if (up) for (const [id, e] of Object.entries(m.putOff)) if (!things.has(id)) m.putOff[id] = { ...e, holes: e.holes.map(p => ({ left: p.left, floor: p.floor + up })) };
+m.fastener = f;
+});
 };
 WandMounting.answer = a => _wmChange(m => { m.answers = a; });
 WandMounting.mark = function (item) {

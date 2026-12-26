@@ -335,7 +335,7 @@ WandRoomUI._openBand = function (box, title) {
 const row = WandRoom.row(state, state.activeWallId), u = WandUnits.unitLabel(), v = cm => _ruNum(WandUnits.cmToDisplay(cm));
 const name = id => `${WandRoom.letter(state, id)}`, me = row.wallIds.indexOf(state.activeWallId), from = me < row.wallIds.length - 1 ? me : me - 1;
 const pick = (id, label, on) => `<label class="room-field">${label}<select id="${id}">${row.wallIds.map((w, i) => `<option value="${i}"${i === on ? ' selected' : ''}>Wand ${name(w)}</option>`).join('')}</select></label>`;
-const num = (id, label, value, unit = u) => `<label class="room-field">${label}<span><input type="number" id="${id}" inputmode="decimal" step="any" min="0" value="${value}"> ${unit}</span></label>`;
+const num = (id, label, value, unit = u) => `<label class="room-field">${label}<span><input ${unit === u && WandUnits.tape() ? WandUnits.figureAttrs(WandUnits.displayToCm(+value)) : `type="number" inputmode="decimal" step="any" min="0" value="${value}"`} id="${id}"> ${unit === u ? WandUnits.fieldUnit() : unit}</span></label>`;
 title.innerHTML = 'Band <i>über Eck</i>';
 box.innerHTML = `<div class="room-band-view" id="room-band-view"></div><p class="room-says" id="room-band-says" role="status"></p><button type="button" class="btn btn-secondary" id="room-band-wider" hidden></button>
     <div class="room-size">${pick('band-from', 'Von', row.closed ? 0 : from)}${pick('band-to', 'Bis', row.closed ? row.wallIds.length - 1 : Math.min(from + 1, row.wallIds.length - 1))}
@@ -350,7 +350,7 @@ WandRoomUI._bandChanged();
 document.getElementById('band-count').focus();
 };
 WandRoomUI._band = function () {
-const row = WandRoom.row(state, state.activeWallId), $ = id => document.getElementById(id), cm = id => WandUnits.parseNumberInput($(id).value);
+const row = WandRoom.row(state, state.activeWallId), $ = id => document.getElementById(id), cm = id => WandUnits.readFigure($(id));
 const a = +$('band-from').value, b = +$('band-to').value, ids = row.wallIds.slice(Math.min(a, b), Math.max(a, b) + 1);
 const r = WandRoom.band(state, ids, { count: Number($('band-count').value), width: cm('band-width'), height: cm('band-height'), gap: cm('band-gap'), clear: cm('band-clear'), centre: cm('band-centre') });
 let wider = null;
@@ -481,10 +481,11 @@ const me = WandWalls.active(state), row = me && WandRoom.row(state, me.id);     
 const free = !me ? [] : WandWalls.wallsOf(state, me.roomId).filter(w => w.id !== me.id && !WandRoom.row(state, w.id) && WandRoom.joinable(state, w.id));
 const far = WandRoomUI.canClose() ? row.wallIds[what.side === 'left' ? row.wallIds.length - 1 : 0] : null;
 const full = row && row.wallIds.length >= WandRoom.MAX_WALLS;
+const size = cm => (WandUnits.tape() ? WandUnits.figureAttrs(cm) : `type="number" inputmode="decimal" step="0.1" min="1" value="${cm == null ? '' : _ruNum(WandUnits.cmToDisplay(cm))}"`);
 title.innerHTML = `Wand <i>${what.side === 'left' ? 'links' : 'rechts'}</i> anfügen`;
 box.innerHTML = `<label class="room-field">Welche Wand?<select id="room-which">${full ? '' : '<option value="">Neue Wand</option>'}${full ? '' : free.map(w => `<option value="${escHtml(w.id)}">${escHtml(w.name)}</option>`).join('')}${far ? `<option value="${escHtml(far)}">Wand ${letter(far)} (${escHtml(_ruWall(far).name)}): der Raum schliesst sich</option>` : ''}</select></label>
-      <div class="room-size" id="room-size"><label class="room-field">Breite<span><input type="number" id="room-width" inputmode="decimal" step="0.1" min="1"> ${WandUnits.unitLabel()}</span></label>
-        <label class="room-field">Höhe<span><input type="number" id="room-height" inputmode="decimal" step="0.1" min="1" value="${_ruNum(WandUnits.cmToDisplay(state.wall.height))}"> ${WandUnits.unitLabel()}</span></label></div>
+      <div class="room-size" id="room-size"><label class="room-field">Breite<span><input ${size(null)} id="room-width"> ${WandUnits.fieldUnit()}</span></label>
+        <label class="room-field">Höhe<span><input ${size(state.wall.height)} id="room-height"> ${WandUnits.fieldUnit()}</span></label></div>
       <p class="room-hint" id="room-size-hint">Miss die Breite von Ecke zu Ecke, auf der Höhe, auf der die Bilder hängen.</p>
       ${_ruCornerFields(90)}<p class="room-bad" id="room-bad" role="alert" hidden></p>
       <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Anfügen</button></div>`;
@@ -567,7 +568,7 @@ WandRoom.setAngle(state, what.wallId, 'right', a);
 const which = document.getElementById('room-which').value;
 let other = which, from = state.activeWallId;
 if (!which) {
-const w = WandUnits.parseNumberInput(document.getElementById('room-width').value), h = WandUnits.parseNumberInput(document.getElementById('room-height').value);
+const w = WandUnits.readFigure(document.getElementById('room-width')), h = WandUnits.readFigure(document.getElementById('room-height'));
 if (!(w >= 20 && w <= 2000)) { document.getElementById('room-width').focus(); return _ruBad('Die Breite fehlt. Möglich sind 20 cm bis 20 m.'); }
 if (!(h >= 50 && h <= 1000)) { document.getElementById('room-height').focus(); return _ruBad('Die Höhe fehlt. Möglich sind 50 cm bis 10 m.'); }
 WandRoomUI._ensure(); from = state.activeWallId;
@@ -643,7 +644,7 @@ if (detail) { if (WandPlan.allow('walls')) WandRoomUI.openSheet({ mode: 'join', 
 const wall = e.target.closest('.room-top-map [data-room-wall]');
 if (wall) { WandRoomUI.closeSheet(); if (wall.dataset.roomWall !== state.activeWallId) WandRoomUI.open(wall.dataset.roomWall); return; }
 const wide = e.target.closest('#room-band-wider');
-if (wide) { document.getElementById('band-gap').value = _ruNum(WandUnits.cmToDisplay(+wide.dataset.gap)); return WandRoomUI._bandChanged(); }
+if (wide) { document.getElementById('band-gap').value = WandUnits.tape() ? WandUnits.feetInches(+wide.dataset.gap) : _ruNum(WandUnits.cmToDisplay(+wide.dataset.gap)); return WandRoomUI._bandChanged(); }
 if (e.target.closest('#btn-room-band')) return WandRoomUI.openSheet({ mode: 'band' });
 const sep = e.target.closest('[data-room-separate]');
 if (sep) { WandRoom.separate(state, sep.dataset.roomSeparate); WandRoomUI._done(); }

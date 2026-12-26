@@ -200,7 +200,8 @@ const workflow    = document.querySelector('input[name="export-workflow"]:checke
 const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
 const formatId    = document.getElementById('export-ps-format')?.value || 'auto';
 const customRollWidthMm = WandExport._readCustomRollWidthMm();
-if (WandExport._allWalls()) return WandExport.roomPreflight(WandExport.roomWalls(state), m => WandExport._preflightOf(m, workflow, formatId, customRollWidthMm));
+const room = WandExport._allWalls() ? WandExport.roomWalls(state) : null, go = room && WandExport.roomSheets(workflow, room.walls).walls;
+if (room) return WandExport.roomPreflight(go.length ? { ...room, walls: go } : room, m => WandExport._preflightOf(m, workflow, formatId, customRollWidthMm));
 const model = WandExport.createExportModelFromState(window.state, {
 selectedOnly,
 onWarn: () => {},   // preflight subsumes these; collect via WandExport.runPreflight
@@ -233,12 +234,12 @@ box.hidden = !room || !WandExport.ROOM_WORKFLOWS.includes(workflow);
 const all = WandExport._allWalls(), only = document.getElementById('export-sel-only');
 if (only) only.disabled = all;                                  // a selection belongs to the open wall
 if (box.hidden) return;
-const letters = room.walls.map(w => w.letter), me = WandRoom.letter(state, state.activeWallId);
+const go = WandExport.roomSheets(workflow, room.walls), letters = (go.walls.length ? go.walls : room.walls).map(w => w.letter), me = WandRoom.letter(state, state.activeWallId);
 document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
 document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
 const files = ['tiled', 'printshop'].includes(workflow);            // the drill strip says it itself (home-export.js)
-document.getElementById('export-scope-note').textContent = !all ? '' : [files ? `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf. Vorschau und Seitenzahl unten gelten für Wand ${me}.`
-: ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', WandExport.skippedText(room.skipped)].filter(Boolean).join(' ');
+document.getElementById('export-scope-note').textContent = !all ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Vorschau und Seitenzahl unten gelten für Wand ${me}.`
+: ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', WandExport.skippedText([...room.skipped, ...go.left])].filter(Boolean).join(' ');
 };
 WandExport._getExportModel = function(options) {
 const warnings = [];
@@ -469,6 +470,10 @@ if (pf && pf.hasCritical) {
 WandExport._renderPreflight(pf);
 return;
 }
+}
+if (WandExport.fillIn() && !['csv', 'railcsv'].includes(workflow)) {
+const ok = WandWays.overlapOk(['noprint', 'rail'].includes(workflow) ? 'Trotzdem öffnen' : 'Trotzdem drucken');
+if (ok !== true && !(await ok)) return;
 }
 WandExport._showSaved([]); WandExport._saved = [];
 btnExport.disabled = true;

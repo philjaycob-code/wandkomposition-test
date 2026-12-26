@@ -252,6 +252,7 @@ const from = Math.max(0, X(z.xMm)) + 8, room = Math.min(W, X(z.xMm + z.widthMm))
 const free = !model.frames.some(f => X(f.xMm) < from + room && X(f.xMm + f.widthMm) > from && f.yMm < z.yMm + 12 && f.yMm + f.heightMm > z.yMm);
 if (room > 50 && free) kit.text(page, kit.fit(`${z.label}, ${_ioLen(z.widthMm, units)} × ${len(z.heightMm)}`, room, { size: 12 }), from, Math.max(6, Y(z.yMm)) + 18, { size: 12, color: S.quiet });
 }
+const busy = [], noted = [];                                           // what the note "Hier nicht bohren" keeps clear of
 const step = new Map(), risky = WandExport.risks(rows); for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
 for (const f of model.frames) {
 const round = f.shape === 'circle' || f.shape === 'oval', a = [X(f.xMm), Y(f.yMm), mmToPt(f.widthMm), mmToPt(f.heightMm)], at = `fill="#ffffff" stroke="${S.ink}" stroke-width="1.4"${f.sizeAssumed ? ' stroke-dasharray="12 6"' : ''}`;
@@ -261,11 +262,12 @@ if (seen < 60) continue;
 kit.text(page, kit.fit(f.name, seen - 16, { size, font: 'bold', track: -0.03 }), from + seen / 2, ty, { size, font: 'bold', track: -0.03, align: 'center' });
 kit.text(page, kit.fit(`${[step.has(f.id) ? `Nr. ${step.get(f.id)}` : '', WandExport.fillIn() && f.sizeAssumed ? '' : `${_ioLen(f.widthMm, units)} × ${len(f.heightMm)}`].filter(Boolean).join(', ')}`, seen - 10, { size: size * 0.6 }), from + seen / 2, ty + size, { size: size * 0.6, color: S.quiet, align: 'center' });
 const why = WandExport.noCrossText(f), ws = Math.max(9, size * 0.6);
+busy.push(WandExport.textBox(kit, kit.fit(f.name, seen - 16, { size, font: 'bold', track: -0.03 }), from + seen / 2, ty, { size, font: 'bold', track: -0.03, align: 'center' }), [from + 5, ty + size * 0.4, from + seen - 5, ty + size * (why ? 3.4 : 1.2)]);
 if (why) kit.wrap(why, seen - 16, { size: ws, font: 'bold' }).forEach((l, i) => kit.text(page, l, from + seen / 2, ty + size * 1.9 + i * ws * 1.25, { size: ws, font: 'bold', color: S.alarm, align: 'center' }));
 }
 const gaps = WandExport.findBlueprintGapDimensions(model.frames);
 const dim = (xa, ya, xb, yb) => { const v = xa === xb; line(xa, ya, xb, yb, S.blue, 0.8); for (const [x, y] of [[xa, ya], [xb, yb]]) v ? line(x - 4, y, x + 4, y, S.blue, 0.8) : line(x, y - 4, x, y + 4, S.blue, 0.8); };
-const tag = (t, x, y) => { const w = kit.width(t, { size: 9.5, font: 'bold' }) + 8; kit.box(page, x - w / 2, y - 10, w, 14, '#ffffff', 3); kit.text(page, t, x, y, { size: 9.5, font: 'bold', color: S.blue, align: 'center' }); };
+const tag = (t, x, y) => { const w = kit.width(t, { size: 9.5, font: 'bold' }) + 8; kit.box(page, x - w / 2, y - 10, w, 14, '#ffffff', 3); busy.push([x - w / 2, y - 10, x + w / 2, y + 4]); kit.text(page, t, x, y, { size: 9.5, font: 'bold', color: S.blue, align: 'center' }); };
 for (const g of gaps.horizontal) if (g.gapMm >= 1) { dim(X(g.xStartMm), Y(g.yMidMm), X(g.xEndMm), Y(g.yMidMm)); tag(len(g.gapMm), (X(g.xStartMm) + X(g.xEndMm)) / 2, Y(g.yMidMm) - 9); }
 for (const g of gaps.vertical) if (g.gapMm >= 1) { dim(X(g.xMidMm), Y(g.yStartMm), X(g.xMidMm), Y(g.yEndMm)); tag(len(g.gapMm), X(g.xMidMm) + kit.width(len(g.gapMm), { size: 9.5, font: 'bold' }) / 2 + 12, (Y(g.yStartMm) + Y(g.yEndMm)) / 2 + 4); }
 const items = WandExport.printItems(model), b = WandExport.getCompositionBounds(items), far = WandExport.getWallMarginsForBounds(b, wall), side = WandExport.getCompositionBounds(items.filter(f => f.xMm - b.minX < 0.5)), top = Y(b.minY) - 20, left = X(b.minX) - 20, o = { size: 11, font: 'bold' };
@@ -283,7 +285,10 @@ const t = `${_ioLen(d.fromLeftWallMm, units)} ${WandExport.sides(model).left}`, 
 kit.text(page, t, tx, y + 14, { size: 9, color: S.alarm, align: al }); kit.text(page, t2, tx, y + 25, { size: 9, color: S.alarm, align: al });
 const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
 if (risk) kit.text(page, WandExport.riskLabel(risk), x, y + 42, { size: 9, font: 'bold', color: S.alarm, align: 'center' });
+busy.push([x - mmToPt(8), y - mmToPt(8), x + mmToPt(8), y + mmToPt(8)], WandExport.textBox(kit, t, tx, y + 14, { size: 9, align: al }), WandExport.textBox(kit, t2, tx, y + 25, { size: 9, align: al }), ...(risk ? [WandExport.textBox(kit, WandExport.riskLabel(risk), x, y + 42, { size: 9, font: 'bold', align: 'center' })] : []));
+if (f.noDrill) noted.push([x, y, right ? -1 : 1]);
 }
+for (const [x, y, side] of noted) { const z = WandExport.noDrillSize(kit, 12), r = WandExport.noDrillSpot(x, y, z.w, z.h, mmToPt(8), side, busy, [6, 6, W - 6, H - 6]); WandExport.drawNoDrill(kit, page, r[0], r[1], 12); busy.push(r); }
 return { top: Y(b.minY), bottom: Y(b.maxY) };
 };
 WandExport.drawTemplateFoot = async function (kit, page, model, area, info, units) {

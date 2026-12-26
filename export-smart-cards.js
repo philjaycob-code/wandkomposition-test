@@ -13,7 +13,7 @@ const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absX
 const page = await WandExport.sheetPage(doc, kit, null);
 WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 && !r.gap ? ` *${r.point}*` : ''), 96, 30);
 kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', WandExport.fillIn() ? (r.ledge ? 'Leiste' : `Nummer ${r.step}`) : `Bohrloch ${n + 1} von ${rows.length}`, r.gap === 'size' ? '' : `${_ioLen(f.widthMm, units)} × ${_ioWith(f.heightMm, units)}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
-const top = 136, boxW = 306, boxH = 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
+const top = 136, boxW = 306, boxH = r.noDrill ? 262 : 300, k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / f.heightMm), w = f.widthMm * k, h = f.heightMm * k;
 kit.box(page, S.m, top, boxW, boxH, S.pale, 16);
 const x = S.m + (boxW - w) / 2 + 8, y = top + (boxH - h) / 2 - 6, dx = d ? x + d.xMm * k : 0, dy = d ? y + d.yMm * k : 0;
 const zone = r.ledge ? WandLedge.list(WandExport.sourceOf(model)).find(z => z.id === f.id) : null;
@@ -24,6 +24,7 @@ if (d) WandExport.drawTarget(kit, page, dx, dy, 7, 14);
 const tick = (x1, y1, x2, y2) => { const v = x1 === x2; kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}M${v ? x1 - 3 : x1} ${v ? y1 : y1 - 3}L${v ? x1 + 3 : x1} ${v ? y1 : y1 + 3}M${v ? x2 - 3 : x2} ${v ? y2 : y2 - 3}L${v ? x2 + 3 : x2} ${v ? y2 : y2 + 3}" fill="none" stroke="${S.ink}" stroke-width="0.7"/>`); };
 if (d) tick(x, y + h + under, dx, y + h + under); if (d) kit.text(page, len(d.fromFrameLeftMm), (x + dx) / 2, y + h + under + 13, { size: 8.5, align: 'center' });
 if (d && dy - y > 1) { tick(x - 13, y, x - 13, dy); kit.text(page, len(d.fromFrameTopMm), x - 19, (y + dy) / 2 + 3, { size: 8.5, align: 'right' }); }
+if (r.noDrill) { kit.box(page, S.m, top + boxH + 8, boxW, 30, S.ink, 10); kit.text(page, WandExport.noDrillText(r), S.m + boxW / 2, top + boxH + 28, { size: 15, font: 'bold', color: '#ffffff', align: 'center' }); }      // below the picture, as large as the measures are
 const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
 let ty = top + mh + 22;
 for (const [t, font] of r.gap ? [['Hier hängt es', 'bold'], [r.gap === 'size' ? 'Miss das Bild mit Rahmen und bestätige die Grösse in der App.' : r.edgeFloorMm == null ? 'Dieses Bild hat mehrere Aufhänger. Miss sie in der App, dann stehen hier die Nägel.' : 'Der Aufhänger ist nicht gemessen. Unten steht, wie du die Höhe des Nagels ausrechnest.', 'text']] : [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(d.fromFrameTopMm)} unter der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
@@ -60,7 +61,7 @@ lines.forEach((l, i) => kit.text(page, l, S.m + 16, by + 14 + i * 14, { size: 10
 by += lines.length * 14 + 28;
 }
 kit.text(page, 'So geht es', S.m, by + 8, { size: 13, track: -0.03 }); by += 26;
-for (const t of [...(r.gap ? [/^Draht/.test(r.gapText) ? 'Draht nach oben ziehen, von der Oberkante bis zum Draht messen und die Zahl oben eintragen.' : 'Am Rahmen von der Oberkante bis zum Aufhänger messen und die Zahl oben eintragen.'] : []), 'Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
+for (const t of [...(r.gap ? [/^Draht/.test(r.gapText) ? 'Draht nach oben ziehen, von der Oberkante bis zum Draht messen und die Zahl oben eintragen.' : 'Am Rahmen von der Oberkante bis zum Aufhänger messen und die Zahl oben eintragen.'] : []), 'Beide grossen Masse an der Wand anzeichnen, wo sie sich kreuzen ist das Loch.', 'Mit den zwei Kontrollmassen nachmessen.', r.noDrill ? `${WandExport.noDrillText(r)}. Verschieb ${r.ledge ? 'die Leiste' : 'das Bild'} zuerst in der App, dann neu drucken.` : 'Wand mit dem Ortungsgerät prüfen, dann bohren.']) {
 kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-width="0.9"`); kit.text(page, t, S.m + 18, by, { size: 10 }); by += 17;
 }
 if (!n && model.hung) kit.text(page, kit.fit(WandExport.hungText(model).replace('Bohrloch', 'Karte'), cw, { size: 9 }), S.m, 129, { size: 9, color: S.quiet });

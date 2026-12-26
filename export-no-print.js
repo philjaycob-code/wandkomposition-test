@@ -65,13 +65,14 @@ if (r.hangs) return '<td colspan="4">Hängt schon, kein Loch nötig</td>';
 if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(r.gapText)}</td>`;
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(r.edgeTopMm)} + ${line} = ${line}` : len(r.fromTopMm)}</td>`;
 }
-function _npSteps(model, units) {
+function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
 const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
 WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
+...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan)].filter(Boolean),
 ...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? ['Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.'] : []),
 'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
 'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
@@ -96,6 +97,7 @@ return `<style>
 .nopg .open{background:#fff0c9;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .nopg .fill{display:inline-block;width:44px;border-bottom:1px solid #0c0c0f}
 .nopg .alarm{color:#c22a12;font-weight:600}
+.nopg .stop{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:5px;background:#0c0c0f;color:#fff;font-size:12px;white-space:nowrap;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 </style>
 <div class="nopg">
 <h2>Messen <i>ohne</i> Drucker</h2>
@@ -105,7 +107,7 @@ ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_es
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
 <table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${u ? ` (${u})` : ''}</th></tr></thead><tbody>
-${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable || r.flue ? ' <span class="alarm">!</span>' : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable || r.flue ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
 </tbody></table>
 ${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
@@ -121,7 +123,7 @@ await WandExport.ensurePdfLib();
 const units = options.units ? (options.units === 'imperial' ? 'imperial' : 'metric') : (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric'), u = units === 'imperial' ? '' : 'cm';
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m, at = { page: null, y: 0 };
 doc.setTitle('Messanleitung'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
-const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps, wallX, compX } = _npSteps(model, units), len = k => r => _ioLen(r[k], units);
+const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }), { steps, wallX, compX } = _npSteps(model, units, WandExport.allFramed(model, Math.min((cw - 46) / model.wall.widthMm, 214 / model.wall.heightMm))), len = k => r => _ioLen(r[k], units);
 let page = await WandExport.sheetPage(doc, kit, 'Messen *ohne* Drucker'), y = 122, x = S.m;
 for (const t of ['Massband', 'Bleistift', 'Wasserwaage oder Laser', 'Malerklebeband']) { const w = kit.width(t, { size: 10 }) + 22; kit.box(page, x, y - 14, w, 22, S.pale, 11); kit.text(page, t, x + 11, y + 0.5, { size: 10 }); x += w + 7; }
 y += 24;
@@ -142,7 +144,8 @@ if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable || r.flue ? ' !' : ''), color: r.cable || r.flue ? S.alarm : S.ink, font: r.cable || r.flue ? 'bold' : 'text' }) },
 { x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
 { x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
-], rows, { size: 10, rowH: 19, over: (r, p, y) => {                    // gaps instead of figures nobody measured
+], rows, { size: 10, rowH: 19, tall: r => (r.noDrill ? 13 : 0), over: (r, p, y) => {                    // gaps instead of figures nobody measured
+if (r.noDrill) WandExport.drawNoDrill(kit, p, S.m + 162, y + 18);
 if (r.hangs) kit.text(p, 'Hängt schon, kein Loch nötig', S.m + 162, y + 12.5, { size: 9, color: S.quiet });
 if (!r.gap) return;
 if (r.edgeFloorMm == null) { kit.box(p, S.m + 156, y + 1, cw - 156, 17, S.yellow, 0, 'opacity="0.34"'); kit.text(p, kit.fit(r.gapText, cw - 170, { size: 9 }), S.m + 162, y + 12.5, { size: 9 }); return; }

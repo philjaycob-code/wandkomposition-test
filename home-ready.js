@@ -1,6 +1,6 @@
 window.WandReady = window.WandReady || {};
 WandReady.KEY = 'wandkomposition.ui.readyShown';
-WandReady._was = null;            // the last look (null: not looked yet): 0 not ready, 1 only the width is missing, 2 ready
+WandReady._was = null;            // the last look (null: not looked yet): 0 not ready, 1 only the width is missing, 2 a picture is not whole on the wall, 3 ready
 WandReady._ctx = null;            // the project, wall and idea of that look
 WandReady._visit = new Set();     // shown in this visit, for projects without an id
 WandReady._asked = new Set();     // asked for the width in this visit
@@ -13,10 +13,25 @@ const st = f => window.WandHardware ? WandHardware.frameStatus(f) : 'unmeasured'
 const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.every(f => up(f) || !(window.WandHang && WandHang.assumed(f)) && (st(f) === 'measured' || st(f) === 'standing'));        // what hangs already asks for nothing
 if (!ready) return { ready: false };
 if (!WandExport.ready) return { ready: null };
-if (WandExport.wallCheck(state).hasCritical) return { ready: false };
+const out = WandReady.outside(), sure = WandReady.widthSure(state), bad = WandExport.wallCheck(state).critical;
+if (bad.some(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall'].includes(i.type)))) return { ready: false };      // what is outside is said by name
+if (out.length && sure) return { ready: false, ask: 'outside', out };
 const holes = frames.filter(f => !up(f) && st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));
-return { ready: WandReady.widthSure(state), holes, middle: state.wall.height - (top + bottom) / 2, ...(WandReady.widthSure(state) ? {} : { ask: 'width' }) };
+return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...(sure ? {} : { ask: 'width' }) };
+};
+WandReady.outside = function (but) {
+const hits = [...WandChecks.outside(state.frames, state.wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], state.wall)]
+.map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)) }));
+return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
+};
+WandReady.thingsText = () => WandChecks.outsideText(WandChecks.outside(WandZones.list(state).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), state.wall));
+const _wrHere = () => `${state.activeWallId}|${state.activeVariantId}|${state.wall.width}`;
+WandReady.narrowed = () => { WandReady._narrow = _wrHere(); };
+WandReady._besides = () => [WandReady.thingsText(), WandReady._narrow === _wrHere() ? WandChecks.ideasOutsideText(state) : ''].filter(Boolean).join(' ');
+WandReady.outsideText = function (but) {
+const out = WandReady.outside(but), open = out.filter(h => !h.up);
+return [WandChecks.outsideText(open), open.length && (open.length === 1 ? 'Schieb es zurück auf die Wand.' : 'Schieb sie zurück auf die Wand.'), WandChecks.hungOutsideText(out.filter(h => h.up)), WandReady._besides()].filter(Boolean).join(' ');
 };
 WandReady._now = () => `${WandReady._id()}|${state.activeWallId}|${state.activeVariantId}`;
 WandReady._id = () => (state.project && state.project.currentProjectId) || null;
@@ -44,8 +59,9 @@ const box = document.getElementById('home-ready');
 if (!box && WandReady._shown()) return;                           // said already: nothing left to look for
 const s = WandReady.status(), was = WandReady._was;
 if (s.ready === null) { WandReady._wait(); return; }
-const now = WandReady._was = s.ready ? 2 : s.ask ? 1 : 0;
-if (box && (box.dataset.ask ? now !== 1 || box._width !== state.wall.width : now !== 2)) WandReady.close();   // 8a: no longer ready (a frame without a measure added); or the width is answered
+const now = WandReady._was = s.ready ? 3 : s.ask === 'outside' ? 2 : s.ask ? 1 : 0, is = !box ? 0 : { width: 1, outside: 2 }[box.dataset.ask] || 3;
+if (box && (now !== is || (is === 1 && box._width !== state.wall.width))) WandReady.close();      // 8a: no longer ready (a frame without a measure added); or the question is answered
+else if (is > 1) WandReady._say(box, s);                             // moved while it is open: it says how it is now
 if (was === null || now <= was || WandReady._shown()) return;
 const hanging = !!(window.WandHangMode && WandHangMode.on());      // the last hanger measured in the mode: no card behind the dark screen
 if (now === 1) {
@@ -53,22 +69,46 @@ const key = `${WandReady._id()}|${state.activeWallId}`;
 if (!hanging && !WandReady._asked.has(key)) { WandReady._asked.add(key); WandReady.ask(); }
 return;
 }
+if (now === 2) {
+const key = `${WandReady._id()}|${state.activeWallId}|outside`;
+if (!hanging && (was === 1 || !WandReady._asked.has(key))) { WandReady._asked.add(key); WandReady.showOutside(s); }      // always as the answer to the width, else once per visit
+return;
+}
 WandReady._remember();
 if (hanging) return;
 WandReady.show(s);
+};
+WandReady.NOTE_MAX = 110;                                              // letters; more would cover the wall of a phone held sideways
+WandReady._note = function () {
+const no = new Map(WandList.order().map((f, i) => [f, i + 1])), name = f => (WandExport.autoName(f.name) ? `Nummer ${no.get(f)}` : WandChecks.called(f.name));
+const pairs = WandChecks.overlapPairs(state.frames), near = WandChecks.nearFurniture(state.frames, WandZones.list(state));
+const ledges = window.WandLedge ? WandLedge.list(state).filter(z => WandExport.noDrill(z, state)) : [], off = [...ledges.map(z => WandChecks.called(z.label)), ...[...no.keys()].filter(f => WandExport.noDrill(f, state)).map(name)];
+const stop = off.length ? `${WandExport.noDrillText({ noDrill: true })}: ${off.join(', ')}.` : '';      // its holes are counted above
+const things = WandReady._besides();
+const said = [stop, things, ...WandChecks.overlapTexts(pairs, name), ...WandChecks.nearTexts(near, name)].filter(Boolean), text = said.join(' ');
+if (said.length < 3 && text.length <= WandReady.NOTE_MAX) return text;
+const over = new Set(pairs.flat()).size, close = new Set(near.map(n => n.f)).size;
+return [stop && (off.length === 1 ? `An einer Stelle hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.` : `An ${off.length} Stellen hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.`), things, over && `${over} Bilder liegen übereinander.`, close && (close === 1 ? 'Ein Bild hängt nah an einem Möbel.' : `${close} Bilder hängen nah an Möbeln.`), 'Der Plan nennt sie.'].filter(Boolean).join(' ');
+};
+WandReady._say = function (box, s) {
+const holes = s.holes === 1 ? '1 Loch' : `${s.holes} Löcher`, note = s.out ? WandReady._besides() : WandReady._note(), open = (s.out || []).filter(h => !h.up);
+const html = s.out ? `<p>${escHtml(`${[WandChecks.outsideText(open), WandChecks.hungOutsideText(s.out.filter(h => h.up)) || 'Sonst ist alles gemessen.'].filter(Boolean).join(' ')}`)}</p>${note ? `<p class="ready-note">${escHtml(note)}</p>` : ''}` : `<p>${escHtml(`Alles ist gemessen: ${holes}.`)} <span class="ready-middle">${escHtml(`Die Mitte der Bilder liegt ${WandUnits.formatLength(s.middle, 0)} über dem Boden.`)}</span></p>${note ? `<p class="ready-note">${escHtml(note)}</p>` : ''}`;
+if (box._said === html) return;
+box._said = html;
+for (const p of box.querySelectorAll('p')) p.remove();
+box.querySelector('h2').insertAdjacentHTML('afterend', html);
+WandReady._place(box);
 };
 WandReady.show = function (s) {
 WandReady.close();
 const box = document.createElement('div');
 box.id = 'home-ready'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
-const holes = s.holes === 1 ? '1 Loch' : `${s.holes} Löcher`;
 box.innerHTML = `<h2 id="ready-title">Bereit zum Aufhängen</h2>
-    <p>${escHtml(`Alles ist gemessen: ${holes}.`)} <span class="ready-middle">${escHtml(`Die Mitte der Bilder liegt ${WandUnits.formatLength(s.middle, 0)} über dem Boden.`)}</span></p>
     <div class="ready-acts">${WandPlan.canHang()
 ? '<button type="button" class="btn btn-primary" data-ready="hang" data-insight="ready-hang">Jetzt aufhängen</button><button type="button" class="btn btn-secondary" data-ready="print">Plan drucken</button><button type="button" class="btn btn-secondary" data-ready="later">Später</button>'
 : '<button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="button" class="btn btn-primary" data-ready="print">Plan drucken</button>'}</div>`;
 document.body.append(box);
-WandReady._place(box);
+WandReady._say(box, s);
 if (window.WandFeel) WandFeel.pop(box);
 box.addEventListener('click', e => {
 const b = e.target.closest('[data-ready]'); if (!b) return;
@@ -79,13 +119,38 @@ if (b.dataset.ready === 'print' && window.WandExport) WandExport.openExportModal
 box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); WandReady.close(); } });
 box.querySelector('.btn-primary').focus({ preventScroll: true });
 };
+WandReady.showOutside = function (s) {
+WandReady.close();
+const box = document.createElement('div');
+box.id = 'home-ready'; box.dataset.ask = 'outside'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
+box.innerHTML = `<h2 id="ready-title">Noch nicht ganz auf der Wand</h2>
+    <div class="ready-acts"><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="button" class="btn btn-primary" data-ready="outside">Zeigen</button></div>`;
+document.body.append(box);
+WandReady._say(box, s);
+if (window.WandFeel) WandFeel.pop(box);
+box.addEventListener('click', e => {
+const b = e.target.closest('[data-ready]'); if (!b) return;
+WandReady.close();
+if (b.dataset.ready === 'outside') WandReady._toOutside();
+});
+box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); WandReady.close(); } });
+box.querySelector('.btn-primary').focus({ preventScroll: true });
+};
+WandReady._toOutside = function () {
+const [h] = WandReady.outside(); if (!h) return;
+if (h.i.kind) { selectZone(h.i.id); return; }
+setEditMode('frames'); selectFrame(h.i.id);
+const at = document.getElementById('hc-left');
+if (at) { WandCard.reveal(at); document.getElementById('hc-tab-lage')?.focus({ preventScroll: true }); }
+if (h.whole) { state.view.userAdjusted = true; bringIntoView([h.i]); }      // "Ganz" shows the wall only
+};
 WandReady.ask = function () {
 WandReady.close();
 const box = document.createElement('div'), w = state.wall.width;
 box.id = 'home-ready'; box.dataset.ask = 'width'; box._width = w; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
 box.innerHTML = `<form novalidate><h2 id="ready-title">Stimmt die Breite der Wand?</h2>
     <p id="ready-how">Deine Bilder sind gemessen. Miss noch die Wand, von ganz links bis ganz rechts.</p>
-    <div class="ready-width"><label class="nail-field"><input type="number" inputmode="decimal" step="0.1" id="ready-width" aria-label="Breite der Wand" aria-describedby="ready-how" value="${escHtml(WandUnits.formatInputValue(w))}"><span>${WandUnits.fieldUnit()}</span></label></div>
+    <div class="ready-width"><label class="nail-field"><input ${WandUnits.figureAttrs(w)} id="ready-width" aria-label="Breite der Wand" aria-describedby="ready-how"><span>${WandUnits.fieldUnit()}</span></label></div>
     <div class="ready-acts"><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="submit" class="btn btn-primary" data-ready="width">Stimmt</button></div></form>`;
 document.body.append(box);
 WandReady._place(box);
@@ -93,10 +158,10 @@ if (window.WandFeel) WandFeel.pop(box);
 const input = box.querySelector('input');
 box.addEventListener('submit', e => {
 e.preventDefault();
-const cm = input.value === input.defaultValue ? w : WandUnits.getInputValue(input), bad = wallSizeProblem(cm, state.wall.height);      // untouched: the exact width stays
+const cm = WandUnits.readFigure(input), bad = wallSizeProblem(cm, state.wall.height);
 if (bad) { WandHome.fieldError(input, bad.text, '.ready-width'); WandReady._place(box); input.select(); return; }
 WandReady._ctx = WandReady._now(); WandReady._was = 1;          // the question stood here: also when saving gave the project its id meanwhile
-setWallSize(cm, state.wall.height, true);                       // its refresh looks again: the card "Bereit" takes the place of this one
+setWallSize(cm, state.wall.height, true);                       // its refresh looks again: "Bereit", or what hangs over the new end, takes the place of this one
 });
 box.querySelector('[data-ready="later"]').addEventListener('click', () => WandReady.close());
 box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); WandReady.close(); } });
@@ -111,4 +176,5 @@ if (WandFull.sideways() && !WandFull.wide()) Object.assign(box.style, { left: `$
 box.style.top = `${Math.round(innerHeight - box.offsetHeight - 8)}px`;               // home-full.js counts it as a sheet
 if (window.WandFull) { WandFull.settle(); WandFull.task(); }      // the small bar finds its place above the card also when the wall keeps its own (audit of 84e0af2, LAY-3)
 };
+window.addEventListener('resize', () => requestAnimationFrame(() => { const box = document.getElementById('home-ready'); if (box) WandReady._place(box); }));
 WandReady.close = function () { const box = document.getElementById('home-ready'); if (box) { box.remove(); if (window.WandFull) { WandFull.settle(); WandFull.task(); } } };

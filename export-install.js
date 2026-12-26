@@ -57,14 +57,14 @@ return l ? { cable: l.why } : {};
 };
 const rows = [];
 if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, k) => rows.push({
-step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
+step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm) }));
 const all = WandExport.fillIn() ? WandExport.sourceOf(model).frames : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
 const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
-statusId: (f.hardware && f.hardware.status) || 'measured' };
+statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
 if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
@@ -130,13 +130,13 @@ const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead}${
 `ab Boden${u ? ` (${u})` : ''}`, 'Aufhängung', 'Status'];
 const datums = Array.isArray(model.datums) ? model.datums : [];
 for (const d of datums) head.push(WandDatums.columnLabel(d, u));
-const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => r.cable || r.flue);
+const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => r.cable || r.flue || r.noDrill);
 if (warn) head.push('Hinweis');
 const lines = [head.map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(r.fromTopMm),
 num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
-...(warn ? [[r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : ''].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
+...(warn ? [[WandExport.noDrillText(r), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : ''].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
 };
@@ -177,7 +177,7 @@ y += 6; kit.box(page, S.m, y, cw, 1.1, S.ink);
 };
 head();
 for (const r of rows) {
-const fix = WandExport.rowFixing(r, model), fixLines = fix ? kit.wrap(fix.text, S.w - 2 * S.m - at.note - 12, { size: 8 }).slice(0, 2) : [], H = fix ? 46 + fixLines.length * 10 : 34;
+const fix = WandExport.rowFixing(r, model), fixLines = fix ? kit.wrap(fix.text, S.w - 2 * S.m - at.note - 12, { size: 8 }).slice(0, 2) : [], H0 = fix ? 46 + fixLines.length * 10 : 34, H = H0 + (r.noDrill ? 15 : 0);
 if (y + H > end) { await newPage(false); y += 6; head(); }
 const b = y + 21, more = rows.filter(q => q.frameId === r.frameId).length > 1, big = { size: 17, track: -0.03, font: 'bold' };
 kit.box(page, S.m, y + 8.5, 17, 17, S.ink, 8.5); kit.text(page, r.step, S.m + 8.5, y + 20.6, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
@@ -202,6 +202,7 @@ whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units
 whole(note, r.gap || r.hangs ? b : b - 5, 9, r.hangs ? S.quiet : S.ink);
 if (!r.gap && !r.hangs) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, Decke ${_ioLen(r.fromTopMm, units)}`, b + 7, 8, S.quiet);
 }
+if (r.noDrill) WandExport.drawNoDrill(kit, page, nx, y + H0 - 2);      // below its measures: a line of its own
 y += H; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 } else {
@@ -212,7 +213,8 @@ y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
 };
 tableHeader();
 for (const r of rows) {
-if (y + rowH > end) { await newPage(false); y += 6; tableHeader(); }
+const h = rowH + (r.noDrill ? 14 : 0);
+if (y + h > end) { await newPage(false); y += 6; tableHeader(); }
 const b = y + 11.8, est = r.statusId !== 'measured' && !r.edgeOnly, o = { size: 9.5 };
 kit.text(page, r.step, S.m, b, { ...o, font: 'bold' });
 kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { ...o, font: 'bold' });
@@ -221,10 +223,12 @@ if (r.cable || r.flue) { kit.box(page, S.m + 155 + w, y + 3, 11, 11, S.alarm, 5.
 if (r.hangs) { kit.text(page, 'Hängt schon, kein Loch nötig', S.m + 150, b, { ...o, color: S.quiet }); y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line); continue; }
 [r.fromLeftMm, r.fromRightMm, r.fromTopMm, r.fromFloorMm].forEach((v, i) => kit.text(page, _ioLen(v, units), S.m + cols[3 + i][0], b, { ...o, align: 'right' }));
 kit.text(page, kit.fit(r.statusId === 'measured' ? r.hardware : r.status, cw - 416, { size: 8 }), S.m + 416, b, { size: 8, color: r.statusId === 'measured' || r.statusId === 'standing' ? S.quiet : '#8a5a00' });
-y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
+if (r.noDrill) WandExport.drawNoDrill(kit, page, S.m + 150, y + 16.5);
+y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 }
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [];
+const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), WandExport.allFramed(model, Math.min((cw - 46) / model.wall.widthMm, 206 / model.wall.heightMm))); if (stop) notes.push([stop, S.ink, 'bold']);
 if (model.hung) notes.push([WandExport.hungText(model) + (model.frames.some(f => f.hangs) ? ' Bilder, die schon hängen, sind im Plan grau.' : ''), S.ink, 'text']);
 if (studs) notes.push(['Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 for (const t of WandExport.riskNotes(rows)) notes.push([t, S.alarm, 'bold']);
@@ -250,11 +254,13 @@ y += 6; kit.box(page, S.m, y, cw, 0.9, S.ink);
 };
 dHeader();
 for (const r of rows) {
-if (y + rowH > end) { await newPage(false); y += 6; dHeader(); }
+const h = rowH + (r.noDrill ? 14 : 0);
+if (y + h > end) { await newPage(false); y += 6; dHeader(); }
 const b = y + 11.8, signed = mm => { const t = _ioLen(mm, units); return mm > 0.05 ? '+' + t : t; };
 kit.text(page, r.step, S.m, b, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(r.frameName, 120, { size: 9.5, font: 'bold' }), S.m + 24, b, { size: 9.5, font: 'bold' }); kit.text(page, r.hangs ? 'Hängt schon, kein Loch nötig' : r.point, S.m + 150, b, { size: 9.5, ...(r.hangs ? { color: S.quiet } : {}) });
 (r.datumsMm || []).forEach((v, i) => kit.text(page, signed(v), right(i), b, { size: 9.5, align: 'right' }));
-y += rowH; kit.box(page, S.m, y, cw, 0.5, S.line);
+if (r.noDrill) WandExport.drawNoDrill(kit, page, S.m + 150, y + 16.5);
+y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 }
 if (home) {                                                            // nothing on these pages is 1:1, so no bars to check

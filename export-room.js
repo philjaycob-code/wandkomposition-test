@@ -15,6 +15,17 @@ else walls.push({ wallId: id, letter, name, src, model });
 return { walls, skipped };
 };
 WandExport.skippedText = list => (list.length ? `Nicht dabei: ${list.map(w => `Wand ${w.letter} (${w.why})`).join(', ')}.` : '');
+WandExport.leftOut = function (workflow, m) {
+if (workflow === 'strip') return !WandExport.stripBlocked(m) ? '' : m.frames.some(WandExport.nailGap) ? 'noch nicht gemessen' : m.hung ? 'hängt schon' : 'ohne Bohrloch';
+if (!['cards', 'tiled', 'printshop'].includes(workflow) || [...m.frames, ...(m.ledges || [])].some(f => (f.drillPoints || []).length)) return '';
+if (workflow === 'cards') return m.hung ? 'hängt schon' : 'ohne Bohrloch';
+return m.frames.every(f => f.hangs) ? 'hängt schon' : '';
+};
+WandExport.roomSheets = function (workflow, walls) {
+const left = walls.map(w => ({ ...w, why: WandExport.leftOut(workflow, w.model) })).filter(w => w.why);
+if (left.length === walls.length && ['tiled', 'printshop'].includes(workflow)) return { walls, left: [] };
+return { walls: walls.filter(w => !left.some(q => q.wallId === w.wallId)), left };
+};
 WandExport.roomPreflight = function (room, check) {
 const issues = room.walls.flatMap(w => check(w.model).issues.map(i => ({ ...i, message: `Wand ${w.letter}: ${i.message}`, wallId: w.wallId, letter: w.letter })));
 if (!room.walls.length) issues.push({ severity: 'critical', type: 'no-frames', message: 'An keiner Wand ist ein Bild.' });
@@ -81,6 +92,7 @@ for (const w of walls) {
 const at = (opts.pages || []).find(q => q.wallId === w.wallId), n = w.model.frames.length;
 put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilder'}${at ? `, Seite ${at.from}${at.to > at.from ? ` bis ${at.to}` : ''} dieser Datei` : n && opts.pages ? ', nicht in dieser Datei' : ''}`, { size: 9 });
 }
+for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 ty += 8; put('Die Ecken', { size: 12, font: 'bold' }); ty += 3;
 const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' };
 for (const w of walls) {
@@ -112,13 +124,8 @@ const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleit
 const room = WandExport.roomWalls(window.state);
 if (!room || !room.walls.length) throw new Error('An keiner Wand ist ein Bild.');
 await WandExport.ensurePdfLib();
-const done = [], skipped = room.skipped.slice();
-for (const w of room.walls) {
-const holes = [...w.model.frames, ...(w.model.ledges || [])].some(f => (f.drillPoints || []).length);
-if (workflow === 'strip' && WandExport.stripBlocked(w.model)) { skipped.push({ ...w, why: WandExport.openFrames(w.model).length ? 'noch nicht gemessen' : w.model.hung ? 'hängt schon' : 'ohne Bohrloch' }); continue; }
-if (!holes && workflow === 'cards') { skipped.push({ ...w, why: w.model.hung ? 'hängt schon' : 'ohne Bohrloch' }); continue; }
-done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
-}
+const go = WandExport.roomSheets(workflow, room.walls), done = [], skipped = [...room.skipped, ...go.left];
+for (const w of go.walls) done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
 if (!done.length) throw new Error('An keiner Wand wird ein Loch gebohrt.');
 if (['tiled', 'strip', 'printshop'].includes(workflow)) return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
 const L = window.PDFLib, parts = [];

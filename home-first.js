@@ -49,7 +49,7 @@ WandFirst._seen();
 WandFirst.open = function () {
 if (document.getElementById('home-first')) return;
 const u = WandUnits.fieldUnit(), w = state.wall.width, h = state.wall.height;
-const field = (id, label, cm) => `<label class="first-field"><span>${label}</span><span class="first-value"><input type="number" inputmode="decimal" step="1" id="${id}" value="${WandUnits.formatInputValue(cm)}"><span>${u}</span></span></label>`;
+const field = (id, label, cm) => `<label class="first-field"><span>${label}</span><span class="first-value"><input ${WandUnits.figureAttrs(cm, '1')} id="${id}"><span>${u}</span></span></label>`;
 const ov = document.createElement('div');
 ov.id = 'home-first'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'first-title');
 ov.innerHTML = `<form class="first-page" novalidate>

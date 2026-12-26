@@ -191,7 +191,7 @@ onDone: hex => { if (kind === 'pc') WandCard.setMatColor(hex, getFrame(id)); els
 });
 } else {
 const pm = dir => `<button type="button" class="hc-pm" data-own-step="${dir}" aria-label="${WandCard.OWN[kind]}: ${dir > 0 ? 'mehr' : 'weniger'}">${dir > 0 ? '+' : '−'}</button>`;
-page.innerHTML = `${back}<div class="hc-grid"><div class="hc-figures"><div class="hc-step">${pm(-1)}<label><span>${_hcTape() ? 'Zoll' : 'Zentimeter'}</span><span class="hc-value"><input ${_hcTape() ? 'type="text" autocomplete="off"' : 'type="number" step="0.1" min="0"'} inputmode="decimal" data-look-own="${kind}" aria-label="${WandCard.OWN[kind]}"></span></label>${pm(1)}</div></div><p class="hc-own-sum"></p></div>`;
+page.innerHTML = `${back}<div class="hc-grid"><div class="hc-figures"><div class="hc-step">${pm(-1)}<label><span>${_hcTape() ? 'Zoll' : 'Zentimeter'}</span><span class="hc-value"><input ${_hcTape() ? 'type="text" inputmode="text" data-figure autocomplete="off"' : 'type="number" step="0.1" min="0" inputmode="decimal"'} data-look-own="${kind}" aria-label="${WandCard.OWN[kind]}"></span></label>${pm(1)}</div></div><p class="hc-own-sum"></p></div>`;
 }
 page.hidden = false;
 document.getElementById('hc-pane-rahmen').classList.add('has-own');
@@ -586,7 +586,8 @@ f.orientation = f.width > f.height ? 'landscape' : 'portrait';
 const again = WandHardware.turned(f, f.height);                         // job 21: the hanger was measured from another edge
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
-if (again) showRuleToast(WandHardware.TURNED);
+const said = [again && WandHardware.TURNED, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' ');      // turned onto its neighbour or close to the sofa
+if (said) showRuleToast(said);
 });
 on('hc-own', 'click', () => { if (WandPlan.allow('images')) document.getElementById('fe-image-file').click(); });
 on('hc-stand', 'click', () => placeFramesOnLedge([WandCard.frame()]));

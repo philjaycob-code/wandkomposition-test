@@ -3,7 +3,7 @@ const _wgM = window.WandMounting;
 WandGuide.CENTRE_CM = 1;                                   // the furniture's middle counts as the pictures' middle up to here
 WandGuide.tol = () => (WandUnits.isImperial() ? 0.635 : 0.5);      // typed figures: 1/4 inch, 0.5 cm
 WandGuide._back = null;                                    // the wall whose plan is being changed because of rule 1
-const _wgFresh = () => ({ sel: null, view: null, sub: null, sure: null, line: null, lineAsked: false, leveling: null, again: new Set(), later: { fastener: false, leveling: false, place: false, items: new Set(), cross: new Set(), check: new Set() }, bad: new Map(), put: [], returned: false });
+const _wgFresh = () => ({ sel: null, view: null, sub: null, sure: null, line: null, lineAsked: false, leveling: null, again: new Set(), over: new Set(), later: { fastener: false, leveling: false, place: false, items: new Set(), cross: new Set(), check: new Set() }, bad: new Map(), put: [], returned: false });
 let G = _wgFresh();
 WandGuide.session = () => G;
 function _wgView(view) { if (view === 'check' && G.view !== 'check') G.lineAsked = false; G.view = view; }
@@ -109,6 +109,10 @@ const r = WandGuide.reference();
 return r && { right: WandGuide.slopeInWay(r.height, 'right') ? null : state.wall.width - r.left, ceiling: state.wall.type === 'staircase' ? null : state.wall.height - r.height - WandShape.ceilingY(state.wall, r.left) };
 };
 const _wgCrossDue = () => { const r = WandGuide.reference(); return !!r && r.kind === 'cross' && !WandGuide.niche(r.left, r.height) && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
+const _wgPair = (a, b) => [a.id, b.id].sort().join('|');
+const _wgOver = (p, all) => (p.f ? all.filter(q => q.f && q.id !== p.id && !G.over.has(_wgPair(p, q)) && _overlapDepth(p.f, q.f) > WandChecks.DEFAULT_TOLERANCE_CM) : []);
+WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id); for (const q of _wgOver(p, all)) G.over.add(_wgPair(p, q)); };
+const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(state)) : []);
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
 WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;
@@ -126,7 +130,8 @@ const st = _wgM.status(_wgOf(item));
 if (st.state === 'hung' || st.state === 'putOff') return { kind: st.state, item, changed: st.changed };
 if (_wgCrossDue()) return { kind: 'cross', item: WandGuide.reference().item, ...WandGuide.crossFigures() };
 if (st.state !== 'open') { _wgGo(); return WandGuide.screen(); }
-const h = item.holes;
+const h = item.holes, over = _wgOver(item, it.all);
+if (over.length) return { kind: 'over', item, others: over, already: true, later: true };
 if (h.open === 'size') return { kind: 'size', item };
 if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length, ask: ['again', 'copy'].includes(h.open) && G.measure !== item.id, side: WandNail.side(item.f) != null && G.middle !== item.id };
 if (item.f && !m.fastener) return { kind: 'fastener', later: false };      // a ledge has its own screws
@@ -134,7 +139,7 @@ const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger'
 if (danger.length && G.sure !== item.id) return { kind: 'danger', item, findings: danger };
 const ref = WandGuide.reference(), line = _wgLaser() && _wgLineFits();
 if (ref && _wgLaser() && !line) return { kind: 'line', item: ref.item, ref };
-return { kind: 'figures', item, holes: h.holes, ref, line, changed: st.changed || (G.again.has(item.id) ? 'again' : false), warnings: h.holes.flatMap(q => q.findings),      // the danger that was answered with "trotzdem zeigen" stays on the screen, too
+return { kind: 'figures', item, near: _wgNear(item), holes: h.holes, ref, line, changed: st.changed || (G.again.has(item.id) ? 'again' : false), warnings: h.holes.flatMap(q => q.findings),      // the danger that was answered with "Masse zeigen" stays on the screen, too
 plumb: it.pics.find(p => p !== item && ['marked', 'checked'].includes(WandGuide.stateOf(p)) && Math.abs(m.marks[p.id].holes[0].left - h.holes[0].left) < 0.05) || null };
 }
 if (G.view === 'check') {
@@ -146,7 +151,9 @@ return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.ba
 if (G.view === 'drill') {
 if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
 if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
-return item.holes.none ? { kind: 'plain', item, how: item.holes.none, ref: WandGuide.reference(), on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
+const over = _wgOver(item, it.all);
+if (over.length) return { kind: 'over', item, others: over, later: _wgOpen(item) };      // with a checked cross there is nothing left to put off
+return item.holes.none ? { kind: 'plain', item, near: _wgNear(item), how: item.holes.none, ref: WandGuide.reference(), on: it.all.find(p => p.z && p.z === WandLedge.under(item.f, state)) || null } : { kind: 'drill', item, holes: item.holes.holes, unchecked: WandGuide.stateOf(item) === 'marked' };
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
 const moved = it.all.filter(p => WandGuide.stateOf(p) === 'hung' && _wgM.status(_wgOf(p)).changed);      // it hangs, but the plan has it elsewhere since

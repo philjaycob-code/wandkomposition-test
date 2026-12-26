@@ -74,7 +74,7 @@ return { mark, label: label || { mm: s.from + 4, below: true } };
 WandExport.stripLayout = function (model, rows) {
 const T = WandExport.STRIP, W = model.wall.widthMm, H = model.wall.heightMm, step = new Map(), risky = WandExport.risks(rows || []);
 for (const r of rows || []) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
-const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
+const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, ...(f.noDrill ? { noDrill: true } : {}), cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
 return _stripRows(nails, T, H, W).map(r => {
 const band = r.nails.sort((a, b) => a.x - b.x), mid = (Math.min(...band.map(n => n.y)) + Math.max(...band.map(n => n.y))) / 2, floor = Math.round((H - mid) / 10) * 10, line = H - floor;
 const sheets = _stripSheets(band, T, W);
@@ -118,6 +118,7 @@ const name = (window.state && state.project && state.project.currentProjectName)
 const title = i => (many ? `Streifen ${i + 1}` : 'Bohrstreifen'), dot = (page, x, y, r, t) => { kit.box(page, x - r, y - r, 2 * r, 2 * r, S.ink, r); kit.text(page, t, x, y + r * 0.36, { size: r * 1.05, font: 'bold', color: '#ffffff', align: 'center' }); };
 let page = await WandExport.sheetPage(doc, kit, 'Dein *Bohrstreifen*'), y = 116;
 kit.text(page, `${total} ${total === 1 ? 'Blatt' : 'Blätter'} A4 quer in Originalgrösse${many ? `  ·  ${bands.length} Streifen` : ''}`, S.m, y, { size: 10, color: S.quiet }); y += 18;
+let framed = true;                                           // every such cross has its frame in the overview
 for (const [i, b] of bands.entries()) {
 const a = b.sheets[0].from, e = b.sheets[b.sheets.length - 1].to, k = Math.min((cw - 32) / (e - a), 0.42), h = T.h * k, x0 = S.m + 16, boxH = h + (many ? 48 : 32);
 if (y + boxH > S.h - 60) { page = await WandExport.sheetPage(doc, kit, 'Dein *Bohrstreifen*, weiter'); y = 116; }
@@ -129,7 +130,12 @@ const o = WandExport.stripOverview(b, k, x0, ty);
 for (const s of b.sheets) kit.box(page, px(s.from), ty, ((s.next ?? s.to) - s.from) * k, h, 'none', 0, `stroke="${S.blue}" stroke-width="0.8" stroke-dasharray="3 2"`);
 for (const t of o.tags) kit.text(page, t.n, t.x, t.y, { size: 7.5, font: 'bold', color: S.blue });       // a sheet's number never under a nail's
 kit.box(page, x0, py(b.lineMm) - 0.3, (e - a) * k, 0.6, S.ink);
-for (const d of o.dots) { WandExport.drawTarget(kit, page, d.cx, d.cy, 2.2, 4.4); dot(page, d.x, d.y, 4.5, d.no); }
+const reach = d => Math.min(5.2, ...o.dots.filter((q, j) => !b.nails[j].noDrill).map(q => Math.max(Math.abs(q.cx - d.cx), Math.abs(q.cy - d.cy)) - 3));
+for (const [j, d] of o.dots.entries()) {
+WandExport.drawTarget(kit, page, d.cx, d.cy, 2.2, 4.4);
+if (b.nails[j].noDrill && reach(d) >= 3.2) WandExport.drawNoDrillRing(kit, page, [[d.cx, d.cy]], reach(d)); else if (b.nails[j].noDrill) framed = false;
+dot(page, d.x, d.y, 4.5, d.no);
+}
 y += boxH + 10;
 }
 const place = bands.map((b, i) => `${many ? `${title(i)}: schwarze` : 'Schwarze'} Linie ${len(b.lineFloorMm)} über dem Boden. Der Strich auf Blatt 1 kommt ${len(b.markMm)} ${words.left}`).join('. ');
@@ -137,7 +143,8 @@ const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. 
 ...(total > bands.length ? ['Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
 `An die Wand kleben, mit der Wasserwaage ausrichten. ${place}.${later ? ` Die Streifen liegen an der Wand teils übereinander: ${bands.map((b, i) => (b.after ? title(i) : '')).filter(Boolean).join(', ')} ${whenText}.` : ''}`,
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
-'Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren.'];
+`Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
+const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), framed); if (stop) steps.push(stop);
 if (model.hung) steps.push(WandExport.hungText(model).replace('Bohrloch', 'Kreuz'));
 const need = steps.reduce((n, t) => n + kit.wrap(t, cw - 28, { size: 10.5 }).length * 14 + 9, 30);
 if (y + need > S.h - 44) { page = await WandExport.sheetPage(doc, kit, 'Dein *Bohrstreifen*, weiter'); y = 116; }
@@ -150,17 +157,23 @@ line(M, Y(b.lineMm), PW - M, Y(b.lineMm), S.ink, 0.8);
 kit.text(p, `Diese Linie: ${len(b.lineFloorMm)} über dem Boden`, X(s.label.mm), Y(b.lineMm) + (s.label.below ? 13 : -6), { size: 8.5 });
 if (!n) { line(X(b.markMm), Y(b.lineMm) - mmToPt(22), X(b.markMm), Y(b.lineMm) + mmToPt(22), S.ink, 0.8); kit.text(p, `Dieser Strich: ${len(b.markMm)} ${words.left}`, X(b.markMm) + b.markSide * 8, Y(b.lineMm) + mmToPt(21), { size: 8.5, align: b.markSide < 0 ? 'right' : 'left' }); }
 if (s.empty) { const ly = Math.abs(b.lineMm - (b.top + T.h / 2)) < 15 ? b.lineMm + 25 : b.top + T.h / 2; kit.text(p, 'Leer – nur zum Anlegen', PW / 2, Y(ly), { size: 16, font: 'bold', color: S.quiet, align: 'center' }); }
+const L = Y(b.lineMm), noted = [], busy = !b.nails.some(q => q.noDrill) ? [] : [[M, L - 1.5, PW - M, L + 1.5], [M, PH - M - 20, M + mmToPt(130), PH - M],
+WandExport.textBox(kit, `Diese Linie: ${len(b.lineFloorMm)} über dem Boden`, X(s.label.mm), L + (s.label.below ? 13 : -6), { size: 8.5 }),
+...(n ? [] : [[X(b.markMm) - 1.5, L - mmToPt(22), X(b.markMm) + 1.5, L + mmToPt(22)], WandExport.textBox(kit, `Dieser Strich: ${len(b.markMm)} ${words.left}`, X(b.markMm) + b.markSide * 8, L + mmToPt(21), { size: 8.5, align: b.markSide < 0 ? 'right' : 'left' })]),
+...(s.next == null ? [] : [[X(s.next) - 100, M, X(s.next), M + 16], [X(s.next) - 1, M, X(s.next) + 1, PH - M]]), ...(s.cut ? [[M, M, M + 90, M + 16]] : [])];
 for (const q of b.nails) {
 if (q.x < s.from - 1 || q.x > (s.next ?? s.to) + 1) continue;                                                    // every nail on one sheet only
 const x = X(q.x), yy = Y(q.y), side = x > PW / 2 ? -1 : 1, al = side < 0 ? 'right' : 'left';
 WandExport.drawTarget(kit, p, x, yy, mmToPt(3), mmToPt(8));
 const sh = WandExport.stripLabelShift(yy, Y(b.lineMm), q.cable), up = yy - sh.up, dn = yy + sh.down;
 const tx = x + side * 28; dot(p, tx + side * 8, up - 14, 9, q.no);
-const put = (t, lx, ly, o) => { const w = kit.width(t, o); kit.box(p, (side < 0 ? lx - w : lx) - 3, ly - o.size, w + 6, o.size * 1.35, '#ffffff'); kit.text(p, t, lx, ly, { ...o, align: al }); };
+const put = (t, lx, ly, o) => { const w = kit.width(t, o); kit.box(p, (side < 0 ? lx - w : lx) - 3, ly - o.size, w + 6, o.size * 1.35, '#ffffff'); kit.text(p, t, lx, ly, { ...o, align: al }); busy.push(WandExport.textBox(kit, t, lx, ly, { ...o, align: al })); };
+busy.push([x - mmToPt(8), yy - mmToPt(8), x + mmToPt(8), yy + mmToPt(8)], [tx + side * 8 - 9, up - 23, tx + side * 8 + 9, up - 5]); if (q.noDrill) noted.push([x, yy, side]);
 if (q.name && !/\d/.test(q.name)) put(kit.fit(q.name, 150, { size: 9 }), tx + side * 22, up - 10, { size: 9, color: S.quiet });
 put(`${len(q.left)} ${words.left}, ${len(q.floor)} über dem Boden`, tx, dn + 14, { size: 9, color: S.alarm });
 if (q.cable) put(WandExport.riskLabel(q.risk), tx, dn + 27, { size: 9, font: 'bold', color: S.alarm });
 }
+for (const [x, yy, side] of noted) { const z = WandExport.noDrillSize(kit, 10), r = WandExport.noDrillSpot(x, yy, z.w, z.h, mmToPt(8), side, busy, [M + 2, M + 2, PW - M - 2, PH - M - 2]); WandExport.drawNoDrill(kit, p, r[0], r[1], 10); busy.push(r); }
 for (const r of [[0, 0, PW, M], [0, PH - M, PW, M], [0, 0, M, PH], [PW - M, 0, M, PH]]) kit.box(p, ...r, '#ffffff');       // nothing outside what a printer reaches
 const upright = (x, dash) => line(x, M, x, PH - M, S.blue, 1, dash);
 if (s.cut) { upright(M, '7 4'); kit.text(p, 'Hier abschneiden', M + 6, M + 12, { size: 8.5, color: S.blue }); }

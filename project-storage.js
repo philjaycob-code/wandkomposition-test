@@ -226,6 +226,7 @@ state:            WandProjects.sanitizeStateForSave(),
 WandProjects.restoreProjectToState = function(project) {
 if (!project || !project.state) return false;
 WandProjects._opened++;
+if (window.WandWays && WandWays.forget) WandWays.forget();
 const d = project.state;
 const s = window.state;
 s.wall             = d.wall || { width: 430, height: 242 };
@@ -916,6 +917,7 @@ return max;
 }
 WandProjects._clearState = function() {
 WandProjects._opened++;
+if (window.WandWays && WandWays.forget) WandWays.forget();      // what was confirmed for the pictures of the last project (home-export.js)
 state.wall = { width: 430, height: 242, zones: [], datums: [], hanging: { method: 'drill', railYCm: 3, cordMaxKg: null, railMaxKgPerM: null } };
 state.frameTypes = [];
 state.frames = [];

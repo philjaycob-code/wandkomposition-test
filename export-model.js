@@ -125,6 +125,25 @@ return !WandMounting.status(item, s).changed;
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
+WandExport.noDrill = function (item, s) {
+if (!window.WandMounting || !WandMounting.get(s).putOff[item.id]) return false;
+if (!(window.WandLedge && WandLedge.is(item)) && ((window.WandRail && WandRail.isRail(s)) || !WandHardware.hasDrillPoints(item, s))) return false;      // no hole of its own
+return WandMounting.status(item, s).state === 'putOff';
+};
+WandExport.noDrillText = q => (q && q.noDrill ? 'Hier nicht bohren' : '');
+WandExport.noDrillNames = model => [...(model.ledges || []).filter(l => l.noDrill && l.drillPoints.length).map(l => l.label), ...model.frames.filter(f => f.noDrill).map(f => f.name)];
+WandExport.noDrillFrames = function (model, k) {
+const items = [...model.frames.map(f => ({ q: f, holes: WandExport.shownHoles(f), base: 6 })), ...(model.ledges || []).map(l => ({ q: l, holes: l.drillPoints || [], base: 5 }))].filter(i => i.holes.length), out = new Map();
+const others = items.filter(i => !i.q.noDrill).flatMap(i => i.holes);
+for (const { q, holes, base } of items) if (q.noDrill) {
+const xs = holes.map(d => d.absXMm), ys = holes.map(d => d.absYMm), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+const far = Math.min(...others.map(d => Math.max(x0 - d.absXMm, d.absXMm - x1, y0 - d.absYMm, d.absYMm - y1) * k)), half = Math.min(base, far - 3);      // 3: the other one's circle
+if (half >= base - 2) out.set(q.id, half);
+}
+return out;
+};
+WandExport.allFramed = (model, k) => WandExport.noDrillFrames(model, k).size === WandExport.noDrillNames(model).length;
+WandExport.noDrillNote = (names, ring = false) => (!names.length ? '' : `${WandExport.noDrillText({ noDrill: true })}: ${names.join(', ')}. So hast du es beim Aufhängen festgelegt.${ring ? ' Ihre Kreuze sind im Plan schwarz umrandet.' : ''}`);
 WandExport.nailGap = f => (f.hangs ? null : f.sizeAssumed ? 'size' : (f.drillPoints || []).some(d => d.hardwareStatus && d.hardwareStatus !== 'measured') ? 'hanger' : null);
 WandExport.noCrossText = function (f) {
 if (f.hangs) return 'Hängt schon, darum kein Bohrkreuz.';
@@ -216,7 +235,7 @@ orientation:   f.orientation,
 shape,
 frameTypeName: ft ? ft.name : null,
 mountOffsetMm: cmToMm(f.mountOffset),
-...(hangs ? { hangs } : {}),
+...(hangs ? { hangs } : {}), ...(!hangs && WandExport.noDrill(f, appState) ? { noDrill: true } : {}),
 sizeAssumed: !hangs && !!(window.WandHang && WandHang.assumed(f)),      // nobody confirmed the size (home-hang.js)
 standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
 hardware: {
@@ -246,7 +265,7 @@ id: d.id, kind: d.kind, label: d.label, orientation: d.orientation, positionMm: 
 })),
 frames,
 ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => !hungLedges.includes(z) && (frames.some(f => f.standsOn === z.id) || (!selectedOnly && WandLedge.screws(z).length))).map(z => ({
-id: z.id, label: z.label, xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
+id: z.id, label: z.label, ...(WandExport.noDrill(z, appState) ? { noDrill: true } : {}), xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
 drillPoints: WandLedge.screws(z).map(p => { const x = cmToMm(p.x), y = cmToMm(p.y);
 return { xMm: x - cmToMm(z.x), yMm: y - cmToMm(z.y), fromFrameLeftMm: x - cmToMm(z.x), fromFrameTopMm: y - cmToMm(z.y), fromFrameRightMm: cmToMm(z.x + z.width) - x, absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
 plan: (() => {

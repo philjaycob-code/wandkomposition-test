@@ -42,7 +42,7 @@ return `<li class="datum-item" data-datum-id="${escHtml(d.id)}">
       <span class="datum-swatch" style="background:${WandDatums.kindOf(d).color}" aria-hidden="true"></span>
       <input class="datum-label-input" data-f="label" value="${escHtml(d.label)}" aria-label="Name der Bezugslinie" maxlength="40">
       <label class="datum-pos"><span>${vert ? 'Ab links' : 'Über Boden'} <span class="zone-unit">${unit}</span></span>
-        <input type="number" data-f="position" step="${WandUnits.inputStep()}" value="${WandUnits.formatInputValue(shown)}"></label>
+        <input ${WandUnits.figureAttrs(shown, WandUnits.inputStep())} data-f="position"></label>
       <button class="zone-del" data-action="delete" aria-label="Bezugslinie „${escHtml(d.label)}“ löschen" title="Löschen">×</button>
     </li>`;
 }).join('');
@@ -74,7 +74,7 @@ d.label = String(raw).trim().slice(0, 40) || WandDatums.kindOf(d).label;
 return true;
 }
 if (field !== 'position') return false;
-const v = WandUnits.parseNumberInput(raw);
+const v = WandUnits.parseInput(String(raw));                     // also 4′ 9 3/8″
 if (!Number.isFinite(v)) return false;
 const vert = d.orientation === 'vertical';
 const pos = vert ? v : state.wall.height - v;
