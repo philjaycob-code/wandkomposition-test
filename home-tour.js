@@ -3,10 +3,10 @@ WandTour.STEPS = [
 { text: 'Zieh ein Bild an eine andere Stelle.', target: () => document.querySelector('#wall-svg [data-frame-id]'),
 mark: () => state.frames.map(f => `${f.id}:${f.x.toFixed(1)}:${f.y.toFixed(1)}`).join('|'),
 done: (now, before) => now !== before && !state.drag },
-{ text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('[data-home="furniture"]'), home: true,
-mark: () => WandZones.list(state).filter(z => z.kind === 'furniture').length,
+{ text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('[data-home="furniture"]'), home: true,      // a radiator, fireplace or basin is part of the room
+mark: () => WandZones.list(state).filter(z => z.kind === 'furniture' && !WandZones.builtIn(z)).length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Raum» und gib der Wand eine Farbe.', target: () => document.getElementById('home-wall-color') || document.getElementById('btn-step-room'), home: true,
+{ text: 'Tipp auf «Raum» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : '#room-tab-farbe'), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];
@@ -65,6 +65,8 @@ let x = stage.left + (stage.width - w) / 2, y = stage.top + 64;
 if (r && r.width) {
 if (r.right < stage.left) { x = r.right + 14; y = r.top + r.height / 2 - h / 2; }
 else { x = r.left + r.width / 2 - w / 2; y = r.bottom + 14; }
+const page = WandRoomPage.on ? document.getElementById('room-page').getBoundingClientRect() : null;
+if (page && page.width) { if (WandRoomPage.column()) { x = page.left - w - 14; y = page.top + 14; } else y = page.top - h - 14; }
 }
 el.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, x))}px`;
 el.style.top = `${Math.max(12, Math.min(innerHeight - h - 12, y))}px`;

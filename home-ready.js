@@ -27,11 +27,16 @@ return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 };
 WandReady.thingsText = () => WandChecks.outsideText(WandChecks.outside(WandZones.list(state).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), state.wall));
 const _wrHere = () => `${state.activeWallId}|${state.activeVariantId}|${state.wall.width}`;
-WandReady.narrowed = () => { WandReady._narrow = _wrHere(); };
+WandReady.narrowed = () => { WandReady._narrow = _wrHere(); WandReady._told = _wrInRoom() ? _wrHere() : null; };
+WandReady._told = null;           // the width that was set in "Dein Raum": there a message has named what is outside
+const _wrInRoom = () => !!window.WandRoomPage && WandRoomPage.on;
+WandReady.seen = () => !!document.getElementById('home-ready') && !_wrInRoom();
 WandReady._besides = () => [WandReady.thingsText(), WandReady._narrow === _wrHere() ? WandChecks.ideasOutsideText(state) : ''].filter(Boolean).join(' ');
 WandReady.outsideText = function (but) {
-const out = WandReady.outside(but), open = out.filter(h => !h.up);
-return [WandChecks.outsideText(open), open.length && (open.length === 1 ? 'Schieb es zurück auf die Wand.' : 'Schieb sie zurück auf die Wand.'), WandChecks.hungOutsideText(out.filter(h => h.up)), WandReady._besides()].filter(Boolean).join(' ');
+const out = WandReady.outside(but), open = out.filter(h => !h.up), one = open.length === 1;
+const back = _wrInRoom() ? (one ? 'Schieb es unter „Gestalten“ zurück auf die Wand.' : 'Schieb sie unter „Gestalten“ zurück auf die Wand.')      // in the room the pictures are at rest
+: one ? 'Schieb es zurück auf die Wand.' : 'Schieb sie zurück auf die Wand.';
+return [WandChecks.outsideText(open), open.length && back, WandChecks.hungOutsideText(out.filter(h => h.up)), WandReady._besides()].filter(Boolean).join(' ');
 };
 WandReady._now = () => `${WandReady._id()}|${state.activeWallId}|${state.activeVariantId}`;
 WandReady._id = () => (state.project && state.project.currentProjectId) || null;
@@ -64,19 +69,27 @@ if (box && (now !== is || (is === 1 && box._width !== state.wall.width))) WandRe
 else if (is > 1) WandReady._say(box, s);                             // moved while it is open: it says how it is now
 if (was === null || now <= was || WandReady._shown()) return;
 const hanging = !!(window.WandHangMode && WandHangMode.on());      // the last hanger measured in the mode: no card behind the dark screen
+const room = _wrInRoom();                                            // in "Dein Raum" the card waits unseen: it counts as said when one is back at the wall (WandReady.back)
 if (now === 1) {
 const key = `${WandReady._id()}|${state.activeWallId}`;
-if (!hanging && !WandReady._asked.has(key)) { WandReady._asked.add(key); WandReady.ask(); }
+if (!hanging && !WandReady._asked.has(key)) { if (!room) WandReady._asked.add(key); WandReady.ask(); }
 return;
 }
 if (now === 2) {
 const key = `${WandReady._id()}|${state.activeWallId}|outside`;
-if (!hanging && (was === 1 || !WandReady._asked.has(key))) { WandReady._asked.add(key); WandReady.showOutside(s); }      // always as the answer to the width, else once per visit
+if (!hanging && (was === 1 || !WandReady._asked.has(key))) { if (!room) WandReady._asked.add(key); WandReady.showOutside(s); if (room) document.getElementById('home-ready')._told = WandReady._told === _wrHere(); }      // always as the answer to the width, else once per visit
 return;
 }
-WandReady._remember();
+if (!room) WandReady._remember();
 if (hanging) return;
 WandReady.show(s);
+};
+WandReady.back = function () {
+const box = document.getElementById('home-ready');
+WandReady._told = null;
+if (!box) return;
+if (box.dataset.ask) WandReady._asked.add(`${WandReady._id()}|${state.activeWallId}${box.dataset.ask === 'outside' ? '|outside' : ''}`); else WandReady._remember();
+if (box._told) WandReady.close(); else WandReady._place(box);
 };
 WandReady.NOTE_MAX = 110;                                              // letters; more would cover the wall of a phone held sideways
 WandReady._note = function () {
@@ -169,7 +182,7 @@ box.querySelector('.btn-primary').focus({ preventScroll: true });      // no key
 };
 WandReady._place = function (box) {
 const area = document.querySelector('.canvas-area');
-if (!area) return;
+if (!area || _wrInRoom()) return;                                       // not seen in there: WandReady.back places it
 const r = area.getBoundingClientRect(), w = Math.min(420, r.width - 16);
 Object.assign(box.style, { left: `${Math.round(r.left + (r.width - w) / 2)}px`, width: `${Math.round(w)}px` });
 if (WandFull.sideways() && !WandFull.wide()) Object.assign(box.style, { left: `${innerWidth - 328}px`, width: '320px' });

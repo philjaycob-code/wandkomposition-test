@@ -88,26 +88,11 @@ html[data-app="home"] .canvas-area { border-radius: 22px; background: var(--rais
 html[data-app="home"] .canvas-toolbar { display: none; }      /* no second row: 3D sits at the wall, the colour in "Dein Raum", the figures in "Mehr" */
 html[data-app="home"] .wall-view { position: absolute; z-index: 70; right: 14px; bottom: 14px; display: flex; gap: 8px; }
 html[data-app="home"] .wall-view .btn { min-height: 44px; min-width: 52px; padding: 0 16px; justify-content: center; border-radius: 14px; background: var(--quiet); }
-html[data-app="home"] .wall3d-bar { left: 14px; bottom: 14px; transform: none; max-width: calc(100% - 98px); min-height: 44px; border-radius: 14px; }      /* one line with "2D", clear of it */
-html[data-app="home"] .room-shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-app="home"] .room-shape > span { grid-column: 1 / -1; }
-html[data-app="home"] .room-shape-kind { padding: 8px 2px; }
-/* What is built into the open wall (job 48): one line each, the name cut before its place; the one a tap on the wall led here for is marked softly. */
-html[data-app="home"] .room-built { display: grid; gap: 8px; margin: 12px 0 4px; }
-html[data-app="home"] .room-built > span { font-size: 14px; color: var(--text-muted); }
-html[data-app="home"] .room-built-thing { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 500 15px/1.3 'Onest', sans-serif; text-align: left; white-space: nowrap; cursor: pointer; }
-html[data-app="home"] .room-built-thing > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-html[data-app="home"] .room-built-thing > small { flex: none; font-size: 13px; font-weight: 400; color: var(--text-muted); }
-html[data-app="home"] .room-built-thing.is-marked { background: var(--pick); color: var(--blue); }
-html[data-app="home"] .room-built-thing.is-marked > small { color: inherit; }
-html[data-app="home"] .room-built-thing:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"] #btn-focus[hidden] { display: none; }
 html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
 html[data-app="home"] body:not([data-home-figures="on"]) .header-secondary .toolbar-menu { display: none; }      /* what is shown besides: only while the figures are on */
 html[data-app="home"] .header-secondary .toolbar-menu { display: flex; flex-direction: column; position: static; padding: 0 0 6px; border: 0; box-shadow: none; }
 html[data-app="home"] .header-secondary .toolbar-menu .toggle-label { min-height: 32px; padding: 4px 12px; }
-html[data-app="home"] .room-colour-now input { width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 12px; background: var(--quiet); cursor: pointer; }
-html[data-app="home"] #home-wall-code { width: 116px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: inherit; font-size: 16px; }
 
 /* ---- Headings: sentence case, no shouting ---- */
 html[data-app="home"] .section-title { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; text-transform: none; color: var(--ink); margin-bottom: var(--s3); }
@@ -185,7 +170,6 @@ html[data-app="home"] .image-strip-scroll { order: 1; flex: 0 1 auto; min-width:
 html[data-app="home"] #image-strip-upload-btn { order: 2; width: 110px; min-height: 70px; align-self: flex-start; margin-top: 6px; display: grid; place-items: center; }
 html[data-app="home"] .image-strip-spacer { order: 3; }
 html[data-app="home"] #image-strip-delete-btn { order: 4; }
-html[data-app="home"] #home-pool-filter { order: 5; flex: none; border: 0; border-radius: 10px; background-color: var(--raised); color: var(--ink); font: 500 13px 'Onest', sans-serif; padding: 10px 12px; min-height: 40px; }
 html[data-app="home"] .image-strip-empty { color: var(--text-muted); font-style: normal; padding: 0 8px; text-align: left; }
 html[data-app="home"] .image-asset-card { position: relative; background: none; border: 0; padding: 0; border-radius: 10px; width: 124px; gap: 3px; }
 html[data-app="home"] .image-asset-thumb { height: 70px; border-radius: 10px; background: var(--raised); }
@@ -365,9 +349,6 @@ html[data-app="home"] .home-card:hover { filter: brightness(1.05); }
 html[data-app="home"] :is(.home-card, .home-idea, .home-link):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 html[data-app="home"] .home-card svg { position: absolute; right: -14px; bottom: -8px; width: 104px; fill: none; stroke: var(--on-fill); stroke-width: 3; }
 html[data-app="home"] .home-card.is-yellow svg { fill: var(--on-loud); stroke: none; width: 116px; right: -24px; bottom: 12px; }
-html[data-app="home"] .home-pics img { position: absolute; bottom: 18px; right: 12px; height: 84px; border: 4px solid #fff; border-radius: 4px; transform: rotate(6deg); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22); }
-html[data-app="home"] .home-pics img:nth-child(2) { right: 58px; bottom: 10px; height: 60px; transform: rotate(-5deg); }
-html[data-app="home"] .home-pics img:nth-child(3) { right: 118px; bottom: 26px; height: 62px; transform: rotate(4deg); }
 html[data-app="home"] .home-wall { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); background: var(--raised); border-radius: 14px; padding: 2px 10px 2px 16px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; margin-bottom: 2px; }
 html[data-app="home"] .home-wall > span > span { font-weight: 400; color: var(--text-muted); margin-left: 3px; white-space: nowrap; }
 html[data-app="home"] .home-wall > span { min-width: 0; } html[data-app="home"] .home-wall > .home-link { flex-shrink: 0; }
@@ -535,7 +516,8 @@ html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit, .zone-grip):active { 
 html[data-app="home"] #wall-svg :is(.wall-zone, .zone-hit) { cursor: move; }
 html[data-app="home"] #wall-svg :is(.zone-handle-nw, .zone-handle-se) { cursor: nwse-resize; }
 html[data-app="home"] #wall-svg :is(.zone-handle-ne, .zone-handle-sw) { cursor: nesw-resize; }
-html[data-app="home"] .furniture-fixed { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); }
+html[data-app="home"] .furniture-room { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 0 var(--s4); font-size: 15px; color: var(--ink); }
+html[data-app="home"] .furniture-room .btn { flex: none; min-height: 44px; white-space: nowrap; }
 html[data-app="home"] .inspector-empty-zone .iez-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: var(--s4); }
 html[data-app="home"] .inspector-empty-zone .iez-swatch { display: none; }
 html[data-app="home"] .inspector-empty-zone > .hc-delete { width: 100%; margin-top: var(--s5); }
@@ -549,7 +531,7 @@ html[data-app="home"] #measure-layer { --m: var(--blue); }
 @media screen {
   html[data-app="home"] { --header-h: 60px; --panel-width: 100%; }
   html[data-app="home"] .app { height: 100dvh; }
-  html[data-app="home"] .not-phone, html[data-app="home"] #hc-hint { display: none; }
+  html[data-app="home"] #hc-hint { display: none; }
   html[data-app="home"] .app-header { padding: 0 12px; gap: 6px; }
   html[data-app="home"] .header-left { align-items: center; }                     /* the sign alone: no line of text to stand on */
   html[data-app="home"] .header-actions { gap: 6px; overflow: visible; }
@@ -642,10 +624,6 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] #home-steps button[aria-current]::before { opacity: 1; }
   html[data-app="home"] #home-steps button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
   html[data-app="home"] #home-steps button.is-meant { color: var(--ink); background: var(--pick); box-shadow: 0 0 14px -1px var(--glow); }      /* the message on screen leads here: a soft glow, no line */
-  /* "Dein Raum" begins under the header, so one tap leads from "Raum" to the other two steps; the rest of the header is as dim as the page behind it. */
-  html[data-app="home"] #room-overlay { top: calc(var(--header-h) + var(--edge-t)); }
-  html[data-app="home"] #room-overlay > .print-content { max-height: calc(100% - 12px); box-sizing: border-box; }
-  html[data-app="home"] .app-header > :is(.header-left, #view-switch, .header-actions)[inert] { opacity: 0.4; }
   html[data-app="home"] .app-header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   html[data-app="home"] .app-header .header-left { grid-area: place; min-width: 0; display: flex; align-items: center; gap: 0; }
   html[data-app="home"] #home-wall-pick { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 44px; overflow-x: clip; height: 44px; padding: 0 6px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 500 15px/1 'Onest', sans-serif; letter-spacing: -0.02em; white-space: nowrap; }
@@ -770,7 +748,6 @@ html[data-app="home"] #home-many { display: none; }
   html[data-app="home"] .hs-pool .image-strip-header { border: 0; }
   html[data-app="home"] .hs-pool .image-asset-thumb { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
   html[data-app="home"] .hs-pool #image-strip-delete-btn { position: static; }
-  html[data-app="home"] .hs-pool #home-pool-filter { position: static; width: auto; background-color: var(--quiet); padding: 8px 10px; }
 
   /* "•••": the start column, without the tools (they are in the dock). */
   html[data-app="home"] .hs-menu .home-start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; overflow: visible; }
@@ -1443,8 +1420,8 @@ html[data-app="home"] .wc-code { display: grid; grid-template-rows: 52px 48px; g
 html[data-app="home"] .wc-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; }
 html[data-app="home"] .wc-kinds button { min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 13px/1 'Onest', sans-serif; cursor: pointer; }
 html[data-app="home"] .wc-kinds button[aria-pressed="true"] { background: var(--pick); color: var(--ink); font-weight: 500; }
-html[data-app="home"] .panel-right #frame-editor .wc-code input { box-sizing: border-box; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 500 16px/1 'Onest', sans-serif; letter-spacing: -0.02em; }
-html[data-app="home"] .panel-right #frame-editor .wc-hue { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red) center / 100% 14px no-repeat; cursor: pointer; }
+html[data-app="home"] :is(.panel-right #frame-editor, #room-page) .wc-code input { box-sizing: border-box; width: 100%; height: 48px; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 500 16px/1 'Onest', sans-serif; letter-spacing: -0.02em; }
+html[data-app="home"] :is(.panel-right #frame-editor, #room-page) .wc-hue { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red) center / 100% 14px no-repeat; cursor: pointer; }
 html[data-app="home"] .wc-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
 html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
 
@@ -1661,10 +1638,7 @@ html[data-app="home"] #insight-ask { box-shadow: 0 16px 44px rgba(20, 26, 22, 0.
 html[data-app="home"] .room-equal { border-top-color: var(--hair); }
 html[data-app="home"] :is(.room-band-view, .room-corner-list label, .room-other) { background: var(--quiet); }
 html[data-app="home"] :is(.room-hint, .room-corner-list small) { color: var(--text-muted); }
-html[data-app="home"] .room-acts + .room-hint { margin-top: 10px; }      /* the sentence keeps clear of the buttons (GP-1) */
-html[data-app="home"] .room-colour-now i { border-color: var(--line-strong); }
 html[data-app="home"] .band-wall, html[data-app="home"] .band-old, html[data-app="home"] .room-map-wall line:not(.room-map-hit) { stroke: var(--faint); }
-html[data-app="home"] .room-top-map .room-map-wall line:not(.room-map-hit) { stroke: var(--line-strong); }
 html[data-app="home"] :is(.band-thing, .room-map-furniture) { fill: var(--border); }
 
 /* ---- Studio look, step 4c: the grounds the shared sheet paints white are roles here.
@@ -1681,8 +1655,7 @@ html[data-app="home"] .is-calm .wand-ask-acts .btn { flex: 1 1 100%; }
 }
 html[data-app="home"] .project-toast { background: var(--inv); color: var(--on-inv); }   /* the fallback toast only */
 html[data-app="home"] .inspector-chip-action { background: var(--raised); color: var(--ink); }
-html[data-app="home"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"] #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--inv); color: var(--on-inv); }
-html[data-app="home"] .room-shape-kind[aria-pressed="true"] { background: var(--raised); }
+html[data-app="home"] :is(.stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"] #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--inv); color: var(--on-inv); }
 html[data-app="home"] :is(.tpl-note.is-bad, .room-bad) { color: var(--bad); }
 html[data-app="home"] .vc-ok { color: var(--ok); }
 html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home"] .wall-room-name:is(:hover, :focus) { background: var(--raised); border-color: var(--border); }
@@ -1729,8 +1702,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   html[data-app="home"][data-tone="dark"] #wall-svg :is(.marquee, .snap-guides line) { stroke: #3d8f66; opacity: 1; }
   html[data-app="home"][data-tone="dark"] #wall-svg .marquee { fill: #3d8f66; }
   /* pressed on a dark sheet: the chosen ground and a ring (a darker grey would not tell) */
-  html[data-app="home"][data-tone="dark"] :is(.room-unit, .stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"],
-  html[data-app="home"][data-tone="dark"] .room-shape-kind[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); border-color: transparent; }
+  html[data-app="home"][data-tone="dark"] :is(.stairs-seg button, #home-select-bar .hs-acts button)[aria-pressed="true"], html[data-app="home"][data-tone="dark"] #home-select-bar .hs-acts button[aria-expanded="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); border-color: transparent; }
   /* marks of "Dein Raum" that lie beside the wall, on the dark area */
   html[data-app="home"][data-tone="dark"] #wall-svg .room-letter { fill: #b4bbb4; }
   html[data-app="home"][data-tone="dark"] #wall-svg :is(.room-letter.is-open, .room-gaps) { fill: #f3eee1; }
@@ -1766,3 +1738,471 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   html[data-app="home"][data-tone="dark"] :is(.ruler-corner, .ruler-top, .ruler-left) { --raised: #fff; --hair: #e4e1d9;   /* the rulers are drawn light on a canvas (guides.js) */ }
 }
 
+
+/* ---- "Dein Raum" (room-page.js, job 32): a blueprint, the same in both tones ----
+   The colours stand here once. Header, bar and sheet get the roles of the app in blue, so every control in them follows;
+   dialogs and the wall under "Farbe" keep their own look. Yellow is only for what is chosen, white for words and lines. */
+html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; }
+@media screen {
+  html[data-app="home"] body[data-room] {
+    --room-desk: #0e2851;       /* header, bar, sheet */
+    --room-ground: #15346a;     /* around the wall */
+    --room-wall: #1b437f;
+    --room-chip: #1c3e74;       /* fields and buttons */
+    --room-chosen: #3e66a8;     /* the ground of what is chosen; the glow around it is --room-pick */
+    --room-pick: #ffc93c;
+    --room-word: #fff; --room-soft: #b9cbea; --room-line: #ffffff1c;
+  }
+  html[data-app="home"] body[data-room] :is(.app-header, #home-dock, #room-page) {
+    color-scheme: dark; color: var(--room-word);
+    --card: var(--room-desk); --desk: var(--room-desk); --foot: var(--room-desk); --sheet: var(--room-desk); --shell: var(--room-desk);
+    --ink: var(--room-word); --text: var(--room-word); --text-muted: var(--room-soft); --secondary: var(--room-soft);
+    --quiet: var(--room-chip); --raised: var(--room-chip); --surface-hover: #264d8b;
+    --blue: var(--room-pick); --accent: var(--room-pick); --pick: var(--room-chosen); --glow: var(--room-pick);
+    --fill: var(--room-word); --on-fill: #0f2c5c; --accent-hover: #dce6f7; --inv: var(--room-word); --on-inv: #0f2c5c;
+    --hair: var(--room-line); --border: var(--room-line); --line-strong: var(--room-soft); --faint: #8ba2cb;
+    --bad: #ffb3a1; --warn-bg: #5a4310; --warn-ink: #ffe2a0;
+  }
+
+  /* The header is the one of the wall: the steps lead out. Its second row is the wall, "Ganz" and "Fokus": no idea and no 3D to choose. */
+  html[data-app="home"] body[data-room] :is(#home-idea-pick, #btn-wall-3d) { display: none !important; }
+  html[data-app="home"] body[data-room] .view-seg { grid-template-columns: repeat(2, var(--seg-w)); }
+
+  /* "Fokus": the thing before and after, under the header over the wall's own area. A button at the end of the row is not there, its place is. */
+  html[data-app="home"] #rp-walk { position: fixed; z-index: 73; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+  html[data-app="home"] #rp-walk[hidden] { display: none; }
+  html[data-app="home"] #rp-walk[data-low] { justify-content: space-between; }
+  html[data-app="home"] #rp-walk button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 44px; height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 12px; background: var(--room-desk); color: var(--room-word); font: 500 14px/1 'Onest', sans-serif; white-space: nowrap; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #rp-walk button[data-off] { visibility: hidden; }
+  html[data-app="home"] #rp-walk[data-low] button { padding: 0; }
+  html[data-app="home"] #rp-walk[data-low] span { display: none; }
+  html[data-app="home"] #rp-walk button:focus-visible { outline: 2px solid var(--room-pick); outline-offset: 1px; }
+
+  /* What belongs to the wall with its pictures waits. */
+  html[data-app="home"] body[data-room] :is(#home-sheet, #home-ask, #home-list, #home-select-bar, #home-ready, #home-task, #home-task-guard, .app-body > .panel, .app-body > .home-start) { display: none !important; }
+
+  /* The bar: five tabs */
+  html[data-app="home"] body[data-home-bar="room"] #home-dock > .room-tabs { display: grid !important; grid-template-columns: none; gap: 0; }
+  html[data-app="home"] body[data-room] #home-dock .room-tabs button { font-size: 12px; letter-spacing: -0.02em; }
+  html[data-app="home"] body[data-room] #home-dock .room-tabs button[aria-selected="true"] { color: var(--blue); font-weight: 500; }
+
+  /* The sheet, upright: 224 px in every tab = head 48 + content 160 + edge 16. What is longer scrolls, and its lower edge fades. */
+  html[data-app="home"] body[data-room] #room-page { display: block; position: fixed; z-index: 75; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); --rp-end: max(8px, calc((100vw - 640px) / 2 - 8px)); --rp-lock: 120px; box-sizing: border-box; height: 224px; overflow: hidden; border-radius: 14px 14px 0 0; background: var(--desk); }
+  html[data-app="home"] .rp-pane { --rp-side: max(16px, calc((100vw - 640px) / 2)); display: none; box-sizing: border-box; height: 224px; padding-bottom: 16px; }
+  html[data-app="home"] .rp-pane[data-on] { display: block; }
+  html[data-app="home"] .rp-h { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; box-sizing: border-box; height: 48px; padding: 0 calc(var(--rp-end) + var(--rp-lock) + 4px) 0 var(--rp-side); }      /* its end is the lock's */
+  html[data-app="home"] .rp-h h2 { min-width: 0; margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+  /* The lock, top right: always in the same place. Its word goes where something is chosen; under the "Farbe" of the wall there is none. */
+  html[data-app="home"] body[data-room] #room-page[data-tight] { --rp-lock: 44px; }
+  html[data-app="home"] .rp-lock { position: absolute; z-index: 1; top: 2px; right: var(--rp-end); }
+  html[data-app="home"] .rp-lock > span { display: none; }
+  html[data-app="home"] body[data-room="wall"] #room-page:not([data-tight]) .rp-lock { display: none; }
+  html[data-app="home"] #room-page #room-pane-farbe .rp-h { padding-right: var(--rp-side); }
+  html[data-app="home"] #btn-room-lock { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--text-muted); font: 500 14px/1 'Onest', sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] body[data-room-lock="off"] #btn-room-lock { color: var(--ink); }
+  html[data-app="home"] body[data-room-lock="off"] #btn-room-lock svg { color: var(--room-pick); }
+  html[data-app="home"] #room-page[data-tight] #btn-room-lock > span { display: none; }
+  html[data-app="home"] #btn-room-lock:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  /* Locked: the same figures in the same place, as text; what is pressed only answers. */
+  html[data-app="home"] #room-page .rp-fixed { display: block; box-sizing: border-box; min-width: 0; height: 44px; padding: 0 12px; overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--room-line); color: var(--ink); font: 500 16px/44px 'Onest', sans-serif; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-app="home"] #room-page .rp-fig-in:has(> .rp-fixed) { background: none; box-shadow: inset 0 0 0 1px var(--room-line); }
+  html[data-app="home"] #room-page .rp-fig-in > .rp-fixed { flex: 1; height: auto; padding: 0 0 0 10px; border-radius: 0; box-shadow: none; line-height: 44px; }
+  html[data-app="home"] #room-page .rp-figs .rp-fig-in > .rp-fixed { font-size: 18px; }
+  html[data-app="home"] #room-page .rp-fig-in.is-yes > .rp-fixed { padding: 0; text-align: center; }
+  html[data-app="home"] #room-page [aria-disabled="true"] { cursor: default; }
+  html[data-app="home"] #room-page .btn[aria-disabled="true"] { background: var(--quiet); color: var(--text-muted); }
+  html[data-app="home"] .rp-tools { font-size: 13px; color: var(--text-muted); }
+  html[data-app="home"] .rp-scroll { box-sizing: border-box; height: 160px; padding: 0 var(--rp-side); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  html[data-app="home"] .rp-scroll::-webkit-scrollbar { display: none; }
+  html[data-app="home"] .rp-scroll[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), #0003); mask-image: linear-gradient(#000 calc(100% - 32px), #0003); }
+
+  /* "Einbauen": twelve tiles, four in a row, three rows without scrolling. */
+  html[data-app="home"] .rp-h h2:focus { outline: none; }
+  html[data-app="home"] .rp-h h2:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+  html[data-app="home"] :is(#room-pane-ein .rp-tools, #room-pane-masse .rp-tools:has(.rp-sign), #room-pane-wand .rp-tools) { flex: none; display: flex; align-items: center; gap: 4px; }
+  html[data-app="home"] #room-page .rp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 2px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 500 12px/15px 'Onest', sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-tile svg { flex: none; }
+  html[data-app="home"] #room-page .rp-tile:active { background: var(--pick); }
+  @media (hover: hover) { html[data-app="home"] #room-page .rp-tile:hover { background: var(--surface-hover); } }
+  html[data-app="home"] #room-page :is(.rp-tile, .rp-sign, .rp-pick, .rp-pm, .rp-go, .rp-dot, .rp-parts button):focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+  html[data-app="home"] #room-page .rp-sign { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+  /* The figures of what is chosen: two rows that fill the sheet. */
+  html[data-app="home"] #room-page .rp-figs, html[data-app="home"] #room-page .rp-form, html[data-app="home"] #room-page .rp-lane { display: grid; gap: 8px; }
+  html[data-app="home"] #room-page .rp-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-row.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-app="home"] #room-page .rp-row.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* One figure alone, with − and + beside it. */
+  html[data-app="home"] #room-page .rp-step { display: flex; align-items: flex-end; gap: 8px; max-width: 260px; }
+  html[data-app="home"] #room-page .rp-step .rp-fig { flex: 1; }
+  html[data-app="home"] #room-page .rp-pm { flex: none; display: grid; place-items: center; width: 44px; height: 56px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-pm:active { background: var(--pick); }
+  html[data-app="home"] #room-page .rp-pm[aria-disabled="true"] { background: none; color: var(--faint); }
+  @media (hover: hover) { html[data-app="home"] #room-page .rp-pm:not([aria-disabled="true"]):hover { background: var(--surface-hover); } }
+  html[data-app="home"] #room-page .rp-fig { display: grid; gap: 4px; align-content: start; min-width: 0; height: 76px; color: var(--text-muted); font: 400 13px/16px 'Onest', sans-serif; white-space: nowrap; }
+  html[data-app="home"] #room-page .rp-fig-in { display: flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 56px; padding-right: 10px; border-radius: 12px; background: var(--quiet); }
+  html[data-app="home"] #room-page .rp-fig-in:focus-within { box-shadow: 0 0 12px -2px var(--glow); background: var(--pick); }
+  html[data-app="home"] #room-page .rp-fig-in input[type="text"] { flex: 1; width: 0; min-width: 0; height: 100%; box-sizing: border-box; margin: 0; padding: 0 0 0 10px; border: 0; border-radius: 12px; outline: none; background: none; color: var(--ink); font: 500 18px/1 'Onest', sans-serif; font-variant-numeric: tabular-nums; }
+  /* A figure that can be pulled sideways (figure-pull.js) has the marks of a rule at its lower edge; they run along. */
+  html[data-app="home"] #room-page .rp-fig-in:has(> :is([data-built-f][inputmode], [data-ceil])) { position: relative; }
+  html[data-app="home"] #room-page .rp-fig-in:has(> :is([data-built-f][inputmode], [data-ceil]))::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 4px; background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px 6px); background-position-x: var(--pulled, 0); opacity: 0.7; pointer-events: none; }
+  html[data-app="home"] #room-page .rp-fig-in > :is([data-built-f][inputmode], [data-ceil]) { touch-action: pan-y; cursor: ew-resize; }
+  html[data-app="home"] #room-page .rp-fig-in > :is([data-built-f][inputmode], [data-ceil]):focus { cursor: text; }
+  html[data-app="home"] #room-page[data-pull] { cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+  html[data-app="home"] #room-page .rp-fig-in i { flex: none; font-style: normal; color: var(--text-muted); }
+  html[data-app="home"] #room-page .rp-fig-in:focus-within i { color: var(--ink); }      /* the soft blue is too faint on the ground of what is in use or chosen */
+  html[data-app="home"] #room-page .rp-fig-in.is-yes { position: relative; justify-content: center; padding: 0; cursor: pointer; }
+  html[data-app="home"] #room-page .rp-fig-in.is-yes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }      /* the whole field answers; its word says what is chosen */
+  html[data-app="home"] #room-page .rp-fig-in.is-yes:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+  html[data-app="home"] #room-page .rp-fig-in.is-yes b { color: var(--ink); font: 500 16px/1 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-fig-in.is-yes:has(:checked) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  /* The parts of what is chosen: upright their names are tabs in the head, one is there, each 160 px high. */
+  html[data-app="home"] :is(#room-pane-ein, #room-pane-masse, #room-pane-farbe) .rp-tools:has(.rp-parts) { flex: 1; min-width: 0; }
+  html[data-app="home"] :is(#room-pane-ein, #room-pane-masse, #room-pane-farbe) .rp-h:has(.rp-parts) h2, html[data-app="home"] #room-page .rp-part > h3 { display: none; }
+  html[data-app="home"] #room-page .rp-parts { flex: 1; display: flex; min-width: 0; margin-left: -8px; }
+  html[data-app="home"] #room-page .rp-parts button { flex: none; box-sizing: border-box; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; overflow: hidden; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 14px/44px 'Onest', sans-serif; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-parts button:first-child { flex: 0 1 auto; }
+  html[data-app="home"] #room-page .rp-parts button[aria-selected="true"] { color: var(--ink); font-weight: 500; }
+  html[data-app="home"] #room-page .rp-parts button:focus-visible { outline-offset: -2px; }
+  html[data-app="home"] #room-page .rp-part { display: none; }
+  html[data-app="home"] #room-page .rp-part[data-on], html[data-app="home"] #room-page .rp-part:only-child { display: block; }
+  /* One choice of a few. Chosen: a lighter ground and a soft glow, no line. */
+  html[data-app="home"] #room-page .rp-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 0; height: 76px; margin: 0; padding: 0 2px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 400 12px/16px 'Onest', sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-pick svg { flex: none; }
+  @media (hover: hover) { html[data-app="home"] #room-page .rp-pick:not([aria-disabled="true"]):hover { background: var(--surface-hover); } }
+  html[data-app="home"] #room-page .rp-pick[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--room-line); }
+  html[data-app="home"] #room-page .rp-pick[aria-pressed="true"], html[data-app="home"] #room-page .rp-pick[aria-pressed="true"]:hover { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] #room-page .rp-forms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-forms.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  html[data-app="home"] #room-page .rp-forms .rp-pick { height: 84px; gap: 4px; }
+  html[data-app="home"] #room-page .rp-fews { display: flex; gap: 12px; }
+  html[data-app="home"] #room-page .rp-few { flex: var(--n) 1 0; display: grid; gap: 4px; min-width: 0; color: var(--text-muted); font: 400 13px/16px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-few > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-radius: 12px; background: var(--quiet); }
+  html[data-app="home"] #room-page .rp-few .rp-pick { height: 48px; font-size: 14px; }
+  html[data-app="home"] #room-page .rp-few .rp-pick:not([aria-pressed="true"]) { background: none; box-shadow: none; }
+  html[data-app="home"] #room-page .rp-few > div:has([aria-disabled="true"]) { background: none; box-shadow: inset 0 0 0 1px var(--room-line); }      /* locked: only the thin edge, as the tiles above */
+  html[data-app="home"] #room-page .rp-lane .rp-pick { height: 96px; gap: 8px; font-size: 14px; }
+  html[data-app="home"] #room-page :is(.rp-lane > p, .rp-say) { margin: 0; color: var(--text-muted); font: 400 13px/18px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-say.is-under { margin-top: 12px; }
+  html[data-app="home"] #room-page .rp-stair { display: flex; align-items: center; gap: 12px; margin-top: 8px; }      /* the stairs: what a step is then, and the way to the rule */
+  html[data-app="home"] #room-page .rp-stair .rp-say { flex: 1; min-width: 0; }
+  html[data-app="home"] #room-page .rp-stair .rp-say b { color: var(--ink); font-weight: 500; }
+  html[data-app="home"] #room-page .rp-stair .rp-go { flex: none; align-self: center; height: 48px; padding: 0 14px; }
+  html[data-app="home"] #room-page .rp-rule > div { display: flex; align-items: center; gap: 4px; min-height: 44px; color: var(--text-muted); font: 400 13px/18px 'Onest', sans-serif; }      /* the rule: its name, with the way back */
+  html[data-app="home"] #room-page .rp-rule .rp-sign { flex: none; }
+  html[data-app="home"] #room-page .rp-rule h3 { margin: 0; color: var(--ink); font: 500 14px/20px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-rule h3:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; border-radius: 4px; }
+  html[data-app="home"] #room-page .rp-rule h3:focus:not(:focus-visible) { outline: none; }
+  html[data-app="home"] #room-page .rp-rule .rp-say + .rp-say { margin-top: 4px; }
+  html[data-app="home"] #room-page .rp-name { display: grid; gap: 4px; margin-bottom: 12px; color: var(--text-muted); font: 400 13px/16px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-name input { box-sizing: border-box; width: 100%; min-width: 0; height: 56px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; outline: none; background: var(--quiet); color: var(--ink); font: 500 16px/1.2 'Onest', sans-serif; text-overflow: ellipsis; }
+  html[data-app="home"] #room-page .rp-name input:focus { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] #room-page .rp-name .rp-fixed { height: 56px; line-height: 56px; }
+  html[data-app="home"] #room-page .rp-tones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-tones .is-own { grid-column: span 2; }
+  html[data-app="home"] #room-page .rp-tones i { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff40; }
+  /* "Eigene Farbe" (colour.js) in the same 160 px; the sign back stands beside the hue. */
+  html[data-app="home"] #room-page .rp-own { position: relative; }
+  html[data-app="home"] #room-page .rp-own .wc-hue { width: calc(100% - 52px); margin-left: 52px; }
+  html[data-app="home"] #room-page .rp-own > .rp-sign { position: absolute; left: 0; top: 116px; background: var(--quiet); }
+  /* "Farbe" of the wall: fourteen circles in two rows, the name of the chosen one below them; or the module in the same 160 px. */
+  html[data-app="home"] #room-page .rp-dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 0; }
+  html[data-app="home"] #room-page .rp-dot { display: grid; place-items: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-dot i { display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff40; }
+  html[data-app="home"] #room-page .rp-dot i.is-empty { background: var(--quiet); }
+  html[data-app="home"] #room-page .rp-dot i:not(.is-empty) svg { display: none; }
+  @media (hover: hover) { html[data-app="home"] #room-page .rp-dot:hover { background: var(--quiet); } }
+  html[data-app="home"] #room-page .rp-dot[aria-pressed="true"], html[data-app="home"] #room-page .rp-dot[aria-pressed="true"]:hover { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] #room-page .rp-tone { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 48px; margin-top: 8px; white-space: nowrap; }
+  html[data-app="home"] #room-page .rp-tone b { color: var(--ink); font: 500 15px/20px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-tone p { margin: 0; outline: none; color: var(--text-muted); font: 400 14px/20px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-tone .rp-go { align-self: center; height: 48px; padding: 0 14px; font-size: 14px; }
+
+  /* What stands in the tabs. Chosen: a lighter ground and a soft glow, no line. (.room-unit stands in no list with an id inside :is(): that would count for more than this.) */
+  html[data-app="home"] #room-page .room-unit[aria-pressed="true"] { border-color: transparent; background: var(--pick) padding-box; color: var(--ink); box-shadow: none; filter: drop-shadow(0 0 4px var(--glow)); }
+  html[data-app="home"] #room-page .room-units { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+  html[data-app="home"] #room-page .room-unit { min-width: 44px; padding: 0 5px; border: 5px solid transparent; border-radius: 15px; background-clip: padding-box; font-size: 14px; white-space: nowrap; }      /* 44 px for the finger, 34 to see: so the words below keep their distance */
+  html[data-app="home"] #room-page .home-wall.is-open { gap: 8px; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  html[data-app="home"] #room-page .home-wall > .rp-row { grid-column: 1 / -1; }
+  /* Width and height: −, the figure and + are one field. What is wrong glows softly. */
+  html[data-app="home"] #room-page .rp-size { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html[data-app="home"] #room-page .rp-size .rp-fig-in { gap: 0; padding: 0; }
+  html[data-app="home"] #room-page .rp-size .rp-fig-in input[type="text"] { padding: 0; text-align: center; }
+  html[data-app="home"] #room-page .rp-size .rp-fig-in > .rp-fixed { padding: 0 8px; text-align: center; }
+  html[data-app="home"] #room-page .rp-size .rp-fig-in:has([aria-invalid="true"]) { box-shadow: 0 0 12px -1px var(--bad); }
+  html[data-app="home"] #room-page .rp-size .rp-pm:not(:hover, :active) { background: none; }
+  html[data-app="home"] #room-page .rp-pm { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* Two rows fill the sheet; where something goes on below them only the last bit fades, the words of the tiles stay readable. */
+  html[data-app="home"] #room-pane-masse .rp-scroll[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), #0003); mask-image: linear-gradient(#000 calc(100% - 12px), #0003); }
+  html[data-app="home"] #room-page .field-error { margin: 0; }
+  html[data-app="home"] #room-page .btn { min-height: 44px; font-size: 14px; }
+  /* The studs: four parts of 160 px, their names are tabs in the head. */
+  html[data-app="home"] #room-page .rp-pick[data-stud-page] i { font-style: normal; white-space: pre; }      /* the "i" of a colour is its circle */
+  html[data-app="home"] #room-page .rp-finder { display: block; }
+  html[data-app="home"] #room-page .rp-finder .rp-few + .rp-few { margin-top: 8px; }
+  html[data-app="home"] #room-page .rp-finder .rp-few .rp-pick { height: 56px; }
+  html[data-app="home"] #room-page .rp-finder .rp-row .rp-pick { font-size: 14px; }
+  html[data-app="home"] #room-page .rp-go { align-self: end; box-sizing: border-box; min-width: 0; height: 56px; margin: 0; padding: 0 8px; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 500 13px/1.2 'Onest', sans-serif; letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .rp-go[data-seek-set] { font-size: 14px; }
+  html[data-app="home"] #room-page .rp-go[data-new]:not([aria-disabled="true"]) { background: var(--room-pick); color: var(--on-fill); }
+  html[data-app="home"] #room-page .rp-go[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--room-line); }
+  html[data-app="home"] #room-page .rp-next { align-items: center; margin-top: 8px; min-height: 76px; }
+  html[data-app="home"] #room-page .rp-next .rp-go { align-self: center; }
+  html[data-app="home"] #room-page .rp-go[hidden] { display: none; }
+  html[data-app="home"] #room-page .rp-seek .rp-fig-in { gap: 0; padding: 0; }
+  html[data-app="home"] #room-page .rp-seek .rp-fig-in input[type="text"] { padding: 0; text-align: center; }
+  html[data-app="home"] #room-page .rp-seek .rp-pm:not(:hover, :active) { background: none; }
+  html[data-app="home"] #room-page .rp-seek .rp-fig-in > .rp-fixed { padding: 0; text-align: center; }
+  html[data-app="home"] #room-page .rp-finder .rp-fig > .rp-fixed { height: 56px; font-size: 18px; line-height: 56px; }
+  html[data-app="home"] #room-page .rp-measured { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+  html[data-app="home"] #room-page .rp-measured > .rp-few:only-child { grid-column: 1 / -1; }
+  html[data-app="home"] #room-page .rp-fig:has(> .field-error) { height: auto; white-space: normal; }
+  html[data-app="home"] #room-page .rp-studs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-studs > .field-error { grid-column: 1 / -1; }
+  html[data-app="home"] #room-page :is(.rp-studs, .studs-edges) > .rp-fig-in { height: 48px; padding-right: 0; }
+  html[data-app="home"] #room-page :is(.rp-studs, .studs-edges) > .rp-fig-in :is(input[type="text"], .rp-fixed) { font-size: 16px; }
+  html[data-app="home"] #room-page :is(.rp-studs, .studs-edges) > .rp-fig-in input::placeholder { color: var(--text-muted); font-weight: 400; opacity: 1; }
+  html[data-app="home"] #room-page :is(.rp-studs, .studs-edges) .rp-sign { flex: none; color: var(--text-muted); }
+  html[data-app="home"] #room-page :is(.studs-edges, .studs-edges-head) { gap: 8px; }
+  html[data-app="home"] #room-page .studs-edges-head { line-height: 16px; }
+  html[data-app="home"] #room-page :is(.studs-edges, .studs-edges-head) + .studs-edges, html[data-app="home"] #room-page .field-error + .studs-edges { margin-top: 8px; }
+  html[data-app="home"] #room-page .rp-fig-in:has([aria-invalid="true"]) { box-shadow: 0 0 12px -1px var(--bad); }
+  /* "Decke": four tiles that fill the sheet; with a slope two rows, the tiles and its figures. */
+  html[data-app="home"] #room-page .rp-shapes[data-tall] .rp-pick { height: 160px; gap: 12px; font-size: 13px; }
+  html[data-app="home"] #room-page .rp-shapes svg { width: 46px; height: 42px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-app="home"] #room-page .rp-shapes[data-tall] svg { width: 64px; height: 64px; }
+  html[data-app="home"] #room-page .rp-shapes .is-soft { stroke: var(--text-muted); stroke-width: 1.6; }
+  /* "Wände": a "+" at both ends, between them the walls in one scale. They keep their size; more than fit are pulled along. */
+  html[data-app="home"] #room-page .rp-ends { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 8px; height: 160px; }
+  html[data-app="home"] #room-page .rp-ends.is-full { grid-template-columns: minmax(0, 1fr); }
+  html[data-app="home"] #room-page :is(.room-add-side, .rp-wall, .rp-corner) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--quiet); color: var(--ink); font: 400 12px/16px 'Onest', sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] #room-page .room-add-side.is-marked { background: var(--pick); box-shadow: 0 0 14px 0 var(--glow); }
+  html[data-app="home"] #room-page .rp-walls { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 12px; }
+  @media (hover: none), (pointer: coarse) { html[data-app="home"] #room-page :is(.rp-walls, .rp-offer)::-webkit-scrollbar { display: none; } }
+  /* A mouse can not pull them: it gets a thin bar. The side where they go on fades. */
+  html[data-app="home"] #room-page :is(.rp-walls, .rp-offer):is([data-left], [data-right]) { --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, #0003, #000 var(--l), #000 calc(100% - var(--r)), #0003); mask-image: linear-gradient(90deg, #0003, #000 var(--l), #000 calc(100% - var(--r)), #0003); }
+  html[data-app="home"] #room-page :is(.rp-walls, .rp-offer)[data-left] { --l: 28px; }
+  html[data-app="home"] #room-page :is(.rp-walls, .rp-offer)[data-right] { --r: 28px; }
+  html[data-app="home"] #room-page .rp-walls > div { display: flex; justify-content: center; gap: 8px; box-sizing: border-box; width: max-content; min-width: 100%; height: 160px; }
+  html[data-app="home"] #room-page .rp-wall { flex: none; min-width: 112px; padding: 12px; touch-action: pan-x; }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-app="home"] #room-page .rp-walls { scrollbar-width: thin; scrollbar-color: var(--room-soft) transparent; }
+    html[data-app="home"] #room-page .rp-walls > div { height: 100%; }      /* the bar takes its room from the walls, not from the sheet */
+  }
+  html[data-app="home"] #room-page .rp-wall:only-child { flex: 1; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-offer .rp-pick) > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  html[data-app="home"] #room-page .rp-wall[aria-pressed="true"] { background: var(--pick); }
+  html[data-app="home"] #room-page .rp-corner { flex: none; width: 44px; background: none; color: var(--text-muted); touch-action: pan-x; font-variant-numeric: tabular-nums; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-offer) svg:has(.is-wall) { flex: none; border-radius: 2px; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-offer) .is-thing { fill: #ffffff99; stroke: #8f8a7e; stroke-width: 2; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-offer) .is-picture { fill: #3b4a5c; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-offer) .is-dark .is-picture { fill: #ffffffd9; }
+  @media (hover: hover) { html[data-app="home"] #room-page :is(.room-add-side:not(.is-marked), .rp-wall:not([aria-pressed="true"]), .rp-corner):hover { background: var(--surface-hover); } }
+  html[data-app="home"] #room-page :is(.room-add-side, .rp-wall, .rp-corner, .rp-own-size, .rp-check):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  html[data-app="home"] #room-page .rp-own-size { display: block; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 400 14px/44px 'Onest', sans-serif; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* Its pages: what a "+" can bring, a wall of one's own size, a corner, pictures across it. */
+  html[data-app="home"] #room-page .rp-offer { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 12px; }
+  @media (hover: hover) and (pointer: fine) { html[data-app="home"] #room-page .rp-offer { scrollbar-width: thin; scrollbar-color: var(--room-soft) transparent; } }
+  html[data-app="home"] #room-page .rp-offer .rp-pick { flex: 1 0 auto; min-width: 104px; height: 88px; padding: 0 8px; }
+  html[data-app="home"] #room-page .rp-row.is-1 { grid-template-columns: minmax(0, 1fr); }
+  html[data-app="home"] #room-page :is(.rp-row, .rp-form, .rp-check)[hidden] { display: none; }
+  html[data-app="home"] #room-page .rp-pick:has(> input) { position: relative; }
+  html[data-app="home"] #room-page .rp-pick > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  html[data-app="home"] #room-page .rp-pick:has(> :checked), html[data-app="home"] #room-page .rp-pick:has(> :checked):hover { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] #room-page .rp-pick:has(> :focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+  html[data-app="home"] #room-page .rp-fig-in select { flex: 1; width: 0; min-width: 0; height: 100%; margin: 0; padding: 0 0 0 10px; border: 0; border-radius: 12px; outline: none; background: none; color: var(--ink); font: 500 16px/1.2 'Onest', sans-serif; text-overflow: ellipsis; }
+  html[data-app="home"] #room-page .rp-fig-in select option { background: var(--desk); color: var(--ink); }
+  html[data-app="home"] #room-page .rp-form > .rp-row .rp-few .rp-pick { height: 56px; }
+  html[data-app="home"] #room-page .rp-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); font: 400 14px/18px 'Onest', sans-serif; cursor: pointer; }
+  html[data-app="home"] #room-page .rp-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--room-pick); }
+  html[data-app="home"] #room-page .rp-go.is-main { background: var(--fill); color: var(--on-fill); }
+  html[data-app="home"] #room-page .rp-go:disabled { background: none; color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--room-line); cursor: default; }
+  html[data-app="home"] #room-page .rp-say:empty { display: none; }
+  html[data-app="home"] #room-page .room-bad { margin: 0; font-size: 13px; }
+  html[data-app="home"] #room-page .room-equal { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+  html[data-app="home"] #room-page .room-band-view { margin: 0 0 8px; padding: 8px; border-radius: 12px; }
+  html[data-app="home"] #room-page .room-band-view svg { max-height: 84px; }
+  html[data-app="home"] #room-page .band-wall { fill: none; stroke: var(--room-soft); }
+  html[data-app="home"] #room-page .band-new { fill: var(--room-pick); }
+  html[data-app="home"] #room-page :is(#room-band-says, #room-band-wider) { margin: 0; }
+
+  /* The plan: squares of 10 and 50 cm from the wall's corner (room-page.js grid), white lines for the wall and what is built in. */
+  html[data-app="home"] body[data-room="plan"] .app-body > .canvas-area { background: var(--room-ground); color: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg {
+    background-image: linear-gradient(#ffffff1f 1px, #0000 1px), linear-gradient(90deg, #ffffff1f 1px, #0000 1px), linear-gradient(#ffffff0b 1px, #0000 1px), linear-gradient(90deg, #ffffff0b 1px, #0000 1px);
+    background-size: var(--rp-coarse, 50px) var(--rp-coarse, 50px), var(--rp-coarse, 50px) var(--rp-coarse, 50px), var(--rp-fine, 10px) var(--rp-fine, 10px), var(--rp-fine, 10px) var(--rp-fine, 10px);
+    background-position: var(--rp-x, 0) var(--rp-y, 0);
+  }
+  html[data-app="home"] body[data-room] #wall-svg [data-frame-id], html[data-app="home"] body[data-room="wall"] #wall-svg .wall-zones { pointer-events: none; }
+  html[data-app="home"] body[data-room] #wall-svg .frame-key { display: none; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.wall-shade, .studs-nails, .room-clash, .room-tight) { display: none; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.wall-board, .rp-board) { fill: var(--room-wall); fill-opacity: 0.8; stroke: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.rp-pale, .rp-built, .rp-board) , html[data-app="home"] body[data-room="plan"] #wall-svg :is(.rp-pale, .rp-built) > * { vector-effect: non-scaling-stroke; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-pale > * { fill: none; stroke: var(--room-soft); stroke-width: 1px; stroke-dasharray: 4 4; opacity: 0.6; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > * { fill: #ffffff14; stroke: var(--room-word); stroke-width: 1.6px; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rail-line { stroke: var(--room-word); stroke-width: 3px; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.rail-cord, .rail-hook) { stroke: var(--room-soft); opacity: 0.6; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .wall-rail > rect { fill: var(--room-word); }
+  html[data-app="home"] #wall-svg .rail-tap { cursor: pointer; }
+  html[data-app="home"] body[data-room-lock="off"] #wall-svg .rail-tap.is-picked { cursor: ns-resize; }
+  html[data-app="home"] body[data-room-lock="off"] #wall-svg .stairs-tap { cursor: ew-resize; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-niche > * { stroke-dasharray: 6 4; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-area > * { fill: none; stroke-dasharray: 3 4; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > path { fill: none; stroke-width: 1.2px; }
+  /* What is chosen glows yellow (home-glow.js draws it as on the wall), whatever the wall's colour; its corners and its figures are white and blue. */
+  html[data-app="home"] body[data-room] #wall-svg { --glow: var(--room-pick); --glow-mid: var(--room-pick); --glow-dark: var(--room-pick); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .zone-handle { fill: var(--room-word); stroke: var(--room-desk); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .zone-box { stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .zone-clear { stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .zone-cable { fill: #ffffff0d; stroke: var(--room-soft); opacity: 0.7; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .zone-key:focus-visible { outline-color: var(--room-pick); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figures line { stroke: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figures line[stroke="#fff"] { stroke: var(--room-wall); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figure rect { fill: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figure text { fill: var(--room-desk); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-next { opacity: 0.6; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-neighbour > rect { stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .canvas-grid line { stroke: #ffffff1f; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .wall-slope-cut { fill: var(--room-ground); stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.wall-slope-edge, .staircase-handrail) { stroke: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .staircase-steps { fill: #ffffff14; stroke: var(--room-word); }
+  /* The line the lower edges keep: readable, and not yellow. The steps show the slope themselves, so its own line, arrow and ends are not drawn. */
+  html[data-app="home"] body[data-room="plan"] #wall-svg .staircase-safety-line { stroke: var(--room-soft); opacity: 1; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .staircase-safety-label { fill: var(--room-soft); opacity: 1; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .staircase-safety-band { fill: #ffffff08; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.staircase-line, .staircase-arrow, .staircase-end) { display: none; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .studs-layer { --blue: var(--room-soft); --yellow: var(--room-soft); }      /* yellow is what is chosen */
+  html[data-app="home"] body[data-room="plan"] #wall-svg .stud-found { fill-opacity: 0.4; stroke: var(--room-word); stroke-width: 1.5px; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .stud-line line { stroke: var(--room-pick); stroke-width: 2px; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .stud-line .is-soft { stroke-width: 12px; stroke-opacity: 0.22; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .stud-line rect { fill: var(--room-pick); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .stud-line text { fill: var(--room-desk); }
+  html[data-app="home"] #wall-svg .stud-seek.is-open { cursor: ew-resize; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .studs-layer text { fill: var(--room-desk); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-letter { fill: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.room-letter.is-open, .room-gaps, .room-seam text) { fill: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-seam line { stroke: var(--room-word); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-seam rect { fill: var(--room-desk); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-infront rect { fill: var(--room-soft); stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-strip-bar { stroke: var(--room-soft); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .room-strip.is-there .room-strip-bar { fill: var(--room-chosen); stroke: none; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg :is(.room-neighbour, .room-seam, .room-strip):focus-visible { outline-color: var(--room-pick); }
+  /* "Farbe": the wall as it looks, on one neutral ground in both tones. Blue around it would change every colour. */
+  html[data-app="home"] body[data-room="wall"] .app-body > .canvas-area { background: #d7d6d2; }
+  html[data-app="home"] body[data-room="wall"] #wall-svg .room-letter { fill: #4d5851; }
+  html[data-app="home"] body[data-room="wall"] #wall-svg :is(.room-letter.is-open, .room-gaps) { fill: #141a16; }
+}
+/* Phones up to 399 px wide: four words and four figures side by side need every pixel. */
+@media (max-width: 399px) and (orientation: portrait) {
+  html[data-app="home"] #room-page .rp-tiles { gap: 8px 6px; }
+  html[data-app="home"] #room-page .rp-tile { font-weight: 400; letter-spacing: -0.02em; }
+  html[data-app="home"] #room-page :is(.rp-fig, .rp-pick, .rp-parts button) { letter-spacing: -0.02em; }
+  html[data-app="home"] #room-page .rp-few .rp-pick { font-size: 13px; }
+  html[data-app="home"] #room-page .rp-row { gap: 6px; }
+  html[data-app="home"] #room-pane-masse .rp-parts button { padding: 0 6px; }
+}
+@media (max-width: 374px) and (orientation: portrait) {
+  html[data-app="home"] #room-page :is(#room-pane-ein, #room-pane-farbe, #room-pane-decke, #room-pane-wand, #room-pane-masse:has(.rp-parts)) { --rp-side: 8px; }
+  html[data-app="home"] #room-page .rp-dots { margin: 0 -0.5px; }      /* seven of 43.6 px */
+  html[data-app="home"] #room-page :is(#room-pane-ein .rp-h, #room-pane-masse .rp-h:has(.rp-sign)) { gap: 4px; }
+  html[data-app="home"] #room-page :is(#room-pane-ein .rp-tools, #room-pane-masse .rp-tools:has(.rp-sign)) { gap: 0; }
+  html[data-app="home"] #room-page .rp-parts { margin-left: 0; }
+  html[data-app="home"] #room-page .rp-parts button { padding: 0 6px; font-size: 13px; letter-spacing: -0.02em; }
+  html[data-app="home"] #room-page :is(#room-pane-wand, #room-pane-decke) .rp-tools > span { display: none; }
+  html[data-app="home"] #room-page #room-pane-wand .rp-h { gap: 4px; }
+  html[data-app="home"] #room-page .rp-tiles { gap: 8px 4px; }
+  html[data-app="home"] #room-page .rp-tile { font-size: 11px; letter-spacing: -0.04em; }
+  html[data-app="home"] #room-page .rp-fig-in input[type="text"] { padding-left: 8px; font-size: 17px; }
+  html[data-app="home"] #room-page .rp-figs .rp-fig-in > .rp-fixed { padding-left: 8px; font-size: 17px; }
+  html[data-app="home"] #room-page .rp-fig { font-size: 12px; }
+  html[data-app="home"] #room-page .rp-row { gap: 4px; }
+  html[data-app="home"] #room-page .rp-fews { gap: 8px; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  html[data-app="home"] body[data-room] #home-dock { padding-inline: 2px; }
+  html[data-app="home"] #room-page .rp-parts button { padding: 0 4px; font-size: 12px; letter-spacing: -0.03em; }      /* "Cheminée", "Kaminzug" and "Farbe" beside three signs */
+  html[data-app="home"] #room-page .rp-few .rp-pick { font-size: 12px; }
+  html[data-app="home"] #room-page .rp-pick[data-stud-page] i { display: none; }      /* "Ständer suchen": the first word */
+  html[data-app="home"] #room-page .rp-seek .rp-fig-in input[type="text"] { font-size: 15px; letter-spacing: -0.02em; }
+  html[data-app="home"] #room-page .rp-size :is(.rp-fig-in input[type="text"], .rp-fig-in > .rp-fixed) { font-size: 15px; letter-spacing: -0.02em; }
+  html[data-app="home"] #room-page .rp-size[data-tape] .rp-pm { display: none; }      /* 13′ 1 1/2″ and two buttons have no room there: it is typed */
+  html[data-app="home"] body[data-room] #home-dock .room-tabs button { font-size: 11px; }
+}
+/* Upright, four figures stand in a row: their unit is the one of "Masse"; feet and inches need all of the field. */
+@media (max-width: 600px) and (orientation: portrait) {
+  html[data-app="home"] #room-page .rp-figs .rp-fig-in i:not(.is-deg) { display: none; }
+  html[data-app="home"] #room-page .rp-figs .rp-fig-in { padding-right: 4px; }
+  html[data-app="home"] #room-page .rp-figs .rp-fig-in.is-yes { padding: 0; }
+  html[data-app="home"] #room-page .rp-figs[data-tape] :is(.rp-fig-in input[type="text"], .rp-fig-in > .rp-fixed) { padding-left: 6px; font-size: 14px; letter-spacing: -0.04em; }
+  html[data-app="home"] #room-page .rp-size .rp-fig-in, html[data-app="home"] #room-page .rp-size[data-tape] .rp-fig-in input[type="text"] { padding: 0; }
+}
+@media (max-width: 374px) and (orientation: portrait) {
+  html[data-app="home"] #room-page .rp-figs[data-tape] :is(.rp-fig-in input[type="text"], .rp-fig-in > .rp-fixed) { font-size: 13px; }
+}
+/* On its side and on a computer: a column with all five, each under its name. In a low window with a mouse (WandRoomPage.LOW) too, there
+   with the bar below: header, sheet and bar would leave nothing of the wall. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] body[data-room] #room-page { left: auto; right: calc(var(--bar-w) + var(--edge-r)); top: calc(var(--header-h) + var(--edge-t)); bottom: 0; width: min(320px, 46vw); height: auto; overflow-y: auto; overscroll-behavior: contain; border-radius: 0; }
+}
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse)) {
+  html[data-app="home"] body[data-room] #room-page { left: auto; right: var(--edge-r); top: calc(var(--header-h) + var(--edge-t)); width: min(320px, 46vw); height: auto; overflow-y: auto; border-radius: 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape), (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse)) {
+  html[data-app="home"] .rp-pane, html[data-app="home"] .rp-pane[data-on] { --rp-side: 16px; display: block; height: auto; padding: 4px 0 20px; border-top: 1px solid var(--border); }
+  html[data-app="home"] .rp-lock { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); background: var(--desk); }
+  html[data-app="home"] body[data-room="wall"] #room-page:not([data-tight]) .rp-lock { display: flex; }
+  html[data-app="home"] .rp-lock > span { display: block; color: var(--ink); font: 500 15px/20px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page[data-tight] #btn-room-lock > span { display: inline; }
+  html[data-app="home"] #room-page { scroll-padding-top: 48px; }
+  html[data-app="home"] #room-page #room-pane-ein { border-top: 0; }
+  html[data-app="home"] .rp-h, html[data-app="home"] #room-page #room-pane-farbe .rp-h { flex-wrap: wrap; height: auto; min-height: 48px; padding: 0 var(--rp-side); }
+  html[data-app="home"] #room-page .rp-sign:last-child { margin-right: -8px; }
+  html[data-app="home"] .rp-h h2 { font-size: 13px; }
+  html[data-app="home"] .rp-scroll, html[data-app="home"] .rp-scroll[data-more], html[data-app="home"] #room-pane-masse .rp-scroll[data-more] { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  html[data-app="home"] #room-page .rp-tiles { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+  html[data-app="home"] #room-page .rp-size { grid-template-columns: minmax(0, 1fr); }
+  html[data-app="home"] #room-page .rp-pick[data-stud-page] i { display: none; }
+  html[data-app="home"] #room-page :is(.rp-go, .rp-finder .rp-fig-in, .rp-finder .rp-few .rp-pick) { height: 48px; }
+  html[data-app="home"] #room-page .rp-finder .rp-fig { height: 68px; }
+  html[data-app="home"] #room-page .rp-finder .rp-fig:has(> .field-error) { height: auto; }
+  html[data-app="home"] #room-page .rp-finder .rp-row.is-2 { grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); }
+  html[data-app="home"] #room-page .rp-measured { grid-template-columns: minmax(0, 1fr); }
+  /* All parts of what is chosen, each under its name. */
+  html[data-app="home"] #room-page .rp-parts { display: none; }
+  html[data-app="home"] :is(#room-pane-ein, #room-pane-masse, #room-pane-farbe) .rp-tools:has(.rp-parts) { flex: none; }
+  html[data-app="home"] :is(#room-pane-ein, #room-pane-masse, #room-pane-farbe) .rp-h:has(.rp-parts) h2 { display: block; }
+  html[data-app="home"] #room-page .rp-part { display: block; }
+  html[data-app="home"] #room-page :is(.rp-stair .rp-go, .rp-rule .rp-sign) { display: none; }      /* the rule stands below */
+  html[data-app="home"] #room-page .rp-rule h3 { font-size: 13px; }
+  html[data-app="home"] #room-page .rp-rule > div { min-height: 0; margin-bottom: 8px; }
+  html[data-app="home"] #room-page .rp-rule .rp-say + .rp-say { margin-top: 12px; }
+  html[data-app="home"] #room-page .rp-part + .rp-part { margin-top: 20px; }
+  html[data-app="home"] #room-page .rp-part > h3 { display: block; margin: 0 0 8px; color: var(--ink); font: 500 13px/20px 'Onest', sans-serif; }
+  html[data-app="home"] #room-page .rp-row.is-4, html[data-app="home"] #room-page [data-tape] .rp-row, html[data-app="home"] #room-page .rp-forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] #room-page .rp-forms.is-5, html[data-app="home"] #room-page .rp-tones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] #room-page .rp-tones .is-own { grid-column: 1 / -1; }
+  html[data-app="home"] #room-page .rp-fews { display: grid; gap: 12px; }
+  html[data-app="home"] #room-page .rp-name input, html[data-app="home"] #room-page .rp-name .rp-fixed { height: 48px; line-height: 48px; }
+  html[data-app="home"] #room-page .wc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 108px 44px auto; }
+  html[data-app="home"] #room-page .wc-hue { grid-row: 2; }
+  html[data-app="home"] #room-page .wc-code { grid-row: 3; }
+  html[data-app="home"] #room-page .rp-dots { grid-template-columns: repeat(auto-fit, minmax(43px, 1fr)); margin: 0 -8px; }      /* seven in a row in a column of 320 px */
+  html[data-app="home"] #room-page .rp-tone { flex-wrap: wrap; }
+  html[data-app="home"] #room-page .rp-shapes[data-tall] .rp-pick { height: 76px; gap: 6px; }
+  html[data-app="home"] #room-page .rp-shapes[data-tall] svg { width: 46px; height: 42px; }
+  html[data-app="home"] #room-page :is(.rp-figs, #room-pane-wand .rp-form) .rp-fig { height: 68px; }
+  html[data-app="home"] #room-page :is(.rp-figs .rp-fig-in, #room-pane-wand .rp-fig-in, #room-pane-wand .rp-form .rp-few .rp-pick, .rp-pm) { height: 48px; }
+  /* The walls over the whole column, both "+" side by side under them. */
+  html[data-app="home"] #room-page .rp-ends { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] #room-page .rp-walls { grid-row: 1; grid-column: 1 / -1; }
+  html[data-app="home"] #room-page .rp-walls > div { height: 160px; }
+  html[data-app="home"] #room-page :is(.rp-wall, .rp-corner) { touch-action: pan-x pan-y; }      /* the column itself goes up and down under a finger */
+  html[data-app="home"] #room-page .room-add-side { flex-direction: row; height: 48px; font-size: 14px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse)) {
+  html[data-app="home"] #room-page .rp-finder .rp-few .rp-pick { font-size: 12px; letter-spacing: -0.02em; }
+}
+@media (min-width: 761px) and (orientation: landscape) and (min-height: 501px) {
+  html[data-app="home"] body[data-room] #room-page { width: calc(var(--col-w) - 1px); }
+  html[data-app="home"] body[data-room] .app-body::after { background: var(--room-desk); border-color: var(--room-chosen); }
+}

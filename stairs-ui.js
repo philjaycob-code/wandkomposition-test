@@ -27,6 +27,35 @@ const steps = sc.steps || Math.max(2, Math.round(rise / 17.5));
 return { right: (sc.direction || 'ascending') === 'ascending', left: x1, length, rise, steps, riser: rise / steps, going: length / steps,
 handrail: !!sc.handrail, handrailCm: sc.handrailCm || WandStairs.HANDRAIL_CM, landing: !!sc.landing };
 };
+WandStairs.range = function (k) {
+const { left, length } = WandStairs.figures(), W = state.wall.width;
+return { left: [0, Math.max(0, W - length, left)], length: [20, Math.max(20, W - left)], rise: [20, state.wall.height - 20], steps: [2, 40], handrailCm: [60, 120] }[k];
+};
+WandStairs.change = function (k, v) {
+const sc = state.wall.staircase, right = WandStairs.figures().right, first = sc.startXcm <= sc.endXcm, a = first ? 'start' : 'end', b = first ? 'end' : 'start', cm = n => Math.round(n * 1e4) / 1e4;      // a: the end on the left
+if (k === 'left') { const by = v - sc[`${a}Xcm`]; sc.startXcm = cm(sc.startXcm + by); sc.endXcm = cm(sc.endXcm + by); }
+else if (k === 'length') sc[`${b}Xcm`] = cm(sc[`${a}Xcm`] + v);
+else if (k === 'right') { if (v !== right) [sc.startYcm, sc.endYcm] = [sc.endYcm, sc.startYcm]; }
+else if (k === 'rise') {
+sc[`${right ? a : b}Ycm`] = state.wall.height; sc[`${right ? b : a}Ycm`] = cm(state.wall.height - v);
+if (sc.steps) sc.steps = Math.max(2, Math.min(40, Math.round(v / 17.5)));
+} else sc[k] = v;
+computeFullStaircaseState(sc);
+saveToHistory();
+refreshUI();
+};
+WandStairs.says = function (f = WandStairs.figures()) {
+const L = WandUnits.screenLength, odd = [], range = ([a, b]) => (WandUnits.isImperial() ? `${L(a)} bis ${L(b)}` : `${a} bis ${b} cm`);
+if (f.riser < WandStairs.RISER[0] || f.riser > WandStairs.RISER[1]) odd.push(`Stufenhöhe ${L(f.riser)}`);
+if (f.going < WandStairs.GOING[0] || f.going > WandStairs.GOING[1]) odd.push(`Stufentiefe ${L(f.going)}`);
+return {
+step: `Stufe: ${L(f.riser)} hoch, ${L(f.going)} tief`,
+odd: odd.length ? `Ungewöhnlich: ${odd.join(', ')}. Üblich sind ${range(WandStairs.RISER)} hoch und ${range(WandStairs.GOING)} tief.` : '',
+rules: [f.handrail ? `Die Unterkante der Bilder liegt mindestens ${L(WandStairs.ABOVE_RAIL_CM)} über dem Handlauf.` : `Die Unterkante der Bilder liegt mindestens ${L(WandStairs.NO_RAIL_BOTTOM_CM)} über den Stufen, damit niemand sie streift.`,
+`Die Bildmitte liegt etwa ${L(WandStairs.CENTRE_CM)} über der Stufe darunter.`],
+tip: `Tipp: Rahmen nicht tiefer als ${WandUnits.isImperial() ? L(10) : '10 cm'}, an zwei Punkten befestigen, Acrylglas statt Glas.`,
+};
+};
 WandStairs.set = function (p) {
 const W = state.wall.width, H = state.wall.height, sc = state.wall.staircase || (state.wall.staircase = {});
 const left = Math.max(0, Math.min(W - 20, p.left)), length = Math.max(20, Math.min(W - left, p.length)), rise = Math.max(20, Math.min(H - 20, p.rise));
@@ -40,11 +69,15 @@ state.wall.type = 'staircase';
 saveToHistory();
 refreshUI();
 };
-WandStairs.add = function () {
+WandStairs.fresh = function () {
 if (!WandStairs.on()) {
 const W = state.wall.width, H = state.wall.height, length = Math.min(265, W * 0.6), rise = Math.min(175, H - 40);
 WandStairs.set({ right: true, left: Math.max(0, W - length - 20), length, rise, steps: Math.round(rise / 17.5), handrail: false, landing: false });
 }
+};
+WandStairs.add = function () {
+if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
+WandStairs.fresh();
 WandStairs.open();
 };
 WandStairs.remove = function () {
@@ -53,26 +86,24 @@ WandStairs.close();
 refreshUI();
 };
 WandStairs._render = function () {
-const f = WandStairs.figures(), u = WandUnits.fieldUnit(), odd = [];
-if (f.riser < WandStairs.RISER[0] || f.riser > WandStairs.RISER[1]) odd.push(`Stufenhöhe ${WandUnits.screenLength(f.riser)}`);
-if (f.going < WandStairs.GOING[0] || f.going > WandStairs.GOING[1]) odd.push(`Stufentiefe ${WandUnits.screenLength(f.going)}`);
+const f = WandStairs.figures(), u = WandUnits.fieldUnit(), says = WandStairs.says(f);
 const field = (id, label, cm) => `<label class="stairs-field"><span>${label}</span><span class="stairs-value"><input ${WandUnits.figureAttrs(cm)} id="${id}"><span>${u}</span></span></label>`;
+const L = WandUnits.screenLength, rules = `${f.handrail ? `Unterkante mindestens ${L(WandStairs.ABOVE_RAIL_CM)} über dem Handlauf.` : `Unterkante mindestens ${L(WandStairs.NO_RAIL_BOTTOM_CM)} über den Stufen, damit niemand mit Kopf oder Schulter streift.`} Die Bildmitte etwa ${L(WandStairs.CENTRE_CM)} über der Stufe darunter.`;
 document.getElementById('stairs-body').innerHTML = `
     <p class="stairs-q" id="stairs-dir-label">Wohin steigt sie?</p>
     <div class="stairs-seg" role="group" aria-labelledby="stairs-dir-label">${[['right', 'Nach rechts'], ['left', 'Nach links']].map(([v, t]) => `<button type="button" data-stairs-dir="${v}" aria-pressed="${(v === 'right') === f.right}">${t}</button>`).join('')}</div>
     <div class="stairs-grid">${field('stairs-left', 'Beginnt ab links', f.left)}${field('stairs-length', 'Länge am Boden', f.length)}
       ${field('stairs-rise', 'Höhe', f.rise)}<label class="stairs-field"><span>oder Stufen zählen</span><span class="stairs-value"><input type="number" step="1" inputmode="numeric" id="stairs-steps" value="${f.steps}"><span>Stufen</span></span></label></div>
-    <p class="stairs-calc" id="stairs-calc">Stufe: ${WandUnits.screenLength(f.riser)} hoch, ${WandUnits.screenLength(f.going)} tief<small>gerechnet aus deinen Angaben</small></p>
-    ${odd.length ? `<p class="stairs-odd" role="status">Ungewöhnlich: ${odd.join(', ')}. Üblich sind ${WandStairs.RISER[0]} bis ${WandStairs.RISER[1]} cm hoch und ${WandStairs.GOING[0]} bis ${WandStairs.GOING[1]} cm tief. Stimmen die Masse?</p>` : ''}
+    <p class="stairs-calc" id="stairs-calc">${says.step}<small>gerechnet aus deinen Angaben</small></p>
+    ${says.odd ? `<p class="stairs-odd" role="status">${says.odd} Stimmen die Masse?</p>` : ''}
     <div class="stairs-toggles">
       <label class="stairs-toggle"><input type="checkbox" id="stairs-landing"${f.landing ? ' checked' : ''}> Podest</label>
       <label class="stairs-toggle"><input type="checkbox" id="stairs-handrail"${f.handrail ? ' checked' : ''}> Handlauf an dieser Wand</label>
     </div>
     ${f.handrail ? `<div class="stairs-grid">${field('stairs-handrail-cm', 'Handlauf über den Stufen', f.handrailCm)}</div>` : ''}
     <div class="stairs-rules"><p><b>Bilder darüber</b> <span>Faustregel, keine Norm</span></p>
-      <p>${f.handrail ? `Unterkante mindestens ${WandUnits.screenLength(WandStairs.ABOVE_RAIL_CM)} über dem Handlauf.` : `Unterkante mindestens ${WandUnits.screenLength(WandStairs.NO_RAIL_BOTTOM_CM)} über den Stufen, damit niemand mit Kopf oder Schulter streift.`}
-        Die Bildmitte etwa ${WandUnits.screenLength(WandStairs.CENTRE_CM)} über der Stufe darunter.</p>
-      <p class="stairs-tips">Tipp: Rahmen nicht tiefer als 10 cm, an zwei Punkten befestigen, Acrylglas statt Glas.</p></div>
+      <p>${rules}</p>
+      <p class="stairs-tips">${says.tip}</p></div>
     <button type="button" class="home-link stairs-remove" id="btn-stairs-remove">Treppe entfernen</button>`;
 };
 WandStairs._read = function (changed) {
@@ -87,6 +118,8 @@ WandStairs._render();
 document.getElementById(changed)?.focus();
 };
 WandStairs.open = function () {
+if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
+if (window.WandRoomPage && WandRoomPage.on) { WandRoomPage.chooseStairs(); return; }   // in there they stand in its own sheet, so nothing lies over it
 WandStairs._render();
 document.getElementById('stairs-overlay').style.display = 'flex';
 document.querySelector('#stairs-body [aria-pressed="true"]')?.focus();

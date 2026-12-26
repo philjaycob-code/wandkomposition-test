@@ -73,8 +73,8 @@ if (how === 'rgb') return n.every(v => v <= 255) ? _wcHex(n) : null;
 if (how === 'hsl') return n[0] <= 360 && n[1] <= 100 && n[2] <= 100 ? _wcFromHsl(...n) : null;
 return n[0] <= 360 && n[1] <= 100 ? _wcFromHlc(...n) : null;
 };
-WandColour.mount = function (box, { value, label = 'Farbe', onInput = () => {}, onDone = () => {}, onBack = () => {} }) {
-let hex = value, hsv = WandColour.toHsv(hex), from = hex, finger = null, drawn = false;
+WandColour.mount = function (box, { value, label = 'Farbe', onInput = () => {}, onDone = () => {}, onBack = null }) {
+let hex = value, hsv = WandColour.toHsv(hex), from = hex, finger = null, drawn = false, pull = false, given = false;      // `pull`: the mouse is down on the hue; `given`: that pull was given back, and what still comes of it does not count
 box.classList.add('wc');
 box.innerHTML = `<div class="wc-field" tabindex="0" role="slider" aria-label="${escHtml(label)}: Sättigung und Helligkeit" aria-valuemin="0" aria-valuemax="100"><i></i></div>
     <div class="wc-code"><div class="wc-kinds" role="group" aria-label="Art des Farbcodes">${WandColour.KINDS.map(k => `<button type="button" data-colour-kind="${k}">${k}</button>`).join('')}</div><input type="text" aria-label="${escHtml(label)}: Farbcode" maxlength="28" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
@@ -92,7 +92,7 @@ if (document.activeElement !== code) code.value = WandColour.shown(hex);
 for (const b of box.querySelectorAll('[data-colour-kind]')) b.setAttribute('aria-pressed', String(b.dataset.colourKind === WandColour.kind));
 };
 const go = next => { hsv = next; const c = WandColour.toHex(hsv), other = c !== hex; hex = c; show(); if (other) { drawn = true; onInput(hex); } };
-const done = () => { const was = drawn; drawn = false; if (hex !== from) { from = hex; onDone(hex); } else if (was) onBack(); };
+const done = () => { const was = drawn; drawn = false; if (hex !== from) { from = hex; onDone(hex); } else if (was) (onBack || onInput)(from); };      // who names no way back gets the colour of before to draw
 let grip = [0, 0];
 const at = (e, down) => {
 const r = field.getBoundingClientRect(), w = r.width - 2 * EDGE, h = r.height - 2 * EDGE, x = e.clientX - r.left - EDGE, y = e.clientY - r.top - EDGE;
@@ -109,12 +109,15 @@ e.preventDefault(); e.stopPropagation();                 // the arrows move the 
 const n = e.shiftKey ? 0.1 : 0.02;
 go([hsv[0], _wcIn(hsv[1] + d[0] * n, 0, 1), _wcIn(hsv[2] + d[1] * n, 0, 1)]);
 });
-field.addEventListener('keyup', done); field.addEventListener('blur', done);      // a key held down is one step
-hue.addEventListener('input', () => go([Number(hue.value), hsv[1] < 0.02 ? 0.25 : hsv[1], hsv[2] < 0.1 ? 0.8 : hsv[2]]));
+field.addEventListener('keyup', done);                    // a key held down is one step
+field.addEventListener('blur', () => { if (!pull) done(); });      // the slider of the hue takes the focus after its first move: that is one pull, not two steps
+hue.addEventListener('pointerdown', () => { pull = true; given = false; });
+for (const t of ['pointerup', 'pointercancel', 'change']) hue.addEventListener(t, () => { pull = false; });
+hue.addEventListener('input', () => given ? show() : go([Number(hue.value), hsv[1] < 0.02 ? 0.25 : hsv[1], hsv[2] < 0.1 ? 0.8 : hsv[2]]));
 let held = false;
 const letGo = () => { held = false; done(); };
 hue.addEventListener('change', () => { if (!held) done(); });
-hue.addEventListener('keydown', e => { if (e.key === 'Escape') return; e.stopPropagation(); if (/^(Arrow|Page|Home$|End$)/.test(e.key)) held = true; });      // the arrows move the hue, not the picture; Escape belongs to whoever opened the module
+hue.addEventListener('keydown', e => { if (e.key === 'Escape') return; e.stopPropagation(); given = false; if (/^(Arrow|Page|Home$|End$)/.test(e.key)) held = true; });      // the arrows move the hue, not the picture; Escape belongs to whoever opened the module
 hue.addEventListener('keyup', letGo); hue.addEventListener('blur', letGo);
 code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); take(); code.select(); } });      // the focus stays, so that Escape still leads one step back
 code.addEventListener('change', take);
@@ -133,7 +136,11 @@ const whole = code.value === WandColour.shown(hex);     // not half typed: the f
 hex = from = c; hsv = WandColour.toHsv(c, hsv[0]); drawn = false; show();
 if (whole) code.value = WandColour.shown(hex);
 },
-back() { finger = null; held = false; hex = from; hsv = WandColour.toHsv(hex, hsv[0]); show(); code.value = WandColour.shown(hex); done(); },
+back() {
+const half = finger !== null || drawn;
+given = pull; finger = null; held = false; hex = from; hsv = WandColour.toHsv(hex, hsv[0]); show(); code.value = WandColour.shown(hex); done();
+return half;
+},
 get busy() { return finger !== null; },
 };
 show();

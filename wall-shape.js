@@ -60,7 +60,10 @@ const edge = top.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`
 return `<g class="wall-slope" pointer-events="none"><polygon class="wall-slope-cut" points="${cut}" fill="#eceef4" stroke="#9aa0b4" stroke-width="1" stroke-dasharray="5 4"/>` +
 `<polyline class="wall-slope-edge" points="${edge}" fill="none" stroke="#444" stroke-width="2"/></g>`;
 };
-WandShape.icon = kind => `<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="${kind === 'slope' ? 'M2 2H24L42 14V28H2Z' : 'M2 2H42V28H2Z'}" fill="#f6f4ef" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>${kind === 'niche' ? '<path d="M17 9H31V23H17Z" fill="#d8d2c5" stroke="currentColor" stroke-width="1.2"/>' : ''}</svg>`;
+WandShape.kind = function (wall) {
+const s = WandShape.slope(wall);
+return !s ? 'flat' : s.gable ? 'gable' : s.side;
+};
 WandShape.nicheSvg = function (x, y, w, h) {
 const d = Math.max(2, Math.min(10, w * 0.1, h * 0.1));
 return `<rect class="niche-look" x="${x}" y="${y}" width="${w}" height="${h}" fill="#ebe7de" stroke="#9b968b" stroke-width="1"/>` +
@@ -70,7 +73,15 @@ WandShape.niches = wall => (wall && Array.isArray(wall.zones) ? wall.zones.filte
 WandShape.nicheOf = (f, wall = state.wall) => WandShape.niches(wall).find(z => z.niche && z.niche.pictures &&
 f.x >= z.x - 0.05 && f.y >= z.y - 0.05 && f.x + f.width <= z.x + z.width + 0.05 && f.y + f.height <= z.y + z.height + 0.05) || null;
 WandShape.addNiche = () => addZone('niche');
+WandShape.flat = function () {
+if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return false; }
+if (!state.wall.slope) return false;
+WandShape.set(null);
+if (window.WandImagePool) WandImagePool.showUndoToast('Die Decke ist wieder gerade.', () => undo(), 7000);
+return true;
+};
 WandShape.straight = function () {
+if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 const n = WandShape.niches(state.wall).length, had = !!state.wall.slope;
 if (!n && !had) return;
 state.wall.slope = null;
@@ -106,6 +117,8 @@ WandShape._render();
 document.getElementById(changed)?.focus();
 };
 WandShape.open = function () {
+if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
+if (window.WandRoomPage && window.WandHome && WandHome.on()) { WandRoomPage.enter('decke'); return; }
 if (!state.wall.slope) WandShape.set({ side: 'right', startCm: Math.round(state.wall.width / 2), lowCm: Math.round(state.wall.height * 0.6), gable: false, gapCm: WandShape.GAP_CM });
 WandShape._render();
 document.getElementById('shape-overlay').style.display = 'flex';

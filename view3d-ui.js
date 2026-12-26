@@ -199,8 +199,8 @@ if (box) box.remove();
 }
 };
 Wand3D.setWallColor = function (hex, all) {
-if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return false;
-const c = hex.toLowerCase();
+if (!/^#[0-9a-fA-F]{6}$/.test(hex || '') && !(all && hex === null)) return false;
+const c = hex && hex.toLowerCase();
 state.wall.color = c;
 if (all && window.WandWalls) for (const w of WandWalls.list(state)) { const d = WandWalls.dataOf(state, w); if (d !== state && d.wall) d.wall.color = c; }
 if (typeof saveToHistory === 'function') saveToHistory();

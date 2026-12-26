@@ -14,7 +14,7 @@ const p = toSvg(h.x, h.y);
 out += `<path class="rail-hook" d="M${p.x} ${p.y - 6} v4 a2.5 2.5 0 1 0 2.5 2.5" fill="none" stroke="#3a3d42" stroke-width="1.4"/>`;
 }
 }
-return out + '</g>';
+return out + '</g>' + (window.WandRoomPage && WandRoomPage.on ? WandRoomPage.railSvg() : '');
 }
 function updateRailUI() {
 if (!window.WandRail) return;

@@ -3,6 +3,7 @@ WandHome.on = () => document.documentElement.dataset.app === 'home';
 WandHome._settings = false;   // the user opened "Alle Einstellungen"
 WandHome._wall = false;       // the size of the wall is being changed
 WandHome.view = function () {
+if (window.WandRoomPage && WandRoomPage.on) return 'start';      // what is chosen in "Dein Raum" has its figures in that sheet
 const zone = window.getEditMode && getEditMode() === 'zones';
 if (window.WandSelect && WandSelect.on) return WandSelect._view || 'start';
 if (zone || (state.selectedFrameIds && state.selectedFrameIds.size) || state.selectedFrameId) return 'picture';
@@ -19,7 +20,7 @@ return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 WandHome._figures = false;
 WandHome.calm = function (f) {
-if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()))) return false;
+if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()) && !(window.WandRoomPage && WandRoomPage.on))) return false;      // "Dein Raum" never shows the figures of the pictures
 return !(f && state.selectedFrameIds.has(f.id));
 };
 WandHome.roomSvg = function (map) {
@@ -29,20 +30,30 @@ return WandZones.list(state).filter(z => order.includes(z.kind)).sort((a, b) => 
 };
 WandHome.fieldError = function (input, text, box) {
 const home = input.closest(box), old = home.parentElement.querySelector('.field-error');
-if (text || (old && old.dataset.for === input.id)) old?.remove();
-for (const i of home.querySelectorAll('[aria-invalid]')) if (text || i === input) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); }
-if (!text) return;
+const mine = !!old && (old._for === input || (!!input.id && old.dataset.for === input.id));      // a field without an id, too: only its own message goes with it
+if (text || mine) old?.remove();
+for (const i of home.querySelectorAll('[aria-invalid]')) if (text || i === input) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); delete i._why; }
+if (!text) {
+const left = mine && [...home.parentElement.querySelectorAll('[aria-invalid]')].find(i => i._why && i.closest(box));
+if (left) WandHome.fieldError(left, left._why, box);
+return;
+}
 const p = document.createElement('p');
-p.className = 'field-error'; p.id = 'field-error'; p.dataset.for = input.id; p.setAttribute('role', 'alert'); p.textContent = text;
+p.className = 'field-error'; p.id = 'field-error'; p.dataset.for = input.id; p._for = input; p.setAttribute('role', 'alert'); p.textContent = text;
+input._why = text;
 home.after(p);
 input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'field-error');
 input.addEventListener('input', () => WandHome.fieldError(input, null, box), { once: true });
 };
-function _whWall() {
-const v = cm => String(Number(WandUnits.formatValue(cm, WandUnits.isImperial() ? 2 : 1))), unit = WandUnits.unitLabel(), w = state.wall;
-if (!WandHome._wall) return `<div class="home-wall"><span>Deine Wand <span>${v(w.width)} × ${v(w.height)} ${unit}</span>${window.WandStuds ? WandStuds.wallWord() : ''}</span><button type="button" class="home-link" data-home="wall" aria-label="Grösse deiner Wand ändern">Ändern</button></div>`;
-const field = (id, label, cm) => `<label>${label} (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(cm)} id="${id}"></label>`;
+const _whCm = cm => String(Number(WandUnits.formatValue(cm, WandUnits.isImperial() ? 2 : 1)));
+function _whForm() {
+const w = state.wall, field = (id, label, cm) => `<label>${label} (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(cm)} id="${id}"></label>`;
 return `<form class="home-wall is-open" id="home-wall-form" novalidate>${field('home-wall-width', 'Breite', w.width)}${field('home-wall-height', 'Höhe', w.height)}${window.WandStuds ? WandStuds.formHtml() : ''}<button type="submit" class="btn btn-primary">Übernehmen</button></form>`;
+}
+function _whWall() {
+const v = _whCm, unit = WandUnits.unitLabel(), w = state.wall;
+return WandHome._wall ? _whForm()
+: `<div class="home-wall"><span>Deine Wand <span>${v(w.width)} × ${v(w.height)} ${unit}</span>${window.WandStuds ? WandStuds.wallWord() : ''}</span><button type="button" class="home-link" data-home="wall" aria-label="Grösse deiner Wand ändern">Ändern</button></div>`;
 }
 function _whSizes() {
 const n = WandHang.open().length;
@@ -185,6 +196,7 @@ if (kind === 'templates') { WandHome.tool(null); WandTemplatesUI.open(); return;
 if (kind === 'furniture') { WandHome.tool(null); WandFurnitureUI.open(); return; }
 const sheet = document.getElementById('home-sheet');
 if (!sheet) return;
+if (kind && !quiet && window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;      // "Mehr" from inside "Dein Raum": everything in it is about the wall with its pictures
 const empty = WandHome._emptyChosen();
 if (kind !== 'pictures') WandHome._fillFor = null;
 else if (empty) WandHome._fillFor = empty.id;
@@ -230,6 +242,7 @@ const name = !letter ? w.name || 'Wand A' : plain ? `Wand ${letter}` : `Wand ${l
 const room = open && open.roomId !== w.roomId && WandWalls.rooms(state).find(r => r.id === w.roomId);
 return room ? `${room.name} · ${name}` : name;
 }
+WandHome.wallName = _whWallName;                                              // "Wände" in "Dein Raum" (room-ui.js) says the same
 function _whWallPick() {
 const row = WandRoom.row(state, state.activeWallId), ids = row ? row.wallIds : [], list = WandWalls.list(state);
 const walls = [...ids.map(id => list.find(w => w.id === id)).filter(Boolean), ...list.filter(w => !ids.includes(w.id))];
@@ -272,18 +285,17 @@ return `<button id="image-strip-upload-btn" class="home-idea is-new" type="butto
     ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;
 };
 WandHome.stepMark = function () {
-const room = document.getElementById('room-overlay'), now = room && room.style.display !== 'none' ? 'room' : 'design';
+const now = window.WandRoomPage && WandRoomPage.on ? 'room' : 'design';
 for (const b of document.querySelectorAll('#home-steps button')) {
 const on = b.dataset.home === `step:${now}`;
 if (b.hasAttribute('aria-current') !== on) { if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
 }
 };
 WandHome.step = function (to) {
-const open = WandRoomUI._sheet;
-if (to === 'room' && open && open.mode === 'room') return;                 // it is open: also the second half of a double tap
-if (to !== 'room' && open) WandRoomUI.closeSheet();                        // one tap leads from "Raum" to the other two
+if (to === 'room' && WandRoomPage.on) return;                              // it is open: also the second half of a double tap
+if (to !== 'room' && WandRoomPage.on && !WandRoomPage.leave()) return;     // a typed size that can not be: "Masse" says why
 document.getElementById(`btn-step-${to}`).focus({ preventScroll: true });  // where the focus comes back to; a finger on an iPhone sets none
-if (to === 'room') WandRoomUI.openSheet({ mode: 'room' });
+if (to === 'room') WandRoomPage.enter();
 else if (to === 'hang') {
 if (WandHome._sheet && !WandFull.wide()) WandHome.tool(null, true);      // the column of a computer stays as it is
 if (WandPlan.canHang() && WandSelect.on) WandSelect.stop();
@@ -391,11 +403,12 @@ if (fig) fig.textContent = WandHome._figures ? 'Masse ausblenden' : 'Masse anzei
 if (window.WandCard) WandCard.update();
 if (window.WandList && document.getElementById('home-list')) WandList.update();
 if (window.WandFull) WandFull.bar();
+if (window.WandRoomPage) WandRoomPage.draw();
 if (WandHome._sheet === 'pictures') {                 // the pictures stay in view on a computer: what hangs, and what waits, is said anew
 const key = [state.imageAssets.length, ...state.frames.map(f => f.imageAssetId || '').sort()].join('|');
 if (WandHome._poolKey !== key) { WandHome._poolKey = key; WandImagePool.renderStrip(); }
 }
-if (!WandHome._sheet && view === 'start' && window.WandFull && WandFull.wide() && !(window.WandSelect && WandSelect.on)) WandHome.tool('pictures', true);      // the column is never empty
+if (!WandHome._sheet && view === 'start' && getEditMode() !== 'zones' && window.WandFull && WandFull.wide() && !(window.WandSelect && WandSelect.on)) WandHome.tool('pictures', true);      // the column is never empty
 WandHome.putAway();
 WandTour.check();
 };
@@ -408,7 +421,7 @@ else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
 else if (what === 'motifs') WandMotifs.open();
 else if (what.startsWith('step:')) WandHome.step(what.slice(5));
-else if (what === 'room') WandRoomUI.openSheet({ mode: 'room' });
+else if (what === 'room') WandRoomPage.enter();
 else if (what === 'select') { if (WandHome._sheet) WandHome.tool(null); WandSelect.start(); }
 else if (what.startsWith('zone-tab:')) WandFull.zoneTab(what.slice(9));
 else if (what === 'templates') WandTemplatesUI.open();
@@ -428,6 +441,7 @@ WandHome.update(); render();
 else if (what === 'pool' && WandHome.small()) WandHome.tool('pictures');           // the pool is the "Bilder" sheet
 else if (what === 'pool' || what === 'ideas') { WandImagePool.toggleStrip(what === 'pool'); WandHome.update(); }
 else if (what === 'settings' || what === 'start') {
+if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;
 if (WandHome._sheet) WandHome.tool(null);
 WandHome._settings = what === 'settings';
 if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
@@ -470,6 +484,7 @@ const toCards = back('Fertig'); toCards.id = 'btn-home-back';
 left.prepend(toCards);
 right.prepend(back('Fertig'));
 document.querySelector('.canvas-toolbar').hidden = true;
+document.querySelector('.wall3d-color-label')?.remove();                   // never to be seen here: the colour of the wall is chosen in "Dein Raum"
 const more = document.getElementById('header-secondary'), fig = document.createElement('button');
 fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'btn btn-secondary'; fig.dataset.home = 'figures';
 fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.textContent = 'Masse anzeigen';
@@ -481,6 +496,12 @@ space.addEventListener('click', () => Wand3D.setViewMode(Wand3D.active ? '2d' : 
 view.append(space);
 document.getElementById('svg-wrapper').append(view);
 const closeWall = () => { WandHome._wall = false; WandHome.update(); document.querySelector('[data-home="wall"]')?.focus({ preventScroll: true }); };
+const takeWallSize = () => {
+const at = (id, now) => { const t = document.getElementById(id); return t.value === t.defaultValue ? now : WandUnits.getInputValue(t); };      // untouched: the exact size stays
+const w = at('home-wall-width', state.wall.width), h = at('home-wall-height', state.wall.height), bad = wallSizeProblem(w, h);
+if (bad) { const i = document.getElementById(`home-wall-${bad.field}`); WandHome.fieldError(i, bad.text, '.home-wall'); i.select(); return false; }
+return setWallSize(w, h, !!document.getElementById('home-wall-width').dataset.typed || w !== state.wall.width);
+};
 const onStartSubmit = e => {
 e.preventDefault();
 if (e.target.id === 'home-sizes') {
@@ -488,11 +509,9 @@ const i = document.getElementById('home-size-all'), cm = WandUnits.readFigure(i)
 if (no) { WandHome.fieldError(i, no, '.home-sizes-row'); i.select(); }
 return;
 }
-const at = (id, now) => { const t = document.getElementById(id); return t.value === t.defaultValue ? now : WandUnits.getInputValue(t); };      // untouched: the exact size stays
-const w = at('home-wall-width', state.wall.width), h = at('home-wall-height', state.wall.height), bad = wallSizeProblem(w, h);
-if (bad) { const i = document.getElementById(`home-wall-${bad.field}`); WandHome.fieldError(i, bad.text, '.home-wall'); i.select(); } else if (setWallSize(w, h, !!document.getElementById('home-wall-width').dataset.typed || w !== state.wall.width)) closeWall();
+if (e.target.id === 'home-wall-form' && takeWallSize()) closeWall();      // the studs have forms of their own (studs.js)
 };
-document.addEventListener('input', e => { if (e.target.id === 'home-wall-width') e.target.dataset.typed = '1'; });
+document.addEventListener('input', e => { if (/^(home|room)-wall-width$/.test(e.target.id) || e.target.matches('#room-page [data-stud-width]')) e.target.dataset.typed = '1'; });
 start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {
@@ -549,7 +568,7 @@ choice.addEventListener('change', () => {
 const v = choice.value;
 choice._html = null;                                        // what the list shows is told anew: "Neue Wand" may be refused (Gratis)
 if (v === '+new') WandRoomUI.addSide('right');
-else if (v && v !== state.activeWallId && !WandRoomUI.open(v)) switchWall(v);      // beside the open wall the view glides there; a wall elsewhere opens
+else if (v && v !== state.activeWallId && (!window.WandRoomPage || WandRoomPage.keep()) && !WandRoomUI.open(v)) switchWall(v);      // beside the open wall the view glides there; a wall elsewhere opens
 WandHome.update();
 });
 const steps = document.createElement('nav');

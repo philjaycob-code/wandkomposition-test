@@ -282,11 +282,12 @@ WandHangMode.close();
 WandHangMode._from = null;
 (from && from.isConnected && from.checkVisibility() ? from : document.getElementById('btn-step-hang') || document.getElementById('btn-header-more'))?.focus({ preventScroll: true });
 }
+function _hmZone(z) { if (!(WandZones.builtIn(z) && WandRoomPage.enter('ein', z.id))) selectZone(z.id); }
 const _hmDo = {
 nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
-'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) selectZone(s.z.id); },
-'plan-item': s => { WandHangMode.close(); if (s.item.z) { selectZone(s.item.id); return; } setEditMode('frames'); selectFrame(s.item.id); },
+'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) _hmZone(s.z); },
+'plan-item': s => { WandHangMode.close(); if (s.item.z) { _hmZone(s.item.z); return; } setEditMode('frames'); selectFrame(s.item.id); },
 'over-ok': s => WandGuide.overOk(s.item.id),
 'size-ok': s => WandGuide.sizeOk(s.item.f), later: s => WandGuide.later(s.item.id), show: s => WandGuide.showAnyway(s.item.id), marked: s => WandGuide.marked(s.item.id), remark: s => WandGuide.remark(s.item.id),
 already: s => WandGuide.askAlready(s.item.id), 'already-yes': () => WandGuide.already(true), 'already-no': () => WandGuide.already(false),

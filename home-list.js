@@ -1,6 +1,6 @@
 window.WandList = window.WandList || {};
 const _wlPhone = matchMedia('(max-width: 760px)');
-WandList.on = () => !!window.WandHome && WandHome.on() && WandHome._figures && _wlPhone.matches && getEditMode() !== 'zones';
+WandList.on = () => !!window.WandHome && WandHome.on() && WandHome._figures && _wlPhone.matches && getEditMode() !== 'zones' && !(window.WandRoomPage && WandRoomPage.on);
 WandList.order = () => [...state.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y));
 WandList.marks = () => {
 const list = WandList.order(), at = f => (WandExport.hangs(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.floor); return [c.x, c.y]; }), all = list.map(f => ({ off: WandExport.noDrill(f, state), holes: at(f), half: 12, arm: 9 }));

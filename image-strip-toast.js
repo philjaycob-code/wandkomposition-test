@@ -32,28 +32,29 @@ const el = WandImagePool._toastEnsureNode();
 const wall = document.documentElement.dataset.app === 'home' && document.querySelector('.canvas-area');
 if (wall) {
 const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
-el.style.setProperty('--toast-w', `${Math.max(280, r.width - 32)}px`);                      // not wider than the wall it is centred on
+const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet, and left of a column or a bar on the right
+const end = r.right - (room ? room.right - 14 : 0), wide = end - r.left;                       // a message belongs over the wall, never on the column beside it
+el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32), wide - 16))}px`);      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('.view-more button, #wall-svg [data-room-pill], #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off]), #wall-svg [data-room-pill], #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
 const task = window.WandFull && WandFull.on() ? WandFull.task(true) : null;
 if (task) row.push(task);
-const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet
 const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
 const phone = room ? Math.max(r.top + room.top - 8, WandFull.headEnd()) : 0;
 const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
-const x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2));         // whole on the screen, whatever the width
-const frames = [...document.querySelectorAll('#wall-svg [data-frame-id]')].map(g => g.getBoundingClientRect()).concat(row);
+const x = Math.max(r.left + w / 2 + 8, Math.min(end - w / 2 - 8, r.left + wide / 2));          // whole over the wall's area, whatever the width
+const frames = [...document.querySelectorAll('#wall-svg :is([data-frame-id], .rp-pale)')].filter(g => !g.closest('.rp-next')).map(g => g.getBoundingClientRect()).concat(row);
 const on = (f, y, at = x) => f.left < at + w / 2 && at - w / 2 < f.right && f.top < y + h && y < f.bottom;
 const free = y => !frames.some(f => on(f, y));
 const clear = y => !task || !on(task, y);
 const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : [])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
-let y = spots.find(free) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top), left = x;
-const thing = window.zoneSaidBox ? zoneSaidBox() : null;
+let y = spots.find(free) ?? spots.find(v => !row.some(f => on(f, v))) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top), left = x;
+const thing = (window.zoneSaidBox && zoneSaidBox()) || (window.WandRoomPage && WandRoomPage.chosenBox()) || null;
 if (thing) {
-const ys = [...spots, thing.bottom + 8, thing.top - 8 - h].filter(v => v >= top && v + h <= floor + 8);
-const xs = [x, thing.right + 8 + w / 2, thing.left - 8 - w / 2].filter(v => v === x || (v - w / 2 >= r.left + 8 && v + w / 2 <= r.right - (room ? room.right - 14 : 0) - 8));
+const ys = [...spots, thing.bottom + 8, thing.top - 8 - h].filter(v => v >= top && v + h <= floor);
+const xs = [x, thing.right + 8 + w / 2, thing.left - 8 - w / 2].filter(v => v === x || (v - w / 2 >= r.left + 8 && v + w / 2 <= end - 8));
 const places = xs.flatMap(a => ys.map(b => ({ x: a, y: b }))).filter(p => !on(thing, p.y, p.x));
-const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !task || !on(task, p.y, p.x));
+const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !row.some(f => on(f, p.y, p.x)));
 if (best) { y = best.y; left = best.x; }
 }
 el.style.setProperty('--toast-x', `${left}px`);

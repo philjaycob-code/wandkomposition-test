@@ -342,6 +342,13 @@ enforceStaircaseLineLock(f);
 }
 }
 }
+function _stairsPlanLabel(shape, angle) {
+const c = shape && shape.clear;
+if (!c) return '';
+const a = toSvg(c[0], c[1]), b = toSvg(c[2], c[3]), long = Math.hypot(b.x - a.x, b.y - a.y), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - 6;
+const text = ['Unterkanten ab hier · Faustregel', 'Unterkanten ab hier', 'Faustregel'].find(t => t.length * 6.4 + 12 <= long);
+return text ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" transform="rotate(${angle}, ${x}, ${y})" class="staircase-safety-label">${text}</text>` : '';
+}
 function renderStaircaseLine() {
 if (!isStaircaseWall()) return '';
 const sc = getStaircaseSettings();
@@ -373,7 +380,9 @@ const lowFirst = sp1.y >= sp2.y, q = shape ? 0.25 : 0.5;
 const smx = lowFirst ? sp1.x + (sp2.x - sp1.x) * q : sp2.x + (sp1.x - sp2.x) * q;
 const smy = lowFirst ? sp1.y + (sp2.y - sp1.y) * q : sp2.y + (sp1.y - sp2.y) * q;
 const sAngle = Math.atan2(sp2.y - sp1.y, sp2.x - sp1.x) * (180 / Math.PI);
-html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">${home ? `Unterkanten ab hier · Faustregel` : `Sicherheitslinie · ${safetyDist} cm`}</text>`;
+const plan = home && !!window.WandRoomPage && WandRoomPage.plan();
+if (plan) html += _stairsPlanLabel(shape, sAngle);                       // "Dein Raum": larger, and only as much as fits
+else html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">${home ? `Unterkanten ab hier · Faustregel` : `Sicherheitslinie · ${safetyDist} cm`}</text>`;
 }
 const dir = sc.direction || 'ascending';
 const arrowSize = 8;
@@ -384,11 +393,11 @@ const ax1 = endPt.x - arrowSize * Math.cos(angle - 0.4);
 const ay1 = endPt.y - arrowSize * Math.sin(angle - 0.4);
 const ax2 = endPt.x - arrowSize * Math.cos(angle + 0.4);
 const ay2 = endPt.y - arrowSize * Math.sin(angle + 0.4);
-html += `<polygon points="${endPt.x},${endPt.y} ${ax1},${ay1} ${ax2},${ay2}" fill="#6366f1" opacity="0.45"/>`;
+html += `<polygon points="${endPt.x},${endPt.y} ${ax1},${ay1} ${ax2},${ay2}" fill="#6366f1" opacity="0.45" class="staircase-arrow"/>`;
 const startPt = toSvg(sc.startXcm || ep.x1, sc.startYcm || ep.y1);
 const endPtSvg = toSvg(sc.endXcm || ep.x2, sc.endYcm || ep.y2);
-html += `<circle cx="${startPt.x}" cy="${startPt.y}" r="3" fill="#6366f1" opacity="0.5"/>`;
-html += `<circle cx="${endPtSvg.x}" cy="${endPtSvg.y}" r="3" fill="#6366f1" opacity="0.5"/>`;
+html += `<circle cx="${startPt.x}" cy="${startPt.y}" r="3" fill="#6366f1" opacity="0.5" class="staircase-end"/>`;
+html += `<circle cx="${endPtSvg.x}" cy="${endPtSvg.y}" r="3" fill="#6366f1" opacity="0.5" class="staircase-end"/>`;
 const slopePct = sc.risePercent || sc.slopePercent || 30;
 const midX = (p1.x + p2.x) / 2;
 const midY = (p1.y + p2.y) / 2;

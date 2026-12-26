@@ -43,6 +43,7 @@ return { x: p.x, y: p.y, w, h, round, corner: look && look.round ? Math.min(w, h
 };
 function _wgShape(s, out, attrs) {
 if (s.svg) return `<g stroke="currentColor" stroke-width="${_wgNum(2 * out)}" stroke-linejoin="round"${attrs}>${s.svg}</g>`;
+if (s.pts) return `<polygon points="${s.pts}"${out ? ` stroke="currentColor" stroke-width="${_wgNum(2 * out)}" stroke-linejoin="round"` : ''}${attrs}/>`;
 const ex = out + (s.lift || 0) * s.w, ey = out + (s.lift || 0) * s.h;
 return s.round ? `<ellipse cx="${_wgNum(s.x + s.w / 2)}" cy="${_wgNum(s.y + s.h / 2)}" rx="${_wgNum(s.w / 2 + ex)}" ry="${_wgNum(s.h / 2 + ey)}"${attrs}/>`
 : `<rect x="${_wgNum(s.x - ex)}" y="${_wgNum(s.y - ey)}" width="${_wgNum(s.w + 2 * ex)}" height="${_wgNum(s.h + 2 * ey)}"${s.corner || out ? ` rx="${_wgNum(s.corner + (out ? out + 2 : 0))}"` : ''}${attrs}/>`;
@@ -54,6 +55,7 @@ const o = d.frameId === f.id && d._over;
 return { x: o ? o.x : 0, y: o ? o.y : 0, lift: _isHeavy(f) ? 0.0075 : 0.015 };
 };
 WandGlow._pictures = function (skip) {
+if (window.WandRoomPage && WandRoomPage.plan()) return [];      // on the blueprint a picture is an outline: nothing to leave free
 const own = state.frames.filter(f => !skip || !skip.has(f.id)).map(f => WandGlow.shapeOf(f)), flat = window.WandRoomUI ? WandRoomUI.flat() : null;
 return own.concat((flat || []).filter(u => !u.open).flatMap(u => WandRoom.stateOf(state, u.wallId).frames.map(f => WandGlow.shapeOf(f, u.x, u.y))));
 };

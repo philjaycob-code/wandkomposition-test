@@ -10,7 +10,33 @@ custom:     { label: 'Sperrfläche',          color: '#78909c', clearanceCm: 0, 
 niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  blocks: 'frame' },   // a recess in the wall (W2, schema 20)
 };
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
-WandZones.builtIn = z => ['window', 'door', 'outlet', 'switch', 'niche'].includes(z.kind);
+WandZones.builtIn = z => z.kind !== 'furniture' || !!(z.furniture && WandZones.BUILT_IN_MODELS.includes(z.furniture.model));
+WandZones.BUILT_IN_MODELS = ['lavabo', 'heizkoerper', 'cheminee'];
+WandZones.isArea = z => z.kind === 'no-drill' || z.kind === 'custom';
+WandZones.sides = function (b, wall) {
+const cut = x => (window.WandShape ? WandShape.ceilingY(wall, x) : 0), up = Math.max(cut(b.x), cut(b.x + b.width));
+return { left: b.x, right: wall.width - b.x - b.width, top: b.y - up, bottom: wall.height - b.y - b.height, slope: up > 0.05 };
+};
+WandZones.place = function (b, what, cm, wall) {
+const s = WandZones.sides(b, wall);
+if (what === 'left') b.x = cm;
+else if (what === 'right') b.x += s.right - cm;
+else if (what === 'top') b.y += cm - s.top;
+else if (what === 'bottom') b.y += s.bottom - cm;
+else if (what === 'width') b.width = cm;
+else if (what === 'height') { b.y += b.height - cm; b.height = cm; }
+};
+WandZones.freeX = function (z, wall, pictures = []) {
+const end = Math.max(0, wall.width - z.width), mid = end / 2, others = (wall.zones || []).filter(q => q.id !== z.id);
+const hits = (list, x, m) => list.filter(q => x < q.x + q.width + m && x + z.width > q.x - m && z.y < q.y + q.height && z.y + z.height > q.y).length;
+const fixed = others.filter(WandZones.builtIn), loose = [...pictures, ...others.filter(q => !WandZones.builtIn(q))];
+let best = mid, least = 1e4;
+for (let d = 0; d <= mid + 2; d += 2) for (const x of [Math.max(0, mid - d), Math.min(end, mid + d)]) {
+const cost = hits(fixed, x, 4) * 1e4 + (WandZones.sides({ ...z, x }, wall).top < 0 ? 1e4 : 0) + hits(loose, x, 2) * 1e3 + Math.abs(x - mid);
+if (cost < least) { least = cost; best = x; }
+}
+return Math.round(best * 10) / 10;
+};
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
 WandZones.CABLE_LANE_CM = 20;
 WandZones.HOLE_TOL_CM = 0.05;

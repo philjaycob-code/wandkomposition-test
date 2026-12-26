@@ -118,7 +118,11 @@ for (const q of WandStuds.nails()) for (const x of q.xs) { const r = WandStuds.a
 return [...out.values()].sort((a, b) => a.c - b.c);
 };
 WandStuds._asking = null;     // middle of a computed stud that was not there: where is the next one?
-WandStuds._draft = {};        // edges typed so far, row → { l, r }
+WandStuds._draft = {};        // edges typed so far: the stud they belong to → { l, r }. The stud (its saved middle, or 'new'), not its row: another stud may come before it
+WandStuds.rows = st => [...st.found].sort((a, b) => a.c - b.c);
+const _snKey = i => { const st = WandStuds.of(), r = st && WandStuds.rows(st)[i]; return r ? String(r.c) : 'new'; };
+WandStuds.draft = i => WandStuds._draft[_snKey(i)] || {};
+WandStuds.waiting = () => { const st = WandStuds.of(); return !!st && Array.from({ length: st.found.length + 1 }, (_, i) => WandStuds.draft(i)).some(d => d.l != null || d.r != null); };
 WandStuds._help = false;
 WandStuds.change = function (fn) {
 const st = WandStuds.of() || WandStuds.blank();
@@ -126,6 +130,28 @@ fn(st);
 state.wall.studs = WandStuds.sanitize(st);
 saveToHistory(); refreshUI();
 if (window.WandHome) WandHome.update();
+};
+WandStuds.unsettled = function (pane) {
+const wrong = [...pane.querySelectorAll('.studs [aria-invalid]')], st = WandStuds.of(), where = `Zwischen 0 und ${_snLen(state.wall.width)} von links.`;
+const word = [...pane.querySelectorAll('.studs input[data-stud-edge]')].find(i => i.value.trim() && i.value !== i.defaultValue && !_snOn(_snRead(i))), bad = wrong.find(i => !i.dataset.studEdge);
+if (word) return [`[data-stud-edge="${word.dataset.studEdge}"]`, _snRead(word) == null ? WandUnits.unreadText() : where, '.studs-edges'];
+if (bad) return bad.hasAttribute('data-stud-c') ? [`[data-stud-c="${bad.dataset.studC}"]`, where, _snBox(bad)] : ['[data-stud-width]', _snWide(), _snBox(bad)];
+if (!st || st.material !== 'drywall' || st.by !== 'edges') return null;
+const rows = WandStuds.rows(st), take = [];
+for (let i = 0; i <= rows.length; i++) {
+const d = WandStuds.draft(i), r = rows[i];
+if (d.l == null && d.r == null) continue;                                 // nothing typed, or emptied again
+const l = d.l ?? (r && r.w ? r.c - r.w / 2 : null), rr = d.r ?? (r && r.w ? r.c + r.w / 2 : null), other = d.l == null ? 'l' : 'r', one = d.l == null || d.r == null;
+const at = side => `[data-stud-edge="${i}:${side}"]`, miss = [at(other), `Miss auch die ${other === 'l' ? 'linke' : 'rechte'} Kante dieses Ständers.`, '.studs-edges'];
+if (l == null || rr == null || (one && !_snFits(l, rr))) return miss;     // the saved edge does not go with the new one: the stud is somewhere else, both edges are
+const a = Math.min(l, rr), b = Math.max(l, rr);
+if (!_snOn(a) || !_snOn(b)) return [at(_snOn(l) ? 'r' : 'l'), where, '.studs-edges'];
+if (!_snFits(a, b)) return [at('r'), `${_snWide()} Miss beide Kanten desselben Ständers.`, '.studs-edges'];
+take.push([r || null, { c: _snR((a + b) / 2), w: _snR(b - a) }]);
+}
+WandStuds._draft = {};
+if (take.length) WandStuds.change(now => { for (const [r, q] of take) { const i = r ? now.found.indexOf(r) : -1; if (i >= 0) now.found[i] = q; else now.found.push(q); } });
+return null;
 };
 WandStuds.shift = function (dx) {
 const loose = state.frames.filter(f => !f.locked), all = loose.map(f => f.id);
@@ -141,8 +167,8 @@ if (!studs.length) return '';
 const top = toSvg(0, 0).y, h = scale(state.wall.height);
 return `<g class="studs-layer" pointer-events="none" aria-hidden="true">${studs.map(t => {
 const x = toSvg(t.c - t.w / 2, 0).x, w = Math.max(2, scale(t.w));
-const strip = t.found ? `<rect x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue)" fill-opacity="0.32"/>`
-: `<rect x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue);stroke:var(--blue)" fill-opacity="0.07" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.6"/>`;
+const strip = t.found ? `<rect class="stud-found" x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue)" fill-opacity="0.32"/>`
+: `<rect class="stud-guess" x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue);stroke:var(--blue)" fill-opacity="0.07" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.6"/>`;
 const ask = !t.found && unsure.has(t.c), tag = t.found || ask ? `${WandUnits.formatValue(t.c, 1)}${ask ? '?' : ''}` : '';
 const cx = x + w / 2, tw = tag.length * 6 + 12;
 return strip + (tag ? `<rect x="${cx - tw / 2}" y="${top + 6}" width="${tw}" height="16" rx="8" style="fill:${ask ? 'var(--yellow)' : 'var(--blue)'}"/><text x="${cx}" y="${top + 17.5}" text-anchor="middle" font-size="10" font-weight="600" fill="${ask ? '#0c0c0f' : '#fff'}">${tag}</text>` : '');
@@ -162,6 +188,8 @@ out += r.level === 'good' && r.stud.found ? `<circle cx="${p.x}" cy="${p.y}" r="
 }
 return `<g class="studs-nails" pointer-events="none" aria-hidden="true">${out}</g>`;
 };
+const _snOn = v => v != null && v >= 0 && v <= state.wall.width + 0.02;                       // on the wall; the last hundredth of an inch may round up
+const _snFits = (l, r) => _snR(r - l) >= 1 && _snR(r - l) <= 20;                              // two edges of one stud
 const _snIn = () => WandUnits.isImperial();
 const _snU = () => (_snIn() ? 'Zoll' : 'cm');
 const _snV = cm => (_snIn() ? String(+WandUnits.formatValue(cm, 1)) : WandUnits.formatValue(cm, 1));
@@ -170,6 +198,13 @@ const _snKind = () => (_snIn() ? 'type="text" inputmode="text" data-figure autoc
 const _snLen = cm => `${_snV(cm)} ${_snU()}`;
 const _snNote = q => (_snIn() ? q.note.replace(/, \d+ Zoll/, '') : q.note);       // beside "16 Zoll" only "USA"
 const _snWide = () => (_snIn() ? 'Ein Ständer ist 0.4 bis 7.8 Zoll breit.' : 'Ein Ständer ist 1 bis 20 cm breit.');
+const _snBox = el => (el.closest('.rp-fig-in') ? '.rp-fig-in' : '.studs-field');
+WandStuds.unit = _snU;
+WandStuds.kind = () => `type="text" ${_snIn() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off"`;      // as `_snKind`, a text field in cm, too: what is no figure is answered
+WandStuds.figure = cm => String(+WandUnits.formatValue(cm, _snIn() ? 2 : 1));
+WandStuds.short = cm => `${+WandUnits.formatValue(cm, 1)} ${_snU()}`;
+WandStuds.note = _snNote;
+WandStuds.usual = () => (_snIn() ? 'Üblich sind in den USA 16 und 24 Zoll, in der Schweiz oft 24.6 Zoll.' : 'Üblich sind in den USA 40.6 cm (16 Zoll) und 61 cm (24 Zoll), in der Schweiz oft 62.5 cm.');
 const _snSeg = (key, now, opts, label) => `<div class="studs-seg" role="group" aria-label="${label}">${opts.map(([v, t, more]) => `<button type="button" class="studs-opt" data-studs="${key}:${v}" aria-pressed="${String(now === v)}"${more ? ` aria-description="${more}"` : ''}>${t}</button>`).join('')}</div>`;
 WandStuds.HELP = () => [
 ['Mit einem starken Magneten', 'Fahr langsam über die Wand. Er bleibt an den Schrauben hängen. Sie sitzen nicht immer in der Mitte.'],
@@ -193,13 +228,13 @@ if (st.by === 'center') {
 html += Array.from({ length: n }, (_, i) => `<label class="studs-field"><input ${_snKind()} data-stud-c="${i}" value="${rows[i] ? _snF(rows[i].c) : ''}" placeholder="${i ? 'Der nächste' : ''}" aria-label="Ständer ${i + 1}, Mitte in ${_snU()} von links"><span>${_snU()} von links</span></label>`).join('');
 } else {
 html += `<div class="studs-edges-head"><span>Linke Kante</span><span>Rechte Kante</span></div>` + Array.from({ length: n }, (_, i) => {
-const d = WandStuds._draft[i] || {}, r = rows[i], l = d.l ?? (r && r.w ? r.c - r.w / 2 : r ? r.c : null), rr = d.r ?? (r && r.w ? r.c + r.w / 2 : null);
+const d = WandStuds.draft(i), r = rows[i], l = d.l ?? (r && r.w ? r.c - r.w / 2 : r ? r.c : null), rr = d.r ?? (r && r.w ? r.c + r.w / 2 : null);
 return `<div class="studs-edges"><label class="studs-field"><input ${_snKind()} data-stud-edge="${i}:l" value="${l == null ? '' : _snF(l)}" aria-label="Ständer ${i + 1}, linke Kante in ${_snU()} von links"><span>${_snU()}</span></label><label class="studs-field"><input ${_snKind()} data-stud-edge="${i}:r" value="${rr == null ? '' : _snF(rr)}" aria-label="Ständer ${i + 1}, rechte Kante in ${_snU()} von links"><span>${_snU()}</span></label></div>`;
 }).join('');
 }
 const m = WandStuds.measured(st), std = WandStuds.standard(m), measuredW = st.found.find(q => q.w);
 if (st.by === 'edges' && measuredW) html += `<p class="studs-note">${_snLen(measuredW.w)} breit, gemessen.${m != null ? ` Abstand von Mitte zu Mitte ${_snLen(WandStuds.spacing(st))}.` : ''}</p>`;
-if (new Set(WandStuds.anchors(st).map(q => q.c)).size === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, _snLen(q.cm), _snNote(q)]), [0, 'Unklar']], 'Abstand der Ständer')}<p class="studs-note">${_snIn() ? 'Üblich sind in den USA 16 und 24 Zoll, in der Schweiz oft 24.6 Zoll.' : 'Üblich sind in den USA 40.6 cm (16 Zoll) und 61 cm (24 Zoll), in der Schweiz oft 62.5 cm.'}</p>${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
+if (new Set(WandStuds.anchors(st).map(q => q.c)).size === 1) html += `<p class="studs-q">Nur einen gefunden? Abstand wählen</p>${_snSeg('spacing', st.spacing, [...WandStuds.STANDARD.map(q => [q.cm, _snLen(q.cm), _snNote(q)]), [0, 'Unklar']], 'Abstand der Ständer')}<p class="studs-note">${WandStuds.usual()}</p>${st.spacing === 0 ? '<p class="studs-note">Dann zeichnet die App nur den gefundenen Ständer.</p>' : ''}`;
 else if (m != null && !(st.by === 'edges' && measuredW)) {
 html += `<p class="studs-note">Abstand ${_snLen(WandStuds.spacing(st))}${std && !_snIn() && (st.snap || Math.abs(std.cm - m) < 0.05) ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen sind berechnet.</p>`;
 if (std && Math.abs(std.cm - m) >= 0.05) html += st.snap ? `<button type="button" class="home-link" data-studs="snap:0">Gemessene ${_snLen(m)} nehmen</button>` : `<p class="studs-note">Üblich sind ${_snLen(std.cm)} (${_snNote(std)}).</p><button type="button" class="home-link" data-studs="snap:1">${_snLen(std.cm)} nehmen</button>`;
@@ -235,10 +270,43 @@ if (unsure.length) html += `<div class="studs-card is-warn"><h3>Ist dort wirklic
 html += `<div class="studs-card"><h3>Woran hängt was?</h3><ol class="studs-hold">${nails.map(q => { const fx = WandStuds.fixing(WandStuds.verdict(q, studs), st); return `<li><span class="studs-no">${q.no}</span><span><b>${fx.title}</b><small>${fx.text}</small></span></li>`; }).join('')}</ol></div>`;
 return html;
 };
+const _snRead = el => { const v = WandUnits.getInputValue(el); return Number.isFinite(v) ? v : null; };
+const _snAgain = sel => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+WandStuds.typed = function (t, go) {
+const v = _snRead(t), again = sel => { if (go) _snAgain(sel); }, none = v == null && (!!t.value.trim() || WandUnits.unread(t));      // letters are no figure, and not an emptied field either (a number field then says it is empty): no stud goes for them
+if (t.matches('[data-stud-c]')) {
+const i = Number(t.dataset.studC);
+if (none || (v != null && !_snOn(v))) { WandHome.fieldError(t, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, _snBox(t)); return false; }
+WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); if (v == null) rows.splice(i, 1); else rows[i] = { c: v, w: null }; st.found = rows; });
+again(`[data-stud-c="${v == null ? i : Math.min(i + 1, 11)}"]`);
+} else if (t.matches('[data-stud-edge]')) {
+const [i, side] = t.dataset.studEdge.split(':'), key = _snKey(i), r = WandStuds.rows(WandStuds.of() || WandStuds.blank())[i], other = side === 'l' ? 'r' : 'l';
+if (none || (v != null && !_snOn(v))) {
+if (WandStuds._draft[key]) delete WandStuds._draft[key][side];           // what was typed there before it does not count any more
+WandHome.fieldError(t, none ? WandUnits.unreadText() : `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-edges'); return false;
+}
+const d = WandStuds._draft[key] = { ...(WandStuds._draft[key] || {}), [side]: v }, twin = t.closest('.studs-edges').querySelector(`[data-stud-edge="${i}:${other}"]`), both = d.l != null && d.r != null;
+let l = d.l, rr = d.r;
+if (!both && v != null && r && r.w && twin && _snOn(_snRead(twin))) {      // one edge of a measured stud is corrected: the other one is known
+const [a, b] = side === 'l' ? [v, r.c + r.w / 2] : [r.c - r.w / 2, v];
+if (_snFits(a, b)) { l = a; rr = b; }                                   // else the whole stud is somewhere else: it waits for the other edge
+}
+if (l != null && rr != null) {
+const a = Math.min(l, rr), b = Math.max(l, rr);
+if (!_snFits(a, b)) { WandHome.fieldError(t, `${_snWide()} Miss beide Kanten desselben Ständers.`, '.studs-edges'); return false; }
+delete WandStuds._draft[key];
+WandStuds.change(st => { const rows = WandStuds.rows(st); rows[Number(i)] = { c: _snR((a + b) / 2), w: _snR(b - a) }; st.found = rows; });
+again(!both && side === 'l' ? `[data-stud-edge="${i}:r"]` : `[data-stud-edge="${Math.min(Number(i) + 1, 11)}:l"]`);
+}
+} else if (t.matches('[data-stud-width]')) {
+if (v == null || v < 1 || v > 20) { WandHome.fieldError(t, _snWide(), _snBox(t)); return false; }
+WandStuds.change(st => { st.width = v; });
+}
+return true;
+};
 (function initStuds() {
 if (!WandStuds.on()) return;
-const num = el => { const v = WandUnits.getInputValue(el); return Number.isFinite(v) ? v : null; };
-const again = sel => { const el = document.querySelector(sel); if (el) el.focus({ preventScroll: true }); };
+const num = _snRead, again = _snAgain;
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-studs]');
 if (!b) return;
@@ -255,34 +323,13 @@ else if (key === 'by') { st.by = v; WandStuds._draft = {}; if (v === 'center') s
 else if (key === 'spacing') st.spacing = Number(v);
 else if (key === 'snap') st.snap = v === '1';
 else if (key === 'kind') st.kind = v;
+else if (key === 'drop') { const i = st.found.findIndex(q => q.c === Number(v)); if (i >= 0) st.found.splice(i, 1); delete WandStuds._draft[String(Number(v))]; }      // "Dein Raum": a found stud goes
 else if (key === 'gone') { st.missing.push(Number(v)); WandStuds._asking = Number(v); }
 else if (key === 'there') st.found.push({ c: Number(v), w: null });
 });
 if (key === 'gone') again('#studs-next'); else again(sel);
 });
-document.addEventListener('change', e => {
-const t = e.target;
-if (t.matches('[data-stud-c]')) {
-const i = Number(t.dataset.studC), v = num(t);
-if (WandUnits.unread(t) || (v != null && (v < 0 || v > state.wall.width))) { WandHome.fieldError(t, `Zwischen 0 und ${_snLen(state.wall.width)} von links.`, '.studs-field'); return; }
-WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); if (v == null) rows.splice(i, 1); else rows[i] = { c: v, w: null }; st.found = rows; });
-again(`[data-stud-c="${v == null ? i : Math.min(i + 1, 11)}"]`);
-} else if (t.matches('[data-stud-edge]')) {
-const [i, side] = t.dataset.studEdge.split(':'), v = num(t), d = WandStuds._draft[i] = { ...(WandStuds._draft[i] || {}), [side]: v };      // v null: the edge typed there before no longer counts
-if (WandUnits.unread(t)) { WandHome.fieldError(t, WandUnits.unreadText(), '.studs-edges'); return; }
-if (d.l != null && d.r != null) {
-const l = Math.min(d.l, d.r), r = Math.max(d.l, d.r);
-if (r - l < 1 || r - l > 20) { WandHome.fieldError(t, `${_snWide()} Miss beide Kanten desselben Ständers.`, '.studs-edges'); return; }
-delete WandStuds._draft[i];
-WandStuds.change(st => { const rows = [...st.found].sort((a, b) => a.c - b.c); rows[Number(i)] = { c: _snR((l + r) / 2), w: _snR(r - l) }; st.found = rows; });
-again(`[data-stud-edge="${Math.min(Number(i) + 1, 11)}:l"]`);
-}
-} else if (t.matches('[data-stud-width]')) {
-const v = num(t);
-if (v == null || v < 1 || v > 20) { WandHome.fieldError(t, _snWide(), '.studs-field'); return; }
-WandStuds.change(st => { st.width = v; });
-}
-});
+document.addEventListener('change', e => { if (!e.target.closest('#room-page')) WandStuds.typed(e.target, true); });      // in "Dein Raum" a figure counts when the press that left its field is over (room-page.js)
 document.addEventListener('submit', e => {
 if (e.target.id !== 'studs-ask') return;
 e.preventDefault(); e.stopPropagation();       // not the wall's size form

@@ -39,10 +39,11 @@ if (field && !half) _waTake(field === 'all');
 if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
 const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
-const _waCovered = i => [window.WandDialogs && WandDialogs.top(), document.getElementById('hang-mode')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
+const _waCovered = i => (!!window.WandRoomPage && WandRoomPage.on && !i.closest('#room-page'))
+|| [window.WandDialogs && WandDialogs.top(), document.getElementById('hang-mode')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
 const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility() && !_waCovered(i));
-const _waCorner = () => !!window.WandRoomUI && WandRoomUI.pending();
-const _WA_CODES = '.wc-code input, #home-wall-code';
+const _waCorner = () => !!window.WandRoomUI && !(window.WandRoomPage && WandRoomPage.on) && WandRoomUI.pending();
+const _WA_CODES = '.wc-code input';
 function _waTake(all) {
 const el = document.activeElement;
 if (el && el.matches('input, textarea') && (all || !el.matches(`[type="number"], [inputmode="decimal"], [inputmode="numeric"], [data-figure], ${_WA_CODES}`))) {
@@ -54,9 +55,9 @@ const back = el.isConnected ? el : el.id && document.getElementById(el.id);
 if (back) back.focus({ preventScroll: true });
 if (back && back.getAttribute('aria-invalid') === 'true' && !back.matches('[data-hang-field]')) return false;      // in "Aufhängen" the mark stays until the form is sent again
 if (code !== false && !WandColour.parse(code)) return false;                      // colour.js has said so and put the old code back
-if (el.id === 'home-wall-code' && !document.getElementById('room-colour-bad').hidden) return false;
 }
 }
+if (window.WandRoomPage && !WandRoomPage.settle(all)) return false;
 if (!all) return true;
 for (const form of new Set(_waOpenFigures().map(i => i.closest('form')))) {
 if (!form.isConnected) continue;
@@ -120,7 +121,7 @@ return;
 }
 WandAutosave.ask(why);
 }
-const _waHalf = () => (!!WandAutosave._half && WandAutosave._half === document.activeElement) || _waOpenFigures().length > 0 || _waCorner();
+const _waHalf = () => (!!WandAutosave._half && WandAutosave._half === document.activeElement) || _waOpenFigures().length > 0 || _waCorner() || (!!window.WandRoomPage && WandRoomPage.half());
 function _waFresh() {
 clearTimeout(WandAutosave._look);
 if (document.hidden || WandProjects.hasUnsavedChanges()) return;

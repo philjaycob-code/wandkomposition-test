@@ -5,6 +5,8 @@ WandTouch.DOUBLE_MS = 320;
 const plan = document.getElementById('wall-svg');
 if (!plan) return;
 const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]';
+const ROOM = '[data-room-add], [data-room-seam], [data-room-strip]', inRoom = () => !!window.WandRoomPage && WandRoomPage.on;      // "Dein Raum": pictures and furniture do not react, the chosen built-in thing does
+const inPlan = ROOM + ', [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
 let start = null, last = null, moved = false, lastTap = 0, pinchFrom = null;
 const local = t => { const r = plan.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
@@ -52,7 +54,7 @@ last = local(t); moved = false;
 way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
 way.track.add(t.clientX, t.clientY);
 if (window.WandSelect && WandSelect.on) { mode = 'select'; return; }          // home-select.js: a tap ticks, a drawn finger makes a rectangle
-mode = target.closest && target.closest(OBJECT) ? 'mouse' : 'wait';
+mode = target.closest && target.closest(inRoom() ? inPlan : OBJECT) ? 'mouse' : 'wait';
 if (mode === 'mouse') fire('mousedown', target, t);
 }, { passive: false });
 const move = once(e => {

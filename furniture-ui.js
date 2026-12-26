@@ -3,7 +3,9 @@ WandFurnitureUI.items = function () {
 return (window.WandIkeaFurniture && Array.isArray(WandIkeaFurniture.items)) ? WandIkeaFurniture.items : [];
 };
 WandFurnitureUI._category = null;
-const _fuCategory = () => WandFurnitureUI._category || (window.WandHome && WandHome.on() ? 'sofa' : WandFurniture.MODEL_IDS[0]);
+const _fuHome = () => document.documentElement.dataset.app === 'home';      // not WandHome.on(): it is asked while this file loads, before home-ui.js
+const _fuOffers = id => !_fuHome() || (id !== 'treppe' && !WandZones.BUILT_IN_MODELS.includes(id));
+const _fuCategory = () => (WandFurnitureUI._category && _fuOffers(WandFurnitureUI._category) ? WandFurnitureUI._category : _fuHome() ? 'sofa' : WandFurniture.MODEL_IDS[0]);
 WandFurnitureUI._colour = {};      // chosen colour of the bare form, per category
 WandFurnitureUI.colourButtons = function (model, current) {
 const list = WandFurniture.coloursFor(model);
@@ -42,8 +44,8 @@ WandFurnitureUI._render = function () {
 const kind = document.getElementById('furniture-kind'), list = document.getElementById('furniture-list');
 if (!kind || !list) return;
 const cat = _fuCategory();
-kind.innerHTML = WandFurniture.MODEL_IDS.map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')
-+ (window.WandStairs ? '<option value="treppe">Treppe</option>' : '');
+kind.innerHTML = WandFurniture.MODEL_IDS.filter(_fuOffers).map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')
++ (window.WandStairs && _fuOffers('treppe') ? '<option value="treppe">Treppe</option>' : '');
 kind.value = cat;
 if (cat === 'treppe') {                                                  // stairs-ui.js: four figures and the handrail
 _fuNote('treppe');
@@ -115,13 +117,13 @@ const btn = document.getElementById('btn-furniture-library');
 if (!btn) return;
 btn.addEventListener('click', WandFurnitureUI.open);
 document.getElementById('btn-furniture-close').addEventListener('click', WandFurnitureUI.close);
-document.querySelector('#furniture-overlay .furniture-fixed').addEventListener('click', e => {      // Zuhause: windows, doors, outlets … from here too
-const b = e.target.closest('[data-add-zone]');
-if (!b) return;
-WandFurnitureUI.close();
-const z = addZone(b.dataset.addZone);
-showRuleToast(`„${z.label}“ ist an der Wand. Grösse und Platz sind in der Karte anpassbar.`);
-});
+if (_fuHome()) {                                                          // what is built in is not furniture: the way to where it is
+const p = document.createElement('p');
+p.className = 'furniture-room';
+p.innerHTML = '<span>Fenster, Türen und Heizkörper findest du unter „Raum“.</span><button type="button" class="btn btn-secondary" id="btn-furniture-room">Zum Raum</button>';
+document.querySelector('#furniture-overlay .dialog-filters').before(p);
+p.lastElementChild.addEventListener('click', () => { WandFurnitureUI.close(); WandRoomPage.enter('ein'); });
+}
 document.getElementById('furniture-kind').addEventListener('change', e => { WandFurnitureUI._category = e.target.value; WandFurnitureUI._render(); });
 document.getElementById('furniture-list').addEventListener('click', e => { if (e.target.closest('#btn-stairs-add')) { WandFurnitureUI.close(); WandStairs.add(); } });
 document.getElementById('furniture-list').addEventListener('toggle', e => { WandFurnitureUI._ikea = e.target.open; }, true);

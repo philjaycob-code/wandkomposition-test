@@ -37,9 +37,22 @@ targetGapLine: flat ? { x1: a[e], y1: mid(a), x2: at, y2: mid(a) } : { x1: mid(a
 }
 return out;
 };
+WandMagnet.resting = () => (window.WandRoomPage && WandRoomPage.on ? [...state.frames, ...WandMagnet.things().filter(z => !WandZones.builtIn(z))].map(o => o.id) : []);
+WandMagnet.pullCorner = function (z, r, handle, low) {
+const tol = WandMagnet.tol(), W = state.wall.width, H = state.wall.height, rest = new Set([z.id, ...WandMagnet.resting()]), out = { guideX: null, guideY: null };
+const others = WandMagnet.things().filter(o => !rest.has(o.id)), round = v => Math.round(v * 10) / 10;
+const near = (v, max, lines) => (v < 0.05 || v > max - 0.05 ? null : lines.filter(at => Math.abs(at - v) <= tol).sort((a, b) => Math.abs(a - v) - Math.abs(b - v))[0] ?? null);
+const xs = [W / 2, ...others.flatMap(o => [o.x, o.x + o.width / 2, o.x + o.width])], ys = [H / 2, ...others.flatMap(o => [o.y, o.y + o.height / 2, o.y + o.height])];
+const right = r.x + r.width, bottom = r.y + r.height, four = v => Math.round(v * 1e4) / 1e4;
+if (handle.includes('w')) { const at = near(r.x, W, xs); if (at !== null && right - at >= 1) { r.x = round(at); r.width = four(right - r.x); out.guideX = at; } }
+if (handle.includes('e')) { const at = near(right, W, xs); if (at !== null && at - r.x >= 1) { r.width = four(round(at) - r.x); out.guideX = at; } }
+if (handle.includes('n')) { const at = near(r.y, H, ys); if (at !== null && bottom - at >= 1) { r.y = round(at); r.height = four(bottom - r.y); out.guideY = at; } }
+if (handle.includes('s') && !low) { const at = near(bottom, H, ys); if (at !== null && at - r.y >= 1) { r.height = four(round(at) - r.y); out.guideY = at; } }
+return out;
+};
 WandMagnet.pullZone = function (z, x, y, carried, orig) {
 const tol = WandMagnet.tol(), W = state.wall.width, H = state.wall.height, w = z.width, h = z.height;
-const skip = new Set([z.id, ...carried]);
+const skip = new Set([z.id, ...carried, ...WandMagnet.resting()]);
 const others = [...state.frames, ...WandMagnet.things()].filter(o => !skip.has(o.id));
 const out = { x, y, guideX: null, guideY: null, suggestions: [] };
 const near = snapToleranceCm();                                        // the wall catches from as far as it always did

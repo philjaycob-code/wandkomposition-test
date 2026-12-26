@@ -4479,17 +4479,6 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .room-pill text { font: 500 14px 'Onest', sans-serif; fill: var(--ink, #0c0c0f); font-variant-numeric: tabular-nums; }
 .room-pill path { fill: none; stroke: var(--ink, #0c0c0f); stroke-width: 1.6; }
 .room-pill:hover rect { fill: #e6e8ee; }
-.room-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 6px 0; }
-.room-top-map { display: flex; justify-content: center; }
-.room-top-map svg { max-width: 100%; height: auto; }
-.room-top-map .room-map-wall { cursor: pointer; }
-.room-add-side { min-height: 44px; }
-.room-from-above { text-align: center; margin: 0; }
-.room-size-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-weight: 500; }
-.room-size-row .home-link { min-height: 44px; }
-.room-top-map .room-map-wall line:not(.room-map-hit) { vector-effect: non-scaling-stroke; stroke: #b9bcc6; stroke-width: 4px; stroke-linecap: round; }
-.room-top-map .room-map-wall.is-open line:not(.room-map-hit) { stroke: var(--ink, #0c0c0f); stroke-width: 9px; }
-.room-top-map .room-map-wall text { fill: var(--ink, #0c0c0f); font-weight: 600; }
 
 /* ---- Bewegung (feel.js, docs/DESIGN.md "Bewegung"): one motion for the whole app ---- */
 :root {
@@ -4506,9 +4495,6 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 }
 /* Figures keep their width while they change (Onest has tnum). */
 #wall-svg text, .nail-figure, .full-step b, .room-pill text, input[type="number"], .hs-size, .drill-table td, .studs-field input { font-variant-numeric: tabular-nums; }
-.room-map-colour { stroke: #8b8e99; stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
-.room-colour-now { display: inline-flex; align-items: center; gap: 8px; }
-.room-colour-now i { width: 18px; height: 18px; border-radius: 5px; border: 1px solid #c9ccd4; display: inline-block; }
 .room-units { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .room-units > span { margin-right: 4px; color: var(--text-muted, #5f6270); font-size: 14px; }
 .room-unit { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--quiet, #f1f2f5); color: var(--ink, #0c0c0f); font: 500 14px 'Onest', sans-serif; cursor: pointer; }
@@ -4543,11 +4529,7 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .hc-stairs-low { background: #fdeceb; }
 .tpl-thumb > .tpl-stair { fill: none; stroke: #8f7c62; stroke-width: 2; stroke-dasharray: 5 3; }
 .tpl-check[hidden] { display: none; }
-/* The form of the wall in "Dein Raum" (wall-shape.js) */
-.room-shape { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; align-items: center; margin: 10px 0 4px; }
-.room-shape > span { font-size: 14px; color: var(--text-muted, #5f6270); margin-right: 4px; }
-.room-shape-kind { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 8px; border: 1.5px solid transparent; border-radius: 13px; background: var(--quiet, #f1f2f5); color: var(--text, #15161a); font: inherit; font-size: 13px; cursor: pointer; }
-.room-shape-kind[aria-pressed="true"] { border-color: currentColor; background: #fff; }
+/* A niche on its card (wall-shape.js) */
 .iez-niche { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 4px; }
 .iez-niche small { flex-basis: 100%; padding-left: 34px; color: var(--text-muted, #5f6270); font-size: 13px; }
 

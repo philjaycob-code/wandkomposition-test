@@ -1341,6 +1341,7 @@ if (window.renderZonesSvg) html += renderZonesSvg();
 if (window.WandStuds) html += WandStuds.svg();
 if (window.renderDatumsSvg) html += renderDatumsSvg();
 if (window.renderRailSvg) html += renderRailSvg();
+if (window.WandRoomPage) html += WandRoomPage.stairsSvg();        // "Dein Raum": the stairs can be chosen (they are drawn above)
 if (window.renderGuideSvg) html += renderGuideSvg();
 const calm = !!window.WandHome && WandHome.calm();
 if (state.showConstraintLines && !calm) html += renderConstraintLines();
@@ -1348,8 +1349,9 @@ const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
 const order = drawOrder(), drawn = dragIds ? [...order.filter(f => !dragIds.has(f.id)), ...order.filter(f => dragIds.has(f.id))] : order;
 if (window.WandGlow) html += WandGlow.chosen();          // Zuhause: the soft glow around what is chosen, on the wall and under every picture
-for (const f of drawn) html += renderFrame(f);
-html += noDrillFramesSvg(_drawnHoles());
+const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum": pictures are pale outlines
+for (const f of drawn) html += blue ? WandRoomPage.frameSvg(f, toSvg(f.x, f.y).x, toSvg(f.x, f.y).y, scale(f.width), scale(f.height)) : renderFrame(f);
+if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: no picture is there to be drilled for
 if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
@@ -1362,9 +1364,10 @@ html += renderGroupOverlays();
 if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
-if (!(window.WandFocus && WandFocus.on)) html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
+if (!(window.WandFocus && WandFocus.on) && !(window.WandRoomPage && WandRoomPage.on)) html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
 ? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, '', WandHome.small() ? origin.x : null)      // the stair shows itself
 : `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
+if (window.WandRoomPage) html += WandRoomPage.seekSvg();         // "Dein Raum": the line that looks for a stud
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
 html += focus;
@@ -1862,6 +1865,7 @@ if (isEffectivePanMode()) {
 startCanvasPan(e);
 return;
 }
+if (window.WandRoomPage && WandRoomPage.on) { onZoneSvgMouseDown(e); return; }       // "Dein Raum": what is built in, no picture and no furniture
 if (window.onZoneSvgMouseDown && onZoneSvgMouseDown(e)) return;
 if (window.onGuideSvgMouseDown && onGuideSvgMouseDown(e)) return;
 const el = e.target.closest('[data-frame-id]');
@@ -3903,9 +3907,9 @@ if (!same) fitView();
 applyAndCommit();
 saveToHistory();
 refreshAll();
-const card = document.getElementById('home-ready');
-const high = was !== height && !(card && card.dataset.ask === 'outside') && tooHighText();      // that card names the same pictures and leads there (MZ-2)
-const side = !same && width < before && WandChecks.onlyWarns() && window.WandReady && !card ? WandReady.outsideText(high ? ['top', 'slope'] : []) : '';
+const card = document.getElementById('home-ready'), seen = !!window.WandReady && WandReady.seen();      // in "Dein Raum" the card is there but not seen
+const high = was !== height && !(seen && card && card.dataset.ask === 'outside') && tooHighText();      // that card names the same pictures and leads there (MZ-2)
+const side = !same && width < before && WandChecks.onlyWarns() && window.WandReady && !WandReady.seen() ? WandReady.outsideText(high ? ['top', 'slope'] : []) : '';
 if (high || side) showRuleToast([high, side].filter(Boolean).join(' '));
 return true;
 }
@@ -5063,7 +5067,7 @@ WandProjects._showToast(WandWords.say('Das Beispiel würde die Wand für alle Va
 return;
 }
 if (window.WandHome && WandHome.on() && !_wallUntouched()) {
-WandDialogs.confirm('Das Beispiel ersetzt, was an dieser Wand ist: Bilder, Möbel und Masse. Danach wird dein Plan so gespeichert.\n\nDirekt danach bringt „Rückgängig“ alles zurück, später vielleicht nicht mehr.',
+WandDialogs.confirm('Das Beispiel ersetzt, was an dieser Wand ist: Bilder, Möbel, Masse und alles, was im Raum eingebaut ist. Danach wird dein Plan so gespeichert.\n\nDirekt danach bringt „Rückgängig“ alles zurück, später vielleicht nicht mehr.',
 { title: 'Beispiel laden?', ok: 'Beispiel laden', danger: true, calm: true },
 () => { _loadExample(); WandImagePool.showUndoToast('Das Beispiel ist jetzt an der Wand.', () => undo(), 7000); });
 return;
