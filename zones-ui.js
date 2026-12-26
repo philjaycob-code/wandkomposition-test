@@ -184,7 +184,7 @@ const calm = WandHome.calm(), selId = getEditMode() === 'zones' ? state.ui.selec
 const seen = z => _ZONE_ORDER.includes(z.kind);
 const holes = !calm ? []
 : [...WandZones.framesForCheck(state.frames), ...(window.WandLedge ? WandLedge.asFrames(state) : [])].flatMap(f => f.drillPoints);
-const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, 0.05));
+const hit = z => holes.some(p => WandZones.nearCable([z], state.wall, p.x, p.y, WandZones.HOLE_TOL_CM));
 let out = `<g class="wall-zones"><g pointer-events="none">${zones.filter(z => !calm || z.id === selId || hit(z)).map(_cableLanesSvg).join('')}</g>`;
 const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind));
 let top = '', glow = '';

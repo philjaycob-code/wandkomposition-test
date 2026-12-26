@@ -55,7 +55,7 @@ for (const l of WandZones.cableLanes({ ...z, cables: c.level ? 'both' : z.cables
 }
 return out;
 };
-WandSafety.near = function (zones, wall, country, x, y, tol = 0.05, ends) {
+WandSafety.near = function (zones, wall, country, x, y, tol = WandZones.HOLE_TOL_CM, ends) {
 const hits = WandSafety.lanes(zones, wall, country, ends).filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 return hits.find(l => l.why.includes(' bei ')) || hits[0] || null;
 };
@@ -72,7 +72,7 @@ const zone = g.zones.find(z => z.id === h.zoneId);
 return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das Loch liegt zu nah an „${zone.label}“.` };
 });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
-const inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + 0.05 && x < l.x + l.width - 0.05 && y > l.y + 0.05 && y < l.y + l.height - 0.05);
+const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
 for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);

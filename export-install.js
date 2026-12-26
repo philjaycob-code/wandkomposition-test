@@ -46,11 +46,11 @@ const wall = { width: wallW / 10, height: wallH / 10 };
 const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ kind: z.kind, label: z.label, cables: z.cables, furniture: z.furniture, niche: z.niche,
 x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 }));
 const cable = (xMm, yMm) => {
-const c = window.WandZones ? WandZones.nearCable(zones, wall, xMm / 10, yMm / 10, 0.05) : null;
+const c = window.WandZones ? WandZones.nearCable(zones, wall, xMm / 10, yMm / 10, WandZones.HOLE_TOL_CM) : null;
 if (c) return { cable: c.zone.label };
 const r = model.room, x = xMm / 10, y = yMm / 10;                    // joined at corners: real corners only, and cables coming round them
-const l = opts.country && window.WandSafety ? WandSafety.near(zones, wall, opts.country, x, y, 0.05, r ? { left: !!r.left, right: !!r.right } : undefined)
-|| (r ? WandExport.safetyLanes(model, opts.country).find(q => q.wallId && x > q.x && x < q.x + q.width && y > q.y + 0.05 && y < q.y + q.height - 0.05) : null) : null;
+const l = opts.country && window.WandSafety ? WandSafety.near(zones, wall, opts.country, x, y, WandZones.HOLE_TOL_CM, r ? { left: !!r.left, right: !!r.right } : undefined)
+|| (r ? WandExport.safetyLanes(model, opts.country).find(q => q.wallId && x > q.x && x < q.x + q.width && y > q.y + WandZones.HOLE_TOL_CM && y < q.y + q.height - WandZones.HOLE_TOL_CM) : null) : null;
 return l ? { cable: l.why } : {};
 };
 const rows = [];

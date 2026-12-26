@@ -12,6 +12,7 @@ niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
 WandZones.CABLE_LANE_CM = 20;
+WandZones.HOLE_TOL_CM = 0.05;
 WandZones.cablesOf = function (z) {
 return z.cables === undefined ? 'vertical' : Object.keys(WandZones.CABLES).includes(z.cables) ? z.cables : 'both';
 };
@@ -135,7 +136,7 @@ function _wzClearanceNote(z) {
 return z.clearanceCm > 0 ? ` (inkl. ${Number(z.clearanceCm).toFixed(1)} cm Abstand)` : '';
 }
 WandZones.findIssues = function (input, tol = 0) {
-const frameHits = [], drillHits = [], cableHits = [];
+const frameHits = [], drillHits = [], cableHits = [], holeTol = WandZones.HOLE_TOL_CM;
 for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z);
 const r = WandZones.expanded(z);
@@ -150,7 +151,7 @@ message: `${f.name} ragt ${d.toFixed(1)} cm in „${z.label}“${_wzClearanceNot
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
-const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > tol);
+const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > holeTol);
 if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length,
 message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z)}.` });
 }
@@ -159,8 +160,8 @@ message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z)
 if (input.wall) for (const f of input.frames || []) {
 for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z), r = kind.blocks === 'drill' ? WandZones.expanded(z) : null;
-const near = (f.drillPoints || []).filter(p => !(r && _wzInsideDepth(p.x, p.y, r) > tol))      // this hole is an error here already: say it once
-.map(p => WandZones.nearCable([z], input.wall, p.x, p.y, tol)).filter(Boolean), c = near[0];
+const near = (f.drillPoints || []).filter(p => !(r && _wzInsideDepth(p.x, p.y, r) > holeTol))      // this hole is an error here already: say it once
+.map(p => WandZones.nearCable([z], input.wall, p.x, p.y, holeTol)).filter(Boolean), c = near[0];
 if (c) cableHits.push({ frameIds: [f.id], zoneId: z.id, residual: c.depth, holes: near.length,
 message: kind.lanes === 'pipes'                                      // basin, radiator: a careful hint, not a measure
 ? `Bohrpunkt von ${f.name}: Hier können Leitungen zu „${z.label}“ liegen (${c.dir}).`
