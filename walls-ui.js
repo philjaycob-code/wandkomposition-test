@@ -58,7 +58,6 @@ return `<div class="wall-room" data-room-id="${escHtml(r.id)}">
 }
 function _afterWallSwap() {
 forgetVariantHistories();                                // they belong to the wall that was open
-letGoOfZone();
 if (window.fitView) fitView();
 _afterVariantSwap();
 }

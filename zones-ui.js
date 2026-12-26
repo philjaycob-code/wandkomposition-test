@@ -24,8 +24,10 @@ _syncEditModeUI();
 if (changed) { render(); renderZonesPanel(); }
 }
 function letGoOfZone() {
-if (window.WandHome && WandHome.on()) setEditMode('frames');
-if (state.ui) state.ui.selectedZoneId = null;
+if (!state.ui) return;
+state.zoneDrag = null;
+if (window.WandHome && WandHome.on()) { if (getEditMode() === 'zones') setEditMode('frames'); state.ui.selectedZoneId = null; }
+else if (!WandZones.list(state).some(z => z.id === state.ui.selectedZoneId)) state.ui.selectedZoneId = null;
 }
 function renderZoneInspector() {
 if (_inRoom()) { WandRoomPage.draw(); return; }                         // "Dein Raum" has the figures in its own sheet

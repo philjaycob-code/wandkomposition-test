@@ -213,7 +213,6 @@ if (!u || u.open || !WandWalls.switchTo(state, id)) return false;
 const k = state.view.pxPerCm * state.view.zoom, fitted = state.view.userAdjusted === false;
 cancelCameraAnimation();
 _ruShift(u, k);
-letGoOfZone();
 WandRoomUI._keepHistory(() => _afterVariantSwap(), 'replace');
 if (window.WandFull && WandFull.on()) { refreshUI(); WandFull.arrive(); return true; }
 if (fitted) { if (WandRoomUI.whole()) Object.assign(state.view, computeFitView()); else animateViewTo(computeFitView()); }
@@ -812,7 +811,6 @@ if (_ruGap()) showRuleToast(_ruGap());
 };
 WandRoomUI._done = function (stay) {
 if (!stay) WandRoomUI.closeSheet();
-letGoOfZone();
 WandRoomUI._keepHistory(() => _afterVariantSwap(), 'step');          // joining, separating, another angle: one undo step
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();

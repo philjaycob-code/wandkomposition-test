@@ -49,12 +49,14 @@ const l = WandCard.look(f);
 if (l.mat > 0 && l.mat <= 30 && l.bar >= 0.5 && l.bar <= 20) f.look = { barCm: l.bar, matCm: l.mat, round: false };
 };
 WandCard.setLooks = function (change, all, colour, matColour, f = WandCard.frame()) {
+WandCard.setLooks.left = [];
 if (!f) return false;
 if ('bar' in change && !(change.bar >= 0.5 && change.bar <= 20)) return false;
 if ('mat' in change && !(change.mat >= 0 && change.mat <= 30)) return false;
 const sized = 'bar' in change || 'mat' in change;
-const frames = (all ? state.frames : [f]).filter(x => !x.locked), back = !all && _noteFrames();
-for (const x of frames) {
+const frames = (all ? state.frames : [f]).filter(x => !x.locked), back = _noteFrames();
+const at = new Map(state.frames.map(x => [x, { x: x.x, y: x.y, width: x.width, height: x.height }]));
+const put = some => { for (const x of some) {
 const was = { x: x.x, y: x.y, w: x.width, h: x.height }, open = !!window.WandHang && WandHang.assumed(x);
 const l = WandCard.look(x), p = WandCard.picture(x);
 const small = sized && (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM);      // too small to say where the picture is
@@ -71,13 +73,20 @@ x.x = Math.max(0, Math.min(state.wall.width - x.width, cx - x.width / 2)); x.y =
 }
 if (next.mat && !l.mat && !x.matHex) x.matHex = WandCard.MAT_COLORS[0][0];      // a new passepartout is the white its tile shows
 x.look = { barCm: next.bar, matCm: next.mat, round: !!next.round };
-WandCard._makeRoom(x, was, frames);
+WandCard._makeRoom(x, was, some);
 }
-applyAndCommit(frames.map(x => x.id));
-if (back && _refusedSize(f, back)) return false;
+if (all && sized && some.length < frames.length) WandCard._keepOff(some, frames.filter(x => !some.includes(x)), at);
+};
+let left = [];
+if (all && sized) left = _putSizes(frames, put); else put(frames);
+if (left.length && frames.every(x => x === f || left.includes(x))) { back(); WandCard.setLooks.left = left; return false; }
+applyAndCommit(frames.filter(x => !left.includes(x)).map(x => x.id));
+if (!all && _refusedSize(f, back)) return false;
+WandCard.setLooks.left = left;
 saveToHistory(); refreshUI();
 return true;
 };
+WandCard.setLooks.left = [];
 WandCard._makeRoom = function (x, was, frames) {
 const dw = (x.width - was.w) / 2, dh = (x.height - was.h) / 2, cx = was.x + was.w / 2, cy = was.y + was.h / 2;
 if (Math.abs(dw) < 0.01 && Math.abs(dh) < 0.01) return;
@@ -90,6 +99,24 @@ if (row && !column) mx = ox > cx ? dw : -dw;
 if (column && !row) my = oy > cy ? dh : -dh;
 if (!mx && !my) continue;
 o.x = Math.max(0, Math.min(state.wall.width - o.width, o.x + mx)); o.y = Math.max(0, Math.min(state.wall.height - o.height, o.y + my));
+}
+};
+WandCard._keepOff = function (got, left, at) {
+const gap = (a, b) => ({ x: Math.max(b.x - a.x - a.width, a.x - b.x - b.width), y: Math.max(b.y - a.y - a.height, a.y - b.y - b.height) });      // under 0: they share that stretch
+const wall = { x: state.wall.width, y: state.wall.height }, side = { x: 'width', y: 'height' };
+const far = x => Math.min(...left.map(q => { const g = gap(at.get(x), at.get(q)); return Math.hypot(Math.max(0, g.x), Math.max(0, g.y)); })), dist = new Map(got.map(x => [x, far(x)]));
+const fast = [...left];                                  // who does not give way any more
+for (const x of [...got].sort((a, b) => dist.get(a) - dist.get(b))) {
+let went = false;
+for (const p of fast) {
+const was = gap(at.get(x), at.get(p)), now = gap(x, p), short = {};
+for (const k of ['x', 'y']) if (was[k] >= -0.005) short[k] = Math.min(6, Math.max(0, was[k])) - now[k];
+const ways = Object.keys(short), o = { x: 'y', y: 'x' };
+if (!ways.length || ways.some(k => short[k] < 0.005) || (ways.length === 1 && now[o[ways[0]]] > 0)) continue;      // they lay over each other before, or are far enough apart
+const k = ways.sort((a, b) => short[a] - short[b])[0], to = x[k] + (at.get(x)[k] < at.get(p)[k] ? -short[k] : short[k]);
+x[k] = Math.max(0, Math.min(wall[k] - x[side[k]], to)); went = true;
+}
+if (went) fast.push(x);
 }
 };
 WandCard._preview = function (colour, barCm, matCm, matColour = WandCard.MAT_COLORS[0][0]) {
@@ -409,9 +436,12 @@ if (!f) return false;
 const l = WandCard.look(f), change = {};
 if (part === 'round') change.round = l.round;
 else if (l[part] >= WandCard.LIMITS[part][0] && l[part] <= WandCard.LIMITS[part][1]) change[part] = l[part];      // a type's own figure may lie outside what the card offers: it is left as it is
-if (!WandCard.setLooks(change, true, part === 'bar' ? _hcColourOf(f, 'c') : null, part === 'mat' ? _hcColourOf(f, 'pc') : null)) return false;
-const who = state.frames.some(x => x.locked && x !== f) ? 'Alle Bilder ausser den gesperrten haben jetzt' : 'Alle Bilder haben jetzt';
-const done = part === 'bar' ? `${who} diese Leiste. Die Bilder behalten ihre Grösse.` : part === 'mat' ? `${who} dieses Passepartout. Die Bilder behalten ihre Grösse.` : `${who} diese Form.`, said = applyAndCommit.said;
+if (!WandCard.setLooks(change, true, part === 'bar' ? _hcColourOf(f, 'c') : null, part === 'mat' ? _hcColourOf(f, 'pc') : null)) {
+if (WandCard.setLooks.left.length) showRuleToast(_stayAsTheyAre(WandCard.setLooks.left));
+return false;
+}
+const who = state.frames.some(x => x.locked && x !== f) ? 'Alle Bilder ausser den gesperrten haben jetzt' : 'Alle Bilder haben jetzt', but = _butNot(WandCard.setLooks.left), size = but ? '' : ' Die Bilder behalten ihre Grösse.';      // with a name in it the sentence is long enough for a phone
+const done = part === 'bar' ? `${who} diese Leiste${but}.${size}` : part === 'mat' ? `${who} dieses Passepartout${but}.${size}` : `${who} diese Form.`, said = applyAndCommit.said;
 sayHeld({ rules: [], ...said, text: _andOver([done, said && said.text].filter(Boolean).join(' ')) });
 return true;
 };

@@ -988,6 +988,7 @@ state.selectedGuideId = null;
 state.drag = null;
 state.marquee = null;
 state.violations = [];
+if (window.letGoOfZone) letGoOfZone();
 if (window.clearSmartSpacingFull) clearSmartSpacingFull();
 };
 WandProjects.createNewProject = function() {
@@ -1128,6 +1129,7 @@ console.warn('[Migration] Legacy image migration failed:', err);
 });
 }
 }
+if (window.letGoOfZone) letGoOfZone();                   // a thing of the project that was open
 if (window.fitView) fitView();
 if (window.refreshAll) refreshAll();
 WandProjects.updateProjectHeader();

@@ -561,7 +561,7 @@ const c = state.constraints.find(x => x.id === id);
 const label = c ? (escHtml(c.userLabel) || describeConstraint(c)) : escHtml(id);      // goes into the page as it is
 return `${label}: widerspricht anderen harten Regeln`;
 });
-return { pos: r.pos, violations, rejected: r.rejected, edge: r.edge, out: r.out, solved: true };
+return { pos: r.pos, violations, rejected: r.rejected, edge: r.edge, out: r.out, stop: r.stop, solved: true };
 }
 function solveLegacy(movedFrameIds = null) {
 const movedSet = new Set(
@@ -704,14 +704,15 @@ default:                   return _ruleLabel(c, getFrame(c.frameA), c.frameB && 
 }
 }
 const _rulesInWords = rules => (rules.length > 2 ? `zum Beispiel: ${_ruleInWords(rules[0])}` : rules.map(_ruleInWords).join('. '));
-function _holdingRules(ids, asked, axes) {
+function _holdingRules(ids, asked, axes, beside = false) {
 if (!window.WandSolver || !WandSolver.isKiwiAvailable()) return [];
 const all = [...asked.keys()], now = _rulesNow(all), rules = WandSolver.getSolverId(state) === 'kiwi' ? now.rules : _legacyKeeps(now), from = [..._then.at.values()];
 const frames = state.frames.map(f => (asked.has(f.id) ? { ...f, ...Object.fromEntries(axes.map(k => [k, asked.get(f.id)[k]])) } : f));
-const reach = off => {
-const { pos } = WandSolver.solveInWall({ ...state, frames, constraints: rules.filter(c => !off.includes(c)) }, { movedFrameIds: all, passThrough: true, hold: now.hold, from });
-return ids.every(id => axes.every(k => Math.abs(pos[id][k] - asked.get(id)[k]) < 0.005));
+const miss = off => {
+const { pos } = WandSolver.solveInWall({ ...state, frames, constraints: rules.filter(c => !off.includes(c)) }, { movedFrameIds: all, passThrough: !beside, hold: now.hold, from });
+return Math.max(...ids.flatMap(id => axes.map(k => Math.abs(pos[id][k] - asked.get(id)[k]))));
 };
+const least = beside ? Math.max(0, miss(rules)) + 0.05 : 0.005, reach = off => miss(off) < least;
 if (reach([])) return [];
 const tied = WandSolver.tied({ constraints: rules }, ids), here = rules.filter(c => WandRules.referencesAny(c, tied) && axes.includes(WandRules.axis(c, CT)));
 let off = here.filter(c => WandRules.referencesAny(c, ids));
@@ -725,13 +726,21 @@ function _bringingRules(ids, edge) {
 const binding = getBindingDistanceRules(ids), block = edge.length ? getDistanceClusterForFrames(ids, binding) : [];
 return binding.filter(c => WandRules.referencesAny(c, edge) && WandRules.frameIds(c).every(id => block.includes(id)));
 }
-function _heldText(ids, asked, { edge = [], out = [], sized = false, axes } = {}) {
+function _heldText(ids, asked, { edge = [], out = [], stop = [], sized = false, axes } = {}) {
 ids = _own(ids); asked = new Map(ids.map(id => [id, asked.get(id)]));
 const was = id => _then.at.get(id) || { x: Infinity, y: Infinity };            // only where they were asked to go: put right by a hair beside it nobody is held
 const off = axes || ['x', 'y'].filter(k => ids.some(id => Math.abs(getFrame(id)[k] - asked.get(id)[k]) > 0.005 && Math.abs(asked.get(id)[k] - was(id)[k]) > 0.005));
 const back = ids.filter(id => off.some(k => Math.abs(getFrame(id)[k] - asked.get(id)[k]) > 0.005));
 if (!sized && back.length) ids = back;
-const rules = sized || !off.length ? [] : [...new Set([..._holdingRules(ids, asked, off), ..._bringingRules(ids, edge)])], n = rules.length;
+let rules = sized || !off.length ? [] : [...new Set([..._holdingRules(ids, asked, off), ..._bringingRules(ids, edge)])], n = rules.length;
+const inWay = stop.length && !edge.length && off.length ? WandZones.list(state).filter(z => stop.includes(z.id)) : [], party = inWay.length ? [...WandSolver.tied(state, ids)].filter(getFrame) : [];
+const zone = inWay.find(z => party.some(id => _atZone(getFrame(id), z))) || (!n && inWay[0]);
+if (zone && !n) {
+rules = _holdingRules(ids, asked, off, true);
+if (!rules.length) rules = _bringingRules(ids, party.filter(id => !ids.includes(id) && _atZone(getFrame(id), zone)));
+n = rules.length;
+if (!n && !ids.some(id => inWay.some(z => _atZone(getFrame(id), z)))) return { text: `${WandChecks.called(zone.label)} ist im Weg.`, rules };
+}
 const tied = n && WandSolver.tied(state, rules.flatMap(WandRules.frameIds)), axis = new Set(rules.map(c => WandRules.axis(c, CT)));
 const by = n && !edge.length ? ids.filter(id => tied.has(id) && off.some(k => axis.has(k) && Math.abs(getFrame(id)[k] - asked.get(id)[k]) > 0.005)) : [];
 if (by.length) ids = by;
@@ -742,7 +751,7 @@ if (at && !edge.length) return { text: at, rules };
 if (at) return { text: `${at} ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`, rules };
 const who = ids.length > 1 && ids.length === asked.size ? 'die Bilder' : _named(ids);
 const fast = n > 2 ? [] : [...new Set(rules.flatMap(WandRules.frameIds))].filter(id => !ids.includes(id) && getFrame(id) && getFrame(id).locked).map(id => WandChecks.called(getFrame(id).name));
-return { text: `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${fast.join(' und ')} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}`, rules };
+return { text: `${zone ? `${WandChecks.called(zone.label)} ist im Weg. ` : ''}${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${fast.join(' und ')} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}`, rules };
 }
 function _edgeText(moved, edge = [], out = [], sized = false, all = true) {
 const tied = out.filter(id => state.constraints.some(c => c.enabled !== false && WandRules.referencesAny(c, [id]))), one = moved.length === 1, lead = (one || !all) && _named(moved);
@@ -752,12 +761,12 @@ if (edge.length) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bil
 return tied.length ? `${who(tied)} ${tied.length === 1 ? 'ragt' : 'ragen'} jetzt über den Rand der Wand hinaus. Eine Regel hält ${tied.length === 1 ? 'das Bild' : 'die Bilder'} dort.` : '';
 }
 const _named = ids => (ids.length > 2 ? `${ids.length} Bilder` : ids.map(id => WandChecks.called(getFrame(id).name)).join(' und '));
-function _inTheWay(f, dir = '') {
-const touches = q => {
-const dx = Math.max(q.x - f.x - f.width, f.x - q.x - q.width), dy = Math.max(q.y - f.y - f.height, f.y - q.y - q.height);
+function _atZone(f, z, dir = '') {
+const q = WandZones.expanded(z), dx = Math.max(q.x - f.x - f.width, f.x - q.x - q.width), dy = Math.max(q.y - f.y - f.height, f.y - q.y - q.height);
 return (dir !== 'v' && dy < -0.05 && Math.abs(dx) < 0.05) || (dir !== 'h' && dx < -0.05 && Math.abs(dy) < 0.05);
-};
-const zone = WandZones.list(state).find(z => WandZones.kindOf(z).blocks === 'frame' && touches(WandZones.expanded(z)));
+}
+function _inTheWay(f, dir = '') {
+const zone = WandZones.list(state).find(z => WandZones.kindOf(z).blocks === 'frame' && _atZone(f, z, dir));
 if (zone) return `${WandChecks.called(zone.label)} ist im Weg.`;
 return state.constraints.some(c => c.enabled !== false && WandRules.referencesAny(c, [f.id])) ? 'Eine Regel hält das Bild an dieser Stelle.' : 'Das Bild hat dort keinen Platz.';
 }
@@ -903,27 +912,66 @@ if (window.WandImagePool) {
 WandImagePool._toastAlso = msg => { const b = _unsaid(msg); return b ? `${msg} ${b.text}` : msg; };
 }
 function _noteFrames() {
-const was = state.frames.map(f => [f, { ...f, ...(f.look && { look: { ...f.look } }), ...(f.hardware && { hardware: structuredClone(f.hardware) }), ...(f.assumedSize && { assumedSize: { ...f.assumedSize } }) }]);
+const nail = window.WandNail && WandNail._typed, typed = nail && structuredClone(nail);      // figures of nail points not complete yet: a turned picture drops them (hardware.js)
+const copy = f => ({ ...f, ...(f.look && { look: { ...f.look } }), ...(f.hardware && { hardware: structuredClone(f.hardware) }), ...(f.assumedSize && { assumedSize: { ...f.assumedSize } }) });
+const was = state.frames.map(f => [f, copy(f)]), quiet = () => { for (const [f, old] of was) { for (const k of Object.keys(f)) delete f[k]; Object.assign(f, copy(old)); } if (typed) WandNail._typed = structuredClone(typed); };      // the fields in their old order, too: two steps that show the same are the same text
 const back = () => {
-for (const [f, old] of was) { for (const k of Object.keys(f)) if (!(k in old)) delete f[k]; Object.assign(f, old); }
+quiet();
 if (state.ui) state.ui._lastSolvedPos = null;
 _moment = applyAndCommit.said = null; applyAndCommit.over = ''; applyAndCommit.out = [];
 if (window.WandLedge) WandLedge.remember(state);
 rememberRules(); refreshUI();
 };
 back.at = new Map(was.map(([f, old]) => [f.id, old]));
+back.quiet = quiet;                                      // the pictures alone, nothing drawn: for a try (_putSizes)
 return back;
+}
+function _ontoText(onto) {
+const ids = [...new Set(onto.map(q => q.id))], on = [...new Set(onto.map(q => WandChecks.called(q.zone.label)))];
+return `${_named(ids)} ${ids.length === 1 ? 'käme' : 'kämen'} auf ${on.length > 1 ? `${on.slice(0, -1).join(', ')} und ${on.at(-1)}` : on[0]} zu liegen.`;
 }
 function _refusedSize(f, back) {
 const { out } = applyAndCommit, far = k => q => Math.abs(q[k] - back.at.get(q.id)[k]) > 0.05, shoved = state.frames.filter(q => q.locked && q !== f && back.at.has(q.id) && (far('x')(q) || far('y')(q)));
-if (!out.length && !shoved.length) return false;
-const W = state.wall, side = shoved.some(far('x')) || out.some(id => { const q = getFrame(id); return q.x < -0.005 || q.x + q.width > W.width + 0.005; }), high = shoved.some(far('y')) || out.some(id => { const q = getFrame(id); return q.y < -0.005 || q.y + q.height > W.height + 0.005; });
+const onto = out.length || shoved.length || !window.WandSolver ? [] : WandSolver.shovedOn(state, [...back.at.values()]).filter(q => q.id !== f.id), onF = onto.map(q => getFrame(q.id));
+if (!out.length && !shoved.length && !onto.length) return false;
+const W = state.wall, side = shoved.some(far('x')) || onF.some(far('x')) || out.some(id => { const q = getFrame(id); return q.x < -0.005 || q.x + q.width > W.width + 0.005; }), high = shoved.some(far('y')) || onF.some(far('y')) || out.some(id => { const q = getFrame(id); return q.y < -0.005 || q.y + q.height > W.height + 0.005; });
 const on = c => c.enabled !== false && (WandRules.axis(c, CT) === 'x' ? side : high), tied = WandSolver.tied({ constraints: state.constraints.filter(on) }, [f.id]);
 const all = state.constraints.filter(c => on(c) && (c.priority <= 2 || (_then.rules.get(c.id) || {}).met || _met(c, new Map(state.frames.map(q => [q.id, q])))) && WandRules.referencesAny(c, tied)), rules = all.filter(c => WandRules.referencesAny(c, [f.id])), n = rules.length;
 back();
 const fast = !out.length ? [] : [...new Set(all.flatMap(WandRules.frameIds))].filter(id => id !== f.id && getFrame(id) && getFrame(id).locked);
-sayHeld({ rules, text: `Das geht hier nicht: ${out.length ? `${_named(out)} ${out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : `${_named(shoved.map(q => q.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${n ? ` ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` : ''}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}` });
+sayHeld({ rules, text: `Das geht hier nicht: ${out.length ? `${_named(out)} ${out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : onto.length ? _ontoText(onto) : `${_named(shoved.map(q => q.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${n ? ` ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` : ''}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}` });
 return true;
+}
+function _putSizes(frames, put, ids = some => some.map(f => f.id)) {
+const back = _noteFrames(), ui = state.ui = state.ui || {}, last = ui._lastSolvedPos;
+const pushed = (some, moved = ids(some)) => {
+back.quiet(); put(some);
+const { pos, solved } = solve(moved);
+ui._lastSolvedPos = last;
+return state.frames.filter(f => f.locked && pos[f.id] && (solved || !moved.includes(f.id)) && Math.max(Math.abs(pos[f.id].x - f.x), Math.abs(pos[f.id].y - f.y)) > 0.05).map(f => f.id);
+};
+const now = pushed(frames);
+if (!now.length) return [];
+const anyway = pushed([], ids(frames)), bad = some => pushed(some).some(id => !anyway.includes(id));      // a fixed rule that is not met moves it whatever the sizes are
+const tied = window.WandSolver ? WandSolver.tied(state, now) : new Set(frames.map(f => f.id));
+let kept = frames.filter(f => !tied.has(f.id));
+if (bad(kept)) kept = [];
+for (const f of frames) {                                // one after the other: two may be too much where each alone has room
+const more = kept.includes(f) ? kept : frames.filter(q => q === f || kept.includes(q));
+if (more !== kept && !bad(more)) kept = more;
+}
+back.quiet(); put(kept);
+return frames.filter(f => !kept.includes(f));
+}
+const _WHY_LEFT = 'weil sich sonst ein gesperrtes Bild verschieben müsste';
+const _allNamed = left => { const n = left.map(f => WandChecks.called(f.name)); return n.length > 3 ? `${n.slice(0, 2).join(', ')} und ${n.length - 2} weitere Bilder` : [n.slice(0, -1).join(', '), n.at(-1)].filter(Boolean).join(' und '); };
+const _butNot = left => (left.length ? `, nur ${_allNamed(left)} nicht, ${_WHY_LEFT}` : '');
+const _stayAsTheyAre = left => `${_allNamed(left)} ${left.length === 1 ? 'bleibt, wie es ist' : 'bleiben, wie sie sind'}, ${_WHY_LEFT}.`;
+function _putType(frames, put, done) {
+const left = _putSizes(frames, put, () => []);            // nobody is held at the place: the rules spread them to both sides
+applyAndCommit();
+const said = applyAndCommit.said;
+if (left.length) sayHeld({ rules: [], ...said, text: _andOver([left.length < frames.length && done, _stayAsTheyAre(left), said && said.text].filter(Boolean).join(' ')) });
 }
 function _liftMoved(moved, came) {
 const rest = state.frames.filter(f => !moved.includes(f)), stayed = rest.filter(f => !came.includes(f));
@@ -1034,7 +1082,7 @@ const moved = [...new Set(Array.isArray(movedFrameIds) ? movedFrameIds : (movedF
 if (window.WandLedge) WandLedge.follow(state);          // pictures on a ledge that moved come along
 const asked = new Map(moved.map(id => { const f = getFrame(id); return [id, { x: f.x, y: f.y }]; }));
 const hand = moved.length ? _own(moved) : _then.wall !== _wallSize() ? [] : state.frames.filter(f => { const t = _then.at.get(f.id); return t && Math.hypot(f.x - t.x, f.y - t.y) > 0.005; }).map(f => f.id);
-const { pos, violations, rejected, edge, out, solved } = solve(moved, passThrough);
+const { pos, violations, rejected, edge, out, stop, solved } = solve(moved, passThrough);
 for (const f of state.frames) {
 const p = pos[f.id], was = _then.at.get(f.id);
 if (!p || (!solved && movedSet.has(f.id))) continue;
@@ -1043,7 +1091,7 @@ for (const k of ['x', 'y']) f[k] = was && Math.abs(p[k] - was[k]) < 1e-6 ? was[k
 applyAndCommit.said = null; applyAndCommit.over = ''; applyAndCommit.out = out || [];
 if (state.drag && state.drag.active) state.drag.edge = edge;
 else {
-if (say) _sayStep(moved, asked, edge, out, hand, step);
+if (say) _sayStep(moved, asked, { edge, out, stop }, hand, step);
 rememberRules();
 }
 if (window.WandLedge) WandLedge.remember(state);
@@ -1054,9 +1102,9 @@ const cr = WandConflicts.afterCommit(state);
 if (cr.autoOpen) setTimeout(() => openConflictDialog(), 0);
 }
 }
-function _sayStep(moved, asked, edge, out, hand, began) {
+function _sayStep(moved, asked, at, hand, began) {
 const resized = id => { const t = _then.at.get(id), f = getFrame(id); return !!t && (t.width !== f.width || t.height !== f.height); };
-const sized = moved.some(resized), { hold } = _rulesNow(moved), held = _heldText(moved, asked, { edge, out, sized });
+const sized = moved.some(resized), { hold } = _rulesNow(moved), held = _heldText(moved, asked, { ...at, sized });
 const step = began && _stepped(), back = step ? _fetchBack(hand) : null, F = new Map(state.frames.map(f => [f.id, f]));
 const lost = state.constraints.filter(c => c.enabled !== false && c.priority > 2 && hold.has(c.id) && !_met(c, F) && !(held && held.rules.includes(c))), n = lost.length;
 const parts = [held, n && { text: `${n === 1 ? 'Eine Regel lässt' : `${n} Regeln lassen`} sich hier nicht ganz einhalten${n > 2 ? ', ' : ': '}${_rulesInWords(lost)}.`, rules: lost }, back && back.text && back].filter(Boolean);
@@ -1107,7 +1155,7 @@ if (window.WandInsight) WandInsight.saved();
 if (window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
 }
 function restoreSnapshot(snap) {
-const d = JSON.parse(snap);
+const d = JSON.parse(snap), wall = state.activeWallId;
 if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
 state.frames      = d.frames;
 state.constraints = d.constraints;
@@ -1149,6 +1197,8 @@ state.marquee = null;
 if (window.WandRoomUI) WandRoomUI.afterRestore(d);
 if (window.clearSmartSpacingFull) clearSmartSpacingFull();
 if (window.WandImagePool) WandImagePool.renderStrip();
+const zone = state.ui && state.ui.selectedZoneId;
+if (window.letGoOfZone && (state.activeWallId !== wall || (zone && !state.wall.zones.some(z => z.id === zone)))) letGoOfZone();      // of another wall, or gone with the step
 }
 function undo() {
 if (state.historyIndex <= 0) return;
@@ -2720,6 +2770,7 @@ weightKg: window.WandRail ? WandRail.kg(parseKgInput(document.getElementById('ft
 mounts,
 mountOffsetPortrait:  mounts[0]?.fromTop  || 0,
 };
+let typed = [];                                          // the frames that have this type
 if (editingTypeId) {
 const projIdx = state.frameTypes.findIndex(t => t.id === editingTypeId);
 const userMatch = window.WandFrameTypes
@@ -2739,16 +2790,10 @@ if (f.frameTypeId === editingTypeId) f.frameTypeId = moved.id;
 }
 state.frameTypes.splice(projIdx, 1);
 }
-for (const f of WandWalls.allFrames(state)) {
-if (f.frameTypeId === editingTypeId || (target === 'user' && f.frameTypeId === merged.id)) {
-applyTypeToFrame(f, f.frameTypeId, f.orientation);
-}
-}
+typed = WandWalls.allFrames(state).filter(f => f.frameTypeId === editingTypeId || (target === 'user' && f.frameTypeId === merged.id));
 } else if (userMatch && window.WandFrameTypes) {
 WandFrameTypes.updateUserFrameType(editingTypeId, newFields);
-for (const f of WandWalls.allFrames(state)) {
-if (f.frameTypeId === editingTypeId) applyTypeToFrame(f, editingTypeId, f.orientation);
-}
+typed = WandWalls.allFrames(state).filter(f => f.frameTypeId === editingTypeId);
 }
 } else {
 if (target === 'user' && window.WandFrameTypes) {
@@ -2758,7 +2803,9 @@ const ft = createFrameType({ ...newFields, source: 'project' });
 state.frameTypes.push(ft);
 }
 }
-applyAndCommit();
+const size = some => { for (const f of some) applyTypeToFrame(f, f.frameTypeId, f.orientation); };
+size(typed.filter(f => !state.frames.includes(f)));
+_putType(typed.filter(f => state.frames.includes(f)), size, 'Der Rahmentyp ist geändert.');
 saveToHistory();
 render();
 closeTypeEditor();
@@ -2990,8 +3037,10 @@ WandUnits.sayUnread(el);
 const v = WandUnits.getInputValueOr(el, f[key]), ok = Number.isFinite(v) && (v > 0 || key === 'x' || key === 'y');
 el._wandShown = null;                                  // written back below, also after Enter with the field still open
 if (!ok || v === f[key]) { updateFrameEditor(); return; }
+const back = key === 'width' || key === 'height' ? _noteFrames() : null;
 f[key] = v;
 _afterFrameEdit(f);
+if (back && _refusedSize(f, back)) return;
 saveToHistory();
 }
 function bindFrameEditorInputs() {
@@ -3003,8 +3052,10 @@ document.getElementById(id).addEventListener('change', saveToHistory); // fires 
 document.getElementById('fe-type').addEventListener('change', () => {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f) return;
+const back = _noteFrames();
 applyTypeToFrame(f, document.getElementById('fe-type').value || null, f.orientation);
-applyAndCommit();
+applyAndCommit();                                      // nobody is held at the place: the picture itself may give way, too
+if (_refusedSize(f, back)) return;                     // as a turned picture (setOrientation)
 saveToHistory();
 refreshAll();
 });
@@ -3834,8 +3885,7 @@ showSelectionBlockedToast({ message: 'Gesperrte Rahmen blockieren Rahmentyp-Wech
 renderMultiInspector(); return;
 }
 WandDialogs.confirm(`Rahmentyp auf ${frames.length} Rahmen anwenden?\n\nMasse und Aufhängung werden übernommen.`, { ok: 'Rahmentyp anwenden' }, () => {
-for (const f of frames) applyTypeToFrame(f, typeId, f.orientation);
-applyAndCommit();
+_putType(frames, some => { for (const f of some) applyTypeToFrame(f, typeId, f.orientation); }, 'Der Rahmentyp ist übernommen.');
 saveToHistory();
 refreshUI();
 }, () => renderMultiInspector());
@@ -4896,7 +4946,7 @@ return;
 }
 newVal = most;                                       // the figure named above is rounded: typed as it stands there it is taken
 }
-const diff = newVal - oldVal;
+const diff = newVal - oldVal, back = _noteFrames();
 if (dir === 'h') {
 if (!fB.locked) fB.x += diff;
 else if (!fA.locked) fA.x -= diff;
@@ -4911,9 +4961,21 @@ c.type === gapType && (
 (c.frameA === frameBId && c.frameB === frameAId)
 )
 );
+const ruled = existing && existing.value;
 if (existing) existing.value = newVal;
 const movedId = (!fB.locked) ? frameBId : frameAId;
 applyAndCommit(movedId);
+const from = [...back.at.values()], shoved = !existing ? [] : state.frames.filter(f => { const p = back.at.get(f.id); return f.locked && p && Math.hypot(f.x - p.x, f.y - p.y) > 0.05; });
+const onto = existing && !shoved.length && WandSolver.getSolverId(state) === 'kiwi' ? WandSolver.shovedOn(state, from, undefined, true) : [];
+if (onto.length || shoved.length) {
+const F = back.at, holds = c => c.enabled !== false && c !== existing && WandRules.axis(c, CT) === (dir === 'h' ? 'x' : 'y') && WandRules.referencesAny(c, shoved.map(f => f.id)) && (c.priority <= 2 || _met(c, F));
+const others = shoved.length ? state.constraints.filter(holds) : ((applyAndCommit.said || {}).held ? applyAndCommit.said.rules : []).filter(c => c !== existing);
+const rules = [existing, ...others], n = rules.length;
+existing.value = ruled; back();
+closeInlineEdit(); refreshAll();
+sayHeld({ rules, text: `Das geht hier nicht: ${onto.length ? _ontoText(onto) : `${_named(shoved.map(f => f.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`} ${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} die Bilder zusammen${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` });
+return;
+}
 const { said, over } = applyAndCommit;                 // refreshAll reckons once more, then there is nothing to say
 saveToHistory();
 closeInlineEdit();

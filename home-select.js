@@ -62,18 +62,20 @@ WandSelect.sameSize = function () {
 const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.includes(id)) || ids[0]);
 if (!first || ids.length < 2) return;
 let again = false;
-for (const id of ids) {
-const f = getFrame(id); if (f === first || f.locked) continue;
+const others = ids.map(getFrame).filter(f => f && f !== first), free = others.filter(f => !f.locked);
+const put = some => { again = false; for (const f of some) {
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2, w0 = f.width, turn = (f.width - f.height) * (first.width - first.height) < 0;
 f.width = first.width; f.height = first.height; f.orientation = first.orientation;
 const open = window.WandHang && WandHang.assumed(first);
 if (turn) again = WandHardware.turned(f, w0) || again;                  // upright became sideways: another edge on top
 if (open) f.assumedSize = { ...first.assumedSize }; else delete f.assumedSize;      // as sure as the one it was taken from
 f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
-}
-applyAndCommit(ids); saveToHistory(); refreshUI();
+} };
+const about = some => ids.filter(id => !free.includes(getFrame(id)) || some.includes(getFrame(id))), left = _putSizes(free, put, about);
+if (left.length && left.length === free.length) { showRuleToast(_stayAsTheyAre(left)); return; }
+applyAndCommit(about(free.filter(f => !left.includes(f)))); saveToHistory(); refreshUI();
 const said = applyAndCommit.said;
-sayHeld({ rules: [], ...said, text: _andOver(`Alle haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}${said ? ` ${said.text}` : ''}`) });
+sayHeld({ rules: [], ...said, text: _andOver(`${free.length < others.length ? 'Alle ausser den gesperrten' : 'Alle'} haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“${_butNot(left)}.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}${said ? ` ${said.text}` : ''}`) });
 };
 WandSelect.ALIGN = [['ALIGN_TOP', 'Oben', 'align-top', 'Oben bündig'], ['ALIGN_CENTER_V', 'Mitte', 'align-middle', 'Mitte, in einer Reihe'], ['ALIGN_BOTTOM', 'Unten', 'align-bottom', 'Unten bündig'],
 ['ALIGN_LEFT', 'Links', 'align-left', 'Links bündig'], ['ALIGN_CENTER_H', 'Mitte', 'align-center', 'Mitte, untereinander'], ['ALIGN_RIGHT', 'Rechts', 'align-right', 'Rechts bündig']];

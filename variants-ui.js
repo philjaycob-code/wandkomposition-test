@@ -54,6 +54,7 @@ state.selectedGuideId = null;
 state.drag = null;
 state.marquee = null;
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
+letGoOfZone();                                           // the thing that was chosen, and its card (zones-ui.js)
 if (window.clearSmartSpacingFull) clearSmartSpacingFull();
 if (window.WandLocalImages) {
 WandLocalImages.preloadProjectImages(state.frames)
