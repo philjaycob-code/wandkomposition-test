@@ -511,7 +511,7 @@ return;
 }
 if (e.target.id === 'home-wall-form' && takeWallSize()) closeWall();      // the studs have forms of their own (studs.js)
 };
-document.addEventListener('input', e => { if (/^(home|room)-wall-width$/.test(e.target.id) || e.target.matches('#room-page [data-stud-width]')) e.target.dataset.typed = '1'; });
+document.addEventListener('input', e => { if (/^(home|room)-wall-width$/.test(e.target.id) || e.target.matches('#room-page [data-stud-width], #room-pane-ein :is([data-built-f="left"], [data-built-f="right"], [data-built-f="top"], [data-built-f="bottom"])')) { if (e.inputType === 'historyUndo' && e.target.value === e.target.defaultValue) delete e.target.dataset.typed; else e.target.dataset.typed = '1'; } });      // the browser took all of it back: nothing was typed
 start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {

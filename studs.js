@@ -164,15 +164,23 @@ WandStuds.svg = function () {
 if (!WandStuds.on()) return '';
 const studs = WandStuds.list(), unsure = new Set(WandStuds.unsure().map(t => t.c));
 if (!studs.length) return '';
-const top = toSvg(0, 0).y, h = scale(state.wall.height);
+const top = toSvg(0, 0).y, h = scale(state.wall.height), apart = !!window.WandRoomPage && WandRoomPage.seeking() && !WandRoomPage.locked();      // then the signs come after the line that looks for a stud (`signs`)
 return `<g class="studs-layer" pointer-events="none" aria-hidden="true">${studs.map(t => {
 const x = toSvg(t.c - t.w / 2, 0).x, w = Math.max(2, scale(t.w));
 const strip = t.found ? `<rect class="stud-found" x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue)" fill-opacity="0.32"/>`
 : `<rect class="stud-guess" x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue);stroke:var(--blue)" fill-opacity="0.07" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.6"/>`;
-const ask = !t.found && unsure.has(t.c), tag = t.found || ask ? `${WandUnits.formatValue(t.c, 1)}${ask ? '?' : ''}` : '';
-const cx = x + w / 2, tw = tag.length * 6 + 12;
-return strip + (tag ? `<rect x="${cx - tw / 2}" y="${top + 6}" width="${tw}" height="16" rx="8" style="fill:${ask ? 'var(--yellow)' : 'var(--blue)'}"/><text x="${cx}" y="${top + 17.5}" text-anchor="middle" font-size="10" font-weight="600" fill="${ask ? '#0c0c0f' : '#fff'}">${tag}</text>` : '');
+return strip + (apart ? '' : _snSign(t, unsure));
 }).join('')}</g>`;
+};
+function _snSign(t, unsure) {
+const ask = !t.found && unsure.has(t.c), top = toSvg(0, 0).y, cx = toSvg(t.c - t.w / 2, 0).x + Math.max(2, scale(t.w)) / 2;
+if (!t.found && !ask) return '';
+const tag = `${WandUnits.compact() ? WandStuds.figure(t.c) : WandUnits.formatValue(t.c, 1)}${ask ? '?' : ''}`, tw = tag.length * 6 + 12;
+return `<rect x="${cx - tw / 2}" y="${top + 6}" width="${tw}" height="16" rx="8" style="fill:${ask ? 'var(--yellow)' : 'var(--blue)'}"/><text x="${cx}" y="${top + 17.5}" text-anchor="middle" font-size="10" font-weight="600" fill="${ask ? '#0c0c0f' : '#fff'}">${tag}</text>`;
+}
+WandStuds.signs = function () {
+const unsure = new Set(WandStuds.unsure().map(t => t.c));
+return WandStuds.on() ? `<g class="studs-layer" pointer-events="none" aria-hidden="true">${WandStuds.list().map(t => _snSign(t, unsure)).join('')}</g>` : '';
 };
 WandStuds.nailSvg = function () {
 if (!WandStuds.on()) return '';

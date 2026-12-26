@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 23;
+const SCHEMA_VERSION = 24;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -611,6 +611,11 @@ to: 23,
 name: 'passepartout-colour',
 up() {},
 });
+SCHEMA_MIGRATIONS.push({
+to: 24,
+name: 'measured-from',
+up() {},
+});
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';
 if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -677,6 +682,7 @@ if (!project.updatedAt) project.updatedAt = project.createdAt;
 if (!project.dataVersion) project.dataVersion = 1;
 return project;
 };
+const PLACE_CM = 10000;
 WandProjects.sanitizeProjectState = function(projectState) {
 if (!projectState) return { warnings: [] };
 const d = projectState;
@@ -711,14 +717,14 @@ if (d.wall.zones.length < before) warnings.push(`${before - d.wall.zones.length}
 } else if (!Array.isArray(d.wall.zones)) {
 d.wall.zones = [];
 }
-if (window.WandRail) d.wall.hanging = WandRail.sanitize(d.wall.hanging, d.wall);
+if (window.WandRail) d.wall.hanging = WandRail.kept(d.wall.hanging);
 d.wall.color = typeof d.wall.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(d.wall.color) ? d.wall.color.toLowerCase() : null;
 d.wall.slope = window.WandShape ? WandShape.sanitize(d.wall.slope, d.wall) : (d.wall.slope && typeof d.wall.slope === 'object' ? d.wall.slope : null);
 d.wall.studs = window.WandStuds ? WandStuds.sanitize(d.wall.studs) : (d.wall.studs && typeof d.wall.studs === 'object' ? d.wall.studs : null);
 d.wall.mounting = window.WandMounting ? WandMounting.sanitize(d.wall.mounting, d) : null;
 if (window.WandDatums) {
 const before = Array.isArray(d.wall.datums) ? d.wall.datums.length : 0;
-d.wall.datums = WandDatums.sanitize(d.wall.datums, d.wall);
+d.wall.datums = WandDatums.sanitize(d.wall.datums, { width: PLACE_CM, height: PLACE_CM });
 if (d.wall.datums.length < before) warnings.push(`${before - d.wall.datums.length} ungültige Bezugslinie(n) entfernt.`);
 } else if (!Array.isArray(d.wall.datums)) {
 d.wall.datums = [];
@@ -777,8 +783,8 @@ if (!f || !f.id) { warnings.push('Bild ohne ID entfernt.'); return false; }
 f.name        = _safeStr(f.name, 'Bild');
 f.width       = _safeNum(f.width,  1, 500, 50);
 f.height      = _safeNum(f.height, 1, 500, 70);
-f.x           = _safeNum(f.x, -500, d.wall.width  + 500, 20);
-f.y           = _safeNum(f.y, -500, d.wall.height + 500, 20);
+f.x           = _safeNum(f.x, -PLACE_CM, PLACE_CM, 20);
+f.y           = _safeNum(f.y, -PLACE_CM, PLACE_CM, 20);
 f.mountOffset = _safeNum(f.mountOffset, 0, 500, 10);
 f.hardware    = (f.hardware != null && window.WandHardware) ? WandHardware.normalize(f.hardware) : (f.hardware || null);
 if (window.WandHardware) WandHardware.stamp([f]);             // from before: measured at the size it has
@@ -877,7 +883,7 @@ if (!g.orientation || !['horizontal','vertical'].includes(g.orientation)) {
 g.orientation = 'horizontal';
 }
 const maxPos = g.orientation === 'horizontal' ? d.wall.height : d.wall.width;
-g.position = _safeNum(g.position, 0, maxPos, maxPos / 2);
+g.position = _safeNum(g.position, -PLACE_CM, PLACE_CM, maxPos / 2);
 g.visible  = g.visible !== false;
 g.locked   = !!g.locked;
 g.type     = _safeStr(g.type, 'custom');

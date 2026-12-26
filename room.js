@@ -141,8 +141,12 @@ return o;
 });
 };
 WandRoom.closingGap = function (s, wallId) {
-const row = WandRoom.row(s, wallId), p = row && row.closed ? WandRoom.plan(s, wallId) : null;
-return p ? Math.hypot(p[p.length - 1].end[0], p[p.length - 1].end[1]) : 0;
+const row = WandRoom.row(s, wallId);
+return row && row.closed ? WandRoom.endsApart(s, wallId) : 0;
+};
+WandRoom.endsApart = function (s, wallId) {
+const p = WandRoom.plan(s, wallId);
+return p && p.length ? Math.hypot(p[p.length - 1].end[0] - p[0].at[0], p[p.length - 1].end[1] - p[0].at[1]) : Infinity;
 };
 WandRoom.footprint = function (w, item) {
 const p = (a, d) => [w.at[0] + w.along[0] * a + w.out[0] * d, w.at[1] + w.along[1] * a + w.out[1] * d];

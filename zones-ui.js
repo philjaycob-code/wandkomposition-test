@@ -335,6 +335,7 @@ return out + '</g>';
 const _ZONE_MIN_CM = 1;
 const _ZONE_SNAP_PX = 8;
 function _zoneRound(v) { return Math.round(v * 10) / 10; }
+function _zoneRoundMoved(v, was) { return v === was ? was : _zoneRound(v); }
 function _zoneSnap(v, targets, tol) {
 for (const t of targets) if (Math.abs(v - t) <= tol) return t;
 return v;
@@ -346,15 +347,16 @@ let x = Math.min(Math.max(0, orig.x + dx), Math.max(0, W - orig.width));
 let y = Math.min(Math.max(0, orig.y + dy), Math.max(0, H - orig.height));
 x = _zoneSnap(x, [0, W - orig.width], tol);
 y = _zoneSnap(y, [0, H - orig.height], tol);
-return { x: _zoneRound(x), y: _zoneRound(y), width: orig.width, height: orig.height };
+return { x: _zoneRoundMoved(x, orig.x), y: _zoneRoundMoved(y, orig.y), width: orig.width, height: orig.height };
 }
 let left = orig.x, top = orig.y, right = orig.x + orig.width, bottom = orig.y + orig.height;
 if (handle.includes('w')) left = Math.min(Math.max(0, _zoneSnap(left + dx, [0], tol)), right - _ZONE_MIN_CM);
 if (handle.includes('e')) right = Math.max(Math.min(W, _zoneSnap(right + dx, [W], tol)), left + _ZONE_MIN_CM);
 if (handle.includes('n')) top = Math.min(Math.max(0, _zoneSnap(top + dy, [0], tol)), bottom - _ZONE_MIN_CM);
 if (handle.includes('s')) bottom = Math.max(Math.min(H, _zoneSnap(bottom + dy, [H], tol)), top + _ZONE_MIN_CM);
-left = _zoneRound(left); top = _zoneRound(top); right = _zoneRound(right); bottom = _zoneRound(bottom);
-return { x: left, y: top, width: _zoneRound(right - left), height: _zoneRound(bottom - top) };
+const right0 = orig.x + orig.width, bottom0 = orig.y + orig.height, size = v => Math.round(v * 1e4) / 1e4;
+left = _zoneRoundMoved(left, orig.x); top = _zoneRoundMoved(top, orig.y); right = _zoneRoundMoved(right, right0); bottom = _zoneRoundMoved(bottom, bottom0);
+return { x: left, y: top, width: left === orig.x && right === right0 ? orig.width : size(right - left), height: top === orig.y && bottom === bottom0 ? orig.height : size(bottom - top) };
 }
 function _zoneRect(z, orig, handle, dx, dy, tol = 0) {
 if (!_doorStays(z)) return zoneDragRect(orig, handle, dx, dy, state.wall, tol);
@@ -453,7 +455,7 @@ const r = _zoneRect(z, d.orig, null, dx, dy), stays = _doorStays(z);
 const on = (state.ui && state.ui._ledge) || {};                      // pictures on a ledge go with it: they must not pull it
 if (isSnapEnabled() && !e.altKey) {
 const p = WandMagnet.pullZone(z, r.x, r.y, Object.keys(on).filter(id => on[id].ledge === z.id), d.orig);
-r.x = _zoneRound(p.x); if (!stays) r.y = _zoneRound(p.y);
+r.x = _zoneRoundMoved(p.x, r.x); if (!stays) r.y = _zoneRoundMoved(p.y, r.y);
 state.snapGuides = { x: p.guideX, y: stays ? null : p.guideY };
 state.smartSpacing.currentSuggestions = stays ? p.suggestions.filter(s => s.direction !== 'vertical') : p.suggestions;
 _snapSignal();
@@ -523,7 +525,7 @@ if (d.seek) return WandRoomPage.seekUp();
 if (d.pull) return true;
 state.zoneDrag = null;
 WandMagnet.clear();
-if (d.moved) _commitZones(); else renderZonesPanel();
+if (d.moved) { const z = WandZones.list(state).find(x => x.id === d.id); if (z) WandZones.dragged(z, d.orig, state.wall); _commitZones(); } else renderZonesPanel();
 if (_inRoom()) {
 const z = WandZones.list(state).find(x => x.id === d.id), at = !d.moved && d.handle && _zoneAt(toSvg(d.start.x, d.start.y));
 if (d.moved && z) WandRoomPage.said(z, d.orig);
@@ -548,6 +550,7 @@ if (_inRoom()) WandRoomPage.draw();                                       // its
 }
 function _onZoneKeyDown(e) {
 const t = e.target, home = !!(window.WandHome && WandHome.on());
+if (state.zoneDrag && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // in the middle of a pull, on the wall or at a figure: a pull is one step
 if (_inRoom() && t && t.matches && !t.matches('body, #wall-svg, .zone-key')) return;      // "Dein Raum": a tab, a button, a colour, or on the wall a corner or the neighbour wall has the focus, so its keys are not for the chosen thing (Escape: room-page.js)
 if (_inRoom() && !WandRoomPage.plan()) return;                                       // at its colour nothing is moved or taken away by a key
 if (_inRoom() && WandRoomPage.seekKey(e)) return;                                      // the line that looks for a stud
@@ -601,6 +604,7 @@ if (!z) return;
 const step = e.shiftKey ? 10 : 1, [ax, ay] = arrows[e.key], was = { x: z.x, y: z.y, width: z.width, height: z.height };
 if (e.altKey) Object.assign(z, _zoneRect(z, was, ax ? 'e' : 'n', ax * step, ay * step));
 else Object.assign(z, _zoneRect(z, was, null, ax * step, ay * step));
+WandZones.dragged(z, was, state.wall);
 _commitZones();
 if (_inRoom()) WandRoomPage.said(z, was);
 return;
@@ -865,13 +869,14 @@ z.cables = raw;
 } else {
 const v = WandUnits.parseNumberInput(raw);
 if (!Number.isFinite(v)) return false;
+if (['left', 'bottom', 'width', 'height'].includes(field)) {
+const H = state.wall.height, from = z.from || {}, bottom = H - (z.y + z.height), was = { x: z.x, y: z.y, width: z.width, height: z.height };
+if ((field === 'width' || field === 'height') && v < 0.5) return false;
 if (field === 'left') z.x = v;
-else if (field === 'bottom') z.y = state.wall.height - z.height - v;
-else if (field === 'width') { if (v < 0.5) return false; z.width = v; }
-else if (field === 'height') {
-if (v < 0.5) return false;
-const bottom = state.wall.height - (z.y + z.height);   // keep the bottom edge where it is
-z.height = v; z.y = state.wall.height - bottom - v;
+else if (field === 'bottom') z.y = H - z.height - v;
+else if (field === 'width') { if ('right' in from) z.x += z.width - v; z.width = v; }      // the edge it was measured from stays, else the left one
+else { z.height = v; if (!('top' in from)) z.y = H - bottom - v; }                          // and else the bottom edge
+if (z.from) WandZones.measured(z, state.wall, field === 'left' ? { right: false } : field === 'bottom' ? { top: false } : {}, was);
 } else if (field === 'clearance') { if (v < 0 || v > 200) return false; z.clearanceCm = v; }
 else return false;
 }

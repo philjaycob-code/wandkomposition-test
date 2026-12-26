@@ -202,7 +202,11 @@ return wall.id;
 };
 const _ruSaid = text => { if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(text, () => undo(), 8000); };
 const _ruHome = () => !!window.WandHome && WandHome.on();
-WandRoomUI.canClose = function () { const r = WandRoom.row(state, state.activeWallId); return !!r && !r.closed && r.wallIds.length >= 3; };
+WandRoomUI.canClose = function () {
+const r = WandRoom.row(state, state.activeWallId);
+if (!r || r.closed || r.wallIds.length < 3) return false;
+return !_ruHome() || r.wallIds.length > 3 || WandRoom.endsApart(state, state.activeWallId) <= 2;
+};
 const _ruShift = (u, k) => { for (const v of [state.view, window.WandFull && WandFull._held]) if (v) { v.panX += u.x * k; v.panY += u.y * k; } };
 WandRoomUI.open = function (id) {
 if (window.WandRoomPage && WandRoomPage.on) WandRoomPage.colourTake();                 // a code typed for this wall is not meant for the next
@@ -587,7 +591,7 @@ const list = WandRoomUI.offers(s), word = s === 'left' ? 'Links' : 'Rechts';
 return list.length ? `<button type="button" class="room-add-side${mark === s ? ' is-marked' : ''}" data-room-add-side="${s}" aria-label="${list.every(o => o.key === 'close') ? `${word} den Raum schliessen` : `Wand ${word.toLowerCase()} anfügen`}">${_ruPlusSign(22)}<span>${word}</span></button>` : '';
 };
 const corner = (id, next, angle) => `<button type="button" class="rp-corner" data-room-corner="${escHtml(id)}" aria-label="Ecke zwischen Wand ${WandRoom.letter(state, id)} und Wand ${WandRoom.letter(state, next)}, ${_ruNum(angle)}°, öffnen">${_ruNum(angle)}°</button>`;
-const tile = w => `<button type="button" class="rp-wall" data-room-wall="${escHtml(w.id)}" aria-pressed="${w.open}">${_ruSmall(w.d, k)}<span>${escHtml(w.name)}</span></button>`;
+const tile = w => `<button type="button" class="rp-wall" data-room-wall="${escHtml(w.id)}" aria-pressed="${w.open}"${WandReady.widthSure(w.d) ? `>${_ruSmall(w.d, k)}<span>${escHtml(w.name)}</span>` : ` aria-label="${escHtml(w.name)}, angenommen: die Breite">${_ruSmall(w.d, k)}<span class="is-guess"><b>${escHtml(w.name)}</b><i>, angenommen</i></span>`}</button>`;      // a width nobody measured says so (BR-4)
 const line = walls.map((w, i) => tile(w) + (i < walls.length - 1 ? corner(w.id, walls[i + 1].id, row.corners[i]) : row && row.closed ? corner(w.id, ids[0], row.closing) : '')).join('');
 const why = (row || apart || {}).closed ? 'Der Raum ist geschlossen' : (row || apart || { wallIds: [] }).wallIds.length >= WandRoom.MAX_WALLS ? `Höchstens ${WandRoom.MAX_WALLS} Wände` : '', left = side('left'), right = side('right');
 return [why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`,

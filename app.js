@@ -3015,9 +3015,9 @@ setVis(label, true);
 const mounts = getFrameMounts(f);
 const L = cm => WandUnits.formatLength(cm), n = mounts.length;
 const drillHtml = mounts.map((m, i) => {
-const x = f.x + m.x, y = f.y + m.y, name = n > 1 ? `Nagel ${i + 1}` : 'Nagel';
+const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(state.wall, x) : 0, name = n > 1 ? `Nagel ${i + 1}` : 'Nagel';
 return `<p class="nail-line"><b>${name}:</b> ${L(x)} von links, ${L(state.wall.height - y)} ab Boden</p>
-      <p class="nail-more">${L(state.wall.width - x)} von rechts, ${L(y)} von der Decke</p>`;
+      <p class="nail-more">${L(state.wall.width - x)} von rechts, ${cut > 0.05 ? `${L(y - cut)} von der Schräge` : `${L(y)} von der Decke`}</p>`;
 }).join('');
 const unknown = _asksForNail() ? WandNail.unknown(f) : null;
 document.getElementById('fe-drill-info').innerHTML = (unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml)
@@ -3945,12 +3945,19 @@ if (bad) { showRuleToast(bad.text); return false; }
 const same = width === state.wall.width && height === state.wall.height;
 if (same && (!sure || state.wall.widthConfirmed === width)) return true;
 if (!same && !WandPlan.allowWallSize(width, height)) return false;
-const was = state.wall.height, before = state.wall.width;
+const was = state.wall.height, before = state.wall.width, kept = same ? [] : WandZones.list(state).map(z => [z, WandZones.kept(z, state.wall)]).filter(q => q[1]).map(([z, k]) => [z, k, WandZones.unmet(z, k, state.wall), WandZones.sides(z, state.wall).top]), went = [], atEdge = [], inWay = [], inSlope = [];
 if (sure) state.wall.widthConfirmed = width;
 state.wall.width = width; state.wall.height = height;
 if (was !== height) {
 layoutToHeight(state, was, height); wallThingsToHeight(was, height); parkedIdeasToHeight(was, height);
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;        // both remember heights of the old wall
+}
+for (const [z, figures, stuck, up] of kept) {                                       // measured from the right or the ceiling: that figure stays (zones.js)
+const old = { x: z.x, y: z.y }, how = WandZones.keep(z, figures, state.wall, stuck);
+if (!how) continue;
+(how === 'edge' ? atEdge : went).push(z); inWay.push([z, old]);
+const now = WandZones.sides(z, state.wall);
+if (now.slope && now.top < -0.05 && now.top < up - 0.05) inSlope.push(z);
 }
 if (width < before && window.WandReady) WandReady.narrowed();
 if (!same) fitView();
@@ -3960,7 +3967,9 @@ refreshAll();
 const card = document.getElementById('home-ready'), seen = !!window.WandReady && WandReady.seen();      // in "Dein Raum" the card is there but not seen
 const high = was !== height && !(seen && card && card.dataset.ask === 'outside') && tooHighText();      // that card names the same pictures and leads there (MZ-2)
 const side = !same && width < before && WandChecks.onlyWarns() && window.WandReady && !WandReady.seen() ? WandReady.outsideText(high ? ['top', 'slope'] : []) : '';
-if (high || side) showRuleToast([high, side].filter(Boolean).join(' '));
+const first = [window.WandHome && WandHome.on() ? WandRoomPage.allInTheWay(inWay) : '', inSlope.length ? `${WandZones.names(inSlope)} ${inSlope.length === 1 ? 'ragt' : 'ragen'} jetzt in die Schräge.` : ''].filter(Boolean).join(' ');
+const text = [first, WandZones.keptText(went, atEdge, !!(first || high || side)), high, side].filter(Boolean).join(' ');
+if (text) showRuleToast(text, went.length || atEdge.length ? Math.min(12000, 300 * text.split(' ').length) : 0);      // several things at once: time to read them
 return true;
 }
 ['wall-width','wall-height'].forEach(id => {
@@ -4273,10 +4282,10 @@ ALIGN_CENTER_H: 'Horizontale Mitten ausgerichtet',
 };
 return labels[type] || type;
 }
-function showRuleToast(msg) {
+function showRuleToast(msg, ms = 0) {
 const back = _unsaid(msg);
 if (back && back.rules.length) { sayHeld({ text: `${msg} ${back.text}`, rules: back.rules }); return; }
-if (window.showAppToast) { showAppToast(msg); return; }
+if (window.showAppToast) { showAppToast(msg, ms); return; }
 const el = document.getElementById('layout-rule-toast');
 if (!el) return;
 el.textContent = msg;

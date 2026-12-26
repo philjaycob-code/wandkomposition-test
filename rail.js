@@ -28,6 +28,7 @@ WandRail.get = function (s) {
 s = s || window.state;
 return WandRail.sanitize(s && s.wall && s.wall.hanging, s && s.wall);
 };
+WandRail.kept = h => WandRail.sanitize(h, { height: 10000 });
 WandRail.isRail = function (s) {
 return WandRail.get(s).method === 'rail';
 };

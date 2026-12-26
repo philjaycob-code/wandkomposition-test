@@ -41,7 +41,7 @@ const h = WandRail.get(state), n = parseKgInput(raw);
 const v = n === null ? null : WandRail.kg(n);
 if (n !== null && v === null) { updateRailUI(); _railRefill(key, h[key]); return false; }   // rejected: show stored value
 if (v === h[key]) { _railRefill(key, v); return false; }
-state.wall.hanging = { ...h, [key]: v };
+state.wall.hanging = { ...WandRail.kept(state.wall.hanging), [key]: v };
 applyAndCommit();
 saveToHistory();
 refreshUI();
@@ -79,7 +79,7 @@ function setHangingMethod(method) {
 if (!WandRail.METHODS[method]) return;
 const h = WandRail.get(state);
 if (h.method === method) return;
-state.wall.hanging = { ...h, method };
+state.wall.hanging = { ...WandRail.kept(state.wall.hanging), method };
 applyAndCommit();
 saveToHistory();
 refreshUI();

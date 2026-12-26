@@ -47,10 +47,10 @@ if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 48, r.edgeFloorMm, un
 else kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
 kit.text(page, v == null ? 'vom Boden: Aufhänger abziehen' : t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
 });
-[[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], ['Kontrolle: von der Decke', r.fromTopMm]].forEach(([t, v], i) => {
+[[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], [`Kontrolle: von der ${WandExport.upTo(r).word}`, WandExport.upTo(r).mm]].forEach(([t, v], i) => {
 const bx = S.m + i * (half + 12);
 kit.box(page, bx, my + 102, half, 48, S.pale, 14);
-if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 123, r.edgeTopMm, units, { size: 13, sign: '+' }); else kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 });
+if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 123, WandExport.upTo(r).edgeMm, units, { size: 13, sign: '+' }); else kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 });
 kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
 });
 let by = my + 172;

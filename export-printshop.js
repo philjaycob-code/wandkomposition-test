@@ -215,7 +215,7 @@ kit.box(page, ox + p.originXcm * 10 * k, y + p.originYcm * 10 * k, p.widthCm * 1
 tx += w + 18;
 }
 let ty = y + 10;
-for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${num(p.originYcm)} von der Decke.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
+for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${options.model && WandExport.slopeAt(options.model, p.originXcm * 10) ? `${num(options.model.wall.heightMm / 10 - p.originYcm)} vom Boden` : `${num(p.originYcm)} von der Decke`}.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
 strips ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.' : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : '', options.model ? WandExport.overlapNote(options.model) : ''].filter(Boolean)) {
 for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
 }
@@ -289,7 +289,8 @@ const la = Math.max(4, X(0)), ra = Math.min(W - 4, X(wall.widthMm)), ta = Math.m
 if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); write(len(far.leftMm), la, top - 21, o); write(WandExport.sides(model).leftWall, la, top - 8, { size: 10 }); }
 if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); write(len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); write(WandExport.sides(model).rightWall, ra, top - 8, { size: 10, align: 'right' }); }
 if (left > 40) {
-if (Y(side.minY) - ta > 12) { dim(left, ta, left, Y(side.minY)); write(len(side.minY), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); write('zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
+const cut = WandExport.slopeAt(model, side.minX), up = Math.max(ta, Y(cut));      // under a slope the way up ends there (BR-5)
+if (Y(side.minY) - up > 12) { dim(left, up, left, Y(side.minY)); write(len(side.minY - cut), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); write(cut ? 'zur Schräge' : 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
 if (ba - Y(side.maxY) > 12) { dim(left, Y(side.maxY), left, ba); write(len(wall.heightMm - side.maxY), left - 8, Y(side.maxY) + 14, { ...o, align: 'right' }); write('zum Boden', left - 8, Y(side.maxY) + 27, { size: 10, align: 'right' }); }
 }
 for (const f of WandExport.printItems(model)) for (const [i, d] of WandExport.knownHoles(f).entries()) {

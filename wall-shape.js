@@ -6,8 +6,8 @@ WandShape.sanitize = function (s, wall) {
 if (!s || typeof s !== 'object') return null;
 const n = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
 const W = wall && wall.width || 400, H = wall && wall.height || 250;
-return { side: s.side === 'left' ? 'left' : 'right', startCm: n(s.startCm, 0, Math.max(0, W - 10), Math.round(W / 2)),
-lowCm: n(s.lowCm, WandShape.MIN_LOW_CM, Math.max(WandShape.MIN_LOW_CM, H - 1), Math.round(H / 2)), gable: !!s.gable, gapCm: n(s.gapCm, 0, 40, WandShape.GAP_CM) };
+return { side: s.side === 'left' ? 'left' : 'right', startCm: n(s.startCm, 0, 10000, Math.round(W / 2)),
+lowCm: n(s.lowCm, WandShape.MIN_LOW_CM, 10000, Math.round(H / 2)), gable: !!s.gable, gapCm: n(s.gapCm, 0, 40, WandShape.GAP_CM) };
 };
 WandShape.slope = function (wall) {
 const s = wall && wall.slope;
@@ -84,14 +84,17 @@ WandShape.straight = function () {
 if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 const n = WandShape.niches(state.wall).length, had = !!state.wall.slope;
 if (!n && !had) return;
-state.wall.slope = null;
+WandZones.underNewCeiling(state.wall, () => { state.wall.slope = null; });
 state.wall.zones = (state.wall.zones || []).filter(z => z.kind !== 'niche');
 saveToHistory();
 refreshUI();
 if (window.WandImagePool) WandImagePool.showUndoToast(n ? (had ? 'Die Wand ist wieder gerade, ohne Nische.' : 'Die Nische ist weg.') : 'Die Wand ist wieder gerade.', () => undo(), 7000);
 };
 WandShape.set = function (s) {
-state.wall.slope = s ? WandShape.sanitize(s, state.wall) : null;
+const wall = state.wall, was = wall.slope || {}, to = s ? WandShape.sanitize(s, wall) : null;
+if (to && to.startCm !== was.startCm) to.startCm = Math.min(to.startCm, Math.max(0, wall.width - 10));
+if (to && to.lowCm !== was.lowCm) to.lowCm = Math.min(to.lowCm, Math.max(WandShape.MIN_LOW_CM, wall.height - 1));
+WandZones.underNewCeiling(wall, () => { wall.slope = to; });          // what was measured up to the old one is no longer (zones.js)
 saveToHistory();
 refreshUI();
 };

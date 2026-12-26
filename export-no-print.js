@@ -63,7 +63,7 @@ function _npCells(r, len) {
 const line = '<span class="fill"></span>';
 if (r.hangs) return '<td colspan="4">Hängt schon, kein Loch nötig</td>';
 if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(r.gapText)}</td>`;
-return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(r.edgeTopMm)} + ${line} = ${line}` : len(r.fromTopMm)}</td>`;
+return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(WandExport.upTo(r).edgeMm)} + ${line} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
 const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
@@ -106,7 +106,7 @@ ${model.frames.some(f => f.sizeAssumed) ? `<div class="note"><b>Grösse nur ange
 ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_esc(model.plan.summary)}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.</div>` : ''}
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
-<table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${u ? ` (${u})` : ''}</th></tr></thead><tbody>
+<table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${WandExport.anySlope(rows) ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}</th></tr></thead><tbody>
 ${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable || r.flue ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
 </tbody></table>
 ${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
@@ -143,7 +143,7 @@ if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
 { x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable || r.flue ? ' !' : ''), color: r.cable || r.flue ? S.alarm : S.ink, font: r.cable || r.flue ? 'bold' : 'text' }) },
 { x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
-{ x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: 'von der Decke', right: true, get: r => ({ text: len('fromTopMm')(r), color: S.quiet }) },
+{ x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: WandExport.anySlope(rows) ? 'Decke/Schräge' : 'von der Decke', right: true, get: r => ({ text: _ioLen(WandExport.upTo(r).mm, units), color: S.quiet }) },
 ], rows, { size: 10, rowH: 19, tall: r => (r.noDrill ? 13 : 0), over: (r, p, y) => {                    // gaps instead of figures nobody measured
 if (r.noDrill) WandExport.drawNoDrill(kit, p, S.m + 162, y + 18);
 if (r.hangs) kit.text(p, 'Hängt schon, kein Loch nötig', S.m + 162, y + 12.5, { size: 9, color: S.quiet });

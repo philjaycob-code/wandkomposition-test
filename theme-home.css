@@ -1991,6 +1991,9 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   }
   html[data-app="home"] #room-page .rp-wall:only-child { flex: 1; }
   html[data-app="home"] #room-page :is(.rp-wall, .rp-offer .rp-pick) > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  html[data-app="home"] #room-page .rp-wall > span.is-guess { display: flex; max-width: 200px; }      /* a long name is cut, never the word behind it */
+  html[data-app="home"] #room-page .is-guess > b { min-width: 0; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; }
+  html[data-app="home"] #room-page .is-guess > i { flex: none; font-style: normal; white-space: pre; }
   html[data-app="home"] #room-page .rp-wall[aria-pressed="true"] { background: var(--pick); }
   html[data-app="home"] #room-page .rp-corner { flex: none; width: 44px; background: none; color: var(--text-muted); touch-action: pan-x; font-variant-numeric: tabular-nums; }
   html[data-app="home"] #room-page :is(.rp-wall, .rp-offer) svg:has(.is-wall) { flex: none; border-radius: 2px; }
@@ -2056,6 +2059,8 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] body[data-room="plan"] #wall-svg .zone-clear { stroke: var(--room-soft); }
   html[data-app="home"] body[data-room="plan"] #wall-svg .zone-cable { fill: #ffffff0d; stroke: var(--room-soft); opacity: 0.7; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .zone-key:focus-visible { outline-color: var(--room-pick); }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .snap-guides line { stroke: var(--room-word); opacity: 1; }      /* white in both tones: the plan is always blue */
+  html[data-app="home"] body[data-room="plan"] #wall-svg .mark-halo { display: none; }      /* the light edge follows the wall's own colour, which is not to be seen here */
   html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figures line { stroke: var(--room-word); }
   html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figures line[stroke="#fff"] { stroke: var(--room-wall); }
   html[data-app="home"] body[data-room="plan"] #wall-svg .focus-figure rect { fill: var(--room-word); }
@@ -2179,14 +2184,16 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #room-page .rp-part + .rp-part { margin-top: 20px; }
   html[data-app="home"] #room-page .rp-part > h3 { display: block; margin: 0 0 8px; color: var(--ink); font: 500 13px/20px 'Onest', sans-serif; }
   html[data-app="home"] #room-page .rp-row.is-4, html[data-app="home"] #room-page [data-tape] .rp-row, html[data-app="home"] #room-page .rp-forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] #room-page .rp-figs > .rp-row.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }      /* three beside each other left 48 px for a figure: 112.8 needs 54 */
   html[data-app="home"] #room-page .rp-forms.is-5, html[data-app="home"] #room-page .rp-tones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   html[data-app="home"] #room-page .rp-tones .is-own { grid-column: 1 / -1; }
+  html[data-app="home"] #room-page :is(.rp-name > span, #room-part-landing-box .rp-few:first-child > span) { display: none; }      /* the heading over it says the same word */
   html[data-app="home"] #room-page .rp-fews { display: grid; gap: 12px; }
   html[data-app="home"] #room-page .rp-name input, html[data-app="home"] #room-page .rp-name .rp-fixed { height: 48px; line-height: 48px; }
   html[data-app="home"] #room-page .wc { grid-template-columns: minmax(0, 1fr); grid-template-rows: 108px 44px auto; }
   html[data-app="home"] #room-page .wc-hue { grid-row: 2; }
   html[data-app="home"] #room-page .wc-code { grid-row: 3; }
-  html[data-app="home"] #room-page .rp-dots { grid-template-columns: repeat(auto-fit, minmax(43px, 1fr)); margin: 0 -8px; }      /* seven in a row in a column of 320 px */
+  html[data-app="home"] #room-page .rp-dots { grid-template-columns: repeat(auto-fit, minmax(max(44px, 18%), 1fr)); margin: 0 -8px; }      /* five in a row: seven of 44 px and 8 px of air need 324, the column has 320 */
   html[data-app="home"] #room-page .rp-tone { flex-wrap: wrap; }
   html[data-app="home"] #room-page .rp-shapes[data-tall] .rp-pick { height: 76px; gap: 6px; }
   html[data-app="home"] #room-page .rp-shapes[data-tall] svg { width: 46px; height: 42px; }
@@ -2201,6 +2208,10 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse)) {
   html[data-app="home"] #room-page .rp-finder .rp-few .rp-pick { font-size: 12px; letter-spacing: -0.02em; }
+}
+/* Under 696 px the column is narrower than 320 (46vw): 12′ 11 7/8″ needs 106 px at 18 px, in a window of 568 px there are 91. */
+@media (max-width: 695px) and (max-height: 500px) and (orientation: landscape) {
+  html[data-app="home"] #room-page .rp-figs[data-tape]:not(.rp-size) :is(.rp-fig-in input[type="text"], .rp-fig-in > .rp-fixed) { font-size: 14px; letter-spacing: -0.04em; }
 }
 @media (min-width: 761px) and (orientation: landscape) and (min-height: 501px) {
   html[data-app="home"] body[data-room] #room-page { width: calc(var(--col-w) - 1px); }

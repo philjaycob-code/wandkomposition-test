@@ -96,20 +96,20 @@ el.classList.remove('show');
 el.classList.remove('has-action');
 }
 };
-WandImagePool._toast = function(msg) {
+WandImagePool._toast = function(msg, ms = 0) {
 const el = WandImagePool._toastEnsureNode();
 msg = WandImagePool._toastAlso(msg);
 el.textContent = String(msg || '');
 el.classList.add('show');
 el.classList.remove('has-action');
-WandImagePool._toastSchedule(WandImagePool._toastDurationFor(msg));
+WandImagePool._toastSchedule(Math.max(ms, WandImagePool._toastDurationFor(msg)));
 };
 WandImagePool._toastAlso = msg => msg;
 WandImagePool._toastDurationFor = function(msg) {
 const words = String(msg || '').trim().split(/\s+/).filter(Boolean).length;
 return Math.min(8000, Math.max(2500, 2000 + 60 * words));
 };
-window.showAppToast = function(msg) { WandImagePool._toast(msg); };
+window.showAppToast = function(msg, ms) { WandImagePool._toast(msg, ms); };
 WandImagePool.showUndoToast = function(message, onUndo, timeout = 4500, label = '') {
 const el = WandImagePool._toastEnsureNode();
 el.classList.add('has-action');
