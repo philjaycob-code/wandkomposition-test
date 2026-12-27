@@ -1,0 +1,10 @@
+{
+  "id": "musterrahmen",
+  "name": "musterrahmen",
+  "title": "Musterrahmen",
+  "mark": "brand/musterrahmen.svg",
+  "markSmall": "brand/musterrahmen.svg",
+  "colors": { "ink": "#10231c", "shell": "#e9efe9", "blue": "#0b6b4f", "red": "#e2603a", "yellow": "#f2c14e" },
+  "catalogs": { "ikea": false },
+  "poweredBy": false
+}
