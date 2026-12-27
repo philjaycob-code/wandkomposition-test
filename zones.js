@@ -23,8 +23,8 @@ if (what === 'left') b.x = cm;
 else if (what === 'right') b.x += s.right - cm;
 else if (what === 'top') b.y += cm - s.top;
 else if (what === 'bottom') b.y += s.bottom - cm;
-else if (what === 'width') { if (_wzFrom(b, 'right')) b.x += b.width - cm; b.width = cm; }
-else if (what === 'height') { if (!_wzFrom(b, 'top')) b.y += b.height - cm; b.height = cm; }
+else if (what === 'width') { if (_wzFrom(b, 'right')) b.x = wall.width - _wzHeld(b, 'right', wall) - cm; b.width = cm; }
+else if (what === 'height') { if (_wzFrom(b, 'top')) b.y += _wzHeld(b, 'top', wall) - s.top; else b.y += b.height - cm; b.height = cm; }
 };
 const _WZ_SAME = 0.06;                        // a drag rounds to a millimetre: that is no move
 const _wzFrom = (z, side) => !!z.from && Number.isFinite(z.from[side]);
@@ -32,6 +32,10 @@ const _wzCeiling = (z, wall) => z.y - WandZones.sides(z, wall).top;
 function _wzFigure(z, side, wall) {
 const now = WandZones.sides(z, wall)[side], said = z.from[side], end = side === 'right' ? z.x <= 0.05 : z.y + z.height >= wall.height - 0.05;
 return Math.abs(now - said) < _WZ_SAME || (end && said > now) ? said : null;
+}
+function _wzHeld(z, side, wall) {
+const now = WandZones.sides(z, wall)[side], said = _wzFigure(z, side, wall);
+return said === null || Math.abs(now - said) < _WZ_SAME ? now : said;      // within the rounding: the exact edge stays
 }
 WandZones.kept = function (z, wall) {
 const out = {};
@@ -74,15 +78,27 @@ if (short) return [went.length ? `${names(went)} ${went.length === 1 ? 'ist' : '
 return [went.length === 1 ? `${names(went)} ist mitgegangen, der gemessene Abstand bleibt.` : went.length ? `${names(went)} sind mitgegangen, die gemessenen Abstände bleiben.` : '',
 edge.length === 1 ? `${names(edge)} steht jetzt am Rand der Wand, weiter geht es nicht.` : edge.length ? `${names(edge)} stehen jetzt am Rand der Wand, weiter geht es nicht.` : ''].filter(Boolean).join(' ');
 };
+WandZones.meeting = function (moved, zones, was) {
+const solid = z => WandZones.builtIn(z) && !WandZones.isArea(z) && z.kind !== 'niche', over = (a, b) => _wzOverlapDepth(a, b) > 0.05;
+const place = z => was.get(z.id) || z, hit = new Set();
+for (const a of moved.filter(solid)) for (const b of zones.filter(solid)) if (a !== b && over(a, b) && !over(place(a), place(b))) { hit.add(a); hit.add(b); }
+return [...hit];
+};
+WandZones.meetingText = list => (list.length ? `${WandZones.names(list)} liegen jetzt übereinander. Prüf die Masse.` : '');
 WandZones.freeX = function (z, wall, pictures = []) {
 const end = Math.max(0, wall.width - z.width), mid = end / 2, others = (wall.zones || []).filter(q => q.id !== z.id);
-const near = Math.max(2, z.clearanceCm || 0);                // what the check asks for around it, so its first place is not "zu nah" already (UR-1)
-const hits = (list, x, m) => list.filter(q => x < q.x + q.width + m && x + z.width > q.x - m && z.y < q.y + q.height && z.y + z.height > q.y).length;
-const fixed = others.filter(WandZones.builtIn), loose = [...pictures, ...others.filter(q => !WandZones.builtIn(q))];
-let best = mid, least = 1e4;
+const near = Math.max(2, z.clearanceCm || 0), tall = WandZones.kindOf(z).blocks === 'frame';      // what the check asks for around it, so its first place is not "zu nah" already (UR-1); up and down it asks that only where the picture itself counts, not its hole (NR-3)
+const fixed = others.filter(WandZones.builtIn), loose = others.filter(q => !WandZones.builtIn(q));
+const side = (q, x) => Math.max(q.x - x - z.width, x - q.x - q.width), level = q => Math.max(q.y - z.y - z.height, z.y - q.y - q.height);      // cm between them, below zero: they share that stretch
+const hidden = (q, x) => side(q, x) < 0 && level(q) < 0, behind = (list, x) => list.filter(q => hidden(q, x)).length;
+const gap = (q, x) => (tall && pictures.includes(q) ? Math.max(side(q, x), level(q)) : level(q) < 0 ? side(q, x) : near);
+const lacks = x => Math.max(0, ...[...pictures, ...loose].filter(q => !hidden(q, x)).map(q => near - gap(q, x)));      // the cm that are missing beside those it does not lie behind
+const shut = x => WandZones.sides({ ...z, x }, wall).top < 0 || fixed.some(q => side(q, x) < 4 && level(q) < 0);
+let best = mid, least = null;
 for (let d = 0; d <= mid + 2; d += 2) for (const x of [Math.max(0, mid - d), Math.min(end, mid + d)]) {
-const cost = hits(fixed, x, 4) * 1e4 + (WandZones.sides({ ...z, x }, wall).top < 0 ? 1e4 : 0) + hits(loose, x, near) * 1e3 + Math.abs(x - mid);
-if (cost < least) { least = cost; best = x; }
+if (shut(x)) continue;
+const cost = [behind(pictures, x), behind(loose, x), lacks(x), Math.abs(x - mid)], i = least ? cost.findIndex((c, k) => Math.abs(c - least[k]) > 1e-6) : 0;
+if (!least || (i >= 0 && cost[i] < least[i])) { least = cost; best = x; }
 }
 return Math.round(best * 10) / 10;
 };

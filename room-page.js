@@ -118,7 +118,7 @@ parts.map(([id, word, html], i) => `<div class="rp-part" data-part="${id}" id="r
 function _rpEin() {
 const z = WandRoomPage.thing();
 if (WandRoomPage.railOn()) return [_rpSigns('data-rail-off'), `<div class="rp-part" data-part="mass"><div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''} role="group" aria-label="Masse"><div class="rp-step">${_rpPm('rail', -1, 'Ab Decke')}${_rpCm('data-built-f="rail"', 'Ab Decke', WandRail.get(state).railYCm)}${_rpPm('rail', 1, 'Ab Decke')}</div></div>
-    <p class="rp-say is-under">Die Schiene geht über die ganze Wand. Die Bilder hängen an Seilen und brauchen keine eigenen Löcher.</p></div>`, 'Schiene'];
+    <p class="rp-say is-under">${WandRail.slope(state) ? `Gemessen ab der höchsten Stelle der Decke. Vom Boden sind es ${WandUnits.formatLength(WandRail.slope(state).floorCm, 1)}.` : 'Die Schiene geht über die ganze Wand.'} Die Bilder hängen an Seilen und brauchen keine eigenen Löcher.</p></div>`, 'Schiene'];
 if (WandRoomPage.stairsOn()) return _rpWhole(_rpStairParts(), 'Treppe', 'data-stairs-off');
 if (!z) return ['', _rpTiles(), 'Einbauen'];
 return _rpWhole(_rpParts(z), z.label, `data-zone-delete="${escHtml(z.id)}"`);
@@ -184,10 +184,12 @@ return !!text;
 };
 function _rpHits(z, was) {
 const ledges = window.WandLedge ? WandLedge.asFrames(state) : [], all = [...WandZones.framesForCheck(state.frames, state), ...ledges], drill = WandZones.kindOf(z).blocks === 'drill';
-const at = (q, k, bare) => new Set(!q ? [] : WandZones.findIssues({ zones: [{ ...z, ...q, ...(drill && !bare ? {} : { clearanceCm: 0 }) }], frames: all }, 0.05)[k].map(h => h.frameIds[0]));
+const single = all.flatMap(f => (f.drillPoints || []).map((p, i) => ({ ...f, id: `${i}:${f.id}`, of: f, drillPoints: [p] })));      // a picture for each of its holes
+const at = (q, k, bare) => new Set(!q ? [] : WandZones.findIssues({ zones: [{ ...z, ...q, ...(drill && !bare ? {} : { clearanceCm: 0 }) }], frames: k === 'drillHits' ? single : all }, 0.05)[k].map(h => h.frameIds[0]));
 const seen = at({}, 'frameHits'), saw = at(was, 'frameHits'), near = at({}, 'drillHits'), wasNear = at(was, 'drillHits'), inside = at({}, 'drillHits', true), wasInside = at(was, 'drillHits', true);
 const over = all.filter(f => seen.has(f.id) && !saw.has(f.id));
-const holes = all.filter(f => !over.includes(f) && near.has(f.id) && (!wasNear.has(f.id) || (inside.has(f.id) && !wasInside.has(f.id)))).map(f => ({ ...f, near: !inside.has(f.id) }));
+const fresh = single.filter(h => !over.includes(h.of) && near.has(h.id) && (!wasNear.has(h.id) || (inside.has(h.id) && !wasInside.has(h.id))));
+const holes = [...new Set(fresh.map(h => h.of))].map(f => ({ ...f, near: !fresh.some(h => h.of === f && inside.has(h.id)) }));
 return { over, holes, ledges };
 }
 WandRoomPage.inTheWay = function (z, was) {
@@ -1317,8 +1319,13 @@ if (to) { to.focus({ preventScroll: true }); to.select(); to.scrollIntoView({ bl
 });
 page.addEventListener('scroll', WandRoomPage._more, { passive: true, capture: true });      // the sheet and each tab's content
 addEventListener('resize', () => { if (WandRoomPage.on) WandRoomPage._more(); });
-page.addEventListener('input', e => { if (e.target.matches('input[type="text"]')) e.target._since = state.history[state.historyIndex]; });
-page.addEventListener('focusout', e => { delete e.target._since; });
+page.addEventListener('input', e => {
+const i = e.target, now = state.history[state.historyIndex];
+if (!i.matches('input[type="text"]')) return;
+if (i._since !== now) i._stood = i.defaultValue;
+i._since = now; i._undone = e.inputType === 'historyUndo' && i.value === i._stood;
+});
+page.addEventListener('focusout', e => { delete e.target._since; delete e.target._undone; });
 const wall = _rpEl('svg-wrapper');
 for (const t of ['dblclick', 'contextmenu']) wall.addEventListener(t, e => { if (WandRoomPage.on) { e.preventDefault(); e.stopPropagation(); } }, true);
 const asked = () => !!(window.WandDialogs && WandDialogs.top && WandDialogs.top()) || !!_rpEl('wand-ask');
@@ -1327,9 +1334,9 @@ if (!WandRoomPage.on || asked()) return;
 const field = e.target.matches && e.target.matches('input, textarea, select');
 if ((e.ctrlKey || e.metaKey) && !field && 'avxcdgl2'.includes(e.key.toLowerCase())) { if (/^[dgl]$/i.test(e.key)) e.preventDefault(); e.stopImmediatePropagation(); return; }      // nor do these become a bookmark, a search or the address bar of the browser (KW-8)
 if ((e.ctrlKey || e.metaKey) && state.zoneDrag && 'zy'.includes(e.key.toLowerCase())) { e.preventDefault(); e.stopImmediatePropagation(); cancelZoneDrag(); return; }      // a step back in the middle of a pull: the pull is what goes back
-const i = e.target, own = field && ((i._since !== undefined && i._since === state.history[state.historyIndex]) || (i.matches('[data-stud-edge]') && WandStuds.waiting()));      // typed, and no step came of it: the line of the studs, one edge alone, a figure that can not be
+const i = e.target, again = e.shiftKey || e.key.toLowerCase() !== 'z', own = field && ((i._since !== undefined && i._since === state.history[state.historyIndex] && (again || !i._undone || i.defaultValue !== i._stood)) || (i.matches('[data-stud-edge]') && WandStuds.waiting()));      // typed, and no step came of it: the line of the studs, one edge alone, a figure that can not be
 const back = (e.ctrlKey || e.metaKey) && !e.altKey && { z: e.shiftKey ? redo : undo, y: redo }[e.key.toLowerCase()];
-if (back && field && !own && i.matches('#room-page input[type="text"]') && !i.closest('.wc') && !i.dataset.typed && i.value === i.defaultValue) { e.preventDefault(); e.stopImmediatePropagation(); delete i._since; back(); return; }      // after Enter the field has the focus and nothing is half typed: the step goes back; else the browser takes back what is typed
+if (back && field && !own && i.matches('#room-page input[type="text"]') && !i.closest('.wc') && !i.dataset.typed && i.value === i.defaultValue) { e.preventDefault(); e.stopImmediatePropagation(); delete i._since; delete i._undone; back(); return; }      // after Enter the field has the focus and nothing is half typed: the step goes back; else the browser takes back what is typed
 if (e.key !== 'Escape') return;
 e.preventDefault(); e.stopImmediatePropagation();
 if ([..._rpEl('room-page').querySelectorAll('.wc')].some(m => m._colour.back())) return;      // a colour in the middle of a pull goes back first, and the module stays; a code half typed is as it was

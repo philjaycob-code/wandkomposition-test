@@ -1986,9 +1986,14 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #room-page :is(.rp-walls, .rp-offer)[data-right] { --r: 28px; }
   html[data-app="home"] #room-page .rp-walls > div { display: flex; justify-content: center; gap: 8px; box-sizing: border-box; width: max-content; min-width: 100%; height: 160px; }
   html[data-app="home"] #room-page .rp-wall { flex: none; min-width: 112px; padding: 12px; touch-action: pan-x; }
+  /* A closed room that does not meet says so above the walls: one line of 18 px and 8 px of air, taken from them. */
+  html[data-app="home"] #room-page .rp-say:has(+ .rp-ends) { margin-bottom: 8px; white-space: nowrap; }
+  html[data-app="home"] #room-page .rp-ends.is-short { height: 134px; }
+  html[data-app="home"] #room-page .rp-ends.is-short .rp-walls > div { height: 134px; }
+  html[data-app="home"] #room-page .rp-ends.is-short .rp-wall { padding: 4px 12px; }
   @media (hover: hover) and (pointer: fine) {
     html[data-app="home"] #room-page .rp-walls { scrollbar-width: thin; scrollbar-color: var(--room-soft) transparent; }
-    html[data-app="home"] #room-page .rp-walls > div { height: 100%; }      /* the bar takes its room from the walls, not from the sheet */
+    html[data-app="home"] #room-page .rp-walls > div, html[data-app="home"] #room-page .rp-ends.is-short .rp-walls > div { height: 100%; }      /* the bar takes its room from the walls, not from the sheet */
   }
   html[data-app="home"] #room-page .rp-wall:only-child { flex: 1; }
   html[data-app="home"] #room-page :is(.rp-wall, .rp-offer .rp-pick) > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
@@ -2207,6 +2212,8 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #room-page .rp-ends { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] #room-page .rp-walls { grid-row: 1; grid-column: 1 / -1; }
   html[data-app="home"] #room-page .rp-walls > div { height: 160px; }
+  html[data-app="home"] #room-page .rp-ends.is-short { height: auto; }
+  html[data-app="home"] #room-page .rp-ends.is-short .rp-walls > div { height: 160px; }
   html[data-app="home"] #room-page :is(.rp-wall, .rp-corner) { touch-action: pan-x pan-y; }      /* the column itself goes up and down under a finger */
   html[data-app="home"] #room-page .room-add-side { flex-direction: row; height: 48px; font-size: 14px; }
 }

@@ -206,7 +206,7 @@ const _ruHome = () => !!window.WandHome && WandHome.on();
 WandRoomUI.canClose = function () {
 const r = WandRoom.row(state, state.activeWallId);
 if (!r || r.closed || r.wallIds.length < 3) return false;
-return !_ruHome() || r.wallIds.length > 3 || WandRoom.endsApart(state, state.activeWallId) <= 2;
+return !_ruHome() || r.wallIds.length > 3 || WandRoom.meets(state, state.activeWallId);
 };
 const _ruShift = (u, k) => { for (const v of [state.view, window.WandFull && WandFull._held]) if (v) { v.panX += u.x * k; v.panY += u.y * k; } };
 WandRoomUI.open = function (id) {
@@ -594,9 +594,10 @@ return list.length ? `<button type="button" class="room-add-side${mark === s ? '
 const corner = (id, next, angle) => `<button type="button" class="rp-corner" data-room-corner="${escHtml(id)}" aria-label="Ecke zwischen Wand ${WandRoom.letter(state, id)} und Wand ${WandRoom.letter(state, next)}, ${_ruNum(angle)}°, öffnen">${_ruNum(angle)}°</button>`;
 const tile = w => `<button type="button" class="rp-wall" data-room-wall="${escHtml(w.id)}" aria-pressed="${w.open}"${WandReady.widthSure(w.d) ? `>${_ruSmall(w.d, k)}<span>${escHtml(w.name)}</span>` : ` aria-label="${escHtml(w.name)}, angenommen: die Breite">${_ruSmall(w.d, k)}<span class="is-guess"><b>${escHtml(w.name)}</b><i>, angenommen</i></span>`}</button>`;      // a width nobody measured says so (BR-4)
 const line = walls.map((w, i) => tile(w) + (i < walls.length - 1 ? corner(w.id, walls[i + 1].id, row.corners[i]) : row && row.closed ? corner(w.id, ids[0], row.closing) : '')).join('');
+const gap = WandRoom.closingGap(state, state.activeWallId), wide = gap > WandRoom.MEET_CM;      // closed, and the walls do not meet: it says so as long as it is so (NR-5), and a room that lacks a wall can be opened (NR-2)
 const why = (row || apart || {}).closed ? 'Der Raum ist geschlossen' : (row || apart || { wallIds: [] }).wallIds.length >= WandRoom.MAX_WALLS ? `Höchstens ${WandRoom.MAX_WALLS} Wände` : '', left = side('left'), right = side('right');
-return [why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`,
-`<div class="rp-ends${left ? '' : ' is-full'}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
+return [wide && ids.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`,
+`${wide ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${wide ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
 }
 function _ruOffer(what) {
 const list = WandRoomUI.offers(what.side), k = id => { const w = WandRoom.stateOf(state, id).wall; return Math.min(36 / w.height, 84 / w.width); };
@@ -685,10 +686,20 @@ function _ruTake(side, key) {
 if (key === 'new') { WandRoomUI.addSide(side); return; }
 if (!WandPlan.allow('walls') || !WandRoomPage.keep()) return;
 const to = WandRoomUI.offers(side).find(o => o.key === key || (o.key === 'free' && o.wallId === key));
-if (!to || !_ruJoin(side, to, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return; }
+if (!to || !_ruJoin(side, to, key === 'close' ? WandRoom.closingAngle(state, state.activeWallId) : 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return; }
 WandRoomUI._done();
 _ruSaid(key === 'close' ? _ruGap() || 'Der Raum ist geschlossen.' : `Wand ${WandRoom.letter(state, key === 'row' ? state.activeWallId : to.wallId)} angefügt.`);
 }
+WandRoomUI.openRow = function () {
+if (!WandPlan.allow('walls') || !WandRoomPage.keep() || !WandRoom.unclose(state, state.activeWallId)) return;
+WandRoomUI._done();
+document.querySelector('#room-pane-wand [data-room-add-side="right"]')?.focus({ preventScroll: true });
+_ruSaid('Der Raum ist offen. Mit dem Plus fügst du eine Wand an.');
+};
+WandRoomUI.gapNews = function (before) {
+const gap = _ruHome() ? WandRoom.closingGap(state, state.activeWallId) : 0;
+return before <= WandRoom.MEET_CM && gap > WandRoom.MEET_CM ? `Der Raum geht jetzt um ${WandUnits.formatLength(gap, 0)} nicht auf.` : '';
+};
 WandRoomUI.turn = function (angle) {
 const what = WandRoomUI.page(), c = what && what.mode === 'corner' && _ruCorner(what.wallId);
 if (!c) return false;
@@ -712,7 +723,8 @@ window.addEventListener('click', e => { _ruTaps = [_ruTaps[1], { at: performance
 const _ruTwice = e => { const [a, b] = _ruTaps; return e.detail > 0 && (e.detail > 1 || (!!a && b.at - a.at < 400 && Math.hypot(b.x - a.x, b.y - a.y) < 24)); };
 WandRoomUI.roomClick = function (e) {
 const at = q => e.target.closest(q), addSide = at('[data-room-add-side]'), what = WandRoomUI._sheet;
-if (at('[data-room-add-side], [data-room-take]') && _ruTwice(e)) return true;
+if (at('[data-room-add-side], [data-room-take], .rp-own-size') && _ruTwice(e)) return true;
+if (at('#btn-room-open')) { WandRoomUI.openRow(); return true; }
 if (addSide) {
 const side = addSide.dataset.roomAddSide, list = WandRoomUI.offers(side);
 if (!WandPlan.allow('walls')) return true;
@@ -757,9 +769,21 @@ else if (sep) WandRoomUI.takeOff(sep.dataset.roomSeparate);
 else if (eq) { if (!_ruHome()) WandRoomUI.closeSheet(); WandRoomUI.setCornerGap(what.wallId, +eq.dataset.roomEqual); }
 });
 };
+function _ruSetCorner(angle) {
+const known = _RU_CORNERS.some(c => c[0] === angle), put = (id, v) => { const i = document.getElementById(id); i.value = i.defaultValue = v; }, out = document.getElementById('room-outside');
+for (const r of document.querySelectorAll('input[name="room-corner"]')) r.defaultChecked = r.checked = +r.value === (known ? angle : 0);
+put('room-angle', known ? '' : _ruNum(angle)); put('room-chord', known ? '' : _ruNum(WandRoom.chordFromAngle(angle)));
+out.checked = out.defaultChecked = !known && angle > 180;
+}
 WandRoomUI._sheetChanged = function (from) {
 if (WandRoomUI._sheet && WandRoomUI._sheet.mode === 'band') return WandRoomUI._bandChanged();
-const what = WandRoomUI._sheet, tile = document.querySelector('input[name="room-corner"]:checked'), other = document.getElementById('room-other');
+const what = WandRoomUI._sheet, other = document.getElementById('room-other'), end = document.getElementById('room-which');
+if (other && end && _ruHome() && (end.value === 'close') !== 'shut' in end.dataset) {      // the corner that closes the room follows from the others: it stands there already (NR-4)
+const shut = end.value === 'close';
+if (shut) end.dataset.shut = ''; else delete end.dataset.shut;
+_ruSetCorner(shut ? WandRoom.closingAngle(state, state.activeWallId) : 90);
+}
+const tile = document.querySelector('input[name="room-corner"]:checked');
 for (const b of document.querySelectorAll('#room-pane-wand [data-room-side]')) b.setAttribute('aria-pressed', String(!!what && b.dataset.roomSide === what.side));
 if (!other) return;                                                             // the page with the choices, or a locked corner
 if (tile) other.hidden = !!+tile.value;
@@ -775,7 +799,7 @@ if (which) { const fresh = !which.value; document.getElementById('room-size').hi
 if (from !== undefined && WandRoomUI._sheet) WandRoomUI._sheet.changed = _ruOtherAngle();      // by hand; a radio has no id, so `from` is '' then
 };
 function _ruBad(text) { const b = document.getElementById('room-bad'); b.textContent = text || ''; b.hidden = !text; if (text && _ruHome()) b.scrollIntoView({ block: 'nearest' }); return !!text; }
-const _ruGap = () => { const gap = WandRoom.closingGap(state, state.activeWallId); return gap > 2 ? `Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf. Stimmen die Breiten und die Winkel? Planen kannst du trotzdem.` : ''; };
+const _ruGap = () => { const gap = WandRoom.closingGap(state, state.activeWallId); return gap > WandRoom.MEET_CM ? `Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf. Stimmen die Breiten und die Winkel? Planen kannst du trotzdem.` : ''; };
 function _ruOtherAngle() {
 const what = WandRoomUI._sheet, row = what && what.mode === 'corner' && WandRoom.row(state, what.wallId);
 return !!row && _ruAngle() !== row.corners[row.wallIds.indexOf(what.wallId)];

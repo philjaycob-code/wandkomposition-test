@@ -350,10 +350,11 @@ y = _zoneSnap(y, [0, H - orig.height], tol);
 return { x: _zoneRoundMoved(x, orig.x), y: _zoneRoundMoved(y, orig.y), width: orig.width, height: orig.height };
 }
 let left = orig.x, top = orig.y, right = orig.x + orig.width, bottom = orig.y + orig.height;
-if (handle.includes('w')) left = Math.min(Math.max(0, _zoneSnap(left + dx, [0], tol)), right - _ZONE_MIN_CM);
-if (handle.includes('e')) right = Math.max(Math.min(W, _zoneSnap(right + dx, [W], tol)), left + _ZONE_MIN_CM);
-if (handle.includes('n')) top = Math.min(Math.max(0, _zoneSnap(top + dy, [0], tol)), bottom - _ZONE_MIN_CM);
-if (handle.includes('s')) bottom = Math.max(Math.min(H, _zoneSnap(bottom + dy, [H], tol)), top + _ZONE_MIN_CM);
+const L = Math.min(0, left), T = Math.min(0, top), R = Math.max(W, right), B = Math.max(H, bottom);      // an edge outside a wall typed too small goes no further out, and does not jump in: wider would become 1 cm (MR-3)
+if (handle.includes('w')) left = Math.min(Math.max(L, _zoneSnap(left + dx, [0], tol)), right - _ZONE_MIN_CM);
+if (handle.includes('e')) right = Math.max(Math.min(R, _zoneSnap(right + dx, [W], tol)), left + _ZONE_MIN_CM);
+if (handle.includes('n')) top = Math.min(Math.max(T, _zoneSnap(top + dy, [0], tol)), bottom - _ZONE_MIN_CM);
+if (handle.includes('s')) bottom = Math.max(Math.min(B, _zoneSnap(bottom + dy, [H], tol)), top + _ZONE_MIN_CM);
 const right0 = orig.x + orig.width, bottom0 = orig.y + orig.height, size = v => Math.round(v * 1e4) / 1e4;
 left = _zoneRoundMoved(left, orig.x); top = _zoneRoundMoved(top, orig.y); right = _zoneRoundMoved(right, right0); bottom = _zoneRoundMoved(bottom, bottom0);
 return { x: left, y: top, width: left === orig.x && right === right0 ? orig.width : size(right - left), height: top === orig.y && bottom === bottom0 ? orig.height : size(bottom - top) };
@@ -874,8 +875,13 @@ const H = state.wall.height, from = z.from || {}, bottom = H - (z.y + z.height),
 if ((field === 'width' || field === 'height') && v < 0.5) return false;
 if (field === 'left') z.x = v;
 else if (field === 'bottom') z.y = H - z.height - v;
-else if (field === 'width') { if ('right' in from) z.x += z.width - v; z.width = v; }      // the edge it was measured from stays, else the left one
-else { z.height = v; if (!('top' in from)) z.y = H - bottom - v; }                          // and else the bottom edge
+else if (field === 'width' ? 'right' in from : 'top' in from) {      // measured from the right or the ceiling: that figure stays, also after one typed too large (GM-1)
+WandZones.place(z, field, v, state.wall);
+if (field === 'width' && v <= state.wall.width) z.x = Math.max(0, z.x);                   // the wall may be too small for that figure just now: at its end, not outside (GM-2)
+if (field === 'height' && v <= H) z.y = Math.min(H - v, z.y);
+}
+else if (field === 'width') z.width = v;                                                    // else the left edge
+else { z.height = v; z.y = H - bottom - v; }                                                // and the bottom one
 if (z.from) WandZones.measured(z, state.wall, field === 'left' ? { right: false } : field === 'bottom' ? { top: false } : {}, was);
 } else if (field === 'clearance') { if (v < 0 || v > 200) return false; z.clearanceCm = v; }
 else return false;

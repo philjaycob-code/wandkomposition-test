@@ -32,6 +32,12 @@ WandRail.kept = h => WandRail.sanitize(h, { height: 10000 });
 WandRail.isRail = function (s) {
 return WandRail.get(s).method === 'rail';
 };
+WandRail.slope = function (s) {
+const wall = (s || window.state).wall, k = window.WandShape ? WandShape.slope(wall) : null;
+if (!k) return null;
+const y = WandRail.get(s).railYCm, cut = k.run * (1 - Math.min(1, y / k.drop));      // the slope is lower than the rail over this stretch from the end
+return { floorCm: wall.height - y, from: k.gable || k.side === 'left' ? cut : 0, to: k.gable || k.side === 'right' ? wall.width - cut : wall.width };
+};
 function _wrHooks(f, s) {
 const mounts = typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f, s) : [];
 const status = window.WandHardware ? WandHardware.frameStatus(f, s) : 'measured';
@@ -152,16 +158,19 @@ const warns = [...issues.aboveRail, ...issues.crossings, ...load.overloads];
 const limits = [load.cordMaxKg != null ? `Seil mit Haken bis ${kg(load.cordMaxKg)} kg` : null,
 load.railMaxKgPerM != null ? `Schiene bis ${kg(load.railMaxKgPerM)} kg pro Meter` : null].filter(Boolean);
 const unmeasured = rows.some(x => !x.measured);
+const slope = WandRail.slope(s), where = slope ? `${_wrNum(slope.floorCm, units)} ${u} über dem Boden` : `${_wrNum(r.railYCm, units)} ${u} unter der Decke`;
+const room = !slope ? '' : ` Die Decke ist schräg: Miss diese Höhe an beiden Enden der Schiene vom Boden aus.${slope.from < 0.05 && slope.to > s.wall.width - 0.05 ? ''
+: slope.to - slope.from < 1 ? ' So hoch oben ist an dieser Wand kein Platz für die Schiene.' : ` So hoch ist die Wand nur von ${_wrNum(slope.from, units)} bis ${_wrNum(slope.to, units)} ${u} ab links.`}`;
 const body = rows.map(x => `<tr>
       <td>${x.firstOnCord ? 'S' + x.cord : ''}</td><td>${esc(x.frameName)}${x.point ? ' #' + x.point : ''}</td>
       <td class="n">${x.firstOnCord ? _wrNum(x.sliderCm, units) : ''}</td><td class="n">${_wrNum(x.hookCm, units)}</td>
       <td class="n">${x.firstOnCord ? _wrNum(x.cordMinCm, units) : ''}</td><td class="n">${x.firstOnCord ? _wrKg(x) : ''}</td><td>${x.measured ? '' : 'nicht gemessen'}</td></tr>`).join('');
 return `<div class="rail-sheet">
     <h2>Montageblatt Galerieschiene</h2>
-    <p>Wand ${_wrNum(s.wall.width, units)} × ${_wrNum(s.wall.height, units)} ${u} · Schiene ${_wrNum(r.railYCm, units)} ${u} unter der Decke ·
+    <p>Wand ${_wrNum(s.wall.width, units)} × ${_wrNum(s.wall.height, units)} ${u} · Schiene ${where} ·
        ${cords.length} Seil${cords.length === 1 ? '' : 'e'} · ${(s.frames || []).length} Bilder</p>
     <ol>
-      <li>Schiene montieren (Anleitung des Herstellers). Die Seile kommen ${_wrNum(r.railYCm, units)} ${u} unter der Decke aus der Schiene.</li>
+      <li>Schiene montieren (Anleitung des Herstellers). Die Seile kommen ${where} aus der Schiene.${room}</li>
       <li>Gleiter einsetzen und auf „Gleiter ab links“ schieben — gemessen ab der linken Wandkante.</li>
       <li>Haken am Seil auf „Haken ab Schiene“ einstellen — gemessen von der Schiene nach unten bis zum Hakenpunkt.</li>
       <li>Seile mindestens so lang wie „Seil mind.“ wählen; der Rest hängt hinter dem untersten Bild.</li>

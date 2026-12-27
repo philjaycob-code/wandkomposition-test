@@ -770,6 +770,34 @@ function _atZone(f, z, dir = '') {
 const q = WandZones.expanded(z), dx = Math.max(q.x - f.x - f.width, f.x - q.x - q.width), dy = Math.max(q.y - f.y - f.height, f.y - q.y - q.height);
 return (dir !== 'v' && dy < -0.05 && Math.abs(dx) < 0.05) || (dir !== 'h' && dx < -0.05 && Math.abs(dy) < 0.05);
 }
+function _onStairLine(f) {
+const line = { ...f, y: NaN };
+if (f.staircaseLineLocked) enforceStaircaseLineLock(line);      // does nothing beside the stairs
+return Math.abs(line.y - f.y) < 0.05;
+}
+function _toStairLine(f, over = false) {
+if (!f.staircaseLineLocked || !isStaircaseWall()) return;
+const x = f.x, y = f.y, was = _then.at.get(f.id), at = to => { f.x = to; f.y = y; enforceStaircaseLineLock(f); };
+at(x);
+if (over || f.locked || !was) return;
+const goes = () => { const last = state.ui && state.ui._lastSolvedPos, { pos, solved } = solve([f.id]); if (state.ui) state.ui._lastSolvedPos = last; return solved ? pos[f.id] : { x: f.x, y: f.y }; };
+const same = (a, b) => Math.abs(a - b) < 0.005, stays = to => { at(to); const p = goes(); return same(p.x, to) && same(p.y, f.y); };
+let p = goes(), stop = null;
+if (same(p.x, x) && same(p.y, f.y)) return;              // nothing stops it
+for (let i = 0; i < 6 && stop === null; i++) { const to = p.x; if (stays(to)) stop = to; else p = goes(); }
+if (stop === null && stays(was.x)) stop = was.x;         // no such place: it stays where it was
+if (stop === null) { at(x); return; }                    // a rule held it off the line before, too
+let far = stop, shut = x;                                // up or down the line it may get nearer than straight sideways
+for (let i = 0; i < 16; i++) { const mid = (far + shut) / 2; if (stays(mid)) far = mid; else shut = mid; }
+far -= Math.sign(x - stop) * 0.05;                       // the solver lets it touch by a hair
+if (Math.abs(far - stop) > 0.05) stop = far;
+at(stop);
+f.x = x;                                                 // asked for as it was typed: then a rule that holds it is named
+p = goes();
+if (!same(p.x, stop) || !same(p.y, f.y)) f.x = stop;
+}
+const _notThatHigh = f => (_onStairLine(f) ? `${WandChecks.called(f.name)} ist an der Sicherheitslinie fixiert und bleibt dort.` : _inTheWay(f, 'v'));
+const _notThatFar = f => _inTheWay(f, f.staircaseLineLocked && isStaircaseWall() ? '' : 'h');
 function _inTheWay(f, dir = '') {
 const zone = WandZones.list(state).find(z => WandZones.kindOf(z).blocks === 'frame' && _atZone(f, z, dir));
 if (zone) return `${WandChecks.called(zone.label)} ist im Weg.`;
@@ -1080,8 +1108,13 @@ const went = Math.hypot(getFrame(d.frameId).x - d.startFrameX, getFrame(d.frameI
 const axes = ['x', 'y'].filter(k => !drift(k) && ids.some(id => { const miss = Math.abs(getFrame(id)[k] - asked.get(id)[k]); return miss > Math.max(1, Math.min(10, way / 15)) && (miss > 3 || miss > way / 3); }));
 const far = d.others.filter(o => { const f = o.distanceCoMove && getFrame(o.id), W = state.wall; return f && (o.startX + dx < Math.min(0, o.startX) - 0.05 || o.startX + dx > Math.max(W.width - f.width, o.startX) + 0.05 || o.startY + dy < Math.min(0, o.startY) - 0.05 || o.startY + dy > Math.max(W.height - f.height, o.startY) + 0.05); }).map(o => o.id);
 const out = window.WandSolver ? WandSolver.leaves(WandSolver.room({ ...state, frames: state.frames.map(f => ({ ...f, ...start.get(f.id) })) }), Object.fromEntries(state.frames.map(f => [f.id, f]))).filter(id => !ids.includes(id)) : [];
-return axes.length || out.length ? _heldText(ids, asked, { edge: axes.length ? [...new Set([...edge, ...far])] : [], out, axes }) : null;
+if (!axes.length && !out.length) return null;
+const all = axes.length ? [...new Set([...edge, ...far])] : [], held = _heldText(ids, asked, { edge: all, out, axes });
+const at = all.flatMap(id => axes.filter(k => _atEdge(getFrame(id), k)).map(k => [id, k]));
+return held && { ...held, after: () => (!at.length || at.some(([id, k]) => _atEdge(getFrame(id), k)) ? held
+: _heldText(ids, asked, { out: out.filter(id => !_onWall(getFrame(id))), axes: axes.filter(k => !at.some(q => q[1] === k)) })) };
 }
+const _atEdge = (f, k) => f[k] < _DROP_TOL || f[k] + (k === 'x' ? f.width - state.wall.width : f.height - state.wall.height) > -_DROP_TOL;
 function _rubberband(offset, dim = 80, k = 0.55) {
 const a = Math.abs(offset);
 return Math.sign(offset) * (1 - 1 / (a * k / dim + 1)) * dim;
@@ -2352,8 +2385,8 @@ if (window.WandInsight && state.drag.active) WandInsight.note('moved', state.dra
 const { edge } = state.drag;                                          // where the hand was last: at the place it was held at nobody is held any more
 applyAndCommit(allMoved);
 const lead = getFrame(state.drag.frameId), from = lead && [lead.x, lead.y];
-const held = _dragHeld(state.drag, edge);
-const told = settleDrop(allMoved, state.drag.allStart), slid = !!lead && Math.hypot(lead.x - from[0], lead.y - from[1]) > 0.05;
+const stopped = _dragHeld(state.drag, edge);
+const told = settleDrop(allMoved, state.drag.allStart), held = stopped && stopped.after(), slid = !!lead && Math.hypot(lead.x - from[0], lead.y - from[1]) > 0.05;
 state.drag = null;
 rememberRules();
 state.snapGuides = { x: null, y: null };
@@ -3076,9 +3109,10 @@ el._wandShown = null;                                  // written back below, al
 if (!ok || v === f[key]) { updateFrameEditor(); return; }
 const back = key === 'width' || key === 'height' ? _noteFrames() : null;
 f[key] = v;
-_afterFrameEdit(f);
+_afterFrameEdit(f, !!back);
 if (back && _refusedSize(f, back)) return;
 saveToHistory();
+if (!back && Math.abs(f[key] - v) > 0.05) sayAfter(key === 'x' ? _notThatFar(f) : _notThatHigh(f));
 }
 function bindFrameEditorInputs() {
 for (const id of Object.keys(_FIGURES)) document.getElementById(id).addEventListener('change', _onFigure);
@@ -3212,9 +3246,9 @@ f.name        = document.getElementById('fe-name').value;
 f.locked      = document.getElementById('fe-locked').checked;
 _afterFrameEdit(f);
 }
-function _afterFrameEdit(f) {
-if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
-applyAndCommit([f.id], true, true); render(); updateFrameList(); updateFrameEditor();      // over others, as before; its rules hold it, and that is said
+function _afterFrameEdit(f, over = true) {
+_toStairLine(f, over);
+applyAndCommit([f.id], over, true); render(); updateFrameList(); updateFrameEditor();      // its rules hold it, and that is said
 updateConstraintList(); updateDrillTable(); updateViolations(); renderSelectionActionBar();
 }
 document.getElementById('btn-add-frame').onclick = () => {
@@ -3983,6 +4017,8 @@ const same = width === state.wall.width && height === state.wall.height;
 if (same && (!sure || state.wall.widthConfirmed === width)) return true;
 if (!same && !WandPlan.allowWallSize(width, height)) return false;
 const was = state.wall.height, before = state.wall.width, kept = same ? [] : WandZones.list(state).map(z => [z, WandZones.kept(z, state.wall)]).filter(q => q[1]).map(([z, k]) => [z, k, WandZones.unmet(z, k, state.wall), WandZones.sides(z, state.wall).top]), went = [], atEdge = [], inWay = [], inSlope = [];
+const places = new Map(WandZones.list(state).map(z => [z.id, { x: z.x, y: z.y, width: z.width, height: z.height }]));
+const apart = window.WandRoom ? WandRoom.closingGap(state, state.activeWallId) : 0;
 if (sure) state.wall.widthConfirmed = width;
 state.wall.width = width; state.wall.height = height;
 if (was !== height) {
@@ -4004,8 +4040,10 @@ refreshAll();
 const card = document.getElementById('home-ready'), seen = !!window.WandReady && WandReady.seen();      // in "Dein Raum" the card is there but not seen
 const high = was !== height && !(seen && card && card.dataset.ask === 'outside') && tooHighText();      // that card names the same pictures and leads there (MZ-2)
 const side = !same && width < before && WandChecks.onlyWarns() && window.WandReady && !WandReady.seen() ? WandReady.outsideText(high ? ['top', 'slope'] : []) : '';
-const first = [window.WandHome && WandHome.on() ? WandRoomPage.allInTheWay(inWay) : '', inSlope.length ? `${WandZones.names(inSlope)} ${inSlope.length === 1 ? 'ragt' : 'ragen'} jetzt in die Schräge.` : ''].filter(Boolean).join(' ');
-const text = [first, WandZones.keptText(went, atEdge, !!(first || high || side)), high, side].filter(Boolean).join(' ');
+const home = !!window.WandHome && WandHome.on(), moved = inWay.map(q => q[0]);
+const first = [home ? WandRoomPage.allInTheWay(inWay) : '', home ? WandZones.meetingText(WandZones.meeting(moved, WandZones.list(state), places)) : '', inSlope.length ? `${WandZones.names(inSlope)} ${inSlope.length === 1 ? 'ragt' : 'ragen'} jetzt in die Schräge.` : ''].filter(Boolean).join(' ');
+const gap = window.WandRoomUI ? WandRoomUI.gapNews(apart) : '';      // a closed room whose walls do not meet any more (NR-5)
+const text = [first, WandZones.keptText(went, atEdge, !!(first || high || side || gap)), high, side, gap].filter(Boolean).join(' ');
 if (text) showRuleToast(text, went.length || atEdge.length ? Math.min(12000, 300 * text.split(' ').length) : 0);      // several things at once: time to read them
 return true;
 }
@@ -4087,11 +4125,11 @@ const f = getFrame(frameId);
 if (!f) return;
 if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
 f.x = (state.wall.width - f.width) / 2;
-if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
+_toStairLine(f);                                         // another x is another height of the line
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? `${f.name} horizontal auf Wandmitte.` : _inTheWay(f, 'h'), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? `${f.name} horizontal auf Wandmitte.` : _notThatFar(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function centerFrameOnWallVerticalOnce(frameId) {
 const f = getFrame(frameId);
@@ -4102,7 +4140,7 @@ if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-sayAfter([f.staircaseLineLocked || Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? `${f.name} vertikal auf Wandmitte.` : _inTheWay(f, 'v'), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+sayAfter([Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? `${f.name} vertikal auf Wandmitte.` : _notThatHigh(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function createAlignmentRuleFromSelection(type, frames) {
 if (frames.length < 2) return;
@@ -4726,7 +4764,7 @@ return loadLine + `<table class="drill-table rail-table">
       <thead><tr><th title="Seil">Seil</th><th>Bild</th><th title="Gleiter in der Schiene, ab linker Wandkante">X li.</th><th title="Haken, gemessen ab der Schiene nach unten">Haken</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · ${cords.length} Seil${cords.length === 1 ? '' : 'e'}${shared ? ` · ${shared} mit mehreren Bildern` : ''} · Haken = ab Schiene (${WandUnits.formatValue(WandRail.get(state).railYCm)} unter der Decke)${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen' : ''}</div>`;
+    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · ${cords.length} Seil${cords.length === 1 ? '' : 'e'}${shared ? ` · ${shared} mit mehreren Bildern` : ''} · Haken = ab Schiene (${WandRail.slope(state) ? `${WandUnits.formatValue(WandRail.slope(state).floorCm)} über dem Boden` : `${WandUnits.formatValue(WandRail.get(state).railYCm)} unter der Decke`})${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen' : ''}</div>`;
 }
 function updateViolations() {
 const container = document.getElementById('violations-list');

@@ -229,8 +229,8 @@ requestAnimationFrame(this._frame);
 invalidate() { this._dirty = true; }
 renderOnce() {
 this._dirty = false;
-const win = this.room.getObjectByName('side-window');
-if (win) win.visible = !win.userData.hidden && this.camera.position.x > 1;
+const win = this.room.getObjectByName('side-window'), at = this.camera.position;
+if (win) win.visible = !win.userData.hidden && at.x * win.userData.inward[0] + at.z * win.userData.inward[1] > 1;
 this.renderer.render(this.scene, this.camera);
 this.stats.renders++;
 if (this.onRender) this.onRender();
@@ -410,7 +410,8 @@ aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', 0, 0, -10);
 else add(new THREE.BoxGeometry(W, H, 10), mat(m.wall.color, { roughness: 0.92, bumpMap: this._plaster, bumpScale: 2.4,
 aoMap: cornerTexture(W, H, [0.42, 0.42, 0.34, 0.3]) }), 'wall', W / 2, H / 2, -5);
 const row = m.row ? m.row.walls : null, me = row ? row.findIndex(w => w.open) : -1;
-const joined = sx => !!row && (m.row.closed || (sx < 0 ? me > 0 : me < row.length - 1));
+const free = row ? Wall3D.scenery(m.row, D) : null;                      // which ends of the row get an invented wall
+const joined = sx => !!row && !(sx < 0 ? me === 0 && free.left : me === row.length - 1 && free.right);
 for (const sx of [-1, 1]) {
 if (joined(sx)) continue;
 const ao = cornerTexture(D, H, sx < 0 ? [0, 0.42, 0.34, 0.3] : [0.42, 0, 0.34, 0.3]);
@@ -439,9 +440,11 @@ base.castShadow = true;
 for (const sx of [-1, 1]) if (!joined(sx)) add(new THREE.BoxGeometry(1.4, 7, D), base.material, 'skirting', sx < 0 ? 0.7 : W - 0.7, 3.5, D / 2);
 const pane = { w: 130, h: Math.min(140, H * 0.56), z: 215, y: H * 0.56 };
 const white = mat('#fbfbfa', { roughness: 0.45 }), win = new THREE.Group();
-win.name = 'side-window';
+win.name = 'side-window'; win.userData.inward = [1, 0];                     // [x, z] into the room, for renderOnce
 this.room.add(win);
-if (joined(-1)) win.userData.hidden = true;                    // a real wall stands there now
+const own = me === 0 && free && free.between;
+if (own && own.width >= pane.z + pane.w / 2 + 11) { win.rotation.y = Math.atan2(-own.dx, -own.dz); win.userData.inward = [-own.dz, own.dx]; }
+else if (joined(-1)) win.userData.hidden = true;
 const sky = new THREE.Mesh(new THREE.PlaneGeometry(pane.w, pane.h), new THREE.MeshBasicMaterial({ color: '#f4f8ff', toneMapped: false }));
 sky.rotation.y = Math.PI / 2; sky.position.set(0.3, pane.y, pane.z); win.add(sky);
 const strip = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), white); o.position.set(x, y, z); win.add(o); };
@@ -449,7 +452,7 @@ for (const dz of [-1, 0, 1]) strip(5, pane.h + 7, dz ? 7 : 5, 2, pane.y, pane.z 
 for (const dy of [-1, 0.12, 1]) strip(5, Math.abs(dy) === 1 ? 7 : 4, pane.w, 2, pane.y + dy * pane.h / 2, pane.z);
 strip(14, 3, pane.w + 16, 7, pane.y - pane.h / 2 - 5, pane.z);
 if (m.staircase) { const st = this._buildStairs(m.staircase, m.wall.height); this.room.add(st); }
-if (row) this._buildRow(m, add, base.material);
+if (row) this._buildRow(m, add, base.material, free);
 const size = Math.hypot(W, H), far = size * 2.4;
 this.sun.target.position.set(W / 2, H * 0.45, 0);
 this.sun.position.set(W / 2 - far * 0.66, H * 0.45 + far * 0.48, far * 0.58);
@@ -481,7 +484,28 @@ g.position.set(w.x, 0, w.z);
 g.rotation.y = Math.atan2(-w.dz, w.dx);
 return g;
 }
-_buildRow(m, add, skirt) {
+static _runsInto(p, long, w) {
+const px = w.x - p.x, pz = w.z - p.z, cross = p.dx * w.dz - p.dz * w.dx, E = 2;
+if (Math.abs(cross) < 0.02) {                                            // the same direction: in one plane, and over each other
+const from = px * p.dx + pz * p.dz, to = from + w.width * (p.dx * w.dx + p.dz * w.dz);
+return Math.abs(px * p.dz - pz * p.dx) < E && Math.min(long, Math.max(from, to)) - Math.max(0, Math.min(from, to)) > E;
+}
+const t = (px * w.dz - pz * w.dx) / cross, s = (px * p.dz - pz * p.dx) / cross;
+return t > E && t < long - E && s > E && s < w.width - E;
+}
+static scenery(row, D) {
+const none = { left: false, right: false, between: null }, ws = row.walls, a = ws[0], b = ws[ws.length - 1];
+if (row.closed || row.meets) return none;
+const ex = b.x + b.dx * b.width, ez = b.z + b.dz * b.width;               // where the row ends; into the room from a wall is (−dz, dx)
+const left = { x: a.x, z: a.z, dx: -a.dz, dz: a.dx }, right = { x: ex, z: ez, dx: -b.dz, dz: b.dx };
+const hits = (p, long) => ws.some(w => Wall3D._runsInto(p, long, w));
+const facing = left.dx * right.dx + left.dz * right.dz < -0.98 && Wall3D._runsInto(left, D, { ...right, width: D });      // towards each other in one plane, or nearly
+if (!facing && !hits(left, D) && !hits(right, D)) return { left: true, right: true, between: null };
+const wx = a.x - ex, wz = a.z - ez, width = Math.hypot(wx, wz), between = { x: ex, z: ez, dx: wx / width, dz: wz / width, width };
+const inside = -(wx * left.dx + wz * left.dz) > -0.02 * width && wx * right.dx + wz * right.dz > -0.02 * width;      // on the room's side of both walls
+return inside && !hits(between, width) ? { ...none, between } : none;
+}
+_buildRow(m, add, skirt, free) {
 const row = m.row.walls, D = m.room.depth, H = m.wall.height;
 for (const w of row) {
 if (w.open) continue;
@@ -497,12 +521,22 @@ g.add(wall, base);
 if (w.staircase) g.add(this._buildStairs(w.staircase, w.height));                    // a stair at a neighbour wall (stairs-ui.js)
 this.room.add(g);
 }
-if (!m.row.closed) for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
-if (w.open) continue;
-const h = w.outline ? Wall3D._topAt(w.outline, sx < 0 ? 0 : w.width) : w.height;
+const endH = (w, sx) => { const line = w.open ? m.wall.outline : w.outline; return line ? Wall3D._topAt(line, sx < 0 ? 0 : w.width) : w.height; };      // under a slope as high as the wall's end
+for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
+if (w.open || !(sx < 0 ? free.left : free.right)) continue;
+const h = endH(w, sx);
 const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, h), mat(w.color || m.wall.color, { roughness: 0.95 }));
 side.position.set(sx < 0 ? 0 : w.width, h / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
 g.add(side);
+this.room.add(g);
+}
+if (free.between) {                                                       // from the end of the row back to its start, in the colour of the first wall from wherever one looks
+const n = free.between, first = row[0], h0 = endH(row[row.length - 1], 1), h1 = endH(first, -1), top = Math.max(h0, h1), g = this._wallGroup(n);
+const side = new THREE.Mesh(Wall3D._shapeGeo([[0, 0], [n.width, 0], [n.width, h1], [0, h0]], n.width, top), mat(first.color || m.wall.color, { roughness: 0.95, aoMap: cornerTexture(n.width, top, [0.42, 0.42, 0.34, 0.3]) }));
+side.receiveShadow = true; side.name = 'side-wall';
+const base = new THREE.Mesh(new THREE.BoxGeometry(n.width, 7, 1.4), skirt);
+base.position.set(n.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
+g.add(side, base);
 this.room.add(g);
 }
 const pts = row.flatMap(w => [[w.x, w.z], [w.x + w.dx * w.width, w.z + w.dz * w.width]]);
@@ -907,7 +941,7 @@ return g;
 sync(model) {
 this._model = model;
 const H = model.wall.height;
-const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline, w.holes])]);
+const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && [model.row.closed, model.row.meets], model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline, w.holes])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);

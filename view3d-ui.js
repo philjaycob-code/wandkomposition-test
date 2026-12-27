@@ -58,7 +58,7 @@ if (!window.WandRoom || !WandRoom.row(state, state.activeWallId)) return null;
 const plan = WandRoom.plan(state, state.activeWallId), a = plan.find(w => w.wallId === state.activeWallId);
 const to = p => [(p[0] - a.at[0]) * a.along[0] + (p[1] - a.at[1]) * a.along[1], (p[0] - a.at[0]) * a.out[0] + (p[1] - a.at[1]) * a.out[1]];
 const r = v => Math.round(v * 1000) / 1000 + 0;          // + 0: never −0
-return { closed: WandRoom.row(state, state.activeWallId).closed, walls: plan.map(w => {
+return { closed: WandRoom.row(state, state.activeWallId).closed, meets: WandRoom.meets(state, state.activeWallId), walls: plan.map(w => {
 const at = to(w.at), end = to(w.end), open = w === a;
 return { wallId: w.wallId, letter: w.letter, open, x: r(at[0]), z: r(at[1]), dx: r((end[0] - at[0]) / w.width), dz: r((end[1] - at[1]) / w.width), width: w.width, height: w.height,
 color: open ? Wand3D.wallColor() : Wand3D.wallColor(WandRoom.stateOf(state, w.wallId)),

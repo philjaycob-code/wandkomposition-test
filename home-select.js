@@ -63,6 +63,7 @@ const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.
 if (!first || ids.length < 2) return;
 let again = false;
 const others = ids.map(getFrame).filter(f => f && f !== first), free = others.filter(f => !f.locked);
+if (!free.length) { showRuleToast(others.length === 1 ? `${WandChecks.called(others[0].name)} ist gesperrt und bleibt, wie es ist.` : 'Die anderen Bilder sind gesperrt und bleiben, wie sie sind.'); return; }      // GX-2: nobody is there to get it
 const put = some => { again = false; for (const f of some) {
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2, w0 = f.width, turn = (f.width - f.height) * (first.width - first.height) < 0;
 f.width = first.width; f.height = first.height; f.orientation = first.orientation;

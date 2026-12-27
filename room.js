@@ -105,6 +105,12 @@ ids = left ? ids.slice(0, i) : ids.slice(i + 1);
 room.row = ids.length >= 2 ? { ...row, wallIds: ids, corners, closed: false, closing: 90 } : null;
 return true;
 };
+WandRoom.unclose = function (s, wallId) {
+const row = WandRoom.row(s, wallId);
+if (!row || !row.closed) return false;
+row.closed = false; row.closing = 90;
+return true;
+};
 WandRoom.setAngle = function (s, wallId, side, angle) {
 const row = WandRoom.row(s, wallId), a = WandRoom.cleanAngle(angle);
 if (!row || a == null) return false;
@@ -147,6 +153,16 @@ return row && row.closed ? WandRoom.endsApart(s, wallId) : 0;
 WandRoom.endsApart = function (s, wallId) {
 const p = WandRoom.plan(s, wallId);
 return p && p.length ? Math.hypot(p[p.length - 1].end[0] - p[0].at[0], p[p.length - 1].end[1] - p[0].at[1]) : Infinity;
+};
+WandRoom.MEET_CM = 2;                       // nearer than this the ends of a row meet
+WandRoom.meets = (s, wallId) => WandRoom.endsApart(s, wallId) <= WandRoom.MEET_CM;
+WandRoom.closingAngle = function (s, wallId) {
+const row = WandRoom.row(s, wallId);
+if (!row) return 90;
+const turned = row.corners.reduce((sum, c) => sum + 180 - c, 0), meets = WandRoom.meets(s, wallId);
+const angle = meets ? ((180 + turned) % 360 + 360) % 360 : turned - 180, clean = WandRoom.cleanAngle(angle);
+if (clean != null || !meets) return clean || 90;
+return angle <= 180 ? Math.min(170, Math.max(30, angle)) : Math.min(330, Math.max(190, angle));
 };
 WandRoom.footprint = function (w, item) {
 const p = (a, d) => [w.at[0] + w.along[0] * a + w.out[0] * d, w.at[1] + w.along[1] * a + w.out[1] * d];
