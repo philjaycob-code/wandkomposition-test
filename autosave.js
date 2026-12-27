@@ -233,7 +233,7 @@ sign.type = 'button'; sign.id = 'save-state'; sign.hidden = true; sign.textConte
 sign.setAttribute('aria-description', 'Zeigt, warum, und was du tun kannst');
 sign.addEventListener('click', () => WandAutosave.now());
 say.id = 'save-state-say'; say.className = 'visually-hidden'; say.setAttribute('role', 'status');
-document.querySelector('.header-left').append(sign);          // the last one there, after wall and idea (home-ui.js puts those behind the title)
+document.querySelector('.header-left').append(sign);          // the last one there, after wall and idea (home-ui.js puts those behind the title); upright this box has no width and the sign hangs under the header
 document.body.append(say);                                // not in the header: while "Dein Raum" is open that one is inert and would say nothing
 const down = WandAutosave._down, up = e => down.delete(e.pointerId);
 const lifted = e => { if (!e.touches.length) down.clear(); };

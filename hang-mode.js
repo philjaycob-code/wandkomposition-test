@@ -354,6 +354,7 @@ return true;
 };
 WandHangMode.open = function () {
 if (WandHangMode.on() || !window.WandHome || !WandHome.on() || !WandPlan.canHang()) return false;
+if (window.Wand3D && Wand3D.loading()) Wand3D.setViewMode('2d');            // 3D that is shown stays behind it, 3D on its way does not come
 if (window.WandReady) WandReady.close();
 if (window.WandTour && WandTour.running()) WandTour.stop();                 // its bubble would lie above the mode
 selectFrame(null);

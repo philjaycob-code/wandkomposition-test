@@ -101,6 +101,53 @@ updateUndoRedoButtons();
 function _vuPark(id) { if (id && !_vuJoined()) _vuParked.set(id, { history: state.history.slice(), index: state.historyIndex }); }
 function variantHistorySteps() { return [..._vuParked.values()].flatMap(p => p.history); }
 function mapVariantHistorySteps(fn) { for (const p of _vuParked.values()) p.history = p.history.map(fn); }
+const _VU_FEW = 8;                                         // as many as a step back lets fly
+let _vuFading = null;
+function _vuPairs(was, to) {
+const left = new Set(was), out = new Map(), same = [(a, b) => a.id === b.id && (a.imageAssetId || null) === (b.imageAssetId || null), (a, b) => b.imageAssetId && a.imageAssetId === b.imageAssetId, (a, b) => a.id === b.id];
+for (const eq of same) for (const b of to) if (!out.has(b)) { const a = [...left].find(x => eq(x, b)); if (a) { out.set(b, a); left.delete(a); } }
+return { pairs: out, gone: left.size };
+}
+function _vuFade(copy) {
+svg.after(copy);
+const end = () => { if (_vuFading === end) _vuFading = null; copy.remove(); for (const t of ['pointerdown', 'keydown', 'wheel']) removeEventListener(t, end, true); };
+_vuFading = end;
+for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, end, { capture: true, passive: true });
+const a = copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: WandFeel.ms('spring-ms'), easing: 'linear', fill: 'forwards' });
+a.onfinish = a.oncancel = end;
+}
+function _vuCopy() {
+const copy = svg.cloneNode(true);
+for (const e of copy.querySelectorAll('*')) for (const a of [...e.attributes]) {
+if (a.name === 'id') a.value = `was-${a.value}`;
+else if (a.name === 'data-frame-id') { e.removeAttribute(a.name); e.dataset.wasFrame = ''; }      // its shadow and moulding stay (theme-home.css)
+else if (/^(data-zone-id|data-key-for|tabindex)$/.test(a.name)) e.removeAttribute(a.name);
+else if (a.value.includes('url(')) a.value = a.value.replace(/url\((["']?)#/g, 'url($1#was-');
+else if (/href$/.test(a.name) && a.value[0] === '#') a.value = `#was-${a.value.slice(1)}`;
+}
+copy.setAttribute('aria-hidden', 'true'); copy.dataset.was = '';
+Object.assign(copy.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+return copy;
+}
+function _vuMove(next) {
+if (_vuFading) _vuFading();
+if (!_vcHome() || !window.WandFeel || !WandFeel.gliding() || !next || (window.Wand3D && Wand3D.active)) return () => {};
+const off = (a, b) => Math.abs(a - b) > 0.05, was = state.frames.map(f => ({ ...f })), { pairs, gone } = _vuPairs(was, next);
+const moved = [...pairs].filter(([b, a]) => off(a.x, b.x) || off(a.y, b.y) || off(a.width, b.width) || off(a.height, b.height)), fresh = next.filter(b => !pairs.has(b)), n = moved.length + fresh.length + gone;
+if (!n) return () => {};
+if (n > _VU_FEW || !pairs.size) { const copy = _vuCopy(); return () => _vuFade(copy); }
+return () => {
+const el = f => svg.querySelector(`[data-frame-id="${CSS.escape(f.id)}"]`), k = state.view.pxPerCm * state.view.zoom;
+for (const f of fresh) { const g = el(f); if (g) WandFeel.pop(g); }
+for (const [f, a] of moved) {
+const g = el(f);
+if (!g) continue;
+const w = a.width / f.width, h = a.height / f.height, box = g.getBBox(), mid = toSvg(f.x + f.width / 2, f.y + f.height / 2);
+const dx = (a.x + a.width / 2 - f.x - f.width / 2) * k + (1 - w) * (mid.x - box.x - box.width / 2), dy = (a.y + a.height / 2 - f.y - f.height / 2) * k + (1 - h) * (mid.y - box.y - box.height / 2);
+WandFeel.fly(g, dx, dy, _isHeavy(f), off(w, 1) || off(h, 1) ? [w, h] : null);
+}
+};
+}
 function createVariant() {
 if (!WandPlan.allow('variants')) return null;
 const before = { history: state.history.slice(0, state.historyIndex + 1), index: state.historyIndex }, open = state.activeVariantId;
@@ -109,19 +156,20 @@ if (!v) { _variantToast(WandWords.say(`Höchstens ${WandVariants.MAX} Varianten 
 _vuPark(open || WandVariants.list(state)[0].id);         // the first call made the wall itself the first variant
 _afterVariantSwap();
 _vuResume(before);                                       // the copy can go back the same way, for itself
-_variantToast(`„${v.name}“ angelegt — ${WandWords.say('Kopie des bisherigen Layouts')}.`);
+_variantToast(_vcHome() ? `Idee ${String.fromCharCode(65 + WandVariants.list(state).indexOf(v))} ist eine Kopie. Probier weiter.` : `„${v.name}“ angelegt — ${WandWords.say('Kopie des bisherigen Layouts')}.`);
 return v;
 }
 function switchVariant(id) {
-const from = state.activeVariantId;
+const from = state.activeVariantId, to = WandVariants.list(state).find(v => v.id === id), move = _vuMove(to && id !== from ? to.layout && to.layout.frames : null);
 if (!WandVariants.switchTo(state, id)) return false;
 _vuPark(from);
 const kept = _vuParked.get(id);
 _vuParked.delete(id);
 _afterVariantSwap();
 _vuResume(kept);
+move();
 const v = WandVariants.active(state);
-_variantToast(`„${v.name}“ ist jetzt auf der Wand.`);
+_variantToast(`„${_vcLabel(v)}“ ist jetzt auf der Wand.`);
 return true;
 }
 function deleteVariant(id, skipConfirm) {
@@ -129,14 +177,15 @@ const v = WandVariants.list(state).find(x => x.id === id);
 if (!v) return false;
 if (!skipConfirm) {
 let gone = false;                                               // a test's window.confirm answers at once
-WandDialogs.confirm(`${WandWords.say('Variante')} „${v.name}“ löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: `${WandWords.say('Variante')} löschen`, danger: true }, () => { gone = deleteVariant(id, true); });
+WandDialogs.confirm(`${_vcHome() ? '' : `${WandWords.say('Variante')} `}„${_vcLabel(v)}“ löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: `${WandWords.say('Variante')} löschen`, danger: true }, () => { gone = deleteVariant(id, true); });
 return gone;
 }
-const wasActive = v.id === state.activeVariantId;
+const wasActive = v.id === state.activeVariantId, list = WandVariants.list(state), i = list.indexOf(v), next = list[i + 1] || list[i - 1];      // the neighbour takes the wall (WandVariants.remove)
+const move = wasActive && next ? _vuMove(next.layout && next.layout.frames) : () => {};
 if (!WandVariants.remove(state, id)) return false;
 _vuParked.delete(id);                                    // the id may be given again
-if (wasActive) { const now = state.activeVariantId, kept = _vuParked.get(now); _vuParked.delete(now); _afterVariantSwap(); _vuResume(kept); }
-else { if (window.WandProjects) WandProjects.markProjectDirty(); renderVariantsPanel(); }
+if (wasActive) { const now = state.activeVariantId, kept = _vuParked.get(now); _vuParked.delete(now); _afterVariantSwap(); _vuResume(kept); move(); if (_vcHome()) _variantToast(`Gelöscht. Auf der Wand ist jetzt „${_vcLabel(WandVariants.active(state))}“.`); }      // the letters after it move up
+else { if (window.WandProjects) WandProjects.markProjectDirty(); renderVariantsPanel(); if (_vcHome()) WandHome.update(); }
 return true;
 }
 function renameVariant(id, name) {
@@ -144,6 +193,7 @@ const ok = WandVariants.rename(state, id, name);
 if (ok && window.WandProjects) WandProjects.markProjectDirty();
 else if (!ok && String(name || '').trim()) _variantToast(WandWords.say('Diesen Namen hat schon eine andere Variante.'));
 _syncVariantRow(id);
+if (ok && _vcHome()) WandHome.update();                    // the card and the header say it, too
 return ok;
 }
 function _syncVariantRow(id) {
@@ -192,7 +242,11 @@ function _vcImageId(f) {
 const a = f.imageAssetId ? (state.imageAssets || []).find(x => x.id === f.imageAssetId) : null;
 return (a && a.imageId) || f.imageId || null;
 }
-function variantLookSvg(layout, prefix) {
+function _vcSmall(f, url) {
+const a = f.imageAssetId ? (state.imageAssets || []).find(x => x.id === f.imageAssetId) : null;
+return (/^image\/(jpeg|heic|heif)$/.test(WandLocalImages.typeOf(url)) && (a || f).thumbnailDataUrl) || null;
+}
+function variantLookSvg(layout, prefix, px = 0) {
 const W = state.wall.width, H = state.wall.height;
 const line = Math.max(W, H) / 400;
 let out = `<svg class="vc-look" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wand mit ${(layout.frames || []).length} Bildern">`;
@@ -203,8 +257,9 @@ out += `<rect x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" fill
 }
 drawOrder(layout.frames || []).forEach((f, i) => {
 const id = `${prefix}-${i}`, imageId = _vcImageId(f);
-const url = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId))
-|| f.imageDataUrl || f.thumbnailDataUrl || null;
+const full = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId)) || null;
+const small = full && px && Math.max(f.width, f.height) / W * px * (window.devicePixelRatio || 1) <= 100 && _vcSmall(f, full);
+const url = small || full || f.imageDataUrl || f.thumbnailDataUrl || null;
 const round = f.shape === 'circle' || f.shape === 'oval';
 const shape = attrs => round
 ? `<ellipse cx="${f.x + f.width / 2}" cy="${f.y + f.height / 2}" rx="${f.width / 2}" ry="${f.height / 2}" ${attrs}/>`
@@ -295,7 +350,7 @@ function closeVariantCompare() {
 const ov = document.getElementById('variant-compare-overlay');
 if (!ov || ov.style.display === 'none') return;
 ov.style.display = 'none';
-document.getElementById('btn-variant-compare')?.focus({ preventScroll: true });
+['hs-compare', 'home-idea-pick', 'btn-variant-compare'].map(id => document.getElementById(id)).find(e => e && e.checkVisibility())?.focus({ preventScroll: true });      // where it was opened
 }
 function initVariantsUI() {
 const list = document.getElementById('variant-list');

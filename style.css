@@ -4473,12 +4473,7 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 .room-strip-bar { fill: none; stroke: #b9bcc6; stroke-width: 1.5; stroke-dasharray: 4 4; }
 .room-strip.is-there .room-strip-bar { fill: #c9ccd4; stroke: none; }
 .room-strip:hover .room-strip-bar { stroke: var(--blue, #2b2bff); }
-.room-strip:focus-visible, .room-pill:focus-visible { outline: 3px solid var(--blue, #2b2bff); outline-offset: 2px; }
-.room-pill { cursor: pointer; }
-.room-pill rect { fill: var(--quiet, #f1f2f5); }
-.room-pill text { font: 500 14px 'Onest', sans-serif; fill: var(--ink, #0c0c0f); font-variant-numeric: tabular-nums; }
-.room-pill path { fill: none; stroke: var(--ink, #0c0c0f); stroke-width: 1.6; }
-.room-pill:hover rect { fill: #e6e8ee; }
+.room-strip:focus-visible { outline: 3px solid var(--blue, #2b2bff); outline-offset: 2px; }
 
 /* ---- Bewegung (feel.js, docs/DESIGN.md "Bewegung"): one motion for the whole app ---- */
 :root {
@@ -4494,7 +4489,7 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
   :root { --feel-spring: linear; --feel-spring-ms: 220ms; }
 }
 /* Figures keep their width while they change (Onest has tnum). */
-#wall-svg text, .nail-figure, .full-step b, .room-pill text, input[type="number"], .hs-size, .drill-table td, .studs-field input { font-variant-numeric: tabular-nums; }
+#wall-svg text, .nail-figure, .full-step b, input[type="number"], .hs-size, .drill-table td, .studs-field input { font-variant-numeric: tabular-nums; }
 .room-units { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .room-units > span { margin-right: 4px; color: var(--text-muted, #5f6270); font-size: 14px; }
 .room-unit { min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--quiet, #f1f2f5); color: var(--ink, #0c0c0f); font: 500 14px 'Onest', sans-serif; cursor: pointer; }
@@ -4536,7 +4531,7 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 /* F2: choosing several pictures on a phone (home-select.js, wireframe 7) */
 #home-select-bar { display: none; }
 body[data-home-select="on"] #home-select-bar { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 60; padding: 14px; border-radius: 22px; background: #fff; box-shadow: 0 6px 28px rgba(0,0,0,.16); }
-body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet, #view-switch) { display: none !important; }
+body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display: none !important; }
 #home-select-bar .hs-head { display: flex; align-items: center; gap: 12px; }
 #home-select-bar .hs-count { flex: 1; font-size: 18px; font-weight: 600; }
 #home-select-bar .hs-head .home-link { min-height: 44px; }

@@ -143,10 +143,11 @@ return reduced()
 ? run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms('normal'), easing: 'linear' })
 : run(el, [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: ms('spring-ms'), easing: spring() });
 },
-fly(el, dx, dy, heavy) {
+fly(el, dx, dy, heavy, size) {
 return reduced() ? null
-: run(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], heavy ? { duration: ms('spring-ms'), easing: ease() } : { duration: ms('normal'), easing: spring() });
+: run(el, [{ transform: `translate(${dx}px, ${dy}px)${size ? ` scale(${size[0]}, ${size[1]})` : ''}` }, { transform: `translate(0, 0)${size ? ' scale(1, 1)' : ''}` }], heavy ? { duration: ms('spring-ms'), easing: ease() } : { duration: ms('normal'), easing: spring() });
 },
+fade(el) { return run(el, [{ opacity: 0 }, { opacity: 1 }], { duration: ms('normal'), easing: 'linear' }); },
 flash(el) {
 return run(el, [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: ms(reduced() ? 'normal' : 'spring-ms'), easing: ease() });
 },

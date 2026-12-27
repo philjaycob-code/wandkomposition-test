@@ -13,7 +13,6 @@ WandSelect.start = function () {
 WandSelect._view = document.body.dataset.homeView === 'settings' ? 'settings' : 'start';      // the card closes; the wall keeps its place
 WandSelect.on = true; WandSelect._order = [];
 document.body.dataset.homeSelect = 'on';
-document.getElementById('view-switch').inert = true;                      // unseen, but it keeps its column in the header (theme-home.css)
 WandSelect._place(); requestAnimationFrame(WandSelect._place);
 document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'true');
 _wsSet([]);
@@ -21,7 +20,6 @@ _wsSet([]);
 WandSelect.stop = function () {
 WandSelect.on = false;
 delete document.body.dataset.homeSelect;
-document.getElementById('view-switch').inert = false;
 document.getElementById('btn-home-select-wide')?.setAttribute('aria-pressed', 'false');
 WandSelect._closeAlign();
 _wsSet([]);

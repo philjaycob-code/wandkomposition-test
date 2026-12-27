@@ -188,11 +188,12 @@ const free = window.WandPlan && WandPlan.isFree();
 return `<div class="hs-acts"><button type="button" class="btn btn-secondary" data-home="motifs">Werke aus Museen</button>
       <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div><div class="hs-pool" id="hs-pool"></div>`;
 }
+if (kind === 'ideas') return WandIdeas.html();
 return `<div class="hs-menu" id="hs-menu"></div>`;
 }
-const _WH_TITLE = { frames: 'Rahmen', pictures: 'Deine Bilder', menu: 'Mehr' };
+const _WH_TITLE = { frames: 'Rahmen', pictures: 'Deine Bilder', menu: 'Mehr', ideas: 'Ideen' };
 WandHome.tool = function (kind, quiet) {
-if (kind === 'templates') { WandHome.tool(null); WandTemplatesUI.open(); return; }
+if (kind === 'templates') { WandIdeas.show('vorlagen'); return; }
 if (kind === 'furniture') { WandHome.tool(null); WandFurnitureUI.open(); return; }
 const sheet = document.getElementById('home-sheet');
 if (!sheet) return;
@@ -211,9 +212,11 @@ const was = WandHome._sheet;
 WandHome._sheet = kind || null;
 WandHome._atRest = !!(kind && quiet);                 // the computer's column showing the pictures by itself
 WandHome._ownSize = false;
-if (!kind) WandHome._big = false;
+if (!kind || kind === 'ideas') WandHome._big = false;      // "Ideen" has one height
 if (kind && kind !== was) {
 sheet.querySelector('.home-sheet-title').textContent = _WH_TITLE[kind];
+sheet.dataset.kind = kind;                           // on the sheet itself: its picture that glides away keeps the form
+WandIdeas.head(kind === 'ideas');
 const body = sheet.querySelector('.home-sheet-body');
 body.innerHTML = _whSheet(kind); body.scrollTop = 0;
 if (kind === 'pictures') { document.getElementById('hs-pool').append(pool); if (!state.ui.imageStripExpanded) WandImagePool.toggleStrip(true); }
@@ -227,9 +230,10 @@ if (kind) (sheet.querySelector('.home-sheet-done').checkVisibility() ? sheet.que
 else if (was) document.querySelector(was === 'menu' ? '#btn-header-more' : `[data-home="tool:${was}"]`)?.focus({ preventScroll: true });
 };
 WandHome.ideaName = function (v, i) {
-const plain = n => !n || /^(Deine Wand|Variante \d+|Idee \d+|Aktuelles Layout)$/.test(n);
-return `Idee ${String.fromCharCode(65 + i)}${plain(v && v.name) ? '' : ` · ${v.name}`}`;
+const own = WandHome.ideaOwn(v);
+return `Idee ${String.fromCharCode(65 + i)}${own ? ` · ${own}` : ''}`;
 };
+WandHome.ideaOwn = v => (!v || !v.name || /^(Deine Wand|Variante \d+|Idee \d+|Aktuelles Layout)$/.test(v.name) ? '' : v.name);
 function _whIdeaPick() {
 const list = WandVariants.list(state), now = state.activeVariantId;
 const items = list.length ? list : [{ id: '', name: 'Deine Wand' }];
@@ -243,9 +247,17 @@ const room = open && open.roomId !== w.roomId && WandWalls.rooms(state).find(r =
 return room ? `${room.name} · ${name}` : name;
 }
 WandHome.wallName = _whWallName;                                              // "Wände" in "Dein Raum" (room-ui.js) says the same
+WandHome.walls = function () {
+const list = WandWalls.list(state), rooms = WandWalls.rooms(state), open = WandWalls.active(state), home = open && rooms.find(r => r.id === open.roomId);
+const row = r => ((r && r.row) || {}).wallIds || [], out = [];
+for (const r of [home, ...rooms.filter(r => r !== home)].filter(Boolean)) {
+const ids = row(r), at = w => (ids.includes(w.id) ? ids.indexOf(w.id) : ids.length);
+for (const wall of list.filter(w => w.roomId === r.id).sort((a, b) => at(a) - at(b))) out.push({ wall, part: r !== home ? r.id : ids.includes(wall.id) ? 'row' : 'loose', room: r.name });
+}
+return out;
+};
 function _whWallPick() {
-const row = WandRoom.row(state, state.activeWallId), ids = row ? row.wallIds : [], list = WandWalls.list(state);
-const walls = [...ids.map(id => list.find(w => w.id === id)).filter(Boolean), ...list.filter(w => !ids.includes(w.id))];
+const walls = WandHome.walls().map(q => q.wall);
 return (walls.length ? walls.map(w => `<option value="${escHtml(w.id)}"${w.id === state.activeWallId ? ' selected' : ''}>${escHtml(_whWallName(w))}</option>`).join('') : '<option value="" selected>Wand A</option>')
 + (window.WandRoomUI && WandRoomUI.canAdd() ? '<option value="+new">Neue Wand</option>' : '');
 }
@@ -261,17 +273,6 @@ return `<div class="home-rows">
     ${room ? row('click:btn-room-view', WandRoomUI.whole() ? 'Diese Wand' : 'Ganzer Raum', WandRoomUI.whole() ? 'Nur die offene Wand zeigen' : 'Alle Wände nebeneinander zeigen') : ''}
     ${row('click:btn-load-example', 'Beispiel laden', '')}
     ${row('click:btn-clear', 'Alles löschen', 'Bilder, Regeln und Hilfslinien', ' data-danger')}</div>`;
-}
-function _whIdeas() {
-const list = WandVariants.list(state);
-const items = list.length ? list : [{ id: '', name: 'Deine Wand', layout: null }];
-const photos = items.map((v, i) => {
-const open = !v.id || v.id === state.activeVariantId;
-return `<button type="button" class="home-idea" data-variant-id="${escHtml(v.id)}"${open ? ' aria-current="true"' : ''} aria-label="${escHtml(`Idee ${String.fromCharCode(65 + i)}, ${v.name}${open ? ', ist offen' : ', öffnen'}`)}">
-      ${variantLookSvg(WandVariants.layoutOf(state, v), `idea-${i}`)}<span><b>${String.fromCharCode(65 + i)}</b> ${escHtml(v.name)}</span></button>`;
-}).join('');
-return `<div class="home-photos">${photos}<button type="button" class="home-idea is-new" id="btn-home-idea" data-home="idea">${WandIcons.svg('idea', 22)}Neue Idee</button></div>
-    ${list.length > 1 ? `<button type="button" class="btn btn-small btn-secondary" data-home="compare">${WandIcons.svg('compare', 16)} Vergleichen</button>` : ''}`;
 }
 WandHome.poolHeader = function () {
 const n = state.ui.selectedAssetIds ? state.ui.selectedAssetIds.size : 0, min = state.ui.imageStripRatingMin || 0;
@@ -295,14 +296,14 @@ WandHome.step = function (to) {
 if (to === 'room' && WandRoomPage.on) return;                              // it is open: also the second half of a double tap
 if (to !== 'room' && WandRoomPage.on && !WandRoomPage.leave()) return;     // a typed size that can not be: "Masse" says why
 document.getElementById(`btn-step-${to}`).focus({ preventScroll: true });  // where the focus comes back to; a finger on an iPhone sets none
-if (to === 'room') WandRoomPage.enter();
+if (to === 'room') WandRoomPage.enter(WandRoomPage.first());
 else if (to === 'hang') {
 if (WandHome._sheet && !WandFull.wide()) WandHome.tool(null, true);      // the column of a computer stays as it is
 if (WandPlan.canHang() && WandSelect.on) WandSelect.stop();
 WandHangMode.enter(document.getElementById('btn-step-hang'));
 } else {                                                      // the wall with pictures and furniture, nothing over it, nothing chosen
 if (WandSelect.on) WandSelect.stop();
-if (window.Wand3D && Wand3D.active) Wand3D.setViewMode('2d');            // in 3D nothing can be placed or moved
+if (window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');          // in 3D nothing can be placed or moved; on its way it does not come
 WandHome.act('start');
 if (window.WandList && WandList.on()) WandHome.act('figures');           // the list of figures of a phone lies over the wall as well
 document.getElementById('btn-step-design').focus({ preventScroll: true });      // closing a sheet may have moved it
@@ -361,7 +362,6 @@ const view = WandHome.view();
 if (document.body.dataset.homeView === 'picture' && view !== 'picture' && window.WandFull) WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
 document.body.dataset.homeView = view;
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
-document.body.dataset.homePool = state.ui && state.ui.imageStripExpanded ? 'open' : 'closed';
 document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
 if (WandHome._wall && !document.getElementById('home-start').checkVisibility()) WandHome._wall = false;      // "Mehr" closed over the open form: "Fertig" there is not "Übernehmen"
@@ -385,13 +385,7 @@ if (WandHome._sheet === 'frames') {
 const own = document.querySelector('[data-home="own-size"]');
 if (own && own.getAttribute('aria-expanded') !== String(!!WandHome._ownSize)) document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('frames');
 }
-const pool = document.body.dataset.homePool === 'open', n = (state.imageAssets || []).length;
-for (const [id, on] of [['home-tab-ideas', !pool], ['home-tab-pool', pool]]) {
-const t = document.getElementById(id);
-t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
-}
-document.getElementById('home-tab-pool').textContent = n ? `Deine Bilder (${n})` : 'Deine Bilder';
-for (const [id, html] of [['home-start', _whStart()], ['home-ideas-panel', _whIdeas()], ['home-ask', _whAsk()]]) {
+for (const [id, html] of [['home-start', _whStart()], ['home-ask', _whAsk()]]) {
 const el = document.getElementById(id);
 if (!el || el._html === html) continue;          // keep focus and scroll when nothing changed
 const focus = el.contains(document.activeElement) && document.activeElement.dataset.home;
@@ -408,12 +402,14 @@ if (WandHome._sheet === 'pictures') {                 // the pictures stay in vi
 const key = [state.imageAssets.length, ...state.frames.map(f => f.imageAssetId || '').sort()].join('|');
 if (WandHome._poolKey !== key) { WandHome._poolKey = key; WandImagePool.renderStrip(); }
 }
+if (WandHome._sheet === 'ideas') WandIdeas.draw();
 if (!WandHome._sheet && view === 'start' && getEditMode() !== 'zones' && window.WandFull && WandFull.wide() && !(window.WandSelect && WandSelect.on)) WandHome.tool('pictures', true);      // the column is never empty
 WandHome.putAway();
 WandTour.check();
 };
 WandHome.act = function (what) {
-if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet !== what.slice(5) || WandFull.wide() ? what.slice(5) : null);
+if (what === 'tool:ideas' && (!WandIdeas.open() || WandFull.wide())) WandIdeas.show('ideen');
+else if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet !== what.slice(5) || WandFull.wide() ? what.slice(5) : null);
 else if (what === 'sheet-close') WandHome.tool(null);
 else if (what === 'sheet-size') { WandHome._big = !WandHome._big; WandHome.update(); }
 else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h); }
@@ -421,10 +417,11 @@ else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
 else if (what === 'motifs') WandMotifs.open();
 else if (what.startsWith('step:')) WandHome.step(what.slice(5));
-else if (what === 'room') WandRoomPage.enter();
+else if (what === 'room') WandRoomPage.enter(WandRoomPage.first());
 else if (what === 'select') { if (WandHome._sheet) WandHome.tool(null); WandSelect.start(); }
 else if (what.startsWith('zone-tab:')) WandFull.zoneTab(what.slice(9));
-else if (what === 'templates') WandTemplatesUI.open();
+else if (what === 'templates') WandIdeas.show('vorlagen');
+else if (what === 'templates-all') WandTemplatesUI.open();
 else if (what === 'furniture') WandFurnitureUI.open();
 else if (what === 'upload') WandImagePool.openFilePicker();
 else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side'); }
@@ -438,8 +435,8 @@ WandHome._figures = !WandHome._figures;
 if (window.WandList && WandList.on() && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);      // the list first, then a picture
 WandHome.update(); render();
 }
-else if (what === 'pool' && WandHome.small()) WandHome.tool('pictures');           // the pool is the "Bilder" sheet
-else if (what === 'pool' || what === 'ideas') { WandImagePool.toggleStrip(what === 'pool'); WandHome.update(); }
+else if (what === 'pool') WandHome.tool('pictures');           // the pool is the sheet "Bilder"
+else if (what === 'ideas') WandIdeas.show('ideen');
 else if (what === 'settings' || what === 'start') {
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;
 if (WandHome._sheet) WandHome.tool(null);
@@ -459,22 +456,12 @@ const start = document.createElement('aside');
 start.id = 'home-start'; start.className = 'home-start'; start.setAttribute('aria-label', 'Loslegen');
 body.insertBefore(start, left);
 const ideas = document.createElement('section');
-ideas.id = 'home-ideas'; ideas.className = 'home-ideas'; ideas.setAttribute('aria-label', 'Deine Ideen und Bilder');
-ideas.innerHTML = `<div class="home-tabs" role="tablist" aria-label="Unter der Wand">
-      <button type="button" role="tab" id="home-tab-ideas" data-home="ideas" aria-controls="home-ideas-panel">Deine Ideen</button>
-      <button type="button" role="tab" id="home-tab-pool" data-home="pool" aria-controls="home-pool-panel">Deine Bilder</button></div>
-    <div class="home-ideas-panel" id="home-ideas-panel" role="tabpanel" aria-labelledby="home-tab-ideas"></div>
-    <div class="home-pool-panel" id="home-pool-panel" role="tabpanel" aria-labelledby="home-tab-pool"></div>`;
+ideas.id = 'home-ideas'; ideas.className = 'home-ideas'; ideas.hidden = true;      // never seen: the pool lives here while the sheet "Bilder" is closed
+ideas.innerHTML = '<div id="home-pool-panel"></div>';
 body.after(ideas);
 const pool = document.getElementById('image-strip');
 document.getElementById('home-pool-panel').append(pool);
-pool.setAttribute('role', 'none'); pool.removeAttribute('aria-label');      // the panel around it has the name
-ideas.querySelector('.home-tabs').addEventListener('keydown', e => {
-if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-e.preventDefault(); e.stopPropagation();
-const to = e.target.id === 'home-tab-ideas' ? 'pool' : 'ideas';
-WandHome.act(to); document.getElementById(`home-tab-${to}`).focus();
-});
+pool.setAttribute('role', 'none'); pool.removeAttribute('aria-label');      // the sheet around it has the name
 const back = label => {
 const b = document.createElement('button');
 b.type = 'button'; b.className = 'home-link home-back'; b.dataset.home = 'start'; b.textContent = label;
@@ -492,7 +479,7 @@ more.prepend(fig, document.getElementById('view-menu'));
 const view = document.createElement('div'), space = document.createElement('button');
 view.id = 'wall-view'; view.className = 'wall-view';
 space.type = 'button'; space.id = 'btn-wall-3d'; space.className = 'btn btn-secondary'; space.textContent = '3D';
-space.addEventListener('click', () => Wand3D.setViewMode(Wand3D.active ? '2d' : '3d'));
+space.addEventListener('click', () => WandFull.look(Wand3D.wanted() ? 'ganz' : '3d'));      // what it says: WandFull.update
 view.append(space);
 document.getElementById('svg-wrapper').append(view);
 const closeWall = () => { WandHome._wall = false; WandHome.update(); document.querySelector('[data-home="wall"]')?.focus({ preventScroll: true }); };
@@ -516,7 +503,7 @@ start.addEventListener('submit', onStartSubmit);
 start.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._wall) { e.stopPropagation(); closeWall(); } });
 const onward = e => {
 const t = document.getElementById('wand-toast-pool');
-if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)
+if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && !((e.type === 'pointerdown' || e.key === 'Enter' || e.key === ' ') && window.WandIdeas && WandIdeas.again(e.target)) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);
@@ -537,16 +524,15 @@ window.addEventListener('keydown', () => { mark(); fresh = null; }, true);
 document.addEventListener('change', e => { const t = e.target; if (t.matches && t.matches(FIGURE)) setTimeout(() => { if (t === document.activeElement && !t.disabled) { fresh = entered = t; t.select(); } }, 0); }, true);
 document.addEventListener('click', e => {
 const b = e.target.closest('[data-home]');
-if (b) { WandHome.act(b.dataset.home); return; }
-const idea = e.target.closest('.home-idea[data-variant-id]');
-if (idea && idea.dataset.variantId && idea.dataset.variantId !== state.activeVariantId) switchVariant(idea.dataset.variantId);
+if (b) WandHome.act(b.dataset.home);
 });
 const dock = document.createElement('nav');
 dock.id = 'home-dock'; dock.className = 'home-dock'; dock.setAttribute('aria-label', 'Werkzeuge');
-dock.innerHTML = '<div class="home-tools">' + [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['furniture', 'furniture', 'Möbel'], ['templates', 'template', 'Vorlagen']]
+dock.innerHTML = '<div class="home-tools">' + [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['furniture', 'furniture', 'Möbel'], ['ideas', 'ideas', 'Ideen']]
 .map(([k, i, t]) => `<button type="button" class="home-tool" data-home="tool:${k}">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('') + '</div>'
 + '<div class="zone-tabs" role="group" aria-label="Möbel einstellen">' + [['size', 'ruler', 'Grösse'], ['place', 'move', 'Lage']]
-.map(([k, i, t]) => `<button type="button" data-zone-tab="${k}" data-home="zone-tab:${k}" aria-pressed="false">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('') + '</div>';
+.map(([k, i, t]) => `<button type="button" data-zone-tab="${k}" data-home="zone-tab:${k}" aria-pressed="false">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('')
++ `<button type="button" id="btn-focus" aria-pressed="false" title="Das Gewählte gross zeigen">${WandIcons.svg('focus', 24)}<span>Fokus</span></button></div>`;      // no tab: it opens no sheet (home-focus.js)
 const sheet = document.createElement('section');
 sheet.id = 'home-sheet'; sheet.className = 'home-sheet'; sheet.setAttribute('aria-labelledby', 'home-sheet-title');
 sheet.innerHTML = `<button type="button" class="home-sheet-grab" data-home="sheet-size"></button>
@@ -568,7 +554,7 @@ choice.addEventListener('change', () => {
 const v = choice.value;
 choice._html = null;                                        // what the list shows is told anew: "Neue Wand" may be refused (Gratis)
 if (v === '+new') WandRoomUI.addSide('right');
-else if (v && v !== state.activeWallId && (!window.WandRoomPage || WandRoomPage.keep()) && !WandRoomUI.open(v)) switchWall(v);      // beside the open wall the view glides there; a wall elsewhere opens
+else if (v) WandRoomUI.go(v);
 WandHome.update();
 });
 const steps = document.createElement('nav');

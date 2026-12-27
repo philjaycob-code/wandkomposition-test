@@ -6,7 +6,7 @@ done: (now, before) => now !== before && !state.drag },
 { text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('[data-home="furniture"]'), home: true,      // a radiator, fireplace or basin is part of the room
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture' && !WandZones.builtIn(z)).length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Raum» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : '#room-tab-farbe'), home: true,
+{ text: 'Tipp auf «Raum» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe' : '#room-tab-wand'), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];

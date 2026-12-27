@@ -105,25 +105,60 @@ const n = new Map();
 for (const f of frames) { const k = `${_wtFmt(f.width)}×${_wtFmt(f.height)}`; n.set(k, (n.get(k) || 0) + 1); }
 return [...n].map(([k, c]) => `${c}× ${k}`).join(', ');
 }
-function _wtPlace(where) {
-if (where === 'stairs') return { stairs: true, level: WandTemplatesUI._state.level };
+function _wtPlace(where, level = WandTemplatesUI._state.level) {
+if (where === 'stairs') return { stairs: true, level };
 return where && where.startsWith('around:') ? { aroundZoneId: where.slice(7) } : { aboveZoneId: !where || where === 'wall' ? null : where };
 }
+const _wtUnder = () => WandZones.list(state).filter(z => z.kind === 'furniture' && !(window.WandLedge && WandLedge.is(z)));
+WandTemplatesUI.choice = function (st) {
+const centres = WandTemplatesUI.centres(), zones = _wtUnder(), tv = centres.find(z => z.kind === 'furniture'), stair = !!(window.WandStairs && WandStairs.on());
+const where = st.where === 'wall' || (st.where === 'stairs' && stair) || zones.some(z => z.id === st.where) || centres.some(z => `around:${z.id}` === st.where) ? st.where : null;
+const over = !tv && window.WandHang && WandHang.on() ? zones.find(z => z === WandHang.over()) : null;
+const place = where || (stair ? 'stairs' : tv ? `around:${tv.id}` : over ? over.id : 'wall');       // a stair or a TV is the obvious centre
+const opts = { gapCm: st.gap, ..._wtPlace(place, st.level) };
+const usable = place === 'stairs' ? WandTemplatesUI.STAIRS.map(n => WandTemplatesUI.preview(`stairs-${n}`, opts)).filter(Boolean).map(p => p.template)
+: place.startsWith('around:') ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, opts)) : WandTemplates.LIST;
+const available = [...new Set(usable.map(t => t.count))].sort((a, b) => a - b);
+return { where, place, opts, usable, available, count: available.length && !available.includes(st.count) ? available[0] : st.count };
+};
+WandTemplatesUI.SHORT = { 'row-3': 'Reihe', 'column-3': 'Säule', 'symmetric-3': 'Grosse Mitte', 'anchor-stack-3': 'Gross mit zwei', 'grid-2x2': 'Raster 2 × 2', 'axis-cross-4': 'Kreuz', 'pinwheel-4': 'Windmühle',
+'anchor-stack-4': 'Gross mit drei', 'centre-line-row-5': 'Gestaffelt', 'anchor-satellites-5': 'Mitte mit vier', 'stair-5': 'Aufsteigend', 'ledge-5': 'Bilderleiste', 'l-shape-5': 'L-Form', 'edge-top-5': 'Oben bündig',
+'grid-2x3': 'Raster 2 × 3', 'grid-3x2': 'Raster 3 × 2', 'pyramid-6': 'Pyramide', 'around-void-6': 'Links, rechts', 'edge-bottom-6': 'Unten bündig', 'salon-7': 'Raute', 'anchor-satellites-7': 'Mitte mit sechs',
+'row-7': 'Reihe', 'stair-7': 'Aufsteigend', 'ledge-7': 'Zwei Leisten', 'grid-2x4': 'Raster 2 × 4', 'axis-horizontal-8': 'Mittelachse', 'mosaic-8': 'Block', 'around-void-8': 'Ring', 'grid-3x3': 'Raster 3 × 3',
+'salon-9': 'Wolke', 'symmetric-centre-9': 'Grosse Mitte', 'grid-2x5': 'Raster 2 × 5', 'pyramid-10': 'Pyramide', 'mosaic-10': 'Mit Hauptbild', 'staggered-11': 'Versetzt', 'mosaic-11': 'Block', 'around-void-11': 'Bogen',
+'grid-3x4': 'Raster 3 × 4', 'grid-4x3': 'Raster 4 × 3', 'mosaic-12': 'Block', 'anchor-in-grid-13': 'Mit Hauptbild', 'salon-13': 'Oval', 'around-void-14': 'Ring', 'axis-horizontal-14': 'Mittelachse',
+'grid-3x5': 'Raster 3 × 5', 'mosaic-15': 'Block', 'salon-15': 'Linse' };
+WandTemplatesUI.cards = function () {
+const ask = where => WandTemplatesUI.choice({ where, gap: null, level: false, count: WandTemplatesUI._state.count });
+let c = ask(null);
+if (!c.usable.length) c = ask('wall');
+const list = c.usable.filter(t => t.count === c.count).map(t => {
+const p = WandTemplatesUI.preview(t.id, c.opts), { fits, notes } = p.placed, up = c.place === 'stairs';
+return { id: t.id, name: up ? 'Treppe hinauf' : WandTemplatesUI.SHORT[t.id] || t.name, full: t.name, fits, locked: !WandPlan.hasTemplate(t.id), notes: notes.join(' '),
+why: fits ? '' : c.place !== 'wall' && notes.some(n => n.endsWith('im Weg.')) ? 'Etwas im Weg' : p.around ? 'Zu wenig Platz' : 'Wand zu klein',
+look: up ? _wtStairsThumb(p) : p.around ? _wtAroundThumb(p) : _wtThumb(t, p.gap) };
+});
+return { list, count: c.count, available: c.available, place: c.place };
+};
+WandTemplatesUI.step = function (by) {
+const { count, available } = WandTemplatesUI.cards(), to = available[available.indexOf(count) + by];
+if (to) WandTemplatesUI._state.count = to;
+return !!to;
+};
+WandTemplatesUI.hang = function (id) {
+const { place } = WandTemplatesUI.cards(), made = WandTemplatesUI.apply(id, { ..._wtPlace(place, false), replace: false });
+if (made) _wtSaid(made, 0);
+return made;
+};
+const _wtSaid = (made, old) => WandImagePool.showUndoToast(old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
 WandTemplatesUI._render = function () {
 const st = WandTemplatesUI._state;
 const counts = document.getElementById('tpl-counts'), list = document.getElementById('tpl-list');
 if (!counts || !list) return;
-const centres = WandTemplatesUI.centres(), zones = WandZones.list(state).filter(z => z.kind === 'furniture' && !(window.WandLedge && WandLedge.is(z)));      // on a ledge pictures stand
-const tv = centres.find(z => z.kind === 'furniture');
-const stair = !!(window.WandStairs && WandStairs.on());
-if (st.where === 'stairs' && !stair) st.where = null;
-if (st.where && st.where !== 'wall' && st.where !== 'stairs' && !zones.some(z => z.id === st.where) && !centres.some(z => `around:${z.id}` === st.where)) st.where = null;
-const over = !tv && window.WandHang && WandHang.on() ? zones.find(z => z === WandHang.over()) : null;
-const place = st.where || (stair ? 'stairs' : tv ? `around:${tv.id}` : over ? over.id : 'wall'), around = place.startsWith('around:'), up = place === 'stairs';       // a stair or a TV is the obvious centre
-const usable = up ? WandTemplatesUI.STAIRS.map(n => WandTemplatesUI.preview(`stairs-${n}`, { gapCm: st.gap, ..._wtPlace(place) })).filter(Boolean).map(p => p.template) : around ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, { gapCm: st.gap, ..._wtPlace(place) })) : WandTemplates.LIST;
+const centres = WandTemplatesUI.centres(), zones = _wtUnder(), stair = !!(window.WandStairs && WandStairs.on());
+const { where: chosen, place, usable, available, count } = WandTemplatesUI.choice(st), around = place.startsWith('around:'), up = place === 'stairs';
+st.where = chosen; st.count = count;
 WandTemplatesUI._place = place;
-const available = [...new Set(usable.map(t => t.count))].sort((a, b) => a - b);
-if (available.length && !available.includes(st.count)) st.count = available[0];
 counts.innerHTML = available.map(n => `<option value="${n}">${n} Bilder</option>`).join('');
 counts.value = String(st.count);
 const where = document.getElementById('tpl-where');
@@ -187,6 +222,7 @@ ov.style.display = 'flex';
 WandTemplatesUI.close = function () {
 const ov = document.getElementById('templates-overlay');
 if (ov) ov.style.display = 'none';
+if (window.WandIdeas) WandIdeas.draw();                       // the cards behind it follow the number chosen here
 };
 (function initTemplatesUI() {
 const btn = document.getElementById('btn-templates');
@@ -224,7 +260,7 @@ const made = WandTemplatesUI.apply(li.dataset.templateId,
 { gapCm: st.gap, ..._wtPlace(WandTemplatesUI._place), replace: st.replace });
 if (!made) return;
 WandTemplatesUI.close();
-if (home) WandImagePool.showUndoToast(old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
+if (home) _wtSaid(made, old);
 else showRuleToast(`${made.length} Bilder nach Vorlage gesetzt. Grössen und Positionen sind frei änderbar; Rückgängig nimmt alles zurück.`);
 }
 })();

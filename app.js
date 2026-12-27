@@ -1561,9 +1561,8 @@ html += renderGroupOverlays();
 if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
-if (!(window.WandFocus && WandFocus.on) && !(window.WandRoomPage && WandRoomPage.on)) html += window.WandHome && WandHome.on() && window.WandRoomUI && !(window.Wand3D && Wand3D.active)
-? WandRoomUI.pillSvg(origin.x + wPx / 2, origin.y + hPx + 6, '', WandHome.small() ? origin.x : null)      // the stair shows itself
-: `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
+if (document.documentElement.dataset.app !== 'home') html += `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
+if (window.WandRoomPage) html += WandRoomPage.tint();            // "Dein Raum": the wall's own colour, over all of it
 if (window.WandRoomPage) html += WandRoomPage.seekSvg();         // "Dein Raum": the line that looks for a stud
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
@@ -1572,7 +1571,7 @@ svg.innerHTML = html;
 svg.onmousedown = onSvgMouseDown;
 for (const g of svg.querySelectorAll('[data-frame-id]')) g.onmousedown = _frameAnswers;
 if (window.renderRulers) renderRulers();
-if (window.Wand3D && Wand3D.active) Wand3D.requestSync();
+if (window.Wand3D) Wand3D.requestSync();
 if (window.WandMeasure) WandMeasure.draw();
 if (state.drag && window.WandCard) WandCard.figures();
 if (window.WandFull) WandFull.update();
@@ -2041,8 +2040,12 @@ const wrapper = document.getElementById('svg-wrapper');
 if (wrapper) wrapper.classList.add('is-panning');
 }
 function onSvgMouseDown(e) {
-_groupTapId = _blockedDrag = null;                        // every press starts clean: a release that never arrived must not count for this one
-if (e.target.closest('[data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]')) return;      // room-ui.js: a tap, never a drag
+_groupTapId = _blockedDrag = _seamPress = null;           // every press starts clean: a release that never arrived must not count for this one
+const seam = !!window.WandHome && WandHome.on() && e.target.closest('[data-room-seam]');      // a line on the wall: a tap opens the corner, a pull is one on the bare wall
+if (e.target.closest('[data-room-add], [data-room-seam], [data-room-strip]') && !(seam && (e.button === 1 || isEffectivePanMode()))) {      // room-ui.js: a tap, never a drag
+if (seam && e.button === 0) _seamPress = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey };
+return;
+}
 if (e.target.closest('.gap-label-click')) {
 if (e.button === 0 && !isEffectivePanMode() && !(window.getEditMode && getEditMode() === 'zones')) {
 const under = document.elementsFromPoint(e.clientX, e.clientY)
@@ -2168,6 +2171,7 @@ if (!e.shiftKey && !e.altKey) {
 const DRAG_THRESHOLD_PX = 3;
 let _groupTapId = null;
 let _blockedDrag = null;
+let _seamPress = null;
 function cancelFrameDrag() {
 const d = state.drag;
 if (!d) return;
@@ -2199,6 +2203,11 @@ state.view.panY = state.panStart.panY + (e.clientY - state.panStart.y);
 state.view.userAdjusted = true;
 if (window.WandGlow) WandGlow.viewMoves();          // no blur while the view moves (home-glow.js)
 render(); return;
+}
+const sp = _seamPress;
+if (sp && Math.hypot(e.clientX - sp.clientX, e.clientY - sp.clientY) > 6) {
+_seamPress = null;
+onSvgMouseDown({ ...sp, target: svg, button: 0, detail: 1, metaKey: false, ctrlKey: false, preventDefault() {} });
 }
 if (state.marquee) {
 const pt = getSvgPoint(e);
@@ -2408,7 +2417,7 @@ updateConstraintList(); renderSelectionActionBar();
 });
 document.addEventListener('mouseup', () => {
 const groupTap = _groupTapId; _groupTapId = null;         // read once: the early returns below must not leave it for a later press
-state.pendingLabelDrag = _blockedDrag = null;
+state.pendingLabelDrag = _blockedDrag = _seamPress = null;
 if (window.onZoneMouseUp && onZoneMouseUp()) return;
 if (window.onGuideMouseUp && onGuideMouseUp()) return;
 const wrapper = document.getElementById('svg-wrapper');
@@ -3851,7 +3860,7 @@ function renderMultiInspector() {
 const frames = _selectedFramesArray();
 if (frames.length < 2) return;
 const titleEl = document.getElementById('fe-title');
-if (titleEl) titleEl.textContent = document.body.dataset.homeMany ? `${frames.length} ausgewählt` : `${frames.length} Rahmen ausgewählt`;      // Zuhause on a phone: one short line, the words of "Auswählen"
+if (titleEl) titleEl.textContent = window.WandFull && WandFull.on() ? WandFull.manyTitle(frames.length) : `${frames.length} Rahmen ausgewählt`;
 const summaryEl = document.getElementById('fe-summary');
 const bbox = _selectionBoundsCm(frames);
 if (summaryEl && bbox) {
@@ -5105,6 +5114,11 @@ if (Math.abs(newVal - oldVal) < 0.01) { closeInlineEdit(); return; }
 const fA = getFrame(frameAId);
 const fB = getFrame(frameBId);
 if (!fA || !fB) { closeInlineEdit(); return; }
+if (fA.locked && fB.locked && window.WandHome && WandHome.on()) {
+closeInlineEdit();
+showRuleToast(`„${fA.name}“ und „${fB.name}“ sind gesperrt. Entsperre eines davon, dann lässt sich der Abstand ändern.`);
+return;
+}
 const room = dir === 'h' ? (!fB.locked ? state.wall.width - fB.x - fB.width : !fA.locked ? fA.x : Infinity)
 : (!fB.locked ? state.wall.height - fB.y - fB.height : !fA.locked ? fA.y : Infinity);
 const most = Math.max(0, oldVal + room);

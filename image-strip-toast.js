@@ -36,7 +36,7 @@ const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;   
 const end = r.right - (room ? room.right - 14 : 0), wide = end - r.left;                       // a message belongs over the wall, never on the column beside it
 el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32), wide - 16))}px`);      // not wider than the wall it is centred on
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off]), #wall-svg [data-room-pill], #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off]), #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
 const task = window.WandFull && WandFull.on() ? WandFull.task(true) : null;
 if (task) row.push(task);
 const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
@@ -47,7 +47,7 @@ const frames = [...document.querySelectorAll('#wall-svg :is([data-frame-id], .rp
 const on = (f, y, at = x) => f.left < at + w / 2 && at - w / 2 < f.right && f.top < y + h && y < f.bottom;
 const free = y => !frames.some(f => on(f, y));
 const clear = y => !task || !on(task, y);
-const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : [])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
+const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : []), ...row.flatMap(q => [q.bottom + 8, q.top - 8 - h])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
 let y = spots.find(free) ?? spots.find(v => !row.some(f => on(f, v))) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top), left = x;
 const thing = (window.zoneSaidBox && zoneSaidBox()) || (window.WandRoomPage && WandRoomPage.chosenBox()) || null;
 if (thing) {
@@ -55,6 +55,7 @@ const ys = [...spots, thing.bottom + 8, thing.top - 8 - h].filter(v => v >= top 
 const xs = [x, thing.right + 8 + w / 2, thing.left - 8 - w / 2].filter(v => v === x || (v - w / 2 >= r.left + 8 && v + w / 2 <= end - 8));
 const places = xs.flatMap(a => ys.map(b => ({ x: a, y: b }))).filter(p => !on(thing, p.y, p.x));
 const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !row.some(f => on(f, p.y, p.x)));
+if (!best && room && WandFull.stepAside(true)) return;                     // "Fokus" went down to the edge and had the message placed again
 if (best) { y = best.y; left = best.x; }
 }
 el.style.setProperty('--toast-x', `${left}px`);
@@ -95,6 +96,7 @@ if (el) {
 el.classList.remove('show');
 el.classList.remove('has-action');
 }
+if (window.WandFull && WandFull.stepAside) WandFull.stepAside(false);
 };
 WandImagePool._toast = function(msg, ms = 0) {
 const el = WandImagePool._toastEnsureNode();

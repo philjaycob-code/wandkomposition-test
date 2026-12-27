@@ -86,10 +86,11 @@ _wallToast(`„${r.room.name}“ mit „${r.wall.name}“ angelegt.`);
 return r;
 }
 function switchWall(id) {
+const to = window.WandHome && WandHome.on() && WandWalls.list(state).find(x => x.id === id), said = to ? WandHome.wallName(to) : '';      // Zuhause: the words of its card, told before it is the open one
 if (!WandWalls.switchTo(state, id)) return false;
 _afterWallSwap();
 const w = WandWalls.active(state);
-_wallToast(`„${_wallRoomName(w)} · ${w.name}“ ist geöffnet.`);
+_wallToast(said || `„${_wallRoomName(w)} · ${w.name}“ ist geöffnet.`);
 return true;
 }
 function deleteWall(id, skipConfirm) {

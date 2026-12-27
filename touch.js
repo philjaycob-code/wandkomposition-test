@@ -4,7 +4,7 @@ WandTouch.DOUBLE_MS = 320;
 (function initTouch() {
 const plan = document.getElementById('wall-svg');
 if (!plan) return;
-const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip], [data-room-pill]';
+const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip]';
 const ROOM = '[data-room-add], [data-room-seam], [data-room-strip]', inRoom = () => !!window.WandRoomPage && WandRoomPage.on;      // "Dein Raum": pictures and furniture do not react, the chosen built-in thing does
 const inPlan = ROOM + ', [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
@@ -20,10 +20,20 @@ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x -
 const held = list => [...list].find(t => start && t.identifier === start.id);      // the finger that began here, among others that may lie anywhere on the page
 const phone = () => !!window.WandFull && WandFull.on();
 let way = null;                                           // the finger's speed, the view it began with
+let before = null;
+const chosen = () => ({ zone: getEditMode() === 'zones' ? state.ui.selectedZoneId : null, ids: [...state.selectedFrameIds], id: state.selectedFrameId, group: state.selectedGroupId, whole: WandFull.wholeGroup });
+const keepChosen = () => {
+const was = before; before = null;
+if (!was || (!was.zone && !was.ids.length) || JSON.stringify(was) === JSON.stringify(chosen())) return;
+if (was.zone) { selectZone(was.zone); return; }
+if (getEditMode() === 'zones') setEditMode('frames');
+state.selectedFrameIds = new Set(was.ids.filter(getFrame)); state.selectedFrameId = getFrame(was.id) ? was.id : null; state.selectedGroupId = was.group; WandFull.wholeGroup = was.whole;
+refreshUI();
+};
 const pan = (dx, dy) => { state.view.panX += dx; state.view.panY += dy; state.view.userAdjusted = true; };
 const under = (e, t) => {
 const el = e.target, id = phone() && getEditMode() === 'zones' && state.ui && state.ui.selectedZoneId;
-if (!id || !el.closest || !el.closest('[data-room-strip]')) return el;
+if (!id || !el.closest || !el.closest('[data-room-strip], [data-room-seam]')) return el;
 const all = document.elementsFromPoint(t.clientX, t.clientY).filter(x => plan.contains(x) && x.dataset.zoneId === id);
 return all.find(x => x.dataset.zoneHandle) || all[0] || el;
 };
@@ -42,8 +52,11 @@ if (window.cancelCameraAnimation) cancelCameraAnimation();
 if (phone()) WandFull.freeze();                       // a gliding wall stands still under the finger
 if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 if (e.touches.length > 1) {
-if (mode === 'pan' && phone()) WandFull.letGo({ x: 0, y: 0 });
-if (mode === 'mouse') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); fire('mouseup', plan, e.touches[0]); }
+if (mode === 'pan' && phone()) WandFull.letGo({ x: 0, y: 0 }, true);
+if (mode === 'mouse') {
+const back = () => { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); fire('mouseup', plan, e.touches[0]); keepChosen(); };
+if (phone()) WandFocus.still(back); else back();      // the wall was stopped above: no new glide of "Fokus" under the fingers
+}
 mode = 'pinch'; last = pair(e);
 pinchFrom = { view: { ...state.view }, at: last };          // each step from here: a hold in between does not add up
 return;
@@ -54,7 +67,10 @@ last = local(t); moved = false;
 way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
 way.track.add(t.clientX, t.clientY);
 if (window.WandSelect && WandSelect.on) { mode = 'select'; return; }          // home-select.js: a tap ticks, a drawn finger makes a rectangle
-mode = target.closest && target.closest(inRoom() ? inPlan : OBJECT) ? 'mouse' : 'wait';
+const seam = phone() && !!target.closest && !!target.closest('[data-room-seam]');      // the line at a corner lies on the wall: a tap opens it, a finger that moves pushes the wall
+start.seam = seam;
+mode = !seam && target.closest && target.closest(inRoom() ? inPlan : OBJECT) ? 'mouse' : 'wait';
+before = mode === 'mouse' && phone() && !inRoom() ? chosen() : null;
 if (mode === 'mouse') fire('mousedown', target, t);
 }, { passive: false });
 const move = once(e => {
@@ -81,17 +97,22 @@ if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (w
 });
 const end = once(e => {
 e.preventDefault();
-if (e.touches.length && (['pinch', 'done', null].includes(mode) || !held(e.changedTouches))) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); } return; }     // a finger left over from a pinch does nothing
+if (e.touches.length && (['pinch', 'done', null].includes(mode) || !held(e.changedTouches))) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); if (phone()) { WandFocus.pinched(); WandFull.comeHome(); } } return; }     // a finger left over from a pinch does nothing
 const t = held(e.changedTouches) || e.changedTouches[0];
 if (mode === 'select') {
 WandSelect.draw(null);
 if (e.type !== 'touchcancel') { if (moved) WandSelect.rect({ x: start.clientX, y: start.clientY }, { x: t.clientX, y: t.clientY }); else WandSelect.tap(start.target); }
 } else if (mode === 'pan' && phone()) {
 WandFull.letGo(e.type === 'touchcancel' ? { x: 0, y: 0 } : way.track.speed());
+} else if (mode === 'pinch' && phone()) {
+WandFocus.pinched(); WandFull.comeHome();                                      // both fingers up at once
 } else if (mode === 'mouse') {
 if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); }
 fire('mouseup', plan, t);
 if (!moved && e.type !== 'touchcancel') { fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
+} else if (mode === 'wait' && start.seam) {
+if (e.type !== 'touchcancel') { fire('mousedown', start.target, t); fire('mouseup', plan, t); fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
+lastTap = 0;
 } else if (mode === 'wait' && e.type !== 'touchcancel') {
 fire('mousedown', plan, t); fire('mouseup', plan, t); fire('click', plan, t);
 const now = performance.now();

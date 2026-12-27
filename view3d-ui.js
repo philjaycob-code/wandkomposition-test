@@ -13,6 +13,9 @@ Wand3D.view = null;          // Wall3D instance once loaded
 Wand3D._module = null;
 Wand3D._loading = null;
 Wand3D._syncQueued = false;
+Wand3D._load = null;         // Zuhause, Gratis: the 3D view that is on its way (_bring)
+Wand3D.loading = () => !!Wand3D._load;
+Wand3D.wanted = () => Wand3D.active || Wand3D.loading();
 Wand3D.wallColor = function (d) {
 const w = (d || state).wall, c = w && w.color;
 return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : Wand3D.DEFAULTS.wallColor;
@@ -116,6 +119,12 @@ Wand3D._syncQueued = false;
 if (Wand3D.active && Wand3D.view) Wand3D.view.sync(Wand3D.buildSceneModel());
 };
 Wand3D.requestSync = function () {
+const load = Wand3D._load;
+if (load) {
+load.stale = true;                                                       // undo, another wall, another idea: the room is built once more before it shows
+if (_w3Away(load)) queueMicrotask(() => { if (Wand3D._load === load && _w3Away(load)) Wand3D._stopLoading(); });      // not in the middle of render()
+return;
+}
 if (!Wand3D.active || !Wand3D.view || Wand3D._syncQueued) return;
 Wand3D._syncQueued = true;
 requestAnimationFrame(Wand3D.syncNow);
@@ -124,18 +133,17 @@ Wand3D._syncUI = function () {
 const on = Wand3D.active;
 document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on));
 document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
-const one = document.getElementById('btn-wall-3d');                       // Zuhause: one button, it says where it leads
-if (one && window.WandFull && WandFull.on()) { one.textContent = '3D'; one.title = 'Raum: die Wand in 3D ansehen'; }      // one of three in the switch
-else if (one) { one.textContent = on ? '2D' : '3D'; one.title = on ? 'Plan: messen und bearbeiten' : 'Raum: die Wand in 3D ansehen'; }
 document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
 if (window.WandFocus) WandFocus.sync();
 const host = document.getElementById('wall3d');
-if (host) host.hidden = !on;
+if (host) { host.hidden = !on && !Wand3D._load; host.toggleAttribute('data-waiting', !!Wand3D._load); }      // on its way it has its size but is not seen (theme-home.css)
 const color = document.getElementById('wall3d-color');
 if (color) color.value = Wand3D.wallColor();
+if (window.WandFull) WandFull.update();                                  // Zuhause: the one button says where it leads now
 };
 Wand3D.setViewMode = async function (mode) {
 if (mode !== '3d') {
+Wand3D._stopLoading();
 Wand3D.lookStop();
 Wand3D.active = false;
 if (Wand3D.view) Wand3D.view.stop();
@@ -144,18 +152,15 @@ if (typeof render === 'function') render();
 return true;
 }
 if (Wand3D.active) return true;
+if (Wand3D._load) return Wand3D._load.done;
 if (window.getEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (window.WandHome && WandHome.on()) return Wand3D._bring();
 const status = document.getElementById('wall3d-status');
 Wand3D.active = true;
 Wand3D._syncUI();
 if (status) { status.hidden = false; status.textContent = '3D-Ansicht wird geladen …'; }
 try {
-const mod = await Wand3D.ensureModule();
-if (!Wand3D.view) {
-Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
-Wand3D.view.onRender = () => { if (window.WandFull) WandFull.update(); };   // "Von vorn" appears once the camera moved
-if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
-}
+_w3View(await Wand3D.ensureModule());
 if (!Wand3D.active) return false;          // switched back while loading
 if (status) status.hidden = true;
 Wand3D.view.resize();
@@ -167,11 +172,126 @@ console.warn('[3D] could not start:', err);
 Wand3D.active = false;
 Wand3D._syncUI();
 if (status) status.hidden = true;
-if (typeof showRuleToast === 'function') {
-showRuleToast('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
-}
+_w3Failed();
 return false;
 }
+};
+function _w3View(mod) {
+if (Wand3D.view) return;
+Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
+Wand3D.view.onRender = () => { if (window.WandFull) WandFull.update(); };   // "Von vorn" appears once the camera moved
+if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
+}
+function _w3Failed() {
+if (typeof showRuleToast === 'function') showRuleToast('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
+}
+Wand3D.PICTURES_MS = 1500;       // so long the room waits for photos and floor; what comes later appears in it
+Wand3D.SIGN_MS = 300;            // what is ready sooner shows no sign
+const _w3Picked = () => [getEditMode(), (state.ui && state.ui.selectedZoneId) || '', state.selectedFrameId || '', ...(state.selectedFrameIds || [])].join('|');
+const _w3Busy = () => [window.WandRoomPage && WandRoomPage.on, window.WandSelect && WandSelect.on, window.WandFocus && WandFocus.on, window.WandHangMode && WandHangMode.on()].map(Boolean);
+function _w3Away(load) {
+if (_w3Busy().some((on, i) => on && !load.busy[i])) return true;
+return _w3Picked() !== load.picked && !!(state.selectedFrameId || (state.selectedFrameIds && state.selectedFrameIds.size) || (getEditMode() === 'zones' && state.ui && state.ui.selectedZoneId));
+}
+Wand3D._stopLoading = function () {
+if (!Wand3D._load) return;
+Wand3D._load = null;
+_w3Sign(false);
+Wand3D._syncUI();
+};
+Wand3D._bring = function () {
+const load = Wand3D._load = { stale: false, busy: _w3Busy(), picked: _w3Picked(), done: null };
+const here = () => Wand3D._load === load, wait = ms => new Promise(r => setTimeout(r, ms));      // between the steps a tap comes through
+const finger = () => !!(state.drag || state.zoneDrag || (window.WandFull && WandFull._down));
+Wand3D._syncUI();
+_w3Sign(true);
+load.done = (async () => {
+try {
+const mod = await Wand3D.ensureModule(); await wait(0);
+if (!here()) return false;
+_w3View(mod); await wait(0);
+if (!here()) return false;
+const v = Wand3D.view, until = performance.now() + Wand3D.PICTURES_MS;
+v.resize();
+do {
+load.stale = false;
+v.sync(Wand3D.buildSceneModel());
+do await wait(40); while (here() && (finger() || (!v.dressed() && performance.now() < until)));
+if (here() && _w3Away(load)) Wand3D._stopLoading();
+if (!here()) return false;
+} while (load.stale);
+v.renderOnce();                                                        // with the photos, right before it is seen
+Wand3D._load = null; Wand3D.active = true;
+Wand3D._syncUI();
+WandFeel.fade(document.getElementById('wall3d'));
+v.start();
+_w3Sign(false);
+return true;
+} catch (err) {
+console.warn('[3D] could not start:', err);
+if (!here()) return false;                                             // nobody waits for it any more
+Wand3D._stopLoading();
+_w3Failed();
+return false;
+}
+})();
+return load.done;
+};
+const _W3_ROUND = 3000, _W3_REST = 0.09;      // once around, and the share of it every place is held (the draft "Umhängen", owner, 26.12.2026)
+let _w3Moves = [], _w3SignTimer = 0, _w3SayTimer = 0;
+function _w3SignMake() {
+const el = document.createElement('div'), say = document.createElement('p'), sign = WandBrand.sign, part = 100 / 300;
+el.id = 'load-sign'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
+el.style.setProperty('--wait', `${Wand3D.SIGN_MS}ms`);
+if (sign) {
+const put = (e, [x, y, w, h, colour], r) => { Object.assign(e.style, { left: `${x * part}%`, top: `${y * part}%`, width: `${w * part}%`, height: `${h * part}%`, borderRadius: `${r / w * 100}% / ${r / h * 100}%`, background: colour }); el.append(e); };
+put(document.createElement('b'), [0, 0, 300, 300, sign.ground], sign.round);
+for (const p of sign.pictures) put(document.createElement('i'), p, sign.corner);
+} else {
+const img = document.createElement('img');
+img.src = WandBrand.markSmall; img.alt = '';
+el.append(img);
+}
+say.id = 'load-say'; say.className = 'visually-hidden'; say.setAttribute('role', 'status');
+document.getElementById('svg-wrapper').append(el, say);
+return el;
+}
+function _w3SignMove(el) {
+const p = WandBrand.sign && WandBrand.sign.pictures, tiles = el.querySelectorAll('i'), round = [0, 1, 3, 2];      // clockwise
+if (!p || !WandFeel.gliding()) return;
+round.forEach((me, at) => {
+const [x, y, w, h] = p[me], keys = [], easing = 'cubic-bezier(.4, 0, .2, 1)';
+for (let n = 0; n <= 4; n++) {
+const q = p[round[(at + n) % 4]], transform = `translate(${(q[0] - x) / w * 100}%, ${(q[1] - y) / h * 100}%) scale(${q[2] / w}, ${q[3] / h})`;
+keys.push({ transform, offset: n / 4, easing });
+if (n < 4) keys.push({ transform, offset: n / 4 + _W3_REST, easing });
+}
+_w3Moves.push(tiles[me].animate(keys, { duration: _W3_ROUND, delay: Wand3D.SIGN_MS, iterations: Infinity }));
+});
+}
+function _w3Sign(on) {
+const el = document.getElementById('load-sign') || (on && _w3SignMake()), say = document.getElementById('load-say');
+if (!el) return;
+clearTimeout(_w3SignTimer); clearTimeout(_w3SayTimer);
+const still = () => { for (const a of _w3Moves) a.cancel(); _w3Moves = []; };
+if (on) {
+still();
+el.hidden = false; Wand3D.signPlace();
+void el.offsetWidth;                                                     // from nothing: the style must have been there once
+el.classList.add('is-on');                                               // seen after SIGN_MS (theme-home.css), also while the page is busy
+_w3SignMove(el);
+_w3SayTimer = setTimeout(() => { say.textContent = 'Die 3D-Ansicht wird geladen.'; }, Wand3D.SIGN_MS);
+} else {
+el.classList.remove('is-on'); say.textContent = '';
+_w3SignTimer = setTimeout(() => { el.hidden = true; still(); }, WandFeel.ms('normal') + 40);
+}
+}
+Wand3D.signPlace = function () {
+const el = document.getElementById('load-sign'), i = el && !el.hidden && window.WandFull && WandFull.insets(true);
+if (!i) return;
+const w = document.getElementById('svg-wrapper'), size = el.offsetHeight, end = w.clientHeight - i.bottom, floor = Math.max(i.top, toSvg(0, state.wall.height).y), room = end - floor;
+el.style.left = `${Math.round(i.left + (w.clientWidth - i.left - i.right - size) / 2)}px`;
+el.style.top = `${Math.round(Math.max(i.top, room >= size + 24 ? floor + (room - size) / 2 : end - size - 4))}px`;
 };
 Wand3D.snapshot = async function (width, height) {
 let box = null, view = null;
@@ -202,7 +322,7 @@ Wand3D.setWallColor = function (hex, all) {
 if (!/^#[0-9a-fA-F]{6}$/.test(hex || '') && !(all && hex === null)) return false;
 const c = hex && hex.toLowerCase();
 state.wall.color = c;
-if (all && window.WandWalls) for (const w of WandWalls.list(state)) { const d = WandWalls.dataOf(state, w); if (d !== state && d.wall) d.wall.color = c; }
+if (all && window.WandWalls) for (const w of WandWalls.list(state)) { const d = WandWalls.dataOf(state, w); if (d !== state && d.wall && (all === true || all.includes(w.id))) d.wall.color = c; }
 if (typeof saveToHistory === 'function') saveToHistory();
 if (window.WandProjects) WandProjects.markProjectDirty();
 Wand3D.syncNow();
@@ -256,7 +376,7 @@ Promise.resolve(asked).then(a => Wand3D.lookStart(a === 'granted'), () => Wand3D
 };
 Wand3D.initLook = function () {
 if (!window.WandHome || !WandHome.on() || document.getElementById('btn-look')) return;
-const small = document.querySelector('#view-switch .view-more');
+const small = document.querySelector('#view-float .view-more');
 if (!small) return;
 const b = document.createElement('button');
 b.type = 'button'; b.id = 'btn-look'; b.hidden = true; b.setAttribute('aria-pressed', 'false');

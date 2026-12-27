@@ -126,7 +126,7 @@ return `<i class="hc-prev" aria-hidden="true" style="--col:${colour};--paper:${m
 WandCard.SUBS = {
 bild: [['museum', 'Museum'], ['fotos', 'Deine Fotos']],
 rahmen: [['leiste', 'Leiste'], ['mat', 'Passepartout'], ['groesse', 'Grösse'], ['form', 'Form']],
-lage: [['abstand', 'Abstände'], ['ausrichten', 'Ausrichten']],
+lage: [['abstand', 'Abstände'], ['mitte', 'Bildmitte'], ['ausrichten', 'Ausrichten']],
 };
 WandCard.sub = { bild: 'museum', rahmen: 'leiste', lage: 'abstand' };
 WandCard.showSub = function (tab, id) {
@@ -330,12 +330,19 @@ WandCard.FIELDS = {
 'hc-width':  { label: 'Breite', say: 'Breite mit Rahmen', get: f => f.width },
 'hc-height': { label: 'Höhe', say: 'Höhe mit Rahmen', get: f => f.height },
 'hc-centre': { label: 'Bildmitte ab Boden', get: f => state.wall.height - f.y - f.height / 2 },
-'hc-left':   { label: 'Bildkante ab links', get: f => f.x },
+'hc-left':   { label: 'Links', get: f => f.x },
+'hc-right':  { label: 'Rechts', get: f => WandZones.sides(f, state.wall).right },
+'hc-top':    { label: 'Bis Decke', slope: 'Bis Schräge', get: f => WandZones.sides(f, state.wall).top },      // under a slope to the slope, at its nearer corner
+'hc-bottom': { label: 'Bis Boden', get: f => WandZones.sides(f, state.wall).bottom },
 };
+WandCard.SIDES = ['hc-left', 'hc-right', 'hc-top', 'hc-bottom'];
+WandCard.PLACES = [...WandCard.SIDES, 'hc-centre'];
+const _hcUp = id => id === 'hc-top' || id === 'hc-bottom' || id === 'hc-centre';
 WandCard.EDGE = 0.2;
 WandCard.range = function (id, f) {
 const W = state.wall.width, H = state.wall.height;
-if (id === 'hc-left') return [0, Math.max(0, W - f.width)];
+if (id === 'hc-left' || id === 'hc-right') return [0, Math.max(0, W - f.width)];
+if (id === 'hc-top' || id === 'hc-bottom') { const s = WandZones.sides(f, state.wall); return [0, Math.max(0, s.top + s.bottom)]; }      // the room between the floor and the ceiling or slope above it
 if (id === 'hc-centre') return [H - Math.max(0, H - f.height) - f.height / 2, H - f.height / 2];
 return [1, 500];
 };
@@ -358,8 +365,7 @@ if (cm < lo - WandCard.EDGE || cm > hi + WandCard.EDGE) return false;      // no
 cm = Math.max(lo, Math.min(hi, cm));
 const can = canNudgeSelection([f]);
 if (f.locked || !can.ok) { if (!f.locked) showSelectionBlockedToast(can); return false; }
-const dx = id === 'hc-left' ? cm - f.x : 0;
-const dy = id === 'hc-centre' ? (state.wall.height - cm - f.height / 2) - f.y : 0;
+const by = cm - WandCard.FIELDS[id].get(f), dx = _hcUp(id) ? 0 : id === 'hc-left' ? by : -by, dy = !_hcUp(id) ? 0 : id === 'hc-top' ? by : -by;
 f.x += dx; f.y += dy;
 const moved = [f.id];
 for (const [cid, d] of Object.entries(computeDistanceClusterCoMovement(moved, dx, dy))) {
@@ -371,7 +377,7 @@ applyAndCommit(moved);
 }
 saveToHistory();
 refreshUI();
-if (Math.abs(WandCard.FIELDS[id].get(f) - cm) > 0.05) sayAfter(_inTheWay(f, id === 'hc-centre' ? 'v' : 'h'));
+if (Math.abs(WandCard.FIELDS[id].get(f) - cm) > 0.05) sayAfter(_inTheWay(f, _hcUp(id) ? 'v' : 'h'));
 return true;
 };
 WandCard.setColor = function (hex, all) {
@@ -416,10 +422,14 @@ for (const [id, d] of Object.entries(WandCard.FIELDS)) {
 const el = document.getElementById(id);
 const typing = el === document.activeElement && el._wandShown && el.value !== el._wandShown.text;
 if (!typing) WandUnits.setInputValue(el, d.get(f));
-el.disabled = f.locked && (id === 'hc-centre' || id === 'hc-left');
+el.disabled = f.locked && WandCard.PLACES.includes(id);
 const size = id === 'hc-width' || id === 'hc-height', to = dir => (window.WandFull && WandFull.stepTo ? WandFull.stepTo(id, dir, f) : d.get(f) + dir);
 const dead = dir => (size ? to(dir) < 1 || to(dir) > 500 || !WandCard.roomFor(f, id, to(dir)) : (to(dir) - d.get(f)) * dir < 0.005);
-for (const b of document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`)) b.disabled = el.disabled || dead(Number(b.dataset.step));
+const signs = document.querySelectorAll(`#home-card [data-step][data-for="${id}"]`);
+for (const b of signs) b.disabled = el.disabled || dead(Number(b.dataset.step));
+if (!d.slope) continue;
+const name = WandZones.sides(f, state.wall).slope ? d.slope : d.label, word = el.closest('label').firstElementChild;
+if (word.textContent !== name) { word.textContent = name; for (const b of signs) b.setAttribute('aria-label', `${name}: ${b.dataset.step > 0 ? 'mehr' : 'weniger'}`); }
 }
 };
 WandCard.acrossTo = function (f, side) {
@@ -566,28 +576,36 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     </div>
     <div class="hc-pane" id="hc-pane-lage" role="tabpanel" aria-labelledby="hc-tab-lage">
       ${subs('lage')}
-      ${sec('abstand', 'Abstände', fields(['hc-centre', 'hc-left']))}
+      ${sec('abstand', 'Abstände', fields(WandCard.SIDES).replace('hc-figures', 'hc-figures is-pair'))}
+      ${sec('mitte', 'Bildmitte', `${fields(['hc-centre'])}<p class="hc-say">So hoch hängt die Mitte des Bildes.</p>`)}
       ${sec('ausrichten', 'Ausrichten', `<div class="hc-places"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button><div id="hc-across" hidden></div></div>
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}`)}
     </div>
     <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content" aria-description="Rahmentyp, Format, Aufhängung, Gewicht">${WandIcons.svg('settings', 20)}<span>Details</span></button>
     </div>
-    <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren">${WandIcons.svg('copy', 17)}<span>Duplizieren</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>`;
+    <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren" aria-label="Duplizieren">${WandIcons.svg('copy', 17)}<span>Kopie</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>`;
 editor.insertBefore(card, single);
 document.getElementById('hc-notes').append(document.getElementById('fe-warnings'));
 document.getElementById('hc-gaps').append(document.getElementById('fe-distance-rules-section'));
 const on = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
+const noWrong = but => { for (const i of document.querySelectorAll('#hc-pane-lage [aria-invalid]')) if (i !== but) WandHome.fieldError(i, null, '.hc-figures'); };
 for (const id of Object.keys(WandCard.FIELDS)) on(id, 'change', e => {
 const f = WandCard.frame();
 if (!f) return;
 const before = WandCard.FIELDS[id].get(f), cm = WandUnits.getInputValueOr(e.target, before);
 const size = id === 'hc-width' ? 'Breite' : id === 'hc-height' ? 'Höhe' : null;
 const [lo, hi] = WandCard.range(id, f), off = !size && cm !== before && !(cm >= lo - WandCard.EDGE && cm <= hi + WandCard.EDGE), L = WandUnits.screenLength;
-WandHome.fieldError(e.target, size && !(cm >= 1 && cm <= 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.`
+const why = size && !(cm >= 1 && cm <= 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.`
 : size && cm !== before && !WandCard.roomFor(f, id, cm) ? 'So bleibt kein Platz für das Bild: Leiste und Passepartout sind zusammen breiter. Wähle ein grösseres Mass oder zuerst eine schmalere Leiste.'
-: off && id === 'hc-left' ? `Die Bildkante muss zwischen ${L(lo)} und ${L(hi)} ab links liegen, sonst hängt das Bild neben der Wand.`
-: off ? `Die Bildmitte muss zwischen ${L(lo)} und ${L(hi)} ab Boden liegen, sonst hängt das Bild nicht mehr ganz an der Wand.` : null, '.hc-figures');
+: off && id === 'hc-left' ? `Links müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild neben der Wand.`
+: off && id === 'hc-right' ? `Rechts müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild neben der Wand.`
+: off && id === 'hc-top' && WandZones.sides(f, state.wall).slope ? `Bis zur Schräge müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild nicht mehr ganz an der Wand.`
+: off && id === 'hc-top' ? `Bis zur Decke müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild nicht mehr ganz an der Wand.`
+: off && id === 'hc-bottom' ? `Bis zum Boden müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild nicht mehr ganz an der Wand.`
+: off ? `Die Bildmitte muss zwischen ${L(lo)} und ${L(hi)} ab Boden liegen, sonst hängt das Bild nicht mehr ganz an der Wand.` : null;
+noWrong(e.target);
+WandHome.fieldError(e.target, why, '.hc-figures');
 e.target._wandShown = null;                          // complete: written out again, also after Enter
 if (cm === before || !WandCard.setFigure(id, cm)) WandUnits.setInputValue(e.target, WandCard.FIELDS[id].get(f));
 });
@@ -610,7 +628,7 @@ WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]
 if (document.querySelector('#hc-nail .nail-box.is-open')) WandCard.showTab('haengen');      // the next question: the nail
 });
 on('hc-swap', 'click', () => WandMotifs.open());
-on('hc-pool', 'click', () => { if (WandHome.small()) WandHome.tool('pictures'); else { WandImagePool.toggleStrip(true); WandHome.update(); document.querySelector('#image-strip .image-asset-card')?.focus(); } });
+on('hc-pool', 'click', () => WandHome.tool('pictures'));
 card.querySelector('.hc-tabs').addEventListener('click', e => { const b = e.target.closest('[data-hc-tab]'); if (b) WandCard.tapTab(b.dataset.hcTab); });
 card.querySelector('.hc-tabs').addEventListener('keydown', e => {
 const i = WandCard.TABS.findIndex(([t]) => t === WandCard.tab), n = WandCard.TABS.length;
@@ -620,7 +638,7 @@ e.preventDefault(); WandCard.showTab(WandCard.TABS[to][0]); document.getElementB
 });
 card.addEventListener('click', e => {
 const b = e.target.closest('[data-step]'), s = e.target.closest('[data-sub]');
-if (b) { WandHome.fieldError(document.getElementById(b.dataset.for), null, '.hc-figures'); WandFull.step(b.dataset.for, Number(b.dataset.step)); }
+if (b) { noWrong(); WandHome.fieldError(document.getElementById(b.dataset.for), null, '.hc-figures'); WandFull.step(b.dataset.for, Number(b.dataset.step)); }
 if (s) { WandCard.showSub(s.dataset.subOf, s.dataset.sub); WandCard._fold(); }
 const own = e.target.closest('[data-own]'), dir = e.target.closest('[data-own-step]'), all = e.target.closest('[data-all]'), format = e.target.closest('[data-format]'), look = e.target.closest('[data-look]'), colour = e.target.closest('[data-color]'), paper = e.target.closest('[data-mat-color]'), motif = e.target.closest('[data-hc-motif]');
 if (own) { WandCard.openOwn(own.dataset.own); document.querySelector('#hc-own-page .hc-back')?.focus(); }

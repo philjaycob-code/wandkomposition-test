@@ -22,17 +22,19 @@ WandDialogs._press = { down: 0, up: 0 };
 addEventListener('pointerdown', () => { WandDialogs._press = { down: performance.now(), up: 0 }; }, true);
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { WandDialogs._press.up = performance.now(); }, true);
 WandDialogs.ask = function (text, opts, done) {
-if (WandDialogs._stubbed()) { done(window.confirm(text) ? opts.buttons[0].id : 'cancel'); return; }
+if (WandDialogs._stubbed()) { done(window.confirm(text) ? opts.buttons[0].id : 'cancel', opts.field && opts.field.value); return; }
 document.getElementById('wand-ask')?._answer('cancel');
-const opener = document.activeElement;
+const opener = document.activeElement, field = opts.field;
 const ov = document.createElement('div');
-ov.id = 'wand-ask'; ov.className = `wand-ask${opts.calm ? ' is-calm' : ''}`;
+ov.id = 'wand-ask'; ov.className = `wand-ask${opts.calm ? ' is-calm' : ''}${field ? ' has-field' : ''}`;
 const paras = String(text).split(/\n\s*\n/).map(p => `<p>${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
 const no = { id: 'cancel', label: opts.cancel || 'Abbrechen' };
 const btn = b => `<button type="button" class="btn ${b.kind === 'danger' ? 'btn-danger' : b.kind === 'primary' ? 'btn-primary' : 'btn-secondary'}" data-answer="${escHtml(b.id)}">${escHtml(b.label)}</button>`;
-ov.innerHTML = `<div class="wand-ask-box" role="alertdialog" aria-modal="true" aria-labelledby="wand-ask-title" aria-describedby="wand-ask-text">
+ov.innerHTML = `<div class="wand-ask-box" role="${field ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="wand-ask-title" aria-describedby="wand-ask-text">
       <h2 id="wand-ask-title">${escHtml(opts.title || String(text).split(/\n/)[0])}</h2>
-      <div id="wand-ask-text">${opts.title ? paras : paras.replace(/^<p>[^]*?<\/p>/, '')}</div>
+      <div id="wand-ask-text">${opts.title ? paras : paras.replace(/^<p>[^]*?<\/p>/, '')}</div>${field ? `
+      <label class="wand-ask-field"><span>${escHtml(field.label)}</span><input id="wand-ask-input" type="text" autocomplete="off" maxlength="${field.max || 60}" value="${escHtml(field.value || '')}" aria-describedby="wand-ask-bad"></label>
+      <p id="wand-ask-bad" class="wand-ask-bad" role="alert"></p>` : ''}
       <div class="wand-ask-acts">${(opts.calm ? [...opts.buttons, no] : [no, ...opts.buttons]).map(btn).join('')}</div></div>`;
 document.body.append(ov);
 let from = opts.calm ? Infinity : 0;                       // taps count from here on
@@ -45,10 +47,13 @@ const early = e => {                                       // detail 0: a key or
 const p = WandDialogs._press, now = performance.now();
 return e.detail > 0 && (now < from || (p.down > 0 && p.down < from && now - (p.up || p.down) < 1000));
 };
+const input = ov.querySelector('#wand-ask-input');
 ov._answer = id => {
+const typed = input ? input.value.trim() : undefined, bad = input && id !== 'cancel' && field.check ? field.check(typed) : '';
+if (bad) { ov.querySelector('#wand-ask-bad').textContent = bad; input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
 ov.remove();
 if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
-done(id);
+done(id, typed);
 };
 ov.addEventListener('click', e => {
 if (early(e)) return;
@@ -57,12 +62,14 @@ if (b) ov._answer(b.dataset.answer); else if (e.target === ov) ov._answer('cance
 });
 ov.addEventListener('keydown', e => {
 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ov._answer('cancel'); return; }
+if (e.key === 'Enter' && e.target === input && !e.isComposing) { e.preventDefault(); ov._answer(opts.buttons[0].id); return; }
+if (input) e.stopPropagation();                            // what is typed is no shortcut of the app
 if (e.key !== 'Tab') return;
-const all = [...ov.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+const all = [...ov.querySelectorAll('input, button')], i = all.indexOf(document.activeElement);
 e.preventDefault();
 all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
 });
-ov.querySelector('[data-answer="cancel"]').focus({ preventScroll: true });
+if (input) { input.focus({ preventScroll: true }); input.select(); } else ov.querySelector('[data-answer="cancel"]').focus({ preventScroll: true });
 };
 WandDialogs.confirm = function (text, opts, yes, no) {
 const o = opts || {};

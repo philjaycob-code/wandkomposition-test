@@ -74,13 +74,14 @@ if (how === 'hsl') return n[0] <= 360 && n[1] <= 100 && n[2] <= 100 ? _wcFromHsl
 return n[0] <= 360 && n[1] <= 100 ? _wcFromHlc(...n) : null;
 };
 WandColour.mount = function (box, { value, label = 'Farbe', onInput = () => {}, onDone = () => {}, onBack = null }) {
-let hex = value, hsv = WandColour.toHsv(hex), from = hex, finger = null, drawn = false, pull = false, given = false;      // `pull`: the mouse is down on the hue; `given`: that pull was given back, and what still comes of it does not count
+let hex = value, hsv = WandColour.toHsv(hex), from = hex, start = hex, many = false, finger = null, drawn = false, pull = false, given = false;      // `pull`: the mouse is down on the hue; `given`: that pull was given back, and what still comes of it does not count
 box.classList.add('wc');
 box.innerHTML = `<div class="wc-field" tabindex="0" role="slider" aria-label="${escHtml(label)}: Sättigung und Helligkeit" aria-valuemin="0" aria-valuemax="100"><i></i></div>
     <div class="wc-code"><div class="wc-kinds" role="group" aria-label="Art des Farbcodes">${WandColour.KINDS.map(k => `<button type="button" data-colour-kind="${k}">${k}</button>`).join('')}</div><input type="text" aria-label="${escHtml(label)}: Farbcode" maxlength="28" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
     <input type="range" class="wc-hue" min="0" max="359" step="1" aria-label="${escHtml(label)}: Farbton">`;
 const field = box.querySelector('.wc-field'), dot = field.firstElementChild, code = box.querySelector('.wc-code input'), hue = box.querySelector('.wc-hue');
 const EDGE = 12, GRIP = 11, ends = `${EDGE}px`, far = `calc(100% - ${EDGE}px)`;
+const said = () => (many && !drawn ? '' : WandColour.shown(hex));      // the code of what is in force, or of what is being pulled
 const show = () => {
 field.style.background = `linear-gradient(transparent ${ends}, #000 ${far}), linear-gradient(90deg, #fff ${ends}, transparent ${far}), hsl(${hsv[0]} 100% 50%)`;
 const inside = v => `calc(${ends} + ${v} * (100% - ${2 * EDGE}px))`;
@@ -88,11 +89,11 @@ dot.style.left = inside(hsv[1]); dot.style.top = inside(1 - hsv[2]); dot.style.b
 field.setAttribute('aria-valuenow', String(Math.round(hsv[2] * 100)));
 field.setAttribute('aria-valuetext', `Sättigung ${Math.round(hsv[1] * 100)} %, Helligkeit ${Math.round(hsv[2] * 100)} %`);
 hue.value = String(Math.round(hsv[0]) % 360);
-if (document.activeElement !== code) code.value = WandColour.shown(hex);
+if (document.activeElement !== code) code.value = said();
 for (const b of box.querySelectorAll('[data-colour-kind]')) b.setAttribute('aria-pressed', String(b.dataset.colourKind === WandColour.kind));
 };
-const go = next => { hsv = next; const c = WandColour.toHex(hsv), other = c !== hex; hex = c; show(); if (other) { drawn = true; onInput(hex); } };
-const done = () => { const was = drawn; drawn = false; if (hex !== from) { from = hex; onDone(hex); } else if (was) (onBack || onInput)(from); };      // who names no way back gets the colour of before to draw
+const go = next => { hsv = next; const c = WandColour.toHex(hsv), other = c !== hex; hex = c; drawn = drawn || other; show(); if (other) onInput(hex); };
+const done = () => { const was = drawn; drawn = false; if (many && !was) return; if (many || hex !== from) { many = false; from = start = hex; onDone(hex); } else if (was) (onBack || onInput)(from); };      // who names no way back gets the colour of before to draw
 let grip = [0, 0];
 const at = (e, down) => {
 const r = field.getBoundingClientRect(), w = r.width - 2 * EDGE, h = r.height - 2 * EDGE, x = e.clientX - r.left - EDGE, y = e.clientY - r.top - EDGE;
@@ -122,23 +123,25 @@ hue.addEventListener('keyup', letGo); hue.addEventListener('blur', letGo);
 code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); take(); code.select(); } });      // the focus stays, so that Escape still leads one step back
 code.addEventListener('change', take);
 function take() {
-if (code.value === WandColour.shown(hex)) return;        // as shown: reading HLC again would round the colour
+if (code.value.trim() === said()) return;                // as shown: reading HLC again would round the colour
 const c = WandColour.parse(code.value);
-if (!c) { code.value = WandColour.shown(hex); showRuleToast(WandColour.UNKNOWN); return; }
+if (!c) { code.value = said(); showRuleToast(WandColour.UNKNOWN); return; }
 WandColour._keep(code.value, c);
-hsv = WandColour.toHsv(c, hsv[0]); hex = c; code.value = WandColour.shown(hex); show(); done();
+hsv = WandColour.toHsv(c, hsv[0]); hex = c; drawn = drawn || many; code.value = WandColour.shown(hex); show(); done();
 }
-box.addEventListener('click', e => { const b = e.target.closest('[data-colour-kind]'); if (b) { WandColour.kind = b.dataset.colourKind; code.blur(); code.value = WandColour.shown(hex); show(); } });
+box.addEventListener('click', e => { const b = e.target.closest('[data-colour-kind]'); if (b) { WandColour.kind = b.dataset.colourKind; code.blur(); code.value = said(); show(); } });
 box._colour = {
-set(c) {
-if (finger !== null || c === hex) return;
-const whole = code.value === WandColour.shown(hex);     // not half typed: the field follows, also while somebody is in it
-hex = from = c; hsv = WandColour.toHsv(c, hsv[0]); drawn = false; show();
-if (whole) code.value = WandColour.shown(hex);
+set(c, more) {
+if (finger !== null || (c === hex && !!more === many)) return;
+const whole = code.value === said();                    // not half typed: the field follows, also while somebody is in it
+hex = from = start = c; many = !!more; hsv = WandColour.toHsv(c, hsv[0]); drawn = false; show();
+if (whole) code.value = said();
 },
 back() {
 const half = finger !== null || drawn;
-given = pull; finger = null; held = false; hex = from; hsv = WandColour.toHsv(hex, hsv[0]); show(); code.value = WandColour.shown(hex); done();
+const was = drawn;
+given = pull; finger = null; held = drawn = false; hex = start; hsv = WandColour.toHsv(hex, hsv[0]); show(); code.value = said();
+if (was) (onBack || onInput)(from);                     // what was only drawn goes again
 return half;
 },
 get busy() { return finger !== null; },

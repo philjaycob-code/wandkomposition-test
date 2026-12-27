@@ -148,8 +148,8 @@ const depth = z.kind === 'furniture' ? field(['depth', 'Tiefe'], z.furniture ? z
 : z.kind === 'niche' ? field(['depth', 'Tiefe'], z.niche.depthCm) : '';
 if (z.kind === 'niche') return `<div class="zone-grid">${field(['left', 'Beginnt ab links'], z.x)}${field(['width', 'Breite'], _zoneFieldValue(z, 'width'))}${field(['bottom', 'Unterkante ab Boden'], _zoneFieldValue(z, 'bottom'))}${field(['height', 'Höhe'], _zoneFieldValue(z, 'height'))}${depth}</div>
     <label class="stairs-toggle iez-niche"><input type="checkbox" data-f="pictures"${z.niche.pictures ? ' checked' : ''}> Bilder in der Nische erlauben<small>sonst bleibt sie frei wie ein Fenster</small></label>`;
-const byId = byIdOf();
-return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, z.x)}${field(byId.bottom, _zoneFieldValue(z, 'bottom'))}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
+const byId = byIdOf(), s = WandZones.sides(z, state.wall), door = z.kind === 'door';      // a door reaches the floor: nobody measures it from the ceiling ("Dein Raum" does not either)
+return `<div class="zone-grid">${['width', 'height'].map(f => field(byId[f], _zoneFieldValue(z, f))).join('')}${depth}${field(byId.left, s.left)}${field(['right', 'Rechts'], s.right)}${door ? '' : field(['top', s.slope ? 'Bis Schräge' : 'Bis Decke'], s.top)}${field(['bottom', 'Bis Boden'], s.bottom)}${field(['clearance', 'Bildabstand'], z.clearanceCm)}${_furnitureOptions(z)}${_openingOptions(z)}</div>`;
 }
 function _cableLanesSvg(z) {
 const flue = WandZones.flueLane(z, state.wall);
@@ -204,13 +204,7 @@ const own = z.kind === 'furniture' || z.kind === 'window' ? WandFurniture.shapeS
 return { svg: WandGlow.thing({ x: p.x, y: p.y, w, h }, name, own), behind: !!own };
 }
 function _roomZonesSvg(zones) {
-const it = WandRoomPage.thing(), at = it && toSvg(it.x, it.y), shine = it && !WandRoomPage.plan() ? _zoneGlow(it, at, scale(it.width), scale(it.height), 'thing') : { svg: '', behind: false };
-if (!WandRoomPage.plan()) return `<g class="wall-zones" pointer-events="none">${zones.filter(z => _ZONE_ORDER.includes(z.kind)).sort((a, b) => _ZONE_ORDER.indexOf(a.kind) - _ZONE_ORDER.indexOf(b.kind)).map(z => {
-const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height);
-return `${z === it && shine.behind ? shine.svg : ''}<g class="zone-look">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
-}).join('')}${shine.behind ? '' : shine.svg}${
-it && WandRoomPage.column() ? `<rect class="wall-zone" data-zone-id="${escHtml(it.id)}" x="${at.x}" y="${at.y}" width="${scale(it.width)}" height="${scale(it.height)}" fill="transparent" pointer-events="all"/>` : ''}</g>`;      // in the column a finger, too, takes the chosen thing from here (_homeZonePress); without a body the pull would move the wall (touch.js)
-const sel = it;
+const sel = WandRoomPage.thing(), coloured = WandRoomPage.coloured(), body = !coloured || WandRoomPage.column();      // upright nothing is pulled at its colour: without a body a finger there pushes the wall (touch.js)
 let out = `<g class="wall-zones"><g pointer-events="none">${zones.map(_cableLanesSvg).join('')}</g>`, glow = '', top = '';
 for (const z of WandRoomPage.order(zones)) {
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), rect = `x="${p.x}" y="${p.y}" width="${w}" height="${h}"`;
@@ -218,9 +212,11 @@ out += `<g pointer-events="none">${WandRoomPage.thingSvg(z, p.x, p.y, w, h)}</g>
 if (!WandZones.builtIn(z)) continue;
 if (z !== sel) { out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" ${rect} fill="transparent"/>`; top += _zoneKeySvg(z, p, w, h, false); continue; }
 const r = z.clearanceCm > 0 ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
-if (window.WandGlow) glow = WandGlow.thing({ x: p.x, y: p.y, w, h });
-if (r) { const q = toSvg(r.x, r.y); top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke-width="1" stroke-dasharray="4 3"/>`; }
-top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" ${rect} fill="transparent"/>` + _zoneKeySvg(z, p, w, h, true) + _zoneGripsSvg(z, p, w, h, !WandRoomPage.locked(), true);      // locked: a body for the finger, no corners
+const shine = coloured ? _zoneGlow(z, p, w, h, 'thing') : { svg: window.WandGlow ? WandGlow.thing({ x: p.x, y: p.y, w, h }) : '', behind: false };
+if (shine.behind) out += shine.svg; else glow = shine.svg;
+if (zoneColourOf(z)) out += `<g class="rp-look zone-look" pointer-events="none">${WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
+if (r && !coloured) { const q = toSvg(r.x, r.y); top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke-width="1" stroke-dasharray="4 3"/>`; }
+top += (body ? `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" ${rect} fill="transparent"/>` : '') + _zoneKeySvg(z, p, w, h, true) + (body ? _zoneGripsSvg(z, p, w, h, !WandRoomPage.locked() && !coloured, true) : '');      // locked: a body for the finger, no corners
 }
 return out + glow + top + '</g>';
 }
@@ -368,7 +364,7 @@ return r;
 function _doorStays(z) { return _inRoom() && z.kind === 'door'; }
 function _zoneAt(pt) {
 const pad = _zoneFinger() ? _ZONE_FINGER_PX : 24, selId = (_zoneChosen() || {}).id;
-if (_inRoom()) return WandRoomPage.plan() || WandRoomPage.thing() ? _zoneAtInRoom(pt, pad) : null;
+if (_inRoom()) return !WandRoomPage.tinted() ? _zoneAtInRoom(pt, pad) : null;
 let all = WandZones.list(state).filter(z => _ZONE_ORDER.includes(z.kind) || !WandHome.calm() || z.id === selId).map(z => {
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), dx = Math.abs(pt.x - p.x - w / 2), dy = Math.abs(pt.y - p.y - h / 2);
 return { z, d: Math.hypot(dx, dy), inside: dx <= w / 2 && dy <= h / 2, near: dx <= Math.max(w, pad) / 2 && dy <= Math.max(h, pad) / 2 };
@@ -379,7 +375,7 @@ return first(all.filter(q => small(q) && q.near)) || (all.find(q => q.inside && 
 || (all.filter(q => q.inside).sort((a, b) => _ZONE_ORDER.indexOf(b.z.kind) - _ZONE_ORDER.indexOf(a.z.kind))[0] || {}).z || first(all.filter(q => q.near));
 }
 function _zoneAtInRoom(pt, pad) {
-const near = WandZones.list(state).filter(z => WandZones.builtIn(z) && (WandRoomPage.plan() || !WandZones.isArea(z))).map(z => {      // on the wall as it looks an area is not drawn, so it can not be meant
+const near = WandZones.list(state).filter(z => WandZones.builtIn(z)).map(z => {
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), dx = Math.abs(pt.x - p.x - w / 2), dy = Math.abs(pt.y - p.y - h / 2);
 return { z, d: Math.hypot(dx, dy), area: z.width * z.height, tiny: w < pad && h < pad, near: dx <= Math.max(w, pad) / 2 && dy <= Math.max(h, pad) / 2 };
 }).filter(q => q.near);
@@ -388,13 +384,13 @@ return (tiny || near.sort((a, b) => a.area - b.area || a.d - b.d)[0] || {}).z ||
 }
 function _homeZonePress(e) {
 if (e.button !== 0 || (window.WandSelect && WandSelect.on)) return false;
-if (_inRoom()) { if (!WandRoomPage.plan() && !WandRoomPage.thing()) return false; WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }      // a figure half typed in the sheet counts first; then the arrow keys are for the wall, whatever had the focus before
+if (_inRoom()) { if (WandRoomPage.tinted()) return false; WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }      // a figure half typed in the sheet counts first; then the arrow keys are for the wall, whatever had the focus before
 if (_inRoom() && WandRoomPage.seeking() && WandRoomPage.seekPress(e)) return true;      // a stud is looked for: the whole wall is for its line
 const grip = e.target.closest('[data-zone-handle]'), z = grip || e.target.closest('[data-frame-id]') ? null : _zoneAt(getSvgPoint(e));
 if (_inRoom() && !grip && WandRoomPage.railAt(getSvgPoint(e), z)) return WandRoomPage.railPress(e);      // the rail is no zone (room-page.js)
 if (_inRoom() && !grip && !z && WandRoomPage.stairsAt(getSvgPoint(e))) return WandRoomPage.stairsPress(e);      // nor are the stairs; a door on the landing comes first
 const sel = _zoneChosen();
-if (sel && z === sel && _inRoom() && !WandRoomPage.plan()) {               // at its colour it is not moved; in the column, where all parts are to be seen, a press on it leads back to its figures and the plan
+if (sel && z === sel && _inRoom() && WandRoomPage.coloured()) {            // at its colour it is not moved; in the column, where all parts are to be seen, a press on it leads back to its figures
 if (!WandRoomPage.column()) return false;
 WandRoomPage.showPart('mass', true);
 }
@@ -553,7 +549,8 @@ function _onZoneKeyDown(e) {
 const t = e.target, home = !!(window.WandHome && WandHome.on());
 if (state.zoneDrag && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // in the middle of a pull, on the wall or at a figure: a pull is one step
 if (_inRoom() && t && t.matches && !t.matches('body, #wall-svg, .zone-key')) return;      // "Dein Raum": a tab, a button, a colour, or on the wall a corner or the neighbour wall has the focus, so its keys are not for the chosen thing (Escape: room-page.js)
-if (_inRoom() && !WandRoomPage.plan()) return;                                       // at its colour nothing is moved or taken away by a key
+if (_inRoom() && WandRoomPage.tinted()) return;
+if (_inRoom() && WandRoomPage.coloured() && !((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('.zone-key'))) return;      // at its colour nothing is moved or taken away by a key; another thing, the rail, the stairs are chosen as with a tap
 if (_inRoom() && WandRoomPage.seekKey(e)) return;                                      // the line that looks for a stud
 if (_inRoom() && (WandRoomPage.railKey(e) || WandRoomPage.stairsKey(e))) return;       // the rail or the stairs have the focus, or are chosen
 if (home && t && t.closest && t.closest('.frame-key')) return;                       // a picture has the focus: its own keys
@@ -779,6 +776,15 @@ onDone: hex => { updateZoneField(id, part, hex); _commitZones(); },
 });
 return true;
 }
+function _zoneTo(z, side, cm) {
+const wall = state.wall, was = { x: z.x, y: z.y, width: z.width, height: z.height }, to = { ...was }, round = v => Math.round(v * 1e4) / 1e4;
+WandZones.place(to, side, cm, wall);
+const x = Math.max(0, Math.min(to.x, wall.width - z.width)), y = Math.max(0, Math.min(to.y, wall.height - z.height));
+if (side === 'left' || side === 'right') z.x = round(x); else z.y = round(y);
+if (z.from) WandZones.measured(z, wall, { left: { right: false }, right: { right: true }, bottom: { top: false }, top: { top: true } }[side], was);      // what is built in remembers where it was measured from; furniture does not
+if (Math.abs(x - to.x) > 0.01 || Math.abs(y - to.y) > 0.01) showRuleToast(`„${z.label}“ steht jetzt am Rand der Wand, weiter geht es nicht.`);
+return true;
+}
 function updateZoneField(id, field, raw) {
 const z = WandZones.list(state).find(x => x.id === id);
 if (!z) return false;
@@ -870,6 +876,7 @@ z.cables = raw;
 } else {
 const v = WandUnits.parseNumberInput(raw);
 if (!Number.isFinite(v)) return false;
+if (window.WandHome && WandHome.on() && ['left', 'right', 'top', 'bottom'].includes(field)) return _zoneTo(z, field, v);
 if (['left', 'bottom', 'width', 'height'].includes(field)) {
 const H = state.wall.height, from = z.from || {}, bottom = H - (z.y + z.height), was = { x: z.x, y: z.y, width: z.width, height: z.height };
 if ((field === 'width' || field === 'height') && v < 0.5) return false;

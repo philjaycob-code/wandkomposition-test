@@ -12,10 +12,11 @@ const _wfBarAbove = r => !(r.height > innerHeight * 0.6) && !(r.width <= innerWi
 WandFull.insets = function (sheet) {
 if (!WandFull.on()) return null;
 const w = document.getElementById('svg-wrapper').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), dock = document.getElementById('home-dock');
-const b = dock.checkVisibility() ? dock.getBoundingClientRect() : { top: w.bottom - 62, left: WandFull.wide() ? w.right : w.right - 80 };
+const px = (name, or) => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)); return v >= 0 ? v : or; };
+const b = dock.checkVisibility() ? dock.getBoundingClientRect() : { top: w.bottom - px('--bar-h', 62) - px('--edge-b', 0), left: WandFull.wide() ? w.right : w.right - 80 };
 const top = Math.max(0, Math.round(h.bottom - w.top)) + 8, side = WandFull.sideways(), over = _wfSheets();
 const task = WandFull.taskRoom();
-if (side) return { top, bottom: 14 + task, left: 14, right: Math.round(Math.max(0, w.right - Math.min(b.left, ...(sheet ? over.map(r => r.left) : [])))) + 14 };
+if (side) return { top, bottom: 14 + task, left: 14, right: Math.round(Math.max(0, w.right - Math.min(b.left, ...(sheet ? over.filter(r => r.top < w.bottom - 14 - task).map(r => r.left) : [])))) + 14 };
 if (sheet && _wfRoomBeside()) return { top, bottom: Math.round(w.bottom - b.top) + 14 + task, left: 14, right: Math.round(w.right - Math.min(w.right, ...over.map(r => r.left))) + 14 };
 return { top, bottom: Math.round(w.bottom - Math.min(b.top, ...(sheet ? over.map(r => r.top) : []))) + 14 + task, left: 14, right: 14 };
 };
@@ -93,9 +94,10 @@ WandFull._beyond(WandFull._over.x || WandFull._over.y ? [{ ...WandFull._over, s:
 render();
 WandFeel.hold(document.getElementById('wall-svg'), { ...WandFull._over, s: 0 }, _wfLook);
 };
-WandFull.letGo = function (speed) {
+WandFull.letGo = function (speed, goesOn) {
 const v = state.view, was = { ...v }, over = WandFull._over || { x: 0, y: 0 };
 WandFull._over = null;
+if (!goesOn && WandFull.comeHome(over.x || over.y ? null : speed)) return;
 if (WandFeel.gliding() && !over.x && !over.y && Math.hypot(speed.x, speed.y) > 60) {
 const to = { ...v, panX: v.panX + speed.x * 0.2, panY: v.panY + speed.y * 0.2 };
 Object.assign(v, to); WandFull.afterFinger();
@@ -103,6 +105,22 @@ const end = { ...v };
 Object.assign(v, was);
 WandFull.glideTo(end, speed);
 } else WandFeel.glide(document.getElementById('wall-svg'), {}, { show: _wfLook, end: _wfThere(WandFull._out) });
+};
+WandFull.FAR = 0.15;
+WandFull.far = function () {
+const v = state.view, w = document.getElementById('svg-wrapper');
+if (v.userAdjusted === false || !w.clientWidth) return false;
+const fit = computeFitView(), k = v.pxPerCm * v.zoom, k0 = fit.pxPerCm * fit.zoom;
+if (_wfSame(fit, v)) return false;
+if (k > k0 * (1 + WandFull.FAR) || k < k0 / (1 + WandFull.FAR)) return true;
+const b = (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height }, r = WandFull.room(b.height * k);
+const out = (from, size, lo, hi) => Math.max(0, lo - from) + Math.max(0, from + size - hi) > size * WandFull.FAR;
+return out(v.panX + b.x * k, b.width * k, r.left, r.right) || out(v.panY + b.y * k, b.height * k, r.top, r.bottom);
+};
+WandFull.comeHome = function (speed) {
+if (!WandFull.on() || (window.WandFocus && WandFocus.on) || state.view.userAdjusted === false || WandFull.nearOn() || WandFull.far()) return false;
+WandFull.glideTo(computeFitView(), speed || undefined);
+return true;
 };
 WandFull.settle = function () {
 if (!WandFull.on() || !document.getElementById('svg-wrapper').clientWidth) return;
@@ -162,13 +180,26 @@ WandFull._held = { ...v };
 WandFull.afterFinger = function () {
 if (!(window.WandFocus && WandFocus.on) && WandFull.on()) WandFull.holdWall(); else WandFull.keepWall();
 };
-const _wfComesClose = q => WandFocus._WORD[q.kind] && !WandZones.builtIn(q);
-WandFull._nearest = function () {
-const w = document.getElementById('svg-wrapper'), i = WandFull.insets(), c = toWall(i.left + (w.clientWidth - i.left - i.right) / 2, i.top + (w.clientHeight - i.top - i.bottom) / 2);
-const by = q => Math.hypot(q.x + q.width / 2 - c.x, q.y + q.height / 2 - c.y), first = l => l.slice().sort((a, b) => by(a) - by(b))[0];
-const f = first(state.frames), z = !f && first(WandZones.list(state).filter(_wfComesClose));
-return f ? { frame: f.id } : z ? { zone: z.id } : null;
+WandFull.lastPlace = function () {
+if (document.body.hasAttribute('data-look') || (window.WandHangMode && WandHangMode.on())) return null;
+if (window.Wand3D && Wand3D.wanted()) return '2d';                          // also while it loads: a tap ends that
+if (window.WandRoomPage && WandRoomPage.fromAbove()) return null;
+if ((window.WandFocus && WandFocus.on) || WandFull.nearOn() || WandFull.far()) return 'ganz';
+if ((window.WandRoomPage && WandRoomPage.on) || (window.WandSelect && WandSelect.on)) return null;
+return '3d';
 };
+WandFull._seat = function (sw) {
+const held = (window.WandRoomPage && WandRoomPage.on) || (window.WandSelect && WandSelect.on);
+const to = WandFull.sideways() ? document.querySelector('.app-header') : held ? document.querySelector('.view-more') : document.getElementById('home-dock');
+if (sw.parentElement === to) return;
+const had = sw.contains(document.activeElement) ? document.activeElement : null;
+if (to.matches('.app-header')) to.querySelector('.header-actions').before(sw); else if (held) to.prepend(sw); else to.append(sw);
+if (had) had.focus({ preventScroll: true });                               // moving it takes the focus away
+};
+WandFull.TURN_MS = 350;      // WandTouch.DOUBLE_MS and a little more; touch.js comes later
+const _wfMany = () => { const l = getEditMode() === 'zones' || (window.WandRoomPage && WandRoomPage.on) ? [] : getSelectedFrames(); return l.length > 1 ? l : null; };
+WandFull.nearOn = function () { const l = _wfMany(); return !!l && !!WandFull._near && _wfSame(WandFull._near, state.view) && l.map(f => f.id).join() === WandFull._near.ids; };
+WandFull.manyTitle = n => WandFull.sideways() && innerWidth <= 660 ? `${n} Bilder` : `${n} ausgewählt`;
 WandFull.near = function (frames) {
 const w = document.getElementById('svg-wrapper'), i = WandFull.insets(true), x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y));
 const bw = Math.max(...frames.map(f => f.x + f.width)) - x, bh = Math.max(...frames.map(f => f.y + f.height)) - y, W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom;
@@ -178,24 +209,18 @@ WandFull._near = { ...to, ids: frames.map(f => f.id).join() };      // which vie
 if (!state.view.userAdjusted || !_wfSame(to, state.view)) WandFull.glideTo(to);
 };
 WandFull.look = async function (to) {
-const in3d = window.Wand3D && Wand3D.active, room = window.WandRoomPage && WandRoomPage.on;
-if (room && to === 'fokus' && !WandFocus.thing()) return;                  // in there only what is chosen (owner, 26.12.2026)
+const in3d = window.Wand3D && Wand3D.wanted(), room = window.WandRoomPage && WandRoomPage.on;      // shown or on its way
+if (to === 'fokus' && !WandFocus.thing() && !_wfMany()) return;             // only what is chosen comes near (owner, 26.12.2026); in 3D nothing is
 if (room && to === '3d' && !WandRoomPage.leave()) return;
 if (to === '3d') {
 if (WandHome._sheet) WandHome.tool(null);
 if (WandHome.view() === 'picture') { setEditMode('frames'); selectFrame(null); }
-if (in3d) { if (Wand3D.view) Wand3D.view.goHome(null, _cameraAnimationEnabled()); } else await Wand3D.setViewMode('3d');
+if (window.Wand3D && Wand3D.active) { if (Wand3D.view) Wand3D.view.goHome(null, _cameraAnimationEnabled()); } else await Wand3D.setViewMode('3d');
 } else {
 if (in3d) await Wand3D.setViewMode('2d');
 if (to === 'fokus') {
-const many = getEditMode() === 'zones' ? [] : getSelectedFrames();
-if (many.length > 1) { WandFull.near(many); WandFull.update(); return; }      // several: the wall comes up to them, no figures
-if (!WandFocus.thing()) {
-const n = WandFull._nearest();
-if (!n) return;
-if (WandHome._sheet) WandHome.tool(null);
-if (n.frame) selectFrame(n.frame); else { setEditMode('zones'); selectZone(n.zone); }
-}
+const many = _wfMany();
+if (many) { WandFull.near(many); WandFull.update(); return; }      // several: the wall comes up to them, no figures
 if (!WandFocus.on) WandFocus.start();
 } else if (WandFocus.on) WandFocus.stop();
 else WandFull.glideTo(computeFitView());
@@ -220,7 +245,7 @@ return (dir > 0 ? Math.floor(v + 1.001) : Math.ceil(v - 1.001)) * u;
 };
 WandFull.stepTo = function (id, dir, f) {
 const to = WandFull.nextUnit(WandCard.FIELDS[id].get(f), dir);
-if (id !== 'hc-centre' && id !== 'hc-left') return to;      // the size ends at 1 and 500 (WandCard.figures)
+if (!WandCard.PLACES.includes(id)) return to;      // the size ends at 1 and 500 (WandCard.figures)
 const [lo, hi] = WandCard.range(id, f);                      // the last step ends at the edge of the wall
 return Math.max(lo, Math.min(hi, to));
 };
@@ -311,7 +336,7 @@ if (!t && !many && document.body.dataset.homeSettings) WandFull.settings(false);
 if (t && WandFull.wide()) WandFull.settings(true);
 if (dock.dataset.kind !== kind) {
 dock.dataset.kind = kind;
-if (WandFull.on() && WandFeel.gliding()) dock.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });
+if (WandFull.on() && WandFeel.gliding()) for (const e of dock.children) if (e.id !== 'view-switch') e.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });      // the last place stays as it is
 }
 const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
@@ -350,14 +375,14 @@ WandFull.headEnd = function () {
 const b = document.getElementById('save-state');
 return Math.max(document.querySelector('.app-header').getBoundingClientRect().bottom, b && b.checkVisibility() ? b.getBoundingClientRect().bottom : 0);
 };
-WandFull._guard = function (r) {          // a rectangle: lie there; true: stay a moment longer; null: away
+WandFull._guard = function (r, ms = WandFull.TASK_HOLD_MS) {          // a rectangle: lie there; true: stay a moment longer; null: away
 const g = document.getElementById('home-task-guard');
 if (!g) return;
 clearTimeout(g._t);
 if (!r) { g.hidden = true; return; }
 if (r !== true) Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
 g.hidden = false;
-g._t = setTimeout(() => WandFull._guard(null), WandFull.TASK_HOLD_MS);
+g._t = setTimeout(() => WandFull._guard(null), ms);
 };
 WandFull.task = function (ask) {          // ask === true: only tell where the bar stands in the end (viewport px), touch nothing; null where it is not shown. For the figures (home-focus.js).
 ask = ask === true;                     // it is also a listener for `resize`, which hands it an event
@@ -377,7 +402,7 @@ if (_wfBarAbove(q)) bottom = Math.min(bottom, q.top); else right = Math.min(righ
 if (q.height > innerHeight * 0.6) edge = Math.min(edge, q.left);              // a column hides what is behind it, a card in the corner does not
 }
 tight = five && right < 240;                                                  // a phone of 568 px on its side: the five just fit beside the sheet
-const n = five ? 5 : 4, gap = tight ? 0 : 2, span = n * 44 + (n - 1) * gap + 4, off = whole ? 3 * (44 + gap) / 2 : 0;      // the widths of theme-home.css; counted, because the bar may be hidden or still show the other signs
+const n = five ? 5 : 4, gap = tight ? 0 : 2, wide = parseFloat(getComputedStyle(bar).getPropertyValue('--task-w')) || 44, span = n * wide + (n - 1) * gap + 4, off = whole ? 3 * (wide + gap) / 2 : 0;      // `--task-w` stands in theme-home.css, with or without words; counted, because the bar may be hidden or still show the other signs
 x = Math.round(Math.max(span / 2 + (tight ? 1 : 4), right / 2)); left = x + off; y = Math.round(bottom - WandFull._taskAir() - 48);
 const top = document.querySelector('.app-header').getBoundingClientRect().bottom, w = document.getElementById('svg-wrapper').getBoundingClientRect();
 const seen = (one ? [one] : whole.frameIds.map(getFrame).filter(Boolean)).filter(f => ask || document.querySelector(`#wall-svg [data-frame-id="${CSS.escape(f.id)}"]`))      // asked while the wall is being drawn: the picture's element may not be there yet
@@ -410,35 +435,111 @@ if (note && window.WandImagePool && WandImagePool._toastPlace) WandImagePool._to
 };
 WandFull.update = function () {
 WandFull.task();
-const sw = document.getElementById('view-switch');
-if (!sw || !WandFull.on() || !document.getElementById('btn-focus')) return;
-const in3d = !!(window.Wand3D && Wand3D.active), where = WandFull.where(), now = in3d ? '3d' : where === 'focus' ? 'fokus' : where === 'whole' ? 'ganz' : '';
-if (sw.dataset.now !== now) {
+const sw = document.getElementById('view-switch'), d3 = document.getElementById('btn-wall-3d');
+if (!sw || !WandFull.on() || !sw.contains(d3)) return;
+const in3d = !!(window.Wand3D && Wand3D.active), where = WandFull.where(), now = WandFull.lastPlace() || '', was = sw.dataset.now;
+WandFull._seat(sw);
+if (window.Wand3D && Wand3D.loading()) Wand3D.signPlace();
+if (was !== now) {
+const had = sw.contains(document.activeElement), whole = document.getElementById('btn-view-whole');
 sw.dataset.now = now;
-for (const [id, k] of [['btn-view-whole', 'ganz'], ['btn-focus', 'fokus'], ['btn-wall-3d', '3d']]) document.getElementById(id).setAttribute('aria-pressed', String(k === now));
+if (was && now) sw._turned = performance.now();
+whole.hidden = now !== 'ganz'; d3.hidden = now === 'ganz';                // exactly one; with nothing to offer it is out of sight and keeps its place in the header (theme-home.css)
+const flat = now === '2d', word = flat ? '2D' : '3D';
+if (now !== 'ganz' && d3.textContent !== word) {
+d3.innerHTML = `${WandIcons.svg(flat ? 'flat' : 'cube', 20)}<span>${word}</span>`;
+d3.title = flat ? 'Zurück zur flachen Wand' : 'In 3D ansehen'; d3.setAttribute('aria-label', d3.title);
 }
-const none = window.WandRoomPage && WandRoomPage.on ? !WandFocus.thing() : !state.frames.length && !WandZones.list(state).some(_wfComesClose) && !WandFocus.thing(), f = document.getElementById('btn-focus');
-if (f.disabled !== none) f.disabled = none;
+if (had) sw._had = true;
+}
+const many = document.getElementById('many-focus'), none = !_wfMany(), near = String(WandFull.nearOn());
+if (many && many.hidden !== none) many.hidden = none;
+if (many && many.getAttribute('aria-pressed') !== near) many.setAttribute('aria-pressed', near);
 const back = document.getElementById('btn-view-back'), look = document.getElementById('btn-look');
 if (back.hidden !== !(in3d && where === 'free')) back.hidden = !(in3d && where === 'free');
 if (look && look.hidden === in3d) look.hidden = !in3d;
+WandFull._float();
+if (sw._had) {                                                             // pressed with a key: the focus goes on to what stands there now
+sw._had = false;
+(now === 'ganz' ? document.getElementById('btn-view-whole') : now ? d3 : document.querySelector('#rp-focus:not([hidden])') || document.querySelector('#home-steps [aria-current="step"]') || document.getElementById('btn-step-design')).focus({ preventScroll: true });
+}
 const a = toSvg(0, 0).y, b = toSvg(0, state.wall.height).y, room = `${Math.round(a)}px ${Math.round(b)}px`, svg = document.getElementById('wall-svg');
 if (window.WandRoomPage) WandRoomPage.grid();
 if (WandFull._far && window.WandWallPhoto) WandWallPhoto.pass(WandFull._far);
 if (svg._room !== room) { svg._room = room; svg.style.setProperty('--room-top', `${Math.round(a)}px`); svg.style.setProperty('--room-floor', `${Math.round(b)}px`); }
+};
+WandFull._float = function () {
+const more = document.querySelector('.view-more'), f = document.getElementById('rp-focus'), room = !!window.WandRoomPage && WandRoomPage.on;
+const show = room && !!window.WandFocus && !WandFocus.on && !!WandFocus.thing() && !(state.zoneDrag && state.zoneDrag.moved);      // not while the thing is pulled: figures stand there then
+if (f.hidden === show) {
+const had = document.activeElement === f;
+f.hidden = !show; more._at = '';
+if (had && !show) (document.querySelector('#rp-walk:not([hidden]) button:not([data-off])') || document.getElementById('btn-view-whole')).focus({ preventScroll: true });      // pressed with a key: on to what stands there now
+}
+const sw = document.getElementById('view-switch'), whole = more.contains(sw) && !!sw.dataset.now;
+if (!show && !whole) more._at = '';
+if (!room || (!show && !whole)) { if (!room && more.style.left) more.style.left = more.style.top = ''; return; }
+const i = WandFull.insets(true), r = document.getElementById('svg-wrapper').getBoundingClientRect(), w = more.offsetWidth, h = 44;
+const x = r.left + i.left + (r.width - i.left - i.right) / 2, up = Math.max(r.top + i.top, WandFull.headEnd() + 8), low = r.bottom - i.bottom + 14 - 8 - h, box = WandRoomPage.chosenBox();
+const on = y => !!box && box.left < x + w / 2 + 4 && box.right > x - w / 2 - 4 && box.top < y + h + 4 && box.bottom > y - 4;
+const corner = WandFocus.on && !WandRoomPage.walkRoom();
+const down = !WandFocus.on && low > up && (on(up) || (WandFull._aside && !on(low)));
+const at = corner ? `${Math.round(r.left + i.left + w / 2)}px ${Math.round(low)}px` : `${Math.round(x)}px ${Math.round(down ? low : up)}px`;
+if (more._at === at) return;
+more._at = at; [more.style.left, more.style.top] = at.split(' ');
+if (!state.zoneDrag && document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();      // a message makes room for it
+};
+WandFull.stepAside = function (down) {
+const f = document.getElementById('rp-focus'), more = document.querySelector('.view-more');
+if (!!WandFull._aside === down || !f || !more) return false;
+if (!down && WandFull._pressed) { WandFull._backLater = true; return false; }
+if (down && (f.hidden || state.zoneDrag || !document.querySelector('.wand-pool-toast.show'))) return false;
+const was = more._at;
+WandFull._aside = down;
+WandFull._float();
+return down && more._at !== was;
+};
+WandFull._pressEnds = function () {
+clearTimeout(WandFull._pressTimer);
+WandFull._pressed = false;
+if (!WandFull._backLater) return;
+WandFull._backLater = false;
+if (!document.querySelector('.wand-pool-toast.show')) WandFull.stepAside(false);
 };
 (function initFull() {
 if (!window.WandHome || !WandHome.on()) return;
 const ic = (n, s = 20) => WandIcons.svg(n, s), wall = document.getElementById('svg-wrapper');
 const ui = document.createElement('div');
 ui.id = 'view-switch'; ui.className = 'view-switch';
-ui.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button></div>
-    <div class="view-seg" role="group" aria-label="Ansicht der Wand"><i class="view-thumb" aria-hidden="true"></i><button type="button" id="btn-view-whole" aria-pressed="true">Ganz</button></div>`;
-document.querySelector('.header-actions').before(ui);      // in the header's own rows (job 48), so it can never lie on the steps, the wall's name or "Rückgängig"
+ui.innerHTML = `<div class="view-seg"><button type="button" id="btn-view-whole" aria-label="Ganze Wand zeigen" title="Ganze Wand zeigen" hidden>${ic('fit', 20)}<span>Ganz</span></button></div>`;
+document.querySelector('.header-actions').before(ui);      // its places: WandFull._seat
+const tooSoon = e => { if (e.detail && performance.now() - (ui._turned || -1e9) < WandFull.TURN_MS) { e.stopPropagation(); e.preventDefault(); } };      // `detail`: a finger or a mouse, not a key
+ui.addEventListener('click', tooSoon, true);
 const task = document.createElement('div');
 task.id = 'home-task'; task.hidden = true; task.setAttribute('role', 'toolbar'); task.setAttribute('aria-label', 'Gewähltes Bild');
-task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 22)}</button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 22)}</button><button type="button" id="ht-group" aria-label="Ganze Gruppe" title="Ganze Gruppe" aria-pressed="false" hidden>${ic('group', 22)}</button>`;
+task.innerHTML = `<button type="button" id="ht-swap" aria-label="Bild tauschen" title="Bild tauschen">${ic('swap', 20)}<span>Tauschen</span></button><button type="button" id="ht-focus" aria-label="Fokus" title="Fokus" aria-pressed="false">${ic('focus', 20)}<span>Fokus</span></button><button type="button" id="ht-group" aria-label="Ganze Gruppe" title="Ganze Gruppe" aria-pressed="false" hidden>${ic('group', 20)}<span>Gruppe</span></button>`;
 document.querySelector('.app-body').after(task);
+const float = document.createElement('div');
+float.id = 'view-float';
+float.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button><button type="button" id="rp-focus" title="Das Gewählte gross zeigen" hidden>${ic('focus', 18)}<span>Fokus</span></button></div>`;
+document.querySelector('.app-body').after(float);
+let floatAt = null;
+const lift = ms => { clearTimeout(WandFull._pressTimer); if (WandFull._pressed) WandFull._pressTimer = setTimeout(WandFull._pressEnds, ms); };
+window.addEventListener('pointerdown', () => { clearTimeout(WandFull._pressTimer); WandFull._pressed = true; }, true);
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => lift(350), true);
+window.addEventListener('click', () => lift(0), true);
+float.addEventListener('click', e => {
+const b = e.target.closest('#rp-focus, .view-seg button');
+floatAt = b && e.detail ? b.getBoundingClientRect() : null;
+if (b) tooSoon(e);
+}, true);
+float.addEventListener('click', () => {
+if (!floatAt) return;
+ui._turned = performance.now();
+const now = document.elementFromPoint(floatAt.left + floatAt.width / 2, floatAt.top + floatAt.height / 2);
+if (!now || !now.closest('.view-more button')) WandFull._guard(floatAt, WandFull.TURN_MS);
+floatAt = null;
+});
 const guard = document.createElement('div');
 guard.id = 'home-task-guard'; guard.hidden = true; guard.setAttribute('aria-hidden', 'true');
 task.after(guard);
@@ -459,16 +560,16 @@ if (pressedAt !== null) WandFull._guard(task.getBoundingClientRect());
 }, true);
 task.addEventListener('click', e => {
 if (e.target.closest('#ht-swap')) { WandCard.showTab('bild'); WandFull.settings(true); }
-if (e.target.closest('#ht-focus')) document.getElementById(window.WandFocus && WandFocus.on ? 'btn-view-whole' : 'btn-focus').click();      // pressed: a second tap leads back
+if (e.target.closest('#ht-focus')) WandFull.look(WandFocus.on ? 'ganz' : 'fokus');      // pressed: a second tap leads back
 if (e.target.closest('#ht-group')) WandFull.groupPress();
 if (pressedAt !== null) WandFull.task();              // where the bar ends now, also when only the sheet's height changed ("Bild tauschen" with the settings open on another tab)
 if (pressedAt !== null && !task.hidden && task._at === pressedAt) WandFull._guard(null);      // the bar is still there: no lock (Duplizieren twice lands twice)
 pressedAt = null;
 });
 const place = () => {
-const seg = ui.querySelector('.view-seg'), d3 = document.getElementById('btn-wall-3d'), f = document.getElementById('btn-focus');
+const seg = ui.querySelector('.view-seg'), d3 = document.getElementById('btn-wall-3d');
 if (!d3) return;
-seg.append(...[f, d3].filter(Boolean));
+d3.className = ''; d3.textContent = ''; seg.append(d3);
 delete ui.dataset.now;
 const tabs = document.querySelector('.hc-tabs'), dock = document.getElementById('home-dock'), acts = document.querySelector('.hc-acts'), title = document.querySelector('.hc-title');
 if (tabs) dock.append(tabs);
@@ -478,13 +579,13 @@ if (window.Wand3D) Wand3D._syncUI();
 if (window.WandCard && document.getElementById('home-card')) { WandCard.showTab(WandCard.tab); WandCard.update(); }
 WandFull.update();
 };
-WandFull._place = place;
-for (const q of [WandFull.SIDEWAYS, WandFull.WIDE]) matchMedia(q).addEventListener('change', () => { WandFull.stepsOrder(); if (!WandFull.wide() && WandHome._atRest) WandHome.tool(null, true); WandHome.update(); requestAnimationFrame(() => fitView()); });      // the screen was turned, the window reshaped
+for (const q of [WandFull.SIDEWAYS, WandFull.WIDE]) matchMedia(q).addEventListener('change', () => { WandFull.stepsOrder(); if (!WandFull.wide() && WandHome._atRest) WandHome.tool(null, true); WandHome.update(); WandFull._seat(ui); if (_wfMany()) updateFrameEditor(); requestAnimationFrame(() => fitView()); });      // the screen was turned, the window reshaped
 place();
 WandFull.stepsOrder();
 if (window.Wand3D && Wand3D.initLook) Wand3D.initLook();                 // "Umschauen" sits with these buttons
 document.getElementById('btn-view-whole').addEventListener('click', () => WandFull.look('ganz'));
 document.getElementById('btn-view-back').addEventListener('click', () => WandFull.look('3d'));
+document.getElementById('rp-focus').addEventListener('click', () => WandFull.look('fokus'));
 let wait = 0;
 addEventListener('pointerdown', () => { WandFull._down = true; clearTimeout(wait); }, true);
 const up = e => {
@@ -496,7 +597,7 @@ if (window.ResizeObserver) addEventListener('load', () => {
 const ask = document.getElementById('home-ask');
 let high = 0;
 const room = () => { const h = ask.offsetHeight; if (h !== high) { high = h; document.body.style.setProperty('--ask-h', `${h}px`); } };
-const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.settle(); WandFull.task(); });      // the small bar keeps its place above whatever opened, also when the wall is not drawn again      // in the column the questions stand under the pictures
+const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.settle(); WandFull.task(); if (window.WandFocus && !WandFull._down && WandFocus.stale()) render(); });      // the small bar keeps its place above whatever opened, also when the wall is not drawn again      // in the column the questions stand under the pictures
 for (const e of document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-dock, #room-page')) ro.observe(e);
 addEventListener('resize', WandFull.task);
 });
@@ -505,6 +606,11 @@ many.type = 'button'; many.id = 'home-many'; many.setAttribute('aria-label', 'We
 many.innerHTML = ic('settings', 22);
 many.addEventListener('click', () => WandFull.settings(document.body.dataset.homeSettings !== 'open'));
 document.querySelector('#frame-editor > .inspector-header').append(many);
+const near = document.createElement('button');
+near.type = 'button'; near.id = 'many-focus'; near.hidden = true; near.title = 'Fokus'; near.setAttribute('aria-label', 'Fokus'); near.setAttribute('aria-pressed', 'false');
+near.innerHTML = ic('focus', 22);
+near.addEventListener('click', () => WandFull.look(WandFull.nearOn() ? 'ganz' : 'fokus'));      // pressed: a second tap leads back
+many.before(near);
 WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .hc-subs, .iez-title, #home-many', v => {
 if (document.body.dataset.homeSettings === 'open') { WandFull.settings(false, v); return; }
 WandFull._vel = v; WandHome.act('start'); WandFull._vel = null;

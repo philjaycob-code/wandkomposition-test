@@ -181,7 +181,7 @@ this.scene.add(new THREE.HemisphereLight('#ffffff', '#f1ebe3', 1.22));
 this._shadowTex = { rect: contactShadowTexture(false), round: contactShadowTexture(true) };
 this._plaster = plasterTexture();
 this._fabric = plasterTexture();
-this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakReady = true; this._dressFloor(); this.invalidate(); }, undefined, () => {});
+this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakReady = true; this._dressFloor(); this.invalidate(); }, undefined, () => { this._oakGone = true; });
 this._oak.colorSpace = THREE.SRGBColorSpace;
 this._oak.wrapS = this._oak.wrapT = THREE.RepeatWrapping;
 this._oak.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
@@ -226,6 +226,7 @@ if (moved && !this._glide) this._keepInRoom();
 if (moved || this._dirty) this.renderOnce();
 requestAnimationFrame(this._frame);
 }
+dressed() { return !!(this._oakReady || this._oakGone) && [...this._textures.values()].every(t => t.userData.there); }
 invalidate() { this._dirty = true; }
 renderOnce() {
 this._dirty = false;
@@ -580,7 +581,7 @@ _imageMaterial(frame, w, h) {
 if (frame.imageUrl) {
 let tex = this._textures.get(frame.imageUrl);
 if (!tex) {
-tex = this._loader.load(frame.imageUrl, t => { coverTexture(t, t.userData.w, t.userData.h); this.invalidate(); });
+tex = this._loader.load(frame.imageUrl, t => { coverTexture(t, t.userData.w, t.userData.h); t.userData.there = true; this.invalidate(); }, undefined, () => { tex.userData.there = true; });
 tex.colorSpace = THREE.SRGBColorSpace;
 tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
 this._textures.set(frame.imageUrl, tex);
