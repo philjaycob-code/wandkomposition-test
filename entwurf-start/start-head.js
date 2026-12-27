@@ -20,7 +20,7 @@
     due = 0;
     const edge = bar.getBoundingClientRect().bottom;
     const onDark = edge <= 0 || dark.some(e => { const r = e.getBoundingClientRect(); return r.top <= edge + 0.5 && r.bottom > edge + 0.5; });
-    const twice = same.some(a => { const r = a.getBoundingClientRect(), middle = (r.top + r.bottom) / 2; return r.height > 0 && middle > edge && middle < innerHeight; });
+    const twice = same.some(a => { const r = a.getBoundingClientRect(); return r.height > 0 && r.bottom > edge && r.top < innerHeight; });      // any part of it on the screen
     const now = `${onDark}${twice}`;
     if (now === was) return;
     was = now;
@@ -36,6 +36,6 @@
   if (!menu?.hidePopover) return;
   const close = () => { if (menu.matches(':popover-open')) menu.hidePopover(); };
   menu.addEventListener('click', e => { if (e.target === menu || e.target.closest('a')) close(); });      // a link, or the dimmed page
-  menu.addEventListener('focusout', e => { if (e.relatedTarget && !bar.contains(e.relatedTarget)) close(); });      // Tab past the last link: never behind the open menu
+  bar.addEventListener('focusout', e => { if (e.relatedTarget && !bar.contains(e.relatedTarget)) close(); });      // Tab past the last link: never behind the open menu
   matchMedia('(min-width: 681px)').addEventListener('change', close);
 })();
