@@ -1,0 +1,135 @@
+window.WandImagePool = window.WandImagePool || {};
+WandImagePool.renderStrip = function() {
+WandImagePool.ensureState();
+const root = document.getElementById('image-strip');
+if (!root) return;
+const expanded = !!state.ui.imageStripExpanded;
+root.classList.toggle('collapsed', !expanded);
+root.classList.toggle('expanded',   expanded);
+const all = state.imageAssets || [];
+const usedCount = all.filter(a => WandImagePool.getImageAssetStatus(a.id) === 'used').length;
+const unusedCount = all.length - usedCount;
+const filter = state.ui.imageStripFilter || 'all';
+const visible = WandImagePool._filterAssets(all, filter);
+const headerEl = root.querySelector('.image-strip-header');
+if (headerEl) {
+const esc = WandImagePool._escape;
+const home = !!(window.WandHome && WandHome.on());      // tabs, not a drawer: home-ui.js
+headerEl.innerHTML = home ? WandHome.poolHeader() : `
+      <button class="image-strip-toggle" type="button" aria-label="${expanded ? 'Bildpool einklappen' : 'Bildpool ausklappen'}" title="${expanded ? 'Einklappen' : 'Ausklappen'}">
+        <span class="image-strip-toggle-arrow${expanded ? '' : ' is-up'}">${WandIcons.svg('down', 10)}</span>
+        <span class="image-strip-title">Bildpool</span>
+      </button>
+      <span class="image-strip-stats">${all.length} Bilder · ${usedCount} verwendet · ${unusedCount} offen</span>
+      ${WandImagePool._renderSelectionSummary()}
+      ${typeof WandImagePool._renderStarControl === 'function' ? WandImagePool._renderStarControl() : ''}
+      ${typeof WandImagePool._renderImageStripFilterDropdown === 'function' ? WandImagePool._renderImageStripFilterDropdown() : ''}
+      <span class="image-strip-spacer"></span>
+      <button id="image-strip-delete-btn" class="btn btn-small btn-danger-soft image-strip-delete-btn" type="button"></button>
+      <button id="image-strip-motifs-btn" class="btn btn-small btn-secondary" type="button" title="Freie Bilder aus Museen als Motive">Motive</button>
+      <button id="image-strip-upload-btn" class="btn btn-small btn-primary image-strip-upload-btn" type="button" title="Bilder vom Computer hinzufügen">+ Bilder</button>
+    `;
+const newUploadBtn = headerEl.querySelector('#image-strip-upload-btn');
+if (newUploadBtn) {
+newUploadBtn.onclick = (e) => {
+e.preventDefault();
+WandImagePool.openFilePicker();
+};
+}
+const motifsBtn = headerEl.querySelector('#image-strip-motifs-btn');
+if (motifsBtn) motifsBtn.onclick = () => { if (window.WandMotifs) WandMotifs.open(); };
+const starControl = headerEl.querySelector('.image-strip-star-control');
+if (starControl) {
+starControl.onclick = (e) => {
+const btn = e.target.closest('button[data-star]');
+if (!btn) return;
+e.preventDefault();
+const N = parseInt(btn.dataset.star, 10);
+if (!Number.isFinite(N) || N < 1 || N > 5) return;
+WandImagePool._ensureSelectionState();
+const sel = state.ui.selectedAssetIds;
+const ratingMode = sel.size > 0;
+if (!ratingMode) {
+const cur = (typeof state.ui.imageStripRatingMin === 'number') ? state.ui.imageStripRatingMin : 0;
+state.ui.imageStripRatingMin = (cur === N) ? 0 : N;
+WandImagePool.renderStrip();
+return;
+}
+let allAtN = true;
+for (const id of sel) {
+const a = WandImagePool.getAsset(id);
+if (!a) { allAtN = false; break; }
+if (WandImagePool.sanitizeRating(a.rating) !== N) { allAtN = false; break; }
+}
+const targetIds = [...sel];
+const newRating = allAtN ? 0 : N;
+const result = WandImagePool.setRatingForAssets(targetIds, newRating);
+if (result.changed > 0) {
+const count = targetIds.length;
+if (newRating === 0) {
+WandImagePool._toast(count > 1
+? `Bewertung von ${count} Bildern entfernt.`
+: 'Bewertung entfernt.');
+} else {
+WandImagePool._toast(count > 1
+? `${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'} auf ${count} Bilder angewendet.`
+: `${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'} vergeben.`);
+}
+}
+};
+}
+const filterDropdown = headerEl.querySelector('.image-strip-filter');
+if (filterDropdown && typeof WandImagePool.bindImageStripFilterDropdown === 'function') {
+WandImagePool.bindImageStripFilterDropdown(filterDropdown);
+}
+for (const chip of headerEl.querySelectorAll('[data-pool-filter]')) chip.onclick = () => {
+const v = chip.dataset.poolFilter;
+state.ui.imageStripFilter = v === 'unused' ? 'unused' : 'all';
+state.ui.imageStripRatingMin = Number(v) || 0;
+WandImagePool.renderStrip();
+document.querySelector(`[data-pool-filter="${v}"]`)?.focus({ preventScroll: true });
+};
+const deleteBtn = headerEl.querySelector('#image-strip-delete-btn');
+if (deleteBtn) {
+WandImagePool._ensureSelectionState();
+const selCount = state.ui.selectedAssetIds.size;
+deleteBtn.textContent = selCount > 1 ? `${selCount} löschen` : 'Löschen';
+if (selCount === 0) {
+deleteBtn.disabled = true;
+deleteBtn.setAttribute('aria-disabled', 'true');
+deleteBtn.title = WandWords.say('Wähle Bilder im Bildpool aus');
+} else {
+deleteBtn.disabled = false;
+deleteBtn.removeAttribute('aria-disabled');
+deleteBtn.title = selCount === 1
+? WandWords.say('Ausgewähltes Bild aus dem Bildpool löschen')
+: WandWords.say('Ausgewählte Bilder aus dem Bildpool löschen');
+}
+deleteBtn.onclick = (e) => {
+e.preventDefault();
+if (deleteBtn.disabled) return;
+WandImagePool.deleteSelectedAssets();
+};
+}
+}
+const scrollEl = root.querySelector('.image-strip-scroll');
+if (scrollEl) {
+if (!expanded) {
+scrollEl.innerHTML = '';
+} else if (visible.length === 0) {
+const ratingMin = (typeof state.ui.imageStripRatingMin === 'number') ? state.ui.imageStripRatingMin : 0;
+const noAssets = all.length === 0;
+const noActiveFilter = (filter === 'all' && ratingMin === 0);
+const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine eigenen Bilder. Hol dir Werke aus Museen, oder schalte mit dem Pass deine eigenen Fotos frei.' : 'Noch keine Bilder. Wähle Fotos, sie kommen sofort an die Wand.') : noAssets
+? 'Noch keine Bilder. Ziehe Bilder hier hin, klicke auf „+ Bilder" oder nimm freie Museumsbilder unter „Motive".'
+: (noActiveFilter
+? 'Keine Bilder.'
+: 'Keine Bilder, die zu den aktiven Filtern passen.');
+scrollEl.innerHTML = `<div class="image-strip-empty">${hint}</div>`;
+} else {
+scrollEl.innerHTML = visible.map(a => WandImagePool._renderCard(a)).join('');
+}
+}
+WandImagePool._bindStripEvents();
+if (window.WandHome) WandHome.update();
+};
