@@ -154,7 +154,7 @@ const fields = two ? Array.from({ length: s.points }, (_, i) => _hmField(`x${i}`
 return `${_hmHead(s.item)}<h1>${two ? `Miss die ${s.points} Aufhänger.` : 'Miss den Aufhänger.'}</h1>${_hmForm('hanger', `<p>${how}</p>${fields}${_hmAlready(s)}`, 'Loch zeigen').replace('<div class="hm-foot">', `<div class="hm-foot">${_hmBtn('plan-item', 'Im Plan ändern')}${_hmBtn('later', 'Später')}`)}`;
 },
 over: s => `${_hmHead(s.item)}<h1 class="hm-caution">${WandChecks.overlapTexts(s.others.map(q => [s.item, q]), _hmName)[0]}</h1><p>So sind sie im Plan. Soll es so bleiben?</p>${s.later ? `<div class="hm-pair">${s.already ? '<button type="button" class="hm-link" data-hang="already">Hängt schon</button>' : ''}<button type="button" class="hm-link" data-hang="later">Später</button></div>` : ''}${_hmFoot(_hmMove(), _hmBtn('over-ok', 'Trotzdem aufhängen', true))}`,
-danger: s => `${_hmHead(s.item)}<div class="hm-warn"><h1>Hier nicht bohren.</h1>${[...new Set(s.findings.map(q => q.text))].map(t => `<p>${escHtml(t)}</p>`).join('')}</div>${_hmAlready(s)}${_hmFoot(_hmBtn('show', 'Masse zeigen'), _hmBtn('later', 'Auslassen'), _hmMove(true))}`,
+danger: s => `${_hmHead(s.item)}<div class="hm-warn"><h1>${WandHoles.noWall(s.findings) ? 'So kann es nicht hängen.' : 'Hier nicht bohren.'}</h1>${[...new Set(s.findings.map(q => q.text))].map(t => `<p>${escHtml(t)}</p>`).join('')}</div>${_hmAlready(s)}${_hmFoot(WandHoles.noWall(s.findings) ? '' : _hmBtn('show', 'Masse zeigen'), _hmBtn('later', 'Auslassen'), _hmMove(true))}`,
 figures: s => {
 const h = s.holes[0], r = s.ref, d = r && h.floor - r.height, nm = r && _hmVon(r.item), edge = r && r.kind === 'hung', abs = r && _hmLen(Math.abs(d));
 const high = !r ? _hmFig('hm-is-v', _hmBig(h.floor), _hmFromFloor(h.left))
@@ -231,13 +231,15 @@ if (off[1] && _hmSloped(WandGuide.reference().left)) return off[0] ? `Wand ${wid
 return off[0] && off[1] ? `Wand ${wide} und ${high} als im Plan` : off[0] ? `Wand ${wide} als im Plan` : off[1] ? `Wand ${high} als im Plan` : 'Gegenprobe gemacht';
 }
 WandHangMode.planNotice = function (kind = (WandHangMode._screen || {}).kind) {
+const here = ['danger', 'drill'].includes(kind) && (WandHangMode._screen || {}).item;
 if (!window.WandExport || state.frames.every(f => WandMounting.status(f).state === 'hung')) return '';      // no picture, or all of them hang
 if (!WandExport.ready) {
 WandExport.load().then(() => { const root = document.getElementById('hang-mode'); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
 return '';
 }
-const list = WandExport.wallCheck(state).critical.filter(i => i.type !== 'drill-point-in-no-drill-zone').map(i => i.message);
-if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).join(' ') : '';
+const check = WandExport.wallCheck(state), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
+const list = check.critical.filter(i => i.type !== 'drill-point-in-no-drill-zone' && !(i.type === 'frame-above-slope' && here && i.frameId === here.id)).map(i => i.message);
+if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).concat(high).join(' ') : '';
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}`;
 };

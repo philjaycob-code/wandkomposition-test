@@ -5,7 +5,9 @@ const DB_VERSION = 1;
 const STORE_NAME = 'images';
 let _db = null;                        // IDBDatabase instance
 const _objectUrls = new Map();         // imageId → objectURL (for revocation)
+const _asked = new Map();              // imageId → the request that is running for its object URL
 const _types = new Map();              // objectURL → type of the file (wall-photo.js)
+const _heads = new Map();              // objectURL → the first part of the file, where its colour profile is (a reference, nothing is read)
 function initImageStore() {
 if (_db) return Promise.resolve(_db);
 return new Promise((resolve, reject) => {
@@ -112,22 +114,31 @@ async function getImageBlob(imageId) {
 const rec = await getImageRecord(imageId);
 return rec ? rec.blob : null;
 }
-async function getImageObjectUrl(imageId) {
-if (!imageId) return null;
-if (_objectUrls.has(imageId)) return _objectUrls.get(imageId);
-const blob = await getImageBlob(imageId);
+function getImageObjectUrl(imageId) {
+if (!imageId) return Promise.resolve(null);
+if (_objectUrls.has(imageId)) return Promise.resolve(_objectUrls.get(imageId));      // still valid
+if (_asked.has(imageId)) return _asked.get(imageId);
+const mine = getImageBlob(imageId).then(blob => {
+if (_asked.get(imageId) !== mine) return getCachedObjectUrl(imageId) || _asked.get(imageId) || null;      // let go while it was read: no URL that nobody would revoke
+_asked.delete(imageId);
 if (!blob) return null;
 const url = URL.createObjectURL(blob);
 _objectUrls.set(imageId, url);
 _types.set(url, blob.type);
+_heads.set(url, blob.slice(0, 262144));
 return url;
+}, e => { if (_asked.get(imageId) === mine) _asked.delete(imageId); throw e; });
+_asked.set(imageId, mine);
+return mine;
 }
 function _revoke(url) {
 URL.revokeObjectURL(url);
 _types.delete(url);
+_heads.delete(url);
 if (window.WandWallPhoto) WandWallPhoto.forget(url);
 }
 function revokeImageObjectUrl(imageId) {
+_asked.delete(imageId);
 if (_objectUrls.has(imageId)) {
 _revoke(_objectUrls.get(imageId));
 _objectUrls.delete(imageId);
@@ -138,6 +149,7 @@ for (const [id, url] of _objectUrls) {
 _revoke(url);
 }
 _objectUrls.clear();
+_asked.clear();
 }
 async function deleteImage(imageId) {
 if (!imageId) return;
@@ -420,6 +432,12 @@ return _objectUrls.get(imageId) || null;
 function typeOf(url) {
 return _types.get(url) || '';
 }
+async function isWide(url) {
+const head = _heads.get(url);
+if (!head) return false;
+const text = new TextDecoder('latin1').decode(await head.arrayBuffer()), word = w => new RegExp([...w].join('\\0?'));      // a name in a profile has two bytes per letter
+return word('Display P3').test(text) || (/ICC_PROFILE\0|iCCP|cICP|ICCP|colr/.test(text) && !word('sRGB').test(text));
+}
 async function preloadProjectImages(frames) {
 const imageIds = new Set();
 for (const f of (frames || [])) {
@@ -444,6 +462,7 @@ getImageBlob,
 getImageObjectUrl,
 getCachedObjectUrl,
 typeOf,
+isWide,
 revokeImageObjectUrl,
 revokeAllObjectUrls,
 preloadProjectImages,

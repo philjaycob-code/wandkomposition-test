@@ -37,6 +37,13 @@ if (!WandShape.slope(wall)) return { cm: 0, corner: null };
 const l = WandShape.ceilingY(wall, f.x) - f.y, r = WandShape.ceilingY(wall, f.x + f.width) - f.y;       // the ceiling is highest at the middle: a top corner is always the worst
 return Math.max(l, r) > 0.05 ? { cm: Math.max(l, r), corner: r >= l ? 'oben rechts' : 'oben links' } : { cm: 0, corner: null };
 };
+WandShape.misfit = function (box, wall, holes = []) {
+if (!WandShape.slope(wall)) return null;
+const { cm } = WandShape.over(box, wall);
+return cm ? { cm } : holes.some(h => WandShape.ceilingY(wall, h.x) - h.y > 0.05) ? { hole: true } : null;
+};
+WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
+: `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus. Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
 WandShape.needY = (f, wall = state.wall) => {
 const s = WandShape.slope(wall);
 return s ? Math.max(WandShape.ceilingY(wall, f.x), WandShape.ceilingY(wall, f.x + f.width)) + s.gap : 0;

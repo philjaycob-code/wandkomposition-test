@@ -399,6 +399,12 @@ const m = a && a.motifId ? WandMotifs.find(a.motifId) : null;
 const url = getFrameImageUrl(f) || f.thumbnailDataUrl;
 return { url, text: m ? `${m.title}, ${m.artist}, ${m.year}` : frameHasImage(f) ? (a && a.displayName) || 'Eigenes Foto' : 'Noch kein Bild' };
 }
+WandCard.toSlope = function () {
+const at = document.querySelector('.hc-slope-out [data-slope-under]');
+if (!at) return false;
+WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true });
+return true;
+};
 WandCard.measured = function () {                       // the hint has done its job
 try { localStorage.setItem(WandCard.SEEN_KEY, '1'); } catch { /* private mode */ }
 document.getElementById('hc-hint')?.remove();

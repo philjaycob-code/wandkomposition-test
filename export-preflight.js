@@ -88,6 +88,15 @@ frameName: f.name,
 }
 }
 const OVERLAP_TOL_MM = 0.5;
+if (window.WandShape) {
+const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
+for (const [q, ledge] of [...model.frames.map(f => [f, false]), ...(model.ledges || []).map(l => [{ ...l, name: l.label }, true])]) {
+const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
+if (!m) continue;
+if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: WandChecks.hungOutsideText([{ i: q, by: 'slope', over: m.cm }]), frameId: q.id, frameName: q.name });
+else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
+}
+}
 const fr = model.frames, soft = WandChecks.onlyWarns();
 const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 });
 if (soft) {
@@ -310,7 +319,7 @@ return _finalize(issues);
 WandExport.wallCheck = function (s) {
 const quiet = { onWarn() {}, onError() {} }, model = WandExport.createExportModelFromState(s, quiet);
 const r = WandExport._preflightOf(model, 'plan', 'auto', NaN);
-return { hasCritical: r.hasCritical, critical: r.issues.filter(i => i.severity === 'critical') };
+return { hasCritical: r.hasCritical, issues: r.issues, critical: r.issues.filter(i => i.severity === 'critical') };
 };
 function _collectTileEdgeIssues(model, issues) {
 const W = WandExport;

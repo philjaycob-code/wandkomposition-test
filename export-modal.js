@@ -193,10 +193,10 @@ const el = document.getElementById('export-incl-calib');
 if (el) el.checked = data.includeCalibration;
 }
 };
-WandExport._runPreflightForModal = function() {
+WandExport._runPreflightForModal = function(want) {
 if (typeof WandExport.runPreflight !== 'function') return null;
 try {
-const workflow    = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
+const workflow    = want || document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
 const selectedOnly = document.getElementById('export-sel-only')?.checked || false;
 const formatId    = document.getElementById('export-ps-format')?.value || 'auto';
 const customRollWidthMm = WandExport._readCustomRollWidthMm();
@@ -476,12 +476,11 @@ let failed = '';
 if (typeof WandExport._saveExportOptions === 'function') {
 WandExport._saveExportOptions();
 }
-const gatedWorkflows = ['cards', 'tiled', 'printshop', 'noprintpdf'];
-if (gatedWorkflows.includes(workflow) &&
-typeof WandExport._runPreflightForModal === 'function') {
-const pf = WandExport._runPreflightForModal();
+if (typeof WandExport._runPreflightForModal === 'function') {
+const pf = WandExport._runPreflightForModal(workflow);
 if (pf && pf.hasCritical) {
 WandExport._renderPreflight(pf);
+if (window.WandWays && WandExport.fillIn()) WandWays.render();
 return;
 }
 }
