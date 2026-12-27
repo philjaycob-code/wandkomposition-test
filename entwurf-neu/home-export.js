@@ -24,7 +24,7 @@ const hanger = all.filter(f => f.drillPoints.length && f.drillPoints.some(d => d
 return { pictures: all.length, up, size, hanger, nails: list.flatMap(m => WandExport.printItems(m)).reduce((k, f) => k + WandExport.knownHoles(f).length, 0) };
 };
 const SAID = ['size-assumed', 'hardware-not-measured', 'hardware-estimated', 'hardware-edge-only', 'hardware-standing', 'hardware-invalid', 'no-frames', 'room-skipped', 'no-drill-said'];
-const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wall', 'frame-hung-over-zone'];
+const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wall', 'frame-hung-over-zone', 'frame-hung-over-slope'];
 const _yes = new Set();             // confirmed in this visit: every two pictures, by wall and idea (`pairs`, export-preflight.js)
 WandWays.forget = () => _yes.clear();
 WandWays.overlapOk = function (go = 'Trotzdem drucken') {
@@ -43,14 +43,14 @@ const rail = !!(window.WandRail && WandRail.isRail(state)), all = WandExport._al
 const check = all ? WandExport.roomPreflight(WandExport.roomWalls(state), m => WandExport._preflightOf(m, 'plan', 'auto', NaN)) : WandExport._preflightOf(list[0] || null, 'plan', 'auto', NaN);
 const issues = check.issues.filter(i => !SAID.includes(i.type)), stop = issues.filter(i => i.severity === 'critical'), notes = issues.filter(i => i.severity !== 'critical' && !SOFT.includes(i.type)), soft = [...new Set(issues.filter(i => SOFT.includes(i.type)).map(i => i.message))];
 const walls = all ? WandExport.roomWalls(state).walls : null, open_ = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges).findings; };
-for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
+for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) if (!f.slope) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
 const text = [...new Set(notes.filter(i => !['drill-point-near-cable', 'drill-point-near-flue'].includes(i.type)).map(i => i.message))];
 const open = WandWays.widthOpen(walls || [{ src: state, letter: '' }]);
 const empty = !st.pictures, missing = [st.hanger ? n(st.hanger, 'Aufhänger ist nicht gemessen', 'Aufhänger sind nicht gemessen') : '', st.size ? n(st.size, 'Bildgrösse ist nur angenommen', 'Bildgrössen sind nur angenommen') : ''].filter(Boolean).join(', ');
 const hung = !st.up ? '' : `<p>${st.up === 1 ? '1 Bild hängt schon und braucht' : `${st.up} Bilder hängen schon und brauchen`} kein Loch mehr.</p>`;
 const names = list.flatMap(m => WandExport.noDrillNames(m).map(t => (all && m.room ? `Wand ${m.room.letter}, ${t}` : t))), off = names.length ? `<p class="ways-off">${esc(WandExport.noDrillNote(names))}</p>` : '';
 const state_ = empty ? '<p class="ways-title">Noch ist kein Bild an der Wand</p><p>Platzier zuerst ein Bild. Dann bekommst du hier den Plan.</p>'
-: stop.length ? `<p class="ways-title">So geht es noch nicht</p>${stop.map(i => `<p>${esc(i.message)}</p>`).join('')}${off}`
+: stop.length ? `<p class="ways-title">So geht es noch nicht</p>${stop.map(i => `<p>${esc(i.message)}</p>`).join('')}${off}${stop.some(i => i.type === 'frame-above-slope') ? '<button type="button" class="btn btn-primary" id="ways-slope">Zeigen</button>' : ''}`
 : rail ? `<p class="ways-title">${n(st.pictures, 'Bild', 'Bilder')} an der Galerieschiene</p>${off}`
 : ready && st.up === st.pictures && !st.nails ? `<p class="ways-title">Alle Bilder hängen schon</p><p>Auf dem Plan ist kein Bohrloch mehr offen.</p>`
 : ready && open.length ? `<p class="ways-title">${esc(`Die Breite ${!all ? 'der Wand' : open.length === 1 ? `von Wand ${open[0].letter}` : `der Wände ${open.slice(0, -1).map(w => w.letter).join(', ')} und ${open[open.length - 1].letter}`} ist noch nicht bestätigt`)}</p><p>Miss sie, bevor du bohrst. Alle Löcher sind ab dem Rand der Wand gemessen.</p>${hung}${off}
@@ -111,11 +111,23 @@ if (all ? !away : WandReady.widthSure(state)) return;                     // a w
 if (away && away.wallId !== state.activeWallId) WandRoomUI.open(away.wallId);
 WandReady.ask();
 };
+WandWays.slope = function () {
+const quiet = m => WandExport._preflightOf(m, 'plan', 'auto', NaN), check = WandExport._allWalls() ? WandExport.roomPreflight(WandExport.roomWalls(state), quiet) : quiet(models()[0] || null);
+const i = check.issues.find(q => q.type === 'frame-above-slope');
+if (!WandWays.toWall() || !i) return;
+if (i.wallId && i.wallId !== state.activeWallId) WandRoomUI.open(i.wallId);
+if (i.ledge) { selectZone(i.frameId); return; }
+if (getEditMode() === 'zones') setEditMode('frames');
+selectFrame(i.frameId);
+WandReady.close();                                       // it says the same, over the button this leads to
+WandCard.toSlope();
+};
 box.addEventListener('click', async e => {
 const b = e.target.closest('button');
 if (!b) return;
 if (b.id === 'ways-measure') WandWays.measure();
 else if (b.id === 'ways-width') WandWays.width();
+else if (b.id === 'ways-slope') WandWays.slope();
 else if (b.id === 'ways-more') { WandWays.show('more'); back.focus(); }
 else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls()) { const ok = WandWays.overlapOk('Trotzdem öffnen'); if (ok !== true && !(await ok)) return; if (!WandWays.toWall()) return; selectFrame(null); if (getEditMode() === 'zones') setEditMode('frames'); WandHome._figures = true; WandHome.update(); render(); }
 else if (b.dataset.way) WandExport._doExport(b.dataset.way === 'screen' ? 'noprint' : b.dataset.way, b);

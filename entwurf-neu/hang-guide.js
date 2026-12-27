@@ -136,7 +136,7 @@ if (h.open === 'size') return { kind: 'size', item };
 if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length, ask: ['again', 'copy'].includes(h.open) && G.measure !== item.id, side: WandNail.side(item.f) != null && G.middle !== item.id };
 if (item.f && !m.fastener) return { kind: 'fastener', later: false };      // a ledge has its own screws
 const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger');
-if (danger.length && G.sure !== item.id) return { kind: 'danger', item, findings: danger };
+if (danger.length && (G.sure !== item.id || WandHoles.noWall(danger))) return { kind: 'danger', item, findings: danger };
 const ref = WandGuide.reference(), line = _wgLaser() && _wgLineFits();
 if (ref && _wgLaser() && !line) return { kind: 'line', item: ref.item, ref };
 return { kind: 'figures', item, near: _wgNear(item), holes: h.holes, ref, line, changed: st.changed || (G.again.has(item.id) ? 'again' : false), warnings: h.holes.flatMap(q => q.findings),      // the danger that was answered with "Masse zeigen" stays on the screen, too
@@ -150,6 +150,8 @@ return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.ba
 }
 if (G.view === 'drill') {
 if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
+const high = !_wgCross(item) && WandHoles.slope(_wgOf(item), state);      // without a cross as well: a ledge put up by its own instructions, a picture that only its edge counts for
+if (high) return { kind: 'danger', item, findings: [high] };
 if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
 const over = _wgOver(item, it.all);
 if (over.length) return { kind: 'over', item, others: over, later: _wgOpen(item) };      // with a checked cross there is nothing left to put off

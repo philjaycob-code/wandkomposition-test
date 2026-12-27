@@ -44,14 +44,15 @@ return state.view.userAdjusted === false ? 'whole' : 'free';
 };
 const _wfLook = o => ({ transform: `translate(${o.x || 0}px, ${o.y || 0}px) scale(${1 + (o.s || 0)})` });
 const _wfSeen = () => { const q = WandFeel.seen(document.getElementById('wall-svg')), v = k => (q[k] ? q[k].p : 0); return { x: v('x'), y: v('y'), s: v('s') }; };
-WandFull._beyond = function (way) {
+WandFull._far = null;
+WandFull._beyond = function (way, far = false, grows = false) {
 const svg = document.getElementById('wall-svg'), w = document.getElementById('svg-wrapper'), W = w.clientWidth, H = w.clientHeight;
 if (!way) {
-if (WandFull._out) { WandFull._out = null; delete svg.dataset.beyond; svg.querySelector('.rp-far')?.remove(); }
+if (WandFull._out) { WandFull._out = null; WandFull._far = null; delete svg.dataset.beyond; delete svg.dataset.grows; svg.querySelector('.rp-far')?.remove(); if (window.WandWallPhoto) WandWallPhoto.pass(null); }
 return null;
 }
 const at = (edge, k) => way.map(o => (edge - o[k]) / (1 + o.s)), x = Math.min(0, ...at(0, 'x')), y = Math.min(0, ...at(0, 'y'));
-svg.dataset.beyond = '';
+svg.dataset.beyond = ''; WandFull._far = far ? way[0] : null; svg.toggleAttribute('data-grows', grows);
 return WandFull._out = { x, y, w: Math.max(W, ...at(W, 'x')) - x, h: Math.max(H, ...at(H, 'y')) - y };
 };
 const _wfThere = out => () => { if (WandFull._out === out) WandFull._beyond(null); };
@@ -66,10 +67,11 @@ vel = { x: run.x.v + run.s.v * v.panX - vs * to.panX, y: run.y.v + run.s.v * v.p
 Object.assign(v, to);
 if (window.WandGlow) WandGlow.viewRests(false);                  // drawn once, then only moved: the soft glow
 const from = WandFeel.gliding() ? WandFeel.way({ x: o.x + add.x, y: o.y + add.y, s: s - 1 }, vel) : null;
-let out = WandFull._beyond(from);
+const grows = Math.abs(Math.log(s)) > 0.2;
+let out = WandFull._beyond(from, true, grows);
 render();
-if (WandFull._out !== out) out = WandFull._beyond(from);         // the drawing itself sent the view somewhere (WandFocus.sync)
-WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel, end: _wfThere(out) });
+if (WandFull._out !== out) out = WandFull._beyond(from, true, grows);         // the drawing itself sent the view somewhere (WandFocus.sync)
+WandFeel.glide(document.getElementById('wall-svg'), add, { show: _wfLook, vel, end: _wfThere(out), drawn: !run.s });
 };
 WandFull.freeze = function () {
 const el = document.getElementById('wall-svg'), o = _wfSeen(), v = state.view, held = _wfSame(WandFull._held, v), near = _wfSame(WandFull._near, v);
@@ -463,6 +465,7 @@ sw._had = false;
 }
 const a = toSvg(0, 0).y, b = toSvg(0, state.wall.height).y, room = `${Math.round(a)}px ${Math.round(b)}px`, svg = document.getElementById('wall-svg');
 if (window.WandRoomPage) WandRoomPage.grid();
+if (WandFull._far && window.WandWallPhoto) WandWallPhoto.pass(WandFull._far);
 if (svg._room !== room) { svg._room = room; svg.style.setProperty('--room-top', `${Math.round(a)}px`); svg.style.setProperty('--room-floor', `${Math.round(b)}px`); }
 };
 WandFull._float = function () {

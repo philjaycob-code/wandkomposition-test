@@ -104,7 +104,7 @@ return out;
 WandChecks.outside = function (items, wall, but = [], tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 const out = [];
 for (const i of items) {
-const slope = !i.kind && window.WandShape ? WandShape.over(i, wall).cm : 0;
+const slope = (!i.kind || (window.WandLedge && WandLedge.is(i))) && window.WandShape ? WandShape.over(i, wall).cm : 0;
 const by = [['right', i.x + i.width - wall.width], ['left', -i.x], ['top', -i.y], ['slope', slope], ['bottom', i.y + i.height - wall.height]].filter(([side]) => !but.includes(side)).sort((a, b) => b[1] - a[1])[0];
 if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width || i.y >= wall.height || i.x + i.width <= 0 || i.y + i.height <= 0 });
 }
@@ -278,8 +278,11 @@ pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
 }
 if (window.WandShape && WandShape.slope(s.wall)) {
 const out2 = [];
-for (const f of frames) { const o = WandShape.over(f, s.wall); if (o.cm) out2.push({ frameIds: [f.id], severity: 'error', message: `„${f.name}“ ragt über die Schräge: die Ecke ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
-out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: out2.length === 0, status: out2.length ? 'fail' : 'pass', failures: out2 });
+const hung = f => WandChecks.onlyWarns() && !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s));      // it hangs: only said, as on an opening
+for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungOutsideText([{ i: f, by: 'slope', over: o.cm }]) : `„${f.name}“ ragt über die Schräge: die Ecke ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
+for (const z of window.WandLedge ? WandLedge.list(s) : []) { const m = WandShape.misfit(z, s.wall, WandLedge.screws(z)); if (m) out2.push({ frameIds: [], severity: hung(z) ? 'warning' : 'error', message: WandShape.misfitText(m, `„${z.label}“`, true), residual: m.cm || 0 }); }
+const fails = out2.some(q => q.severity === 'error');
+out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });
 }
 if (s === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
 typeof getFrameStaircaseViolation === 'function') {

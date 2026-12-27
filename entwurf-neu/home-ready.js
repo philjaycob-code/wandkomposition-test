@@ -14,7 +14,7 @@ const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.
 if (!ready) return { ready: false };
 if (!WandExport.ready) return { ready: null };
 const out = WandReady.outside(), sure = WandReady.widthSure(state), bad = WandExport.wallCheck(state).critical;
-if (bad.some(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall'].includes(i.type)))) return { ready: false };      // what is outside is said by name
+if (bad.some(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall', 'frame-above-slope'].includes(i.type)))) return { ready: false };      // what is outside is said by name
 if (out.length && sure) return { ready: false, ask: 'outside', out };
 const holes = frames.filter(f => !up(f) && st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));

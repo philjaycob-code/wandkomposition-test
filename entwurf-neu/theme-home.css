@@ -621,6 +621,9 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] :is(.ruler, .ruler-corner) { visibility: hidden; border: 0; }
   html[data-app="home"] #wall-svg { transform-origin: 0 0; background: none; }
   html[data-app="home"] #wall-svg[data-beyond] { overflow: visible; }      /* only while it glides (home-full.js _beyond): its box is seen smaller than the screen then. .svg-wrapper and .canvas-area still end where the wall's area ends */
+  html[data-app="home"] #wall-svg g[data-frame-id][data-passing]:not(.is-lifted) { filter: none; }      /* out of sight at the end of the glide (WandWallPhoto.pass) */
+  html[data-app="home"] #wall-svg .wall-board[data-passing] { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)); }
+  html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map) { display: none !important; }
   html[data-app="home"] :is(.app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 

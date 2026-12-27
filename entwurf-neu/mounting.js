@@ -59,19 +59,24 @@ return true;
 }
 const _wmNow = () => new Date().toISOString();
 const _wmLedge = item => !!(window.WandLedge && WandLedge.is(item));
-WandMounting.planned = function (item, s = state) {
+function _wmPlanned(item, s) {
 const ledge = _wmLedge(item), fastener = WandMounting.get(s).fastener;
 if (!ledge && !fastener) return null;                             // the hook's length is part of the place
 const h = ledge ? WandHoles.ofLedge(item, s) : WandHoles.of(item, s, fastener.hookCm);
-return h.holes.length ? h.holes.map(q => ({ left: q.left, floor: q.floor })) : null;
+return h.holes.length ? h.holes : null;
+}
+WandMounting.planned = function (item, s = state) {
+const h = _wmPlanned(item, s);
+return h && h.map(q => ({ left: q.left, floor: q.floor }));
 };
 const _wmPlace = (item, s) => ({ left: item.x, top: s.wall.height - item.y });
 WandMounting.status = function (item, s = state) {
 const m = WandMounting.get(s), hung = m.hung[item.id], put = m.putOff[item.id], mark = m.marks[item.id];
 if (hung) { const p = _wmPlace(item, s); return { state: 'hung', changed: hung.left != null && !(_wmNear(hung.left, p.left) && _wmNear(hung.top, p.top)) ? 'plan' : false }; }
 if (!put && !mark) return { state: 'open', changed: false };
-const now = WandMounting.planned(item, s);
+const now = _wmPlanned(item, s);
 if (put) return now && !_wmSame(now, put.holes) ? { state: 'open', changed: false } : { state: 'putOff', changed: false };      // its hole moved: it can be marked again
+if (now && WandHoles.noWall(now.flatMap(q => q.findings))) return { state: 'open', changed: 'plan' };
 if (now && _wmSame(now, mark.holes)) return { state: mark.checked ? 'checked' : 'marked', changed: false };
 const hook = _wmLedge(item) || !m.fastener ? 0 : m.fastener.hookCm - mark.hookCm;
 return { state: 'open', changed: hook && now && _wmSame(now, mark.holes.map(p => ({ left: p.left, floor: p.floor + hook }))) ? 'fastener' : 'plan' };

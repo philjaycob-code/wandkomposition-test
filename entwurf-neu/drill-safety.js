@@ -73,6 +73,7 @@ const out = WandZones.findIssues({ zones: g.zones, frames: spot }).drillHits.map
 const zone = g.zones.find(z => z.id === h.zoneId);
 return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: WandZones.kindOf(zone).body ? `Das Loch liegt in „${zone.label}“.` : `Das Loch liegt zu nah an „${zone.label}“.` };
 });
+if (window.WandShape && WandShape.ceilingY(g.wall, x) - y > 0.05) out.unshift({ level: 'danger', reason: 'slope', zoneId: null, text: 'Das Loch liegt über der Schräge. Dort ist keine Wand.' });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
 const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
@@ -90,7 +91,7 @@ if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, Array.isArray
 for (const f of list) {
 out.holes += f.drillPoints.length;
 const each = f.drillPoints.map(p => WandSafety.atHole(g, p.x, p.y, f.id)), all = each.flat(), corner = all.find(h => h.corner), said = new Set();
-const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), ...(h.reason === 'flue' ? { flue: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null });
+const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), ...(h.reason === 'flue' ? { flue: true } : {}), ...(h.reason === 'slope' ? { slope: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null });
 out.hit += each.filter(q => q.length).length;
 for (const h of all) if (!h.corner && !said.has(h.text)) { said.add(h.text); out.findings.push(say(h)); }
 if (corner) corners.push(say(corner));

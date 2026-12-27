@@ -56,7 +56,7 @@ if (g.going) { el.inert = false; delete el.dataset.feelGoing; }
 if (g.end) g.end(there);
 if (g.a) g.a.cancel();
 }
-function glide(el, add = {}, { vel, to = {}, show, end, going } = {}) {
+function glide(el, add = {}, { vel, to = {}, show, end, going, drawn } = {}) {
 if (!el || !el.animate) { if (end) end(true); return null; }
 const from = seen(el), T = ms('glide') / 1000, ch = {}, aim = {};
 show = show || (glides.get(el) || {}).show || look;
@@ -80,6 +80,13 @@ const a = el.animate(frames, { duration: T * 1000, easing: 'linear', fill: 'forw
 const g = { a, ch, T, to: aim, show, end, going };
 glides.set(el, g);
 if (going) { el.inert = true; el.dataset.feelGoing = ''; }
+if (drawn && !vel) {
+const begin = () => { if (glides.get(el) === g && a.playState === 'paused' && a.currentTime === 0) a.play(); };
+a.pause(); a.currentTime = 0;
+let was = 0, n = 0;                                       // from the third frame on, once two follow each other without a pause: some browsers paint in the background and stop a frame later
+const frame = t => { if (n++ > 1 && t - was < 50) begin(); else { was = t; requestAnimationFrame(frame); } };
+requestAnimationFrame(frame); setTimeout(begin, 400);
+}
 a.addEventListener('finish', () => { if (glides.get(el) === g) drop(el, true); });
 return a;
 }
