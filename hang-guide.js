@@ -3,7 +3,7 @@ const _wgM = window.WandMounting;
 WandGuide.CENTRE_CM = 1;                                   // the furniture's middle counts as the pictures' middle up to here
 WandGuide.tol = () => (WandUnits.isImperial() ? 0.635 : 0.5);      // typed figures: 1/4 inch, 0.5 cm
 WandGuide._back = null;                                    // the wall whose plan is being changed because of rule 1
-const _wgFresh = () => ({ sel: null, view: null, sub: null, sure: null, line: null, lineAsked: false, leveling: null, again: new Set(), over: new Set(), later: { fastener: false, leveling: false, place: false, items: new Set(), cross: new Set(), check: new Set() }, bad: new Map(), put: [], returned: false });
+const _wgFresh = () => ({ sel: null, view: null, sub: null, sure: null, line: null, lineAsked: false, leveling: null, again: new Set(), over: new Set(), later: { fastener: false, width: false, leveling: false, place: false, items: new Set(), cross: new Set(), check: new Set() }, bad: new Map(), put: [], returned: false });
 let G = _wgFresh();
 WandGuide.session = () => G;
 function _wgView(view) { if (view === 'check' && G.view !== 'check') G.lineAsked = false; G.view = view; }
@@ -29,8 +29,8 @@ return (left - low) * up > 0 || Math.max(y1, y2) < state.wall.height - 0.5 ? { x
 WandGuide.niche = (left, height) => WandShape.niches(state.wall).find(z => left > z.x && left < z.x + z.width && state.wall.height - height > z.y && state.wall.height - height < z.y + z.height) || null;
 WandGuide.items = function () {
 const hook = (_wgM.get(state).fastener || {}).hookCm || 0;
-const pics = WandList.order().map((f, i) => ({ id: f.id, f, no: i + 1, name: `Bild ${i + 1}`, holes: WandHoles.of(f, state, hook) }));
-const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? 'Leiste' : `Leiste ${i + 1}`, holes: WandHoles.ofLedge(z, state) }));
+const pics = WandList.order().map((f, i) => ({ id: f.id, f, no: i + 1, name: `Bild ${i + 1}`, holes: WandHoles.of(f, state, hook, WandGuide.width()) }));
+const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? 'Leiste' : `Leiste ${i + 1}`, holes: WandHoles.ofLedge(z, state, WandGuide.width()) }));
 return { pics: [...ledges, ...pics].filter(_wgCross), plain: pics.filter(p => p.holes.none), ledges: ledges.filter(p => !_wgCross(p)), all: [...ledges, ...pics] };
 };
 const _wgItem = id => WandGuide.items().all.find(p => p.id === id) || null;
@@ -67,6 +67,41 @@ function _wgLineFits() {
 const r = WandGuide.reference(), l = G.line, near = (a, b) => Math.abs(a - b) < 0.05;
 return !!(r && l) && l.id === r.item.id && l.kind === r.kind && near(l.left, r.left) && near(l.height, r.height);
 }
+WandGuide.width = () => _wgM.otherWidth() ?? state.wall.width;
+const _wgWide = () => WandReady.widthSure(state) || _wgM.otherWidth() != null;
+const _wgWidthDue = it => !WandReady.widthSure(state) && !G.later.width && it.pics.some(_wgOpen);
+function _wgWould(width) {
+const at = wouldHangAt(width), all = WandGuide.items().all, goes = q => Math.abs(at.get(q.id).x - q.x) > 0.05, moved = all.filter(p => goes(_wgOf(p)));
+const on = moved.filter(p => { const z = p.f && WandLedge.under(p.f, state); return !!z && goes(z); }), ids = moved.filter(p => p.f && !on.includes(p)).map(p => p.id);
+const rules = state.constraints.filter(c => c.enabled !== false && WandRules.referencesAny(c, new Set(ids))), rule = !ids.length || !rules.length ? null : rules.some(c => c.priority <= 2) ? 'fixed' : 'soft';
+return { moved, on, rule, things: WandZones.list(state).filter(z => !WandLedge.is(z) && goes(z)), out: _wgOut(all, p => ({ ..._wgOf(p), ...at.get(p.id) }), width) };
+}
+function _wgOut(all, put, width) {
+const hits = all.flatMap(p => WandChecks.outside([put(p)], { ...state.wall, width }, ['slope']).map(h => ({ ...h, p, up: WandGuide.stateOf(p) === 'hung' })));
+return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
+}
+WandGuide.widthOk = () => { setWallSize(state.wall.width, state.wall.height, true); G.sub = null; };
+WandGuide.widthLater = () => { G.later.width = true; G.sub = null; };
+WandGuide.widthForm = () => { const { item, meet } = G.sub || {}; G.sub = { kind: 'widthForm', ...(meet ? { item, meet } : {}) }; };
+WandGuide.meetNot = id => { G.sub = { kind: 'widthForm', item: _wgItem(id), meet: true }; };
+WandGuide.widthMeasured = function (cm) {
+const by = cm - state.wall.width, { item, meet } = G.sub || {};
+if (Math.abs(by) <= WandGuide.tol() + 1e-6) { WandGuide.widthOk(); if (meet) G.sub = { kind: 'widthSame', item }; return; }
+G.sub = { kind: 'widthDiff', measured: cm, by, ...(meet ? { item, meet } : {}), ..._wgWould(cm) };
+};
+WandGuide.widthKeep = () => { _wgM.setWidth(G.sub.measured); G.later.width = true; G.sub = null; };
+WandGuide.widthTake = function () {
+const { measured } = G.sub, was = new Map(WandGuide.items().all.map(p => [p.id, _wgOf(p).x])), r = _wgM.reference(), k = r && r.kind === 'cross' && _wgM.get(state).marks[r.id].crossChecked;
+if (!setWallSize(measured, state.wall.height, true)) { WandGuide.widthKeep(); return; }
+G.later.width = false; G.sub = null;
+if (k && k !== 'ok' && k.right != null) {      // that difference is in the plan now; another height stays noted
+const up = (WandGuide.crossFigures() || {}).ceiling;
+_wgM.crossCheck(r.id, k.ceiling == null || up == null || Math.abs(k.ceiling - up) <= WandGuide.tol() + 1e-6 ? 'ok' : { right: null, ceiling: k.ceiling });
+}
+const all = WandGuide.items().all, moved = all.filter(p => Math.abs(_wgOf(p).x - was.get(p.id)) > 0.05), out = _wgOut(all, _wgOf, measured);
+const says = [setWallSize.said, (applyAndCommit.said || {}).text].filter(Boolean), rules = WandConflicts.current(state).length > 0;
+if (moved.length || out.length || says.length || rules) G.sub = { kind: 'widthDone', moved, out, says, rules, item: (out[0] || {}).p || moved[0] || null };
+};
 const _WG_NOT = ['pflanze', 'stehlampe', 'wandlampe', 'tv', 'bilderleiste'];
 WandGuide.place = function () {
 if (!state.frames.length) return { mid: null, z: null, d: null };         // only a ledge: nothing to centre
@@ -92,23 +127,27 @@ WandGuide.notes = function () {
 const out = [], m = _wgM.get(state), shift = _wgShift(), r = WandGuide.reference(), p = WandGuide.place();
 if (G.later.place && _wgWithoutLater()) out.push({ id: 'place', what: 'later', z: p.z });
 if (shift) out.push({ id: 'place', what: 'shift', ...shift });
+if (_wgM.otherWidth() != null) out.push({ id: 'width', what: 'width', by: _wgM.otherWidth() - state.wall.width });
+else if (G.later.width && !_wgWide()) out.push({ id: 'width', what: 'later' });
 if (m.answers === 'other' && !p.z) out.push({ id: 'place', what: 'missing' });
 const k = r && r.kind === 'cross' && m.marks[r.item.id].crossChecked;
 if (r && r.kind === 'cross' && !k && G.later.cross.has(r.item.id)) out.push({ id: 'cross', what: 'later', item: r.item });
-if (k && k !== 'ok') out.push({ id: 'cross', what: 'room', item: r.item, ...k, plan: WandGuide.crossFigures() });
+const plan = k && k !== 'ok' && WandGuide.crossFigures(), off = (a, b) => a != null && b != null && Math.abs(a - b) > WandGuide.tol();
+if (plan && !(_wgWide() && !off(k.ceiling, plan.ceiling))) out.push({ id: 'cross', what: 'room', item: r.item, ...k, plan });      // the width has its own note, or is in the plan now
 return out;
 };
 function _wgWithoutLater() { G.later.place = false; const q = _wgPlace(); G.later.place = true; return q; }
 WandGuide.reopen = function (id) {
 G.sub = null;
 if (id === 'place') { G.later.place = false; _wgM.answer(null); }
+else if (id === 'width') { G.later.width = false; G.sub = { kind: 'width' }; }
 else { const r = WandGuide.reference(); if (r) { G.later.cross.delete(r.item.id); _wgM.crossCheck(r.item.id, null); _wgView('mark'); } }
 };
 WandGuide.crossFigures = function () {
 const r = WandGuide.reference();
-return r && { right: WandGuide.slopeInWay(r.height, 'right') ? null : state.wall.width - r.left, ceiling: state.wall.type === 'staircase' ? null : state.wall.height - r.height - WandShape.ceilingY(state.wall, r.left) };
+return r && { right: _wgWide() || WandGuide.slopeInWay(r.height, 'right') ? null : state.wall.width - r.left, ceiling: state.wall.type === 'staircase' ? null : state.wall.height - r.height - WandShape.ceilingY(state.wall, r.left) };
 };
-const _wgCrossDue = () => { const r = WandGuide.reference(); return !!r && r.kind === 'cross' && !WandGuide.niche(r.left, r.height) && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
+const _wgCrossDue = () => { const r = WandGuide.reference(), f = WandGuide.crossFigures(); return !!r && (f.right != null || f.ceiling != null) && r.kind === 'cross' && !WandGuide.niche(r.left, r.height) && !_wgM.get(state).marks[r.item.id].crossChecked && !G.later.cross.has(r.item.id); };
 const _wgPair = (a, b) => [a.id, b.id].sort().join('|');
 const _wgOver = (p, all) => (p.f ? all.filter(q => q.f && q.id !== p.id && !G.over.has(_wgPair(p, q)) && _overlapDepth(p.f, q.f) > WandChecks.DEFAULT_TOLERANCE_CM) : []);
 WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id), named = [p, ..._wgOver(p, all)]; for (const q of named) for (const r of _wgOver(q, named)) G.over.add(_wgPair(q, r)); };
@@ -122,6 +161,7 @@ if (it.pics.some(p => p.f && WandGuide.stateOf(p) !== 'hung') && !m.fastener && 
 if (!WandGuide.leveling() && !G.later.leveling && it.pics.filter(p => WandGuide.stateOf(p) === 'open').length > 1) return { kind: 'leveling', hung };
 const place = todo || it.plain.some(_wgOpen) || it.ledges.some(_wgOpen) ? _wgPlace() : null;
 if (place) return { ...place, hung };
+if (_wgWidthDue(it)) return { kind: 'width', hung };
 if (!G.view) _wgGo();
 let item = G.sel && _wgItem(G.sel);
 if (G.view === 'mark' && (!item || !_wgCross(item))) { _wgGo(); item = G.sel && _wgItem(G.sel); }
@@ -135,7 +175,7 @@ if (over.length) return { kind: 'over', item, others: over, already: true, later
 if (h.open === 'size') return { kind: 'size', item };
 if (h.open) return { kind: 'hanger', item, how: h.open, points: getFrameDrillMounts(item.f).length, ask: ['again', 'copy'].includes(h.open) && G.measure !== item.id, side: WandNail.side(item.f) != null && G.middle !== item.id };
 if (item.f && !m.fastener) return { kind: 'fastener', later: false };      // a ledge has its own screws
-const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger');
+const danger = h.holes.flatMap(q => q.findings).filter(q => q.level === 'danger' || q.reason === 'outside');      // a picture that sticks out over the end is asked about once, too
 if (danger.length && (G.sure !== item.id || WandHoles.noWall(danger))) return { kind: 'danger', item, findings: danger };
 const ref = WandGuide.reference(), line = _wgLaser() && _wgLineFits();
 if (ref && _wgLaser() && !line) return { kind: 'line', item: ref.item, ref };
@@ -150,7 +190,7 @@ return { kind: 'check', ref: WandGuide.reference(), rows: _wgRows(it), bad: G.ba
 }
 if (G.view === 'drill') {
 if (!item || !(_wgCross(item) ? _wgReady(item) : _wgOpen(item))) { WandGuide.hangOn(); return WandGuide.screen(); }
-const high = !_wgCross(item) && WandHoles.slope(_wgOf(item), state);      // without a cross as well: a ledge put up by its own instructions, a picture that only its edge counts for
+const high = !_wgCross(item) && (WandHoles.slope(_wgOf(item), state) || (o => (o && (G.sure !== item.id || WandHoles.noWall([o])) ? o : null))(WandHoles.outside(_wgOf(item), state, WandGuide.width())));      // without a cross as well: a ledge put up by its own instructions, a picture that only its edge counts for
 if (high) return { kind: 'danger', item, findings: [high] };
 if (item.z && !_wgCross(item)) return { kind: 'ledge', item, ref: WandGuide.reference() };
 const over = _wgOver(item, it.all);
@@ -213,7 +253,8 @@ if (!_wgCrossDue()) _wgGo();
 return true;
 };
 WandGuide.remark = function (id) { if (!_wgM.takeBack(id)) _wgM.unmark(id); G.again.add(id); G.later.items.delete(id); G.later.check.delete(id); _wgView('mark'); G.sel = id; G.sure = null; };
-WandGuide.crossOk = () => { _wgM.crossCheck(WandGuide.reference().item.id, 'ok'); _wgAfterCross(); };
+WandGuide.crossOk = () => { if (WandGuide.crossFigures().right != null) WandGuide.widthOk();      // left and right together are the wall
+_wgM.crossCheck(WandGuide.reference().item.id, 'ok'); _wgAfterCross(); };
 WandGuide.crossLater = () => { G.later.cross.add(WandGuide.reference().item.id); _wgAfterCross(); };
 WandGuide.crossForm = () => { G.sub = { kind: 'crossForm', item: WandGuide.reference().item, ...WandGuide.crossFigures() }; };
 WandGuide.crossMeasured = function (right, ceiling) {
@@ -224,10 +265,13 @@ G.sub = { kind: 'crossDiff', item: r.item, left: r.left, floor: r.height, diffs,
 };
 WandGuide.crossRight = function () {
 if (G.sub.at + 1 < G.sub.diffs.length) { G.sub = { ...G.sub, at: G.sub.at + 1 }; return; }
-_wgM.crossCheck(G.sub.item.id, G.sub.measured); _wgAfterCross();
+const { item, left, measured, diffs } = G.sub, wide = diffs.some(q => q[0] === 'right') && left + measured.right;
+if (!wide && measured.right != null) WandGuide.widthOk();
+_wgM.crossCheck(item.id, measured); _wgAfterCross();
+if (wide && !wallSizeProblem(wide, state.wall.height)) WandGuide.widthMeasured(wide);      // the cross is right, so the wall is that wide: shall the plan have it?
 };
 WandGuide.crossMoved = function () { const id = WandGuide.reference().item.id; G.line = null; _wgM.moved(id); G.later.cross.delete(id); G.later.check.clear(); G.bad.clear(); G.sub = null; if (G.view !== 'check') { _wgView('mark'); G.sel = id; } };
-function _wgAfterCross() { G.sub = null; if (G.view !== 'check') _wgGo(); }
+function _wgAfterCross() { G.sub = null; const p = G.view === 'mark' && G.sel && _wgItem(G.sel); if (G.view !== 'check' && !(p && _wgOpen(p))) _wgGo(); }
 WandGuide.row = (id, what) => { if (what) G.bad.set(id, what); else G.bad.delete(id); };
 WandGuide.checkNow = () => { _wgView('check'); G.sel = null; G.sub = null; };
 WandGuide.checkLater = function () { for (const p of WandGuide.items().pics) if (WandGuide.stateOf(p) === 'marked') G.later.check.add(p.id); G.bad.clear(); WandGuide.hangOn(); };

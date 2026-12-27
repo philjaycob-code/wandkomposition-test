@@ -104,6 +104,7 @@ const at = (opts.pages || []).find(q => q.wallId === w.wallId), n = w.model.fram
 put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilder'}${at ? `, Seite ${at.from}${at.to > at.from ? ` bis ${at.to}` : ''} dieser Datei` : n && opts.pages ? ', nicht in dieser Datei' : ''}`, { size: 9 });
 }
 for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
+for (const w of walls) { const t = WandExport.hookText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.overlapNote(w.model); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9 }); }
 ty += 8; put('Die Ecken', { size: 12, font: 'bold' }); ty += 3;
 const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' };

@@ -64,7 +64,7 @@ const W = state.wall.width, H = state.wall.height;
 text.hidden = true;
 box.hidden = false;
 const home = !!(window.WandHome && WandHome.on());
-box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
+box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span><span class="iez-name">${escHtml(z.label)}</span>${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
@@ -734,8 +734,9 @@ return placed;
 const ids = placed.map(f => f.id), asked = _askedNow(ids);
 applyAndCommit(ids, undefined, undefined, ids);          // these are meant, whichever are chosen
 if (placed.some(f => !WandLedge.under(f))) {
+const { said } = applyAndCommit;
 back();                                                // all of them: a rule may have brought others along
-sayHeld(_heldText(ids, asked) || { text: 'Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.' });
+sayHeld(_heldText(ids, asked) || said || { text: 'Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.' });
 return [];
 }
 saveToHistory(); refreshUI();
@@ -779,7 +780,8 @@ return true;
 function _zoneTo(z, side, cm) {
 const wall = state.wall, was = { x: z.x, y: z.y, width: z.width, height: z.height }, to = { ...was }, round = v => Math.round(v * 1e4) / 1e4;
 WandZones.place(to, side, cm, wall);
-const x = Math.max(0, Math.min(to.x, wall.width - z.width)), y = Math.max(0, Math.min(to.y, wall.height - z.height));
+const up = to.y - WandZones.sides(to, wall).top, low = wall.height - z.height, under = (side === 'top' || side === 'bottom') && up <= low ? up : 0;      // up and down it ends at the slope, as at the ceiling (VA-7)
+const x = Math.max(0, Math.min(to.x, wall.width - z.width)), y = Math.max(under, Math.min(to.y, low));
 if (side === 'left' || side === 'right') z.x = round(x); else z.y = round(y);
 if (z.from) WandZones.measured(z, wall, { left: { right: false }, right: { right: true }, bottom: { top: false }, top: { top: true } }[side], was);      // what is built in remembers where it was measured from; furniture does not
 if (Math.abs(x - to.x) > 0.01 || Math.abs(y - to.y) > 0.01) showRuleToast(`„${z.label}“ steht jetzt am Rand der Wand, weiter geht es nicht.`);
@@ -882,18 +884,24 @@ const H = state.wall.height, from = z.from || {}, bottom = H - (z.y + z.height),
 if ((field === 'width' || field === 'height') && v < 0.5) return false;
 if (field === 'left') z.x = v;
 else if (field === 'bottom') z.y = H - z.height - v;
-else if (field === 'width' ? 'right' in from : 'top' in from) {      // measured from the right or the ceiling: that figure stays, also after one typed too large (GM-1)
+else if (field === 'width' ? 'right' in from || 'left' in from || 'top' in from : 'top' in from || 'bottom' in from) {      // measured from the right or the ceiling: that figure stays, also after one typed too large (GM-1)
 WandZones.place(z, field, v, state.wall);
-if (field === 'width' && v <= state.wall.width) z.x = Math.max(0, z.x);                   // the wall may be too small for that figure just now: at its end, not outside (GM-2)
-if (field === 'height' && v <= H) z.y = Math.min(H - v, z.y);
+if (field === 'width' && v <= state.wall.width && 'right' in from) z.x = Math.max(0, z.x);                   // the wall may be too small for that figure just now: at its end, not outside (GM-2)
+if (v <= H && 'top' in from) z.y = Math.min(H - z.height, z.y);
 }
 else if (field === 'width') z.width = v;                                                    // else the left edge
 else { z.height = v; z.y = H - bottom - v; }                                                // and the bottom one
-if (z.from) WandZones.measured(z, state.wall, field === 'left' ? { right: false } : field === 'bottom' ? { top: false } : {}, was);
+if (z.from) WandZones.measured(z, state.wall, field === 'left' ? { right: false } : field === 'bottom' ? { top: false } : {}, field === 'width' ? undefined : was);
 } else if (field === 'clearance') { if (v < 0 || v > 200) return false; z.clearanceCm = v; }
 else return false;
 }
 return true;
+}
+let _zoneLate = null;
+function zoneFigureNow() {
+const take = _zoneLate;
+_zoneLate = null;
+return !take || take();
 }
 function initZonesUI() {
 const sel = document.getElementById('zone-kind-select');
@@ -914,12 +922,15 @@ if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 
 const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
 if (!own || !field) return;
 const lost = WandUnits.sayUnread(e.target);            // no figure: never "emptied", which means something (screws)
-setTimeout(() => {
+zoneFigureNow();                                       // one before it that is still on its way
+_zoneLate = () => {
 const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
 if (!lost && updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
 const next = at && box.querySelector(`[data-f="${at}"]`);
 if (next) { next.focus(); if (next.select) next.select(); }
-}, 0);
+return !lost;
+};
+setTimeout(zoneFigureNow, 0);
 });
 document.getElementById('btn-mode-frames')?.addEventListener('click', () => setEditMode('frames'));
 document.getElementById('btn-mode-zones')?.addEventListener('click', () => setEditMode('zones'));
@@ -951,7 +962,8 @@ list.addEventListener('change', e => {
 const li = e.target.closest('.zone-item');
 const field = e.target.dataset.f;
 if (!li || !field) return;
-const ok = !WandUnits.sayUnread(e.target) && updateZoneField(li.dataset.zoneId, field, e.target.value);
+const lost = WandUnits.sayUnread(e.target), ok = !lost && updateZoneField(li.dataset.zoneId, field, e.target.value);
+if (lost) { _zoneLate = () => false; setTimeout(zoneFigureNow, 0); }      // saving right then stops, its message would cover this one
 e.target.blur();   // let the panel rebuild with the stored value
 if (ok) _commitZones(); else renderZonesPanel();
 });

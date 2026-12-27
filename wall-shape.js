@@ -44,6 +44,10 @@ return cm ? { cm } : holes.some(h => WandShape.ceilingY(wall, h.x) - h.y > 0.05)
 };
 WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
 : `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus. Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
+WandShape.insteadOfHoles = function (item, holes) {
+const ledge = !!window.WandLedge && WandLedge.is(item), m = !WandExport.hangs(item, state) && WandShape.misfit(item, state.wall, holes);
+return m ? WandShape.misfitText(m, ledge ? `„${item.label}“` : WandChecks.called(item.name), ledge) : '';
+};
 WandShape.needY = (f, wall = state.wall) => {
 const s = WandShape.slope(wall);
 return s ? Math.max(WandShape.ceilingY(wall, f.x), WandShape.ceilingY(wall, f.x + f.width)) + s.gap : 0;

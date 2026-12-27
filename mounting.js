@@ -39,15 +39,18 @@ for (const id of Object.keys(out.putOff)) delete out.marks[id];
 out.hung = each(v.hung, e => { const left = _wmNum(e.left), top = _wmNum(e.top), both = left != null && top != null; return { at: _wmAt(e.at), left: both ? left : null, top: both ? top : null }; });
 const a = v.answers, m = _wmObj(_wmObj(a).measured), left = _wmNum(m.left), right = _wmNum(m.right);
 out.answers = a === 'none' || a === 'other' ? a : left != null && right != null && zones.some(z => z.id === a.zoneId) ? { zoneId: a.zoneId, measured: { left, right } } : null;
+const width = _wmNum(v.width, 1, 5000);
+if (width != null) out.width = width;
 return _wmIsEmpty(out) ? null : out;
 };
-function _wmIsEmpty(m) { return !m.fastener && !m.answers && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
+function _wmIsEmpty(m) { return !m.fastener && !m.answers && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
 WandMounting.get = s => ({ ..._wmEmpty(), ...((s && s.wall && s.wall.mounting) || {}) });
+WandMounting.hookCm = s => (window.WandRail && WandRail.isRail(s) ? 0 : (WandMounting.get(s).fastener || {}).hookCm || 0);
 WandMounting.without = function (wall) { const { mounting, ...rest } = wall; return rest; };
 WandMounting.clear = function (d) {
 for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) {
-const m = w.mounting;
-w.mounting = m && Object.keys(_wmObj(m.putOff)).length ? { ..._wmEmpty(), fastener: m.fastener || null, putOff: m.putOff } : null;
+const m = w.mounting || {}, put = Object.keys(_wmObj(m.putOff)).length > 0;
+w.mounting = put || m.width != null ? { ..._wmEmpty(), ...(put ? { fastener: m.fastener || null, putOff: m.putOff } : {}), ...(m.width != null ? { width: m.width } : {}) } : null;
 }
 };
 function _wmChange(fn) {
@@ -58,11 +61,13 @@ if (window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProje
 return true;
 }
 const _wmNow = () => new Date().toISOString();
+WandMounting.otherWidth = function (s = state) { const w = WandMounting.get(s).width; return w != null && Math.abs(w - s.wall.width) >= 0.01 ? w : null; };
+WandMounting.setWidth = cm => (cm != null || WandMounting.get(state).width != null) && _wmChange(m => { if (cm == null) delete m.width; else m.width = cm; });
 const _wmLedge = item => !!(window.WandLedge && WandLedge.is(item));
 function _wmPlanned(item, s) {
-const ledge = _wmLedge(item), fastener = WandMounting.get(s).fastener;
+const ledge = _wmLedge(item), fastener = WandMounting.get(s).fastener, width = WandMounting.otherWidth(s) ?? s.wall.width;
 if (!ledge && !fastener) return null;                             // the hook's length is part of the place
-const h = ledge ? WandHoles.ofLedge(item, s) : WandHoles.of(item, s, fastener.hookCm);
+const h = ledge ? WandHoles.ofLedge(item, s, width) : WandHoles.of(item, s, fastener.hookCm, width);
 return h.holes.length ? h.holes : null;
 }
 WandMounting.planned = function (item, s = state) {

@@ -53,6 +53,7 @@ const code = el.matches('.wc-code input') && el.value;
 el.blur();
 const back = el.isConnected ? el : el.id && document.getElementById(el.id);
 if (back) back.focus({ preventScroll: true });
+if (!zoneFigureNow()) return false;                                               // zones-ui.js: on a thing's card it counts a moment later
 if (back && back.getAttribute('aria-invalid') === 'true' && !back.matches('[data-hang-field]')) return false;      // in "Aufhängen" the mark stays until the form is sent again
 if (code !== false && !WandColour.parse(code)) return false;                      // colour.js has said so and put the old code back
 }
@@ -67,6 +68,7 @@ if (form.isConnected) return false;                                             
 if (_waCorner()) { WandRoomUI.apply(); return !_waCorner(); }                         // SV-2: refused, the sheet says why
 return true;
 }
+WandAutosave.take = () => _waTake(true);
 function _waFinished(project) {
 const step = state.history[state.historyIndex], d = step && JSON.parse(step), s = project.state;
 if (!d || (d.wallId && d.wallId !== state.activeWallId)) return;
@@ -134,6 +136,7 @@ WandAutosave.now = function () {
 if (document.querySelector('#wand-ask, #home-first')) return false;            // that is answered first
 WandAutosave._told = null;
 if (_waHeld()) { _waIn(300); return false; }                                   // something half done: as soon as it ends
+const gap = WandRoomUI.gap();
 if (!_waTake(true)) return false;
 if (WandAutosave.refuse()) return false;
 if (WandProjects.hasUnsavedChanges() || !state.project.currentProjectId) _waSave(true);
@@ -141,7 +144,7 @@ if (WandProjects.hasUnsavedChanges()) {
 if (!WandAutosave._told && WandAutosave._stopped) WandAutosave.ask(WandAutosave._stopped);      // asked for: an answer now, also from within a field or the open list
 return false;
 }
-WandProjects._showToast('Projekt gespeichert.');
+WandProjects._showToast(WandRoomUI.savedText(gap));
 return true;
 };
 WandAutosave.sign = function (failed) {

@@ -74,7 +74,7 @@ return { mark, label: label || { mm: s.from + 4, below: true } };
 WandExport.stripLayout = function (model, rows) {
 const T = WandExport.STRIP, W = model.wall.widthMm, H = model.wall.heightMm, step = new Map(), risky = WandExport.risks(rows || []);
 for (const r of rows || []) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
-const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, ...(f.noDrill ? { noDrill: true } : {}), ...(WandExport.inPile(model, f) ? { pile: true } : {}), cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
+const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, ...(f.noDrill ? { noDrill: true } : {}), ...((model.ledges || []).some(l => l.id === f.id) ? { ledge: true } : {}), ...(WandExport.inPile(model, f) ? { pile: true } : {}), cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
 return _stripRows(nails, T, H, W).map(r => {
 const band = r.nails.sort((a, b) => a.x - b.x), mid = (Math.min(...band.map(n => n.y)) + Math.max(...band.map(n => n.y))) / 2, floor = Math.round((H - mid) / 10) * 10, line = H - floor;
 const sheets = _stripSheets(band, T, W);
@@ -148,11 +148,12 @@ y += boxH + 10;
 }
 const place = bands.map((b, i) => `${many ? `${title(i)}: schwarze` : 'Schwarze'} Linie ${len(b.lineFloorMm)} über dem Boden. Der Strich auf Blatt 1 kommt ${len(b.markMm)} ${words.left}`).join('. ');
 const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Auf jedem Blatt den Balken nachmessen: genau 10 cm. Sonst nicht verwenden.',
-...(total > bands.length ? ['Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
+...(total > bands.length ? [WandBrand.studio() ? 'Ab Blatt 2 den linken Rand an der grünen Schnittlinie abschneiden. Diese Kante an die grüne Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.' : 'Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
 `An die Wand kleben, mit der Wasserwaage ausrichten. ${place}.${later ? ` Die Streifen liegen an der Wand teils übereinander: ${bands.map((b, i) => (b.after ? title(i) : '')).filter(Boolean).join(', ')} ${whenText}.` : ''}`,
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
-`Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
+`Jede Stelle mit dem Ortungsgerät prüfen. ${WandExport.hookDrill(model, units)}${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), framed); if (stop) steps.push(stop);
+const hook = WandExport.hookText(model, units), high = WandExport.hookText(model, units, true); if (hook) steps.push(hook);
 const over = WandExport.overlapNote(model); if (over) steps.push(over);
 if (model.hung) steps.push(WandExport.hungText(model).replace('Bohrloch', 'Kreuz'));
 const need = steps.reduce((n, t) => n + kit.wrap(t, cw - 28, { size: 10.5 }).length * 14 + 9, 30);
@@ -184,7 +185,7 @@ for (const r of [[0, 0, PW, M], [0, PH - M, PW, M], [0, 0, M, PH], [PW - M, 0, M
 const upright = (x, dash) => line(x, M, x, PH - M, S.blue, 1, dash);
 if (s.cut) { upright(M, '7 4'); kit.text(p, 'Hier abschneiden', M + 6, M + 12, { size: 8.5, color: S.blue }); }
 if (s.next != null) { upright(X(s.next)); kit.text(p, `Hier Blatt ${n + 2} anlegen`, X(s.next) - 6, M + 12, { size: 8.5, color: S.blue, align: 'right' }); }
-kit.text(p, kit.fit(`${title(i)}, Blatt ${n + 1} von ${b.sheets.length}${b.after ? ` – ${whenText}` : ''}`, PW - 2 * M - 150, { size: 11.5, font: 'bold' }), M, M - 11, { size: 11.5, font: 'bold' });
+kit.text(p, kit.fit(`${title(i)}, Blatt ${n + 1} von ${b.sheets.length}${high && b.nails.some(q => !q.ledge && q.x >= s.from - 1 && q.x <= (s.next ?? s.to) + 1) ? ` – ${high}` : ''}${b.after ? ` – ${whenText}` : ''}`, PW - 2 * M - 150, { size: 11.5, font: 'bold' }), M, M - 11, { size: 11.5, font: 'bold' });
 kit.text(p, model.room ? words.foot : 'Massstab 1:1, nicht skalieren', PW - M, M - 11, { size: 9, color: S.quiet, align: 'right' });
 WandExport.drawPrintBar(kit, p, M + 10, PH - M - 16, 'metric');
 kit.text(p, kit.fit(stamp, 260, { size: 8.5 }), M, PH - M + 14, { size: 8.5, color: S.quiet });

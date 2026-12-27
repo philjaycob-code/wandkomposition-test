@@ -66,15 +66,15 @@ if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(WandExport.upTo(r).edgeMm)} + ${line} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
-const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
+const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`, by = WandExport.hookBy(model, units);
 const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
 WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
-...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.overlapNote(model)].filter(Boolean),
-...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? ['Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.'] : []),
-'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
+...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.hookText(model, units), WandExport.overlapNote(model)].filter(Boolean),
+...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? [`Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. ${WandExport.sumText(model)}`] : []),
+!by ? 'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.' : `Jede Stelle nach der Tabelle messen und mit Malerklebeband markieren. ${WandExport.hookBesideLedge(model) ? 'Bei den Bildern kommt das Loch' : 'Das Loch kommt'} ${by} höher. Noch nicht bohren.`,
 'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
 'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
 }
@@ -85,7 +85,7 @@ const open = !WandExport.fillIn() && model.plan && model.plan.kind !== 'drill';
 return `<style>
 .nopg{font-size:14px;line-height:1.45;color:#0c0c0f;max-width:760px}
 .nopg h2{font-size:30px;font-weight:500;letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}
-.nopg h2 i{font-family:'Bodoni Moda',Georgia,serif;font-weight:500;letter-spacing:-.01em}
+.nopg h2 i{font-family:var(--font-accent,'Bodoni Moda',Georgia,serif);font-weight:500;letter-spacing:-.01em}
 .nopg h3{font-size:18px;font-weight:500;letter-spacing:-.03em;margin:26px 0 8px}
 .nopg ol{list-style:none;counter-reset:n;margin:16px 0;padding:0}
 .nopg ol li{counter-increment:n;position:relative;padding:3px 0 9px 36px}
@@ -107,7 +107,7 @@ ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_es
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
 <table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${WandExport.anySlope(rows) ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}</th></tr></thead><tbody>
-${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.cable || r.flue ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${WandExport.risky(r) ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
 </tbody></table>
 ${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
@@ -129,7 +129,7 @@ for (const t of ['Massband', 'Bleistift', 'Wasserwaage oder Laser', 'Malerklebeb
 y += 24;
 kit.box(page, S.m, y, cw, 276, S.pale, 16);
 const pw = cw - 46, maxH = 214, k = Math.min(pw / model.wall.widthMm, maxH / model.wall.heightMm), px = S.m + 23 + (pw - model.wall.widthMm * k) / 2, known = !WandExport.openFrames(model).some(f => f.sizeAssumed), apart = known && Math.abs(wallX - compX) > 5;
-WandExport.drawWallPlan(kit, page, model, S.m + 23, y + 34, pw, maxH, { rows, units, guides: apart ? [{ mm: wallX, color: S.ink }, { mm: compX, color: S.blue }] : [{ mm: wallX, color: S.blue }] });
+WandExport.drawWallPlan(kit, page, model, S.m + 23, y + 34, pw, maxH, { rows, units, guides: apart ? [{ mm: wallX, color: S.ink, dash: WandBrand.studio() ? '1.5 3' : null }, { mm: compX, color: S.blue }] : [{ mm: wallX, color: S.blue }] });
 const mid = (mm, label, color, side) => { const lx = px + mm * k; kit.text(page, label, lx + (side < 0 ? -5 : side > 0 ? 5 : 0), y + 22, { size: 8.5, font: 'bold', color, align: side < 0 ? 'right' : side > 0 ? 'left' : 'center' }); };
 if (apart) { const s = compX > wallX ? -1 : 1; mid(wallX, 'Wandmitte', S.ink, s); mid(compX, 'Mitte der Bilder', S.blue, -s); } else mid(wallX, known ? 'Mitte von Wand und Bildern' : 'Wandmitte', S.blue, 0);
 y = WandExport.sheetSteps(kit, page, y + 306, steps) + 4;
@@ -139,17 +139,18 @@ kit.box(page, S.m, y - 6, cw, lines.length * 13.5 + 18, S.yellow, 12); lines.for
 }
 const more = async () => { at.page = await WandExport.sheetPage(doc, kit, at.page ? 'Loch für *Loch*, weiter' : 'Loch für *Loch*'); at.y = 124; };
 await more();
+const wide = WandExport.fillIn() && units === 'imperial' ? { left: 300, right: 452, sum: 306, box: 94, max: 88 } : { left: 310, right: 450, sum: 317, box: 84, max: 80 };      // feet and inches: the sum with its two gaps needs more room before the next number
 if (rows.length) await WandExport.sheetTable(kit, at, more, [
 { x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName },
-{ x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (r.cable || r.flue ? ' !' : ''), color: r.cable || r.flue ? S.alarm : S.ink, font: r.cable || r.flue ? 'bold' : 'text' }) },
-{ x: 310, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
-{ x: 450, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: WandExport.anySlope(rows) ? 'Decke/Schräge' : 'von der Decke', right: true, get: r => ({ text: _ioLen(WandExport.upTo(r).mm, units), color: S.quiet }) },
+{ x: 162, label: 'Punkt', w: 80, get: r => ({ text: _npPoint(r) + (WandExport.risky(r) ? ' !' : ''), color: WandExport.risky(r) ? S.alarm : S.ink, font: WandExport.risky(r) ? 'bold' : 'text' }) },
+{ x: wide.left, label: `${WandExport.sides(model).left}${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromLeftMm') }, { x: 388, label: `vom Boden${u ? ` (${u})` : ''}`, right: true, bold: true, get: len('fromFloorMm') },
+{ x: wide.right, label: WandExport.sides(model).right, right: true, get: r => ({ text: len('fromRightMm')(r), color: S.quiet }) }, { x: cw, label: WandExport.anySlope(rows) ? 'Decke/Schräge' : 'von der Decke', right: true, get: r => ({ text: _ioLen(WandExport.upTo(r).mm, units), color: S.quiet }) },
 ], rows, { size: 10, rowH: 19, tall: r => (r.noDrill ? 13 : 0), over: (r, p, y) => {                    // gaps instead of figures nobody measured
 if (r.noDrill) WandExport.drawNoDrill(kit, p, S.m + 162, y + 18);
 if (r.hangs) kit.text(p, 'Hängt schon, kein Loch nötig', S.m + 162, y + 12.5, { size: 9, color: S.quiet });
 if (!r.gap) return;
 if (r.edgeFloorMm == null) { kit.box(p, S.m + 156, y + 1, cw - 156, 17, S.yellow, 0, 'opacity="0.34"'); kit.text(p, kit.fit(r.gapText, cw - 170, { size: 9 }), S.m + 162, y + 12.5, { size: 9 }); return; }
-kit.box(p, S.m + 314, y + 1, 84, 17, '#ffffff'); kit.box(p, S.m + 314, y + 1, 84, 17, S.yellow, 0, 'opacity="0.34"'); WandExport.drawSum(kit, p, S.m + 317, y + 12.5, r.edgeFloorMm, units, { size: 8.5, line: 18 });
+kit.box(p, S.m + wide.sum - 3, y + 1, wide.box, 17, '#ffffff'); kit.box(p, S.m + wide.sum - 3, y + 1, wide.box, 17, S.yellow, 0, 'opacity="0.34"'); WandExport.drawSum(kit, p, S.m + wide.sum, y + 12.5, r.edgeFloorMm, units, { size: 8.5, line: 18, max: wide.max });
 } });
 for (const l of WandExport.riskNotes(rows).flatMap(t => kit.wrap(t, cw, { size: 9, font: 'bold' }))) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
 const controls = WandExport.generateControlMeasurements(_npKnown(model));

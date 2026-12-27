@@ -262,6 +262,10 @@ onError: (m) => { throw new Error(m); },
 });
 return { model, warnings };
 };
+WandExport._showCalibStatus = function () {
+const el = document.getElementById('export-calib-status'), c = WandExport._calibration, by = k => `${k >= 1 ? '+' : '−'}${(Math.abs(k - 1) * 100).toFixed(1)} %`;
+if (el) el.textContent = c.done ? `Kalibriert: waagrecht ${by(c.corrX)}, senkrecht ${by(c.corrY)}` : c.accuracy ? 'Messung nicht verwendbar, keine Korrektur' : 'Noch nicht kalibriert';
+};
 WandExport.showCalibrationDialog = function(onComplete) {
 const overlay = document.getElementById('export-calib-overlay');
 overlay.style.display = 'flex';
@@ -269,13 +273,29 @@ document.getElementById('export-calib-measured-h').value = '';
 document.getElementById('export-calib-measured-v').value = '';
 document.getElementById('export-calib-result').textContent = '';
 document.getElementById('export-calib-result').style.display = 'none';
+const sheet = document.getElementById('export-calib-sheet'), unitEl = document.getElementById('export-calib-unit');
+const inches = WandExport.calibrationMode() === 'imperial' || (window.WandUnits && WandUnits.isImperial());
+document.querySelectorAll('.calib-sheet').forEach(el => { el.hidden = !inches; });
+const name = () => {
+const c = WandExport.calibrationLines(sheet.value), inch = sheet.value === 'imperial';
+document.getElementById('export-calib-name-h').textContent = `„${c.horzLabel} waagrecht“`;
+document.getElementById('export-calib-name-v').textContent = `„${c.vertLabel} senkrecht“`;
+document.getElementById('export-calib-expected').textContent = inch ? '4 in, das sind 101.6 mm' : '100 mm';
+const near = f => (unitEl.value === 'inch' ? (c.horzMm * f / 25.4).toFixed(2) : unitEl.value === 'cm' ? (c.horzMm * f / 10).toFixed(2) : (c.horzMm * f).toFixed(1));
+document.getElementById('export-calib-measured-h').placeholder = `z.B. ${near(0.995)}`;
+document.getElementById('export-calib-measured-v').placeholder = `z.B. ${near(1.002)}`;
+document.getElementById('export-calib-result').style.display = 'none';      // it was about the other page
+};
+sheet.value = WandExport.calibrationMode(); unitEl.value = sheet.value === 'imperial' ? 'inch' : 'mm';
+sheet.onchange = unitEl.onchange = name;
+name();
 document.getElementById('btn-calib-generate').onclick = async function() {
 try { await WandExport.ensurePdfLib(); } catch { alert('pdf-lib ist nicht geladen.'); return; } // pre-flight failure — not tracked
 if (window.WandEvents) try { WandEvents.track('export.started', { format: 'calibration' }); } catch {}
 try {
 const { PDFDocument } = PDFLib;
 const pdfDoc = await PDFDocument.create();
-await WandExport.drawCalibrationPage(pdfDoc, PDFLib, 'metric');
+await WandExport.drawCalibrationPage(pdfDoc, PDFLib, sheet.value);
 const bytes = await pdfDoc.save();
 WandExport._downloadPdf(bytes, 'kalibrierung.pdf');
 if (window.WandEvents) try { WandEvents.track('export.completed', { format: 'calibration' }); } catch {}
@@ -287,29 +307,26 @@ throw err;
 document.getElementById('btn-calib-calc').onclick = function() {
 const hVal = parseFloat(document.getElementById('export-calib-measured-h').value);
 const vVal = parseFloat(document.getElementById('export-calib-measured-v').value);
-const unit = document.getElementById('export-calib-unit').value;
-const { cmToMm, inchToMm, calculateScaleCorrection, classifyCalibrationAccuracy, detectPrinterDistortion } = WandExport;
+const { cmToMm, inchToMm, detectPrinterDistortion } = WandExport, unit = unitEl.value;
 if (isNaN(hVal) || isNaN(vVal) || hVal <= 0 || vVal <= 0) {
 WandExport._warn(document.getElementById('export-calib-result'), 'Bitte gültige Messwerte eingeben.');
 return;
 }
 const measHmm = unit === 'cm' ? cmToMm(hVal) : unit === 'inch' ? inchToMm(hVal) : hVal;
 const measVmm = unit === 'cm' ? cmToMm(vVal) : unit === 'inch' ? inchToMm(vVal) : vVal;
-const expectedMm = 100;
-const corr = calculateScaleCorrection(expectedMm, measHmm, measVmm);
-const accH = classifyCalibrationAccuracy(expectedMm, measHmm);
-const accV = classifyCalibrationAccuracy(expectedMm, measVmm);
-const dist = detectPrinterDistortion(corr.x, corr.y);
-WandExport._calibration = { done: true, corrX: corr.x, corrY: corr.y, accuracy: { accH, accV } };
+const lines = WandExport.calibrationLines(sheet.value), r = WandExport.readCalibration(sheet.value, measHmm, measVmm), { accH, accV } = r.accuracy;
+WandExport._calibration = { done: r.usable, corrX: r.corrX, corrY: r.corrY, accuracy: r.accuracy };
+WandExport._showCalibStatus();
 const resEl = document.getElementById('export-calib-result');
 resEl.style.display = 'block';
-const worst = accH.safe && accV.safe ? (accH.level === 'excellent' && accV.level === 'excellent' ? 'excellent' : 'ok') : 'unsafe';
+const worst = r.usable ? (accH.level === 'excellent' && accV.level === 'excellent' ? 'excellent' : 'ok') : 'unsafe', dist = detectPrinterDistortion(lines.horzMm / measHmm, lines.vertMm / measVmm);
+const slip = [measHmm / lines.horzMm, measVmm / lines.vertMm].some(q => q < 0.8 || q > 1.25);      // no printer is off by that much
 resEl.style.background = worst === 'unsafe' ? '#ffe0e0' : worst === 'excellent' ? '#e0f5f0' : '#fff8e0';
 resEl.innerHTML = `
-      <b>Horizontal:</b> ${accH.label} (Messung: ${measHmm.toFixed(1)} mm, Erwartet: ${expectedMm} mm)<br>
-      <b>Vertikal:</b> ${accV.label} (Messung: ${measVmm.toFixed(1)} mm, Erwartet: ${expectedMm} mm)<br>
-      ${dist.isDistorted ? `<b style="color:#e63946">Druckerverzerrung erkannt: ${dist.differencePercent}% Unterschied zwischen H und V</b><br>` : ''}
-      ${worst === 'unsafe' ? `<b style="color:#b3261e">${WandIcons.svg('warning', 14)} Unsicher – Korrektur zu gross. Bitte Druckeinstellungen prüfen.</b>` : `<b style="color:#1f7a70">${WandIcons.svg('check', 13)} Kalibrierung gespeichert.</b>`}
+      <b>Horizontal:</b> ${accH.label} (Messung: ${measHmm.toFixed(1)} mm, Erwartet: ${lines.horzMm} mm)<br>
+      <b>Vertikal:</b> ${accV.label} (Messung: ${measVmm.toFixed(1)} mm, Erwartet: ${lines.vertMm} mm)<br>
+      ${dist.isDistorted && !slip ? `<b style="color:#e63946">Druckerverzerrung erkannt: ${dist.differencePercent}% Unterschied zwischen H und V</b><br>` : ''}
+      ${worst === 'unsafe' ? `<b style="color:#b3261e">${WandIcons.svg('warning', 14)} Unsicher – Korrektur zu gross. ${slip ? 'Bitte Zahl und Einheit prüfen.' : 'Bitte Druckeinstellungen prüfen.'}</b> Diese Messung wird nicht verwendet, die Schablone wird nicht korrigiert.` : `<b style="color:#1f7a70">${WandIcons.svg('check', 13)} Kalibrierung gespeichert.</b>`}
     `;
 };
 document.getElementById('btn-calib-close').onclick = function() {
@@ -331,6 +348,7 @@ const one = document.querySelector('input[name="export-scope"][value="one"]');
 if (one) one.checked = true;                                     // never remembered: most people drill one wall at a time
 WandExport._applyHangingToWorkflows();
 WandSafety.renderPanel();
+WandExport._showCalibStatus();
 WandExport._refreshModalEstimates();
 };
 WandExport._applyHangingToWorkflows = function () {

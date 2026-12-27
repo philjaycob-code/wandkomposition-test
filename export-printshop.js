@@ -216,7 +216,7 @@ tx += w + 18;
 }
 let ty = y + 10;
 for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${options.model && WandExport.slopeAt(options.model, p.originXcm * 10) ? `${num(options.model.wall.heightMm / 10 - p.originYcm)} vom Boden` : `${num(p.originYcm)} von der Decke`}.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
-strips ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.' : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : '', options.model ? WandExport.overlapNote(options.model) : ''].filter(Boolean)) {
+strips ? (WandBrand.studio() ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die grünen Kreuze genau übereinander liegen.' : 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.') : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : '', WandExport.hookText(options.model, options.units), options.model ? WandExport.overlapNote(options.model) : ''].filter(Boolean)) {
 for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
 }
 y = Math.max(y + h, ty) + 24;
@@ -313,6 +313,7 @@ if (model.room) kit.text(page, `Wand ${model.room.letter}`, Math.min(W - 24, 560
 kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
 WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
 kit.text(page, 'Mit 100 % drucken, nicht skalieren  ·  Print at actual size', x, y + 90, { size: 9 });
+if (model.frames.some(f => WandExport.knownHoles(f).length)) kit.text(page, WandExport.hookText(model, units, true), Math.min(W - 24, 560), y + 90, { size: 9, font: 'bold', color: S.alarm, align: 'right' });
 };
 WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
 await WandExport.ensurePdfLib();

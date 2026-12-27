@@ -50,9 +50,11 @@ g.beginPath(); g.moveTo(W * 0.14, H * (0.2 + rnd() * 0.5)); g.lineTo(W * 0.86, H
 g.globalAlpha = 1;
 const fs = Math.max(13, Math.round(m * 0.055));
 g.fillStyle = '#5c6066'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-g.font = `600 ${fs}px system-ui, -apple-system, sans-serif`;
+const fam = window.WandBrand && WandBrand.studio() ? getComputedStyle(document.body).fontFamily : 'system-ui, -apple-system, sans-serif';
+g.font = `600 ${fs}px ${fam}`;
+if (window.WandBrand && WandBrand.studio()) g.wordSpacing = `${fs * 0.05}px`;      // --word-gap of theme-home.css, for both lines
 g.fillText(String(frame.name || ''), W / 2, H - fs * 1.5, W * 0.9);
-g.font = `${Math.round(fs * 0.72)}px system-ui, -apple-system, sans-serif`;
+g.font = `${Math.round(fs * 0.72)}px ${fam}`;
 g.fillStyle = '#8a8f96';
 g.fillText(frame.sizeLabel || '', W / 2, H - fs * 0.5, W * 0.9);
 const tex = new THREE.CanvasTexture(c);
@@ -232,6 +234,11 @@ renderOnce() {
 this._dirty = false;
 const win = this.room.getObjectByName('side-window'), at = this.camera.position;
 if (win) win.visible = !win.userData.hidden && at.x * win.userData.inward[0] + at.z * win.userData.inward[1] > 1;
+for (const g of [...this.room.children, ...this.content.children]) {
+if (g.name !== 'neighbour' && g.name !== 'neighbour-content') continue;
+const show = (at.x - g.position.x) * Math.sin(g.rotation.y) + (at.z - g.position.z) * Math.cos(g.rotation.y) > 1;
+if (show !== g.visible) { g.visible = show; this.renderer.shadowMap.needsUpdate = true; }
+}
 this.renderer.render(this.scene, this.camera);
 this.stats.renders++;
 if (this.onRender) this.onRender();
@@ -522,11 +529,29 @@ g.add(wall, base);
 if (w.staircase) g.add(this._buildStairs(w.staircase, w.height));                    // a stair at a neighbour wall (stairs-ui.js)
 this.room.add(g);
 }
+const over = Math.max(H, ...row.map(w => w.height));
+const above = (g, edge, width) => {
+const pts = [...edge, [width, over], [0, over]], shape = pts.filter((p, i) => { const q = pts[(i + 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.01; });
+if (shape.length < 3) return null;
+const fill = new THREE.Mesh(Wall3D._shapeGeo(shape, width, over), mat('#ffffff', { roughness: 0.97, emissive: '#ffffff', emissiveIntensity: 0.18 }));
+fill.name = 'above-wall';
+g.add(fill);
+return fill;
+};
+for (const w of row) {
+const line = w.open ? null : w.outline, tops = line ? line.filter(([, y]) => y >= 0.5).sort((a, b) => a[0] - b[0]) : null;
+if (w.height >= over - 0.01 && !line) continue;
+const g = this._wallGroup(w);
+above(g, tops || [[0, w.height], [w.width, w.height]], w.width);
+this.room.add(g);
+}
 const endH = (w, sx) => { const line = w.open ? m.wall.outline : w.outline; return line ? Wall3D._topAt(line, sx < 0 ? 0 : w.width) : w.height; };      // under a slope as high as the wall's end
 for (const [w, sx] of [[row[0], -1], [row[row.length - 1], 1]]) {
-if (w.open || !(sx < 0 ? free.left : free.right)) continue;
-const h = endH(w, sx);
-const g = this._wallGroup(w), side = new THREE.Mesh(new THREE.PlaneGeometry(D, h), mat(w.color || m.wall.color, { roughness: 0.95 }));
+if (!(sx < 0 ? free.left : free.right)) continue;
+const h = w.open ? H : endH(w, sx), g = this._wallGroup(w);              // the open wall's own side stands already, and its slope has a roof
+if (h < over - 0.01) { const f = above(g, [[0, h], [D, h]], D); f.rotation.y = -sx * Math.PI / 2; f.position.set(sx < 0 ? 0 : w.width, 0, sx < 0 ? D : 0); this.room.add(g); }
+if (w.open) continue;
+const side = new THREE.Mesh(new THREE.PlaneGeometry(D, h), mat(w.color || m.wall.color, { roughness: 0.95 }));
 side.position.set(sx < 0 ? 0 : w.width, h / 2, D / 2); side.rotation.y = -sx * Math.PI / 2; side.receiveShadow = true; side.name = 'side-wall';
 g.add(side);
 this.room.add(g);
@@ -538,6 +563,7 @@ side.receiveShadow = true; side.name = 'side-wall';
 const base = new THREE.Mesh(new THREE.BoxGeometry(n.width, 7, 1.4), skirt);
 base.position.set(n.width / 2, 3.5, 0.7); base.castShadow = true; base.name = 'skirting';
 g.add(side, base);
+if (Math.min(h0, h1) < over - 0.01) above(g, [[0, h0], [n.width, h1]], n.width);
 this.room.add(g);
 }
 const pts = row.flatMap(w => [[w.x, w.z], [w.x + w.dx * w.width, w.z + w.dz * w.width]]);
@@ -546,7 +572,7 @@ const old = this.room.getObjectByName('floor'), geo = new THREE.PlaneGeometry(x1
 for (let i = 0; i < uv.count; i++) uv.setXY(i, (at.getY(i) - (z0 + z1) / 2 + D / 2) / 160, (at.getX(i) + (x0 + x1) / 2) / 320);
 old.geometry.dispose(); old.geometry = geo; old.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
 const top = this.room.getObjectByName('ceiling');
-top.geometry.dispose(); top.geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0); top.position.set((x0 + x1) / 2, H, (z0 + z1) / 2);
+top.geometry.dispose(); top.geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0); top.position.set((x0 + x1) / 2, over, (z0 + z1) / 2);
 top.material.aoMap = null; top.material.needsUpdate = true;
 }
 _glazed(map) {
@@ -941,7 +967,8 @@ return g;
 }
 sync(model) {
 this._model = model;
-const H = model.wall.height;
+const H = model.wall.height, wasRow = this._isRow;
+this._isRow = !!model.row;
 const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && [model.row.closed, model.row.meets], model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline, w.holes])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
@@ -1005,6 +1032,7 @@ const used = new Set([...model.frames, ...(model.row ? model.row.walls.flatMap(w
 for (const [url, tex] of this._textures) if (!used.has(url)) { tex.dispose(); this._textures.delete(url); }
 this.renderer.shadowMap.needsUpdate = true;
 if (!this._fitted) { this.resetView(); this._fitted = true; }
+if (wasRow !== this._isRow && window.WandTone) window.WandTone.apply();      // beside a row the ground is light in both tones (DW-3)
 this.renderOnce();
 }
 projectPoint(x, y, z) {

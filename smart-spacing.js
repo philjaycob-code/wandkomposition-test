@@ -399,6 +399,7 @@ if (!fA || !fB) return;
 }
 const fA = getFrame(frameAId), fB = getFrame(frameBId);
 const label = `${fA.name} → ${fB.name}: ${WandUnits.formatLength(value)}`;
+const tried = _ruleTried();
 state.constraints.push({
 id: 'c' + state.nextConstraintId++,
 type: cType, priority: 2,
@@ -407,6 +408,7 @@ value: parseFloat(value.toFixed(1)),
 userLabel: label, enabled: true,
 });
 applyAndCommit();
+if (tried()) return;
 saveToHistory();
 refreshAll();
 showRuleToast(`Abstand fixiert: ${WandUnits.formatLength(value)}`);

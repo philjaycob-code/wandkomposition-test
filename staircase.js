@@ -275,12 +275,13 @@ if (moved === 0) {
 showRuleToast('Auswahl liegt ausserhalb der Treppenlinie.');
 return;
 }
+const onto = _ontoNow();
 applyAndCommit(ids, true, true);
 saveToHistory();
 refreshUI();
 let msg = `${moved === 1 ? 'Bild' : moved + ' Bilder'} an Sicherheitslinie ausgerichtet.`;
 if (skipped > 0) msg += ` ${skipped} ausserhalb.`;
-sayAfter(msg);
+sayAfter([msg, onto()].filter(Boolean).join(' '));
 }
 function findNearestStaircaseSafetySnap(f, proposedX, proposedY) {
 if (!isStaircaseWall()) return null;
@@ -318,16 +319,30 @@ if (f.locked) {
 showRuleToast('Bild ist gesperrt.');
 return;
 }
-f.staircaseLineLocked = !f.staircaseLineLocked;
-if (f.staircaseLineLocked) {
-moveFrameToStaircaseSafetyLine(f);
-applyAndCommit([f.id], true, true);
-sayAfter('An Sicherheitslinie fixiert.');
-} else {
+if (!f.staircaseLineLocked) { fixToStaircaseSafetyLine([f]); return; }
+f.staircaseLineLocked = false;
 showRuleToast('Fixierung gelöst.');
-}
 saveToHistory();
 refreshUI();
+}
+function fixToStaircaseSafetyLine(frames) {
+const back = _noteFrames(), left = [];
+let put = frames, said = null, text = '';
+for (;;) {
+for (const f of put) { f.staircaseLineLocked = true; moveFrameToStaircaseSafetyLine(f); }
+const onto = _ontoNow();
+applyAndCommit(put.map(f => f.id), true, true);
+const off = put.filter(f => _offLine(f));
+if (!off.length) { text = [put.length === 1 ? 'An Sicherheitslinie fixiert.' : `${put.length} Bilder an Sicherheitslinie fixiert.`, onto()].filter(Boolean).join(' '); break; }
+said = said || applyAndCommit.said;
+back();
+left.push(...off); put = put.filter(f => !off.includes(f));
+if (!put.length) break;
+}
+if (put.length) { saveToHistory(); refreshUI(); }
+if (left.length && put.length === 1) text = text.replace('An Sicherheitslinie fixiert.', `${_named([put[0].id])} ist an der Sicherheitslinie fixiert.`);
+if (!left.length) { sayAfter(text); return; }
+sayHeld({ rules: said ? said.rules : [], text: [text, `${_named(left.map(f => f.id))} ${left.length === 1 ? 'lässt' : 'lassen'} sich hier nicht fixieren.`, said && said.text].filter(Boolean).join(' ') });
 }
 function releaseAllStaircaseLineLocks() {
 for (const f of state.frames) {

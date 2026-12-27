@@ -53,6 +53,7 @@ variants: [], activeVariantId: null,
 };
 for (const k of WandWalls.LAYOUT_KEYS) data[k] = [];
 _wwClean(s, data, []);
+if (typeof _wallFields === 'function') _wallFields(data.wall);      // as after loading: a step forward adds them, and the step differed from itself
 return data;
 }
 function _wwClean(d, data, warnings, sanitize) {

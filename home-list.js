@@ -3,7 +3,7 @@ const _wlPhone = matchMedia('(max-width: 760px)');
 WandList.on = () => !!window.WandHome && WandHome.on() && WandHome._figures && _wlPhone.matches && getEditMode() !== 'zones' && !(window.WandRoomPage && WandRoomPage.on);
 WandList.order = () => [...state.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y));
 WandList.marks = () => {
-const list = WandList.order(), at = f => (WandExport.hangs(f, state) || WandHoles.slope(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.floor); return [c.x, c.y]; }), all = list.map(f => ({ off: WandExport.noDrill(f, state), holes: at(f), half: 12, arm: 9 }));
+const list = WandList.order(), at = f => (WandExport.hangs(f, state) || WandHoles.slope(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.nail); return [c.x, c.y]; }), all = list.map(f => ({ off: WandExport.noDrill(f, state), holes: at(f), half: 12, arm: 9 }));
 return list.map((f, i) => {
 const p = toSvg(f.x + f.width / 2, f.y + f.height), r = 11, y = p.y - Math.min(r + 4, scale(f.height) / 2);
 return all[i].holes.map(([x, y]) => `<g class="list-nail" pointer-events="none"><circle cx="${x}" cy="${y}" r="6"/><path d="M${x - 9} ${y}h18M${x} ${y - 9}v18"/></g>`).join('')

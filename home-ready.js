@@ -5,7 +5,7 @@ WandReady._ctx = null;            // the project, wall and idea of that look
 WandReady._visit = new Set();     // shown in this visit, for projects without an id
 WandReady._asked = new Set();     // asked for the width in this visit
 WandReady._waiting = false;       // the plan's scripts are on their way
-WandReady.widthSure = s => Math.abs((s.wall.widthConfirmed || 0) - s.wall.width) < 0.01;
+WandReady.widthSure = s => Math.abs((s.wall.widthConfirmed || 0) - s.wall.width) < 0.01 && WandMounting.otherWidth(s) == null;
 WandReady.status = function () {
 const frames = state.frames;
 if (!frames.length || (window.WandRail && WandRail.isRail(state))) return { ready: false };

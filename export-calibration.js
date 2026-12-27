@@ -21,6 +21,9 @@ boxLabel:  '2 × 2 in',
 }
 return _calibImperial;
 }
+WandExport._calibPrinted = null;
+WandExport.calibrationMode = () => WandExport._calibPrinted || (window.WandUnits && WandUnits.isImperial() ? 'imperial' : 'metric');
+WandExport.calibrationLines = mode => (mode === 'imperial' ? CALIB_IMPERIAL_GET() : CALIB_METRIC);
 WandExport.calculateScaleCorrection = function(expectedMm, measuredHorzMm, measuredVertMm) {
 return {
 x: expectedMm / measuredHorzMm,
@@ -32,8 +35,13 @@ const diff = Math.abs(measuredMm - expectedMm);
 const pct  = diff / expectedMm;
 if (pct <= 0.005) return { level: 'excellent',    label: 'Ausgezeichnet',   color: '#2a9d8f', safe: true };
 if (pct <= 0.010) return { level: 'acceptable',   label: 'Akzeptabel',      color: '#57cc99', safe: true };
-if (pct <= 0.020) return { level: 'recommended',  label: 'Korrektur empfohlen', color: '#e9c46a', safe: true };
+if (pct <= 0.020 + 1e-9) return { level: 'recommended',  label: 'Korrektur empfohlen', color: '#e9c46a', safe: true };
 return                  { level: 'unsafe',        label: 'Unsicher – nicht bohren!', color: '#e63946', safe: false };
+};
+WandExport.readCalibration = function (mode, horzMm, vertMm) {
+const c = WandExport.calibrationLines(mode), accH = WandExport.classifyCalibrationAccuracy(c.horzMm, horzMm), accV = WandExport.classifyCalibrationAccuracy(c.vertMm, vertMm), usable = accH.safe && accV.safe;
+const corr = usable ? { x: c.horzMm / horzMm, y: c.vertMm / vertMm } : { x: 1, y: 1 };
+return { corrX: corr.x, corrY: corr.y, accuracy: { accH, accV }, usable };
 };
 WandExport.detectPrinterDistortion = function(corrX, corrY) {
 const diff = Math.abs(corrX - corrY);
@@ -69,7 +77,8 @@ dp.fromFrameTopMm   *= corrY;
 return m;
 };
 WandExport.drawCalibrationPage = async function(pdfDoc, pdfLib, mode = 'metric', sharedKit = null) {
-const { mmToPt } = WandExport, calib = mode === 'imperial' ? CALIB_IMPERIAL_GET() : CALIB_METRIC;
+const { mmToPt } = WandExport, calib = WandExport.calibrationLines(mode);
+WandExport._calibPrinted = mode === 'imperial' ? 'imperial' : 'metric';
 const kit = sharedKit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, page = await WandExport.sheetPage(pdfDoc, kit, 'Stimmt dein *Drucker*?');
 const line = (x1, y1, x2, y2) => { const v = x1 === x2; kit.svg(page, `<path d="M${x1} ${y1}L${x2} ${y2}M${v ? x1 - 5 : x1} ${v ? y1 : y1 - 5}L${v ? x1 + 5 : x1} ${v ? y1 : y1 + 5}M${v ? x2 - 5 : x2} ${v ? y2 : y2 - 5}L${v ? x2 + 5 : x2} ${v ? y2 : y2 + 5}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>`); };
 let y = 128;

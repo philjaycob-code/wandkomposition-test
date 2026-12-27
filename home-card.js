@@ -587,6 +587,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren" aria-label="Duplizieren">${WandIcons.svg('copy', 17)}<span>Kopie</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>`;
 editor.insertBefore(card, single);
 document.getElementById('hc-notes').append(document.getElementById('fe-warnings'));
+document.getElementById('fe-warnings').setAttribute('role', 'status');      // the message on the wall leaves out what stands here (_notTwice in app.js)
 document.getElementById('hc-gaps').append(document.getElementById('fe-distance-rules-section'));
 const on = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
 const noWrong = but => { for (const i of document.querySelectorAll('#hc-pane-lage [aria-invalid]')) if (i !== but) WandHome.fieldError(i, null, '.hc-figures'); };
@@ -596,7 +597,8 @@ if (!f) return;
 const before = WandCard.FIELDS[id].get(f), cm = WandUnits.getInputValueOr(e.target, before);
 const size = id === 'hc-width' ? 'Breite' : id === 'hc-height' ? 'Höhe' : null;
 const [lo, hi] = WandCard.range(id, f), off = !size && cm !== before && !(cm >= lo - WandCard.EDGE && cm <= hi + WandCard.EDGE), L = WandUnits.screenLength;
-const why = size && !(cm >= 1 && cm <= 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.`
+const why = !size && Number.isNaN(cm) ? WandUnits.unreadText()           // no figure at all: that is said, not a limit (VA-6). Width and height say from where to where, as before
+: size && !(cm >= 1 && cm <= 500) ? `Die ${size} muss zwischen ${WandUnits.formatLength(1, 0)} und ${WandUnits.formatLength(500, 0)} liegen.`
 : size && cm !== before && !WandCard.roomFor(f, id, cm) ? 'So bleibt kein Platz für das Bild: Leiste und Passepartout sind zusammen breiter. Wähle ein grösseres Mass oder zuerst eine schmalere Leiste.'
 : off && id === 'hc-left' ? `Links müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild neben der Wand.`
 : off && id === 'hc-right' ? `Rechts müssen es zwischen ${L(lo)} und ${L(hi)} sein, sonst hängt das Bild neben der Wand.`
@@ -606,6 +608,10 @@ const why = size && !(cm >= 1 && cm <= 500) ? `Die ${size} muss zwischen ${WandU
 : off ? `Die Bildmitte muss zwischen ${L(lo)} und ${L(hi)} ab Boden liegen, sonst hängt das Bild nicht mehr ganz an der Wand.` : null;
 noWrong(e.target);
 WandHome.fieldError(e.target, why, '.hc-figures');
+if (why && window.WandFull && WandFull.sideways()) {                       // the figures stand under each other: right under its own row, and in sight (VA-2). Upright it takes the place of the other row (theme-home.css)
+const p = document.getElementById('field-error'), row = [...e.target.closest('.hc-figures').children].filter(q => q.contains(e.target) || q.offsetTop === e.target.closest('.hc-figures > *').offsetTop);
+row[row.length - 1].after(p); p.scrollIntoView({ block: 'nearest' });
+}
 e.target._wandShown = null;                          // complete: written out again, also after Enter
 if (cm === before || !WandCard.setFigure(id, cm)) WandUnits.setInputValue(e.target, WandCard.FIELDS[id].get(f));
 });

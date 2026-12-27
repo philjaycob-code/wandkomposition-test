@@ -354,7 +354,12 @@ const mounts = getFrameMounts(f);
 const e = frameEdges(f);
 text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
 if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
-if (mounts.length > 0) {
+const high = WandShape.insteadOfHoles(f, (mounts.length ? mounts : [{ x: e.drillX - f.x, y: state.wall.height - drillFromFloor(f) - f.y }]).map(m => ({ x: f.x + m.x, y: f.y + m.y })));      // above a sloped ceiling: no wall there, so no figures
+if (WandExport.hangs(f, state)) {
+text += '  Hängt schon, kein Loch nötig\n';
+} else if (high) {
+text += `  ${high}\n`;
+} else if (mounts.length > 0) {
 mounts.forEach((m, i) => {
 const fromLeft = WandUnits.formatLength(e.left + m.x);
 const fromBottom = WandUnits.formatLength(state.wall.height - (e.top + m.y));
@@ -363,6 +368,7 @@ text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 } else {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
+if (WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken: Der Nagel kommt ${WandUnits.formatLength(WandMounting.hookCm(state))} höher.\n`;
 text += '\n';
 }
 if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -416,10 +422,11 @@ refreshUI();
 items.push({ label: 'An Sicherheitslinie ausrichten', action: () => {
 if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
 moveFrameToStaircaseSafetyLine(f);
+const onto = _ontoNow();
 applyAndCommit([f.id], true, true);
 saveToHistory();
 refreshUI();
-sayAfter('Bild an Sicherheitslinie ausgerichtet.');
+sayAfter(['Bild an Sicherheitslinie ausgerichtet.', onto()].filter(Boolean).join(' '));
 }});
 items.push({ label: f.staircaseLineLocked ? 'Fixierung an Sicherheitslinie lösen' : 'An Sicherheitslinie fixieren',
 action: () => toggleFrameStaircaseLock(f.id),
@@ -520,15 +527,12 @@ const lockLabel = allLocked ? 'Fixierung an Sicherheitslinie lösen' : 'An Siche
 items.push({ label: lockLabel, action: () => {
 const movable = frames.filter(f => !f.locked);
 if (movable.length === 0) { showRuleToast('Keine bewegbaren Bilder.'); return; }
-const newState = !allLocked;
-for (const f of movable) {
-f.staircaseLineLocked = newState;
-if (newState) moveFrameToStaircaseSafetyLine(f);
-}
-applyAndCommit(newState ? movable.map(f => f.id) : [], true, true);
+if (!allLocked) { fixToStaircaseSafetyLine(movable); return; }
+for (const f of movable) f.staircaseLineLocked = false;
+applyAndCommit([], true, true);
 saveToHistory();
 refreshUI();
-sayAfter(newState ? `${movable.length} Bilder an Sicherheitslinie fixiert.` : 'Fixierung gelöst.');
+sayAfter('Fixierung gelöst.');
 }});
 }
 items.push('divider');

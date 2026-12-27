@@ -34,7 +34,7 @@ const view = window.Wand3D && Wand3D.view;                       // the live 3D 
 if (view && view.scene && view.scene.background && view.scene.background.set) {
 if (!view._groundLight) view._groundLight = '#' + view.scene.background.getHexString();
 const board = cs.getPropertyValue('--board').trim();
-view.scene.background.set(dark && board ? board : view._groundLight);
+view.scene.background.set(dark && board && !(view._model && view._model.row) ? board : view._groundLight);      // a row's floor and ceiling go on beyond its walls: a dark ground would stand between them as a black bar (DW-3)
 if (view.renderOnce) view.renderOnce();
 }
 };

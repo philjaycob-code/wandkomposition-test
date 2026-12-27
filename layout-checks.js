@@ -111,15 +111,14 @@ if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width 
 return out;
 };
 const _WC_OVER = { right: 'über den rechten Rand der Wand hinaus', left: 'über den linken Rand der Wand hinaus', top: 'über die Decke hinaus', slope: 'über die Schräge hinaus', bottom: 'unter den Boden' };
-WandChecks.outsideText = function (hits, len = WandUnits.screenLength) {
-const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name));
+WandChecks.outsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} liegen nicht ganz auf der Wand.`;
 const [h] = hits;
 return h.whole ? `${name(h.i)} liegt ganz ausserhalb der Wand.` : `${name(h.i)} ragt ${len(h.over)} ${_WC_OVER[h.by]}.`;
 };
-WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength) {
-const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name)), again = 'Miss die Wand nochmals.';
+WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
+const again = 'Miss die Wand nochmals.';
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hängen schon, liegen im Plan aber nicht ganz auf der Wand. ${again}`;
 const [h] = hits;
@@ -247,7 +246,9 @@ out.push({ kind: 'implicit', check: 'ledge-end', label: 'Bilder stehen ganz auf 
 pass: true, status: over.length ? 'warn' : 'pass', failures: over });
 }
 if (window.WandRail && WandRail.isRail(s)) {
-const { aboveRail, crossings } = WandRail.findIssues(s, tol);
+const { aboveRail, crossings, noRail } = WandRail.findIssues(s, tol);
+if (WandRail.slope(s)) out.push({ kind: 'implicit', check: 'rail-slope', label: 'Über jedem Seil ist Platz für die Schiene',
+pass: noRail.length === 0, status: noRail.length ? 'fail' : 'pass', failures: noRail });
 out.push({ kind: 'implicit', check: 'rail-below', label: 'Alle Rahmen unter der Schiene',
 pass: aboveRail.length === 0, status: aboveRail.length ? 'fail' : 'pass', failures: aboveRail });
 out.push({ kind: 'implicit', check: 'rail-cords', label: 'Kein Seil läuft hinter einem fremden Bild',

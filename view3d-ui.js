@@ -223,7 +223,8 @@ if (!here()) return false;
 v.renderOnce();                                                        // with the photos, right before it is seen
 Wand3D._load = null; Wand3D.active = true;
 Wand3D._syncUI();
-WandFeel.fade(document.getElementById('wall3d'));
+const room = WandFeel.fade(document.getElementById('wall3d')), look = document.getElementById('btn-look');
+if (room && look && !look.hidden) look.animate([{ opacity: 0 }, { opacity: 1 }], room.effect.getTiming());                         // it comes with the room, not before it (VX-4)
 v.start();
 _w3Sign(false);
 return true;
@@ -289,9 +290,9 @@ _w3SignTimer = setTimeout(() => { el.hidden = true; still(); }, WandFeel.ms('nor
 Wand3D.signPlace = function () {
 const el = document.getElementById('load-sign'), i = el && !el.hidden && window.WandFull && WandFull.insets(true);
 if (!i) return;
-const w = document.getElementById('svg-wrapper'), size = el.offsetHeight, end = w.clientHeight - i.bottom, floor = Math.max(i.top, toSvg(0, state.wall.height).y), room = end - floor;
+const w = document.getElementById('svg-wrapper'), size = el.offsetHeight, end = w.clientHeight - i.bottom + (WandFull.task(true) ? 0 : WandFull.taskRoom()) + 8, floor = Math.max(i.top, toSvg(0, state.wall.height).y), room = end - floor;
 el.style.left = `${Math.round(i.left + (w.clientWidth - i.left - i.right - size) / 2)}px`;
-el.style.top = `${Math.round(Math.max(i.top, room >= size + 24 ? floor + (room - size) / 2 : end - size - 4))}px`;
+el.style.top = `${Math.round(Math.max(i.top, room >= size + 8 ? floor + (room - size) / 2 : end - size - 4))}px`;
 };
 Wand3D.snapshot = async function (width, height) {
 let box = null, view = null;
