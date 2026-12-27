@@ -354,7 +354,12 @@ const mounts = getFrameMounts(f);
 const e = frameEdges(f);
 text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
 if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
-if (mounts.length > 0) {
+const high = WandShape.insteadOfHoles(f, (mounts.length ? mounts : [{ x: e.drillX - f.x, y: state.wall.height - drillFromFloor(f) - f.y }]).map(m => ({ x: f.x + m.x, y: f.y + m.y })));      // above a sloped ceiling: no wall there, so no figures
+if (WandExport.hangs(f, state)) {
+text += '  Hängt schon, kein Loch nötig\n';
+} else if (high) {
+text += `  ${high}\n`;
+} else if (mounts.length > 0) {
 mounts.forEach((m, i) => {
 const fromLeft = WandUnits.formatLength(e.left + m.x);
 const fromBottom = WandUnits.formatLength(state.wall.height - (e.top + m.y));

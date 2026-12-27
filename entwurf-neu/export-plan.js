@@ -267,7 +267,7 @@ else { kit.box(page, ...a, S.blue, 0, 'opacity="0.07"'); kit.box(page, ...a, 'no
 if (t.found) kit.text(page, _ioLen(t.c * 10, opts.units), a[0] + a[2] / 2 + 2, y + 8, { size: 6.5, color: S.blue });
 }
 kit.box(page, x, y, pw, h, 'none', 0, `stroke="${S.ink}" stroke-width="1.2"`);
-for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="5 3"/>`);
+for (const g of opts.guides || []) kit.svg(page, `<path d="M${px(g.mm)} ${y - 8}L${px(g.mm)} ${y + h}" fill="none" stroke="${g.color}" stroke-width="1.2" stroke-dasharray="${g.dash || '5 3'}"/>`);
 const frames = opts.focus ? null : WandExport.noDrillFrames(model, k), ring = q => (!q.noDrill ? 0 : frames ? frames.get(q.id) || 0 : 6);       // with a focus no other cross is drawn
 const step = new Map(); for (const r of opts.rows || []) if (!step.has(r.frameId)) step.set(r.frameId, r.step);
 const box = f => [px(f.xMm), py(f.yMm), px(f.xMm + f.widthMm), py(f.yMm + f.heightMm)], order = opts.focus ? [...model.frames.filter(f => f.id !== opts.focus), ...model.frames.filter(f => f.id === opts.focus)] : model.frames;
@@ -315,7 +315,7 @@ const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × $
 [S.red, S.ink, `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown && !up ? ', dazu die Leiste' : ''}`],
 [S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (Math.min(...ys) + Math.max(...ye)) / 2, opts.units)}`, 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3, fy = S.h - 92;
-facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: 15, track: -0.04, color: fg }); kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
+facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: Math.min(15, 15 * (fw - 28) / kit.width(big, { size: 15, track: -0.04 })), track: -0.04, color: fg });      /* a wall in feet and inches is long */ kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
 return page;
 };
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {

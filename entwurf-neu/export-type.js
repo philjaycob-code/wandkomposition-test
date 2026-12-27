@@ -3,7 +3,7 @@ WandExport._loadPdfFonts = function () {
 if (window.WandPdfFonts) return Promise.resolve();
 return WandExport._pdfFontsPromise || (WandExport._pdfFontsPromise = new Promise((resolve, reject) => {
 const s = document.createElement('script');
-s.src = 'pdf-fonts.js'; s.onload = resolve;
+s.src = WandBrand.pdfFonts(); s.onload = resolve;
 s.onerror = () => { s.remove(); WandExport._pdfFontsPromise = null; reject(new Error('Die Schriften für das PDF konnten nicht geladen werden.')); };
 document.head.append(s);
 }));
@@ -103,7 +103,8 @@ for (let i = 0; i < rows.length; i += 100) blocks.push(`${rows.slice(i, i + 100)
 const map = `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Wk def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n${blocks.join('\n')}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend`;
 ctx.assign(f.ref, ctx.obj({ Type: 'Font', Subtype: 'Type3', Name: f.key, FontBBox: [-300, -400, 2200, 1300], FontMatrix: [0.001, 0, 0, 0.001, 0, 0],
 CharProcs: procs, Encoding: { Type: 'Encoding', Differences: diff }, FirstChar: first, LastChar: last, Widths: widths,
-ToUnicode: ctx.register(ctx.flateStream(map)), Resources: {} }));
+ToUnicode: ctx.register(ctx.flateStream(map)), Resources: {},
+...(f.data.name ? { FontDescriptor: ctx.register(ctx.obj({ Type: 'FontDescriptor', FontName: f.data.name, Flags: f.name === 'serif' ? 98 : 32, ItalicAngle: f.name === 'serif' ? -12 : 0 })) } : {}) }));      // the name a PDF reader shows
 }
 };
 return kit;

@@ -100,13 +100,15 @@ if (window.WandFull && WandFull.stepAside) WandFull.stepAside(false);
 };
 WandImagePool._toast = function(msg, ms = 0) {
 const el = WandImagePool._toastEnsureNode();
-msg = WandImagePool._toastAlso(msg);
+msg = WandImagePool._toastLess(WandImagePool._toastAlso(msg));
+if (!msg) { WandImagePool._toastDismiss(); return; }
 el.textContent = String(msg || '');
 el.classList.add('show');
 el.classList.remove('has-action');
 WandImagePool._toastSchedule(Math.max(ms, WandImagePool._toastDurationFor(msg)));
 };
 WandImagePool._toastAlso = msg => msg;
+WandImagePool._toastLess = msg => msg;
 WandImagePool._toastDurationFor = function(msg) {
 const words = String(msg || '').trim().split(/\s+/).filter(Boolean).length;
 return Math.min(8000, Math.max(2500, 2000 + 60 * words));
@@ -118,7 +120,8 @@ el.classList.add('has-action');
 el.innerHTML = '';
 const span = document.createElement('span');
 span.className = 'wand-pool-toast-msg';
-span.textContent = String(WandImagePool._toastAlso(message) || '');
+const all = String(WandImagePool._toastAlso(message) || '');
+span.textContent = WandImagePool._toastLess(all) || all;      // beside a button something has to stand
 const btn = document.createElement('button');
 btn.type = 'button';
 btn.className = 'wand-pool-toast-action';

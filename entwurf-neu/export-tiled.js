@@ -146,7 +146,7 @@ const open = model.frames.filter(WandExport.nailGap), crosses = WandExport.print
 let y = boxY + boxH + 32;
 ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Den Balken unten nachmessen.',
 'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
-'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
+WandBrand.studio() ? 'Das nächste Blatt so auflegen, dass die grünen Kreuze genau übereinander liegen. Dann festkleben.' : 'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
 'Schablone mit der Wasserwaage ausrichten und an die Wand kleben. Zwei Masse nachprüfen.',
 crosses ? `Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${halt.length ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.` : open.length || !model.hung ? 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Zu bohren ist nichts mehr.'].forEach((t, i) => {
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
@@ -209,7 +209,7 @@ kit.text(page, beside, M + 44, M - 11.5, { size: 9, color: S.quiet });
 kit.text(page, 'Massstab 1:1, nicht skalieren', W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
 if (exportModel.room) kit.text(page, WandExport.sides(exportModel).foot, W - M, H - M + 15, { size: 9, font: 'bold', align: 'right' });
 if (t.hasDrillPointNearEdge) kit.text(page, 'Ein Bohrloch liegt nah am Blattrand: auch auf dem Nachbarblatt prüfen.', M, H - M + 15, { size: 9, font: 'bold', color: S.alarm });
-else kit.text(page, 'Blaue Kreuze übereinander legen, dann kleben.', M, H - M + 15, { size: 9, color: S.quiet });
+else kit.text(page, WandBrand.studio() ? 'Grüne Kreuze übereinander legen, dann kleben.' : 'Blaue Kreuze übereinander legen, dann kleben.', M, H - M + 15, { size: 9, color: S.quiet });
 }
 kit.finish();
 return doc.save();

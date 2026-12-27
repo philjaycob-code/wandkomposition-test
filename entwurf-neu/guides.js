@@ -407,6 +407,7 @@ if (snapY) parts.push(`${SNAP_POINT_LABELS[snapY.snapPoint]} → ${snapY.guide.n
 }
 return html;
 }
+const _rulerFont = () => (window.WandBrand && WandBrand.studio() ? _uiFont() : 'system-ui');
 function renderRulers() {
 const topRuler = document.getElementById('ruler-top');
 const leftRuler = document.getElementById('ruler-left');
@@ -452,7 +453,7 @@ ctx.lineTo(px + 0.5, rulerH - tickH);
 ctx.stroke();
 if (isMajor && s > 0.5) {
 ctx.fillStyle = '#555';
-ctx.font = `${Math.max(8, Math.min(11, s * 3))}px system-ui`;
+ctx.font = `${Math.max(8, Math.min(11, s * 3))}px ${_rulerFont()}`;
 ctx.textAlign = 'center';
 ctx.fillText(String(x), px, rulerH - tickH - 2);
 }
@@ -503,7 +504,7 @@ ctx.lineTo(rulerW - tickW, py + 0.5);
 ctx.stroke();
 if (isMajor && s > 0.5) {
 ctx.fillStyle = '#555';
-ctx.font = `${Math.max(8, Math.min(11, s * 3))}px system-ui`;
+ctx.font = `${Math.max(8, Math.min(11, s * 3))}px ${_rulerFont()}`;
 ctx.save();
 ctx.translate(rulerW - tickW - 2, py);
 ctx.rotate(-Math.PI / 2);

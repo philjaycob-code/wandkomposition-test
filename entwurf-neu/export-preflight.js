@@ -58,6 +58,7 @@ frameName: f.name,
 actionLabel: 'Rahmen anpassen',
 });
 }
+const onRail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));
 for (const dp of WandExport.shownHoles(f)) {                        // Zuhause: an assumed hole is no finding
 const x = dp.absXMm;
 const y = dp.absYMm;
@@ -66,7 +67,7 @@ if (outside) {
 issues.push({
 severity: 'critical',
 type: 'drill-point-outside-wall',
-message: `"${f.name}": Bohrpunkt liegt ausserhalb der Wand ` +
+message: `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
 `(${len(x / 10)} / ${len(y / 10)}).`,
 frameId: f.id,
 frameName: f.name,
@@ -79,7 +80,7 @@ if (fromEdgeMm < EDGE_TOO_CLOSE_MM) {
 issues.push({
 severity: 'warning',
 type: 'drill-point-near-wall-edge',
-message: `"${f.name}": Bohrpunkt nur ${fromEdgeMm.toFixed(0)} mm vom Wandrand. ` +
+message: `"${f.name}": ${onRail ? 'Der Haken liegt' : 'Bohrpunkt'} nur ${fromEdgeMm.toFixed(0)} mm vom Wandrand. ` +
 `Empfohlen: mindestens ${EDGE_TOO_CLOSE_MM} mm Abstand.`,
 frameId: f.id,
 frameName: f.name,

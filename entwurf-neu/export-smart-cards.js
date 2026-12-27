@@ -43,7 +43,7 @@ continue;
 [[WandExport.sides(model).leftEdge, r.fromLeftMm], ['vom Boden', r.fromFloorMm]].forEach(([t, v], i) => {
 const bx = S.m + i * (half + 12);
 kit.box(page, bx, my, half, 92, i ? S.blue : S.yellow, 16);
-if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 48, r.edgeFloorMm, units, { size: 21, color: '#ffffff', line: 52 });
+if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 48, r.edgeFloorMm, units, { size: 21, color: '#ffffff', line: 52, max: half - 36 });
 else kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
 kit.text(page, v == null ? 'vom Boden: Aufhänger abziehen' : t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
 });
@@ -54,8 +54,8 @@ if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 123, WandExport.upTo(
 kit.text(page, t, bx + 18, my + 138, { size: 9, color: S.quiet });
 });
 let by = my + 172;
-if (r.cable || r.flue) {                                            // one box for both: a card has room for one
-const lines = [...(r.cable ? [`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`] : []), ...(r.flue ? [WandZones.flueText(r.flue)] : [])].flatMap(t => kit.wrap(t, cw - 32, { size: 10.5, font: 'bold' }));
+if (WandExport.risky(r)) {                                            // one box for both: a card has room for one
+const lines = [...(r.no || []).map(t => WandExport.noText(r, t, true)), ...(r.cable ? [`Hier könnte eine Leitung liegen (${r.cable}). Vor dem Bohren mit dem Ortungsgerät prüfen.`] : []), ...(r.flue ? [WandZones.flueText(r.flue)] : [])].flatMap(t => kit.wrap(t, cw - 32, { size: 10.5, font: 'bold' }));
 kit.box(page, S.m, by - 4, cw, lines.length * 14 + 18, S.red, 12);
 lines.forEach((l, i) => kit.text(page, l, S.m + 16, by + 14 + i * 14, { size: 10.5, font: 'bold' }));
 by += lines.length * 14 + 28;

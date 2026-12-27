@@ -580,6 +580,21 @@ _meant = ids;
 try { F.forEach(f => { f.x += dx; }); const { pos, solved } = solve(ids); return new Map(ids.map((id, i) => [id, solved ? pos[id].x : x[i] + dx])); }
 finally { _meant = null; F.forEach((f, i) => { f.x = x[i]; }); if (state.ui) state.ui._lastSolvedPos = last; }
 }
+function wouldHangAt(width) {
+const wall = state.wall, ui = state.ui = state.ui || {}, was = wall.width, { _lastSolvedPos: last, _ledgeMoved: onto } = ui;
+const things = WandZones.list(state), all = [...state.frames, ...things], at = all.map(q => [q, q.x, q.y]), from = things.map(z => [z, z.from]), kept = things.map(z => [z, WandZones.kept(z, wall)]).filter(q => q[1]);
+try {
+wall.width = width;
+for (const [z, figures] of kept) WandZones.keep(z, figures, wall);
+if (window.WandLedge) WandLedge.follow(state);
+for (const pos of [() => solve().pos, () => (_comeBack([]) || { pos: {} }).pos]) for (const [id, p] of Object.entries(pos())) Object.assign(getFrame(id), { x: p.x, y: p.y });
+return new Map(all.map(q => [q.id, { x: q.x, y: q.y }]));
+} finally {
+wall.width = was; ui._lastSolvedPos = last; ui._ledgeMoved = onto;
+for (const [q, x, y] of at) Object.assign(q, { x, y });
+for (const [z, f] of from) if (f) z.from = f; else delete z.from;
+}
+}
 const _legacyKeeps = now => now.rules.filter(c => now.hold.has(c.id) || (c.priority <= 2 && !_isKiwiOnlyRule(c)));
 function _legacyWithRules(moved, now) {
 const r = solveLegacy(moved), from = [..._then.at.values()], keeps = _legacyKeeps(now), room = window.WandSolver && WandSolver.room(state, from, _chosen(moved).along);
@@ -974,9 +989,13 @@ const line = { ...f };
 enforceStaircaseLineLock(line);
 return Math.abs(line.y - f.y) < _DROP_TOL;
 }
-function _fetchBack(hand) {
+function _comeBack(hand) {
 if (!window.WandSolver || !WandSolver.isKiwiAvailable()) return null;
-const { hung } = WandMounting.get(state), { pos, moves } = WandSolver.fetchBack(state, { stays: id => hand.includes(id) || !!hung[id], fits: _mayComeBack });
+const { hung } = WandMounting.get(state);
+return WandSolver.fetchBack(state, { stays: id => hand.includes(id) || !!hung[id], fits: _mayComeBack });
+}
+function _fetchBack(hand) {
+const { pos, moves } = _comeBack(hand) || { moves: [] };
 if (!moves.length) return null;
 for (const [id, p] of Object.entries(pos)) Object.assign(getFrame(id), p);
 (state.ui = state.ui || {})._lastSolvedPos = Object.fromEntries(state.frames.map(f => [f.id, { x: f.x, y: f.y }]));
@@ -994,8 +1013,19 @@ function _unsaid(msg) {
 const open = (_moment || []).filter(b => !String(msg).includes(b.text) && !(b.over && /übereinander|liegt jetzt über/.test(msg)));      // what lies on what: once, in whichever words
 return open.length ? { text: open.map(b => b.text).join(' '), rules: open.flatMap(b => b.rules).filter(c => state.constraints.includes(c)) } : null;
 }
+function _notTwice(msg) {
+const f = window.WandHome && WandHome.on() && WandCard.frame(), box = f && document.getElementById('fe-warnings');
+if (!box || !msg.includes('liegen übereinander.') || msg.includes(WandChecks.MORE.over)) return msg;
+_renderSingleWarnings(f);                                  // the message comes before the card is drawn anew
+for (const chip of box.children) {
+const r = chip.getBoundingClientRect(), on = r.height && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+if (on && chip.contains(on) && chip.textContent.endsWith('liegen übereinander.')) msg = msg.replace(chip.textContent, '').replace(/  +/g, ' ').trim();
+}
+return msg;
+}
 if (window.WandImagePool) {
 WandImagePool._toastAlso = msg => { const b = _unsaid(msg); return b ? `${msg} ${b.text}` : msg; };
+WandImagePool._toastLess = _notTwice;
 }
 function _noteFrames() {
 const nail = window.WandNail && WandNail._typed, typed = nail && structuredClone(nail);      // figures of nail points not complete yet: a turned picture drops them (hardware.js)
@@ -1440,17 +1470,20 @@ return { x: (svgX - state.view.panX) / s, y: (svgY - state.view.panY) / s };
 }
 function scale(cm) { return cm * state.view.pxPerCm * state.view.zoom; }
 const _nameCtx = document.createElement('canvas').getContext('2d');
+let _nameFam = '';
+const _uiFont = () => _nameFam || (_nameFam = getComputedStyle(document.body).fontFamily);
+const _uiWidth = (text, size) => (WandBrand.studio() ? _nameCtx.measureText(text.replace(/\d/g, '')).width + size * (0.6 * (text.match(/\d/g) || []).length + 0.07 * (text.match(/ /g) || []).length) : _nameCtx.measureText(text).width);
 function _fitName(name, width, size) {
-_nameCtx.font = `700 ${size}px Onest, system-ui, sans-serif`;
-const fits = t => _nameCtx.measureText(t).width <= width - 6;
+_nameCtx.font = `700 ${size}px ${_uiFont()}`;
+const fits = t => _uiWidth(t, size) <= width - 6;
 if (fits(name)) return name;
 let n = name.length;
 while (n > 1 && !fits(name.slice(0, n).trimEnd() + '…')) n--;
 return n >= 4 ? name.slice(0, n).trimEnd() + '…' : '';
 }
 function _fitsText(text, width, size, weight = 400) {
-_nameCtx.font = `${weight} ${size}px Onest, system-ui, sans-serif`;
-return _nameCtx.measureText(text).width <= width - 6;
+_nameCtx.font = `${weight} ${size}px ${_uiFont()}`;
+return _uiWidth(text, size) <= width - 6;
 }
 function _onPictureKey(e) {
 const g = e.target.closest && e.target.closest('.frame-key');
@@ -3176,8 +3209,8 @@ const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(
 return `<p class="nail-line"><b>${name}:</b> ${L(x)} von links, ${L(state.wall.height - y)} ab Boden</p>
       <p class="nail-more">${L(state.wall.width - x)} von rechts, ${cut > 0.05 ? `${L(y - cut)} von der Schräge` : `${L(y)} von der Decke`}</p>`;
 }).join('');
-const unknown = _asksForNail() ? WandNail.unknown(f) : null;
-document.getElementById('fe-drill-info').innerHTML = (unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml)
+const unknown = _asksForNail() ? WandNail.unknown(f) : null, high = n ? WandShape.insteadOfHoles(f, mounts.map(m => ({ x: f.x + m.x, y: f.y + m.y }))) : '';
+document.getElementById('fe-drill-info').innerHTML = (unknown ? `<p class="nail-line">${unknown}</p>` : high ? `<p class="nail-line">${escHtml(high)}</p>` : drillHtml)
 + (WandExport.noDrill(f, state) ? `<p class="nail-line"><b>${WandExport.noDrillText({ noDrill: true })}</b></p>` : '');
 }
 const _FIGURES = { 'fe-width': 'width', 'fe-height': 'height', 'fe-x': 'x', 'fe-y': 'y' };
@@ -3576,10 +3609,11 @@ if (s.zoneId && !s.wallId && (cableAt.has(s.zoneId) || (s.level === 'danger' && 
 warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
 }
 }
-el.innerHTML = warnings.filter((w, i) => warnings.findIndex(q => q.text === w.text) === i).map(w => {      // two things of one name: one sentence
+const html = warnings.filter((w, i) => warnings.findIndex(q => q.text === w.text) === i).map(w => {      // two things of one name: one sentence
 const cls = 'inspector-warning-chip' + (w.severity === 'error' ? ' warn-error' : '');
 return `<div class="${cls}">${escHtml(w.text)}</div>`;
 }).join('');
+if (el._html !== html) el.innerHTML = el._html = html;                      // read aloud in Zuhause: only when it says something else
 el.style.display = warnings.length ? '' : 'none';
 }
 function _renderMultiGroupStatus(frames) {
@@ -4110,8 +4144,9 @@ function setWallSize(width, height, sure = width !== state.wall.width) {
 const bad = wallSizeProblem(width, height);
 if (bad) { showRuleToast(bad.text); return false; }
 const same = width === state.wall.width && height === state.wall.height;
-if (same && (!sure || state.wall.widthConfirmed === width)) return true;
 if (!same && !WandPlan.allowWallSize(width, height)) return false;
+const other = sure && WandMounting.setWidth(null);                    // the answer to the width that was measured in "Aufhängen" and not taken over
+if (same && (!sure || state.wall.widthConfirmed === width)) { if (other) refreshUI(); return true; }
 const was = state.wall.height, before = state.wall.width, kept = same ? [] : WandZones.list(state).map(z => [z, WandZones.kept(z, state.wall)]).filter(q => q[1]).map(([z, k]) => [z, k, WandZones.unmet(z, k, state.wall), WandZones.sides(z, state.wall).top]), went = [], atEdge = [], inWay = [], inSlope = [];
 const places = new Map(WandZones.list(state).map(z => [z.id, { x: z.x, y: z.y, width: z.width, height: z.height }]));
 const apart = window.WandRoom ? WandRoom.closingGap(state, state.activeWallId) : 0;
@@ -4139,7 +4174,8 @@ const side = !same && width < before && WandChecks.onlyWarns() && window.WandRea
 const home = !!window.WandHome && WandHome.on(), moved = inWay.map(q => q[0]);
 const first = [home ? WandRoomPage.allInTheWay(inWay) : '', home ? WandZones.meetingText(WandZones.meeting(moved, WandZones.list(state), places)) : '', inSlope.length ? `${WandZones.names(inSlope)} ${inSlope.length === 1 ? 'ragt' : 'ragen'} jetzt in die Schräge.` : ''].filter(Boolean).join(' ');
 const gap = window.WandRoomUI ? WandRoomUI.gapNews(apart) : '';      // a closed room whose walls do not meet any more (NR-5)
-const text = [first, WandZones.keptText(went, atEdge, !!(first || high || side || gap)), high, side, gap].filter(Boolean).join(' ');
+const along = WandZones.keptText(went, atEdge, !!(first || high || side || gap)), text = [first, along, high, side, gap].filter(Boolean).join(' ');
+setWallSize.said = [first, along, gap].filter(Boolean).join(' ');      // all but the pictures: "Aufhängen" says it on its own screen and calls the pictures as it does there
 if (text) showRuleToast(text, went.length || atEdge.length ? Math.min(12000, 300 * text.split(' ').length) : 0);      // several things at once: time to read them
 return true;
 }
@@ -4809,16 +4845,20 @@ if (!state.frames.length) { container.innerHTML = '<span class="text-muted">Kein
 if (rail) { container.innerHTML = renderRailCordTable(); return; }
 const datums = window.WandDatums ? WandDatums.list(state) : [];
 const off = q => (WandExport.noDrill(q, state) ? `<br><b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : '');
+const none = (name, why) => `<tr class="drill-none"><td>${name}</td><td colspan="${4 + datums.length}">${escHtml(why)}</td></tr>`;
 const rows = state.frames.flatMap(f => {
 const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 const mounts = getFrameDrillMounts(f);
 const st = window.WandHardware ? WandHardware.frameStatus(f) : 'measured';
 const mark = st === 'measured' ? '' : ` <span class="drill-est" title="Aufhängung ${WandHardware.STATUS_LABELS[st]}">~</span>`;
+const high = WandShape.insteadOfHoles(f, mounts.map(m => ({ x: f.x + m.x, y: f.y + m.y }))), who = label => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color};margin-right:4px"></span>${label}${ft ? ` <span style="color:#999">(${escHtml(ft.name)})</span>` : ''}${off(f)}`;
+if (WandExport.hangs(f, state)) return [none(who(escHtml(f.name)), 'Hängt schon, kein Loch nötig')];
+if (high && mounts.length) return [none(who(escHtml(f.name)), high)];
 return mounts.map((m, i) => {
 const absX = f.x + m.x, absY = f.y + m.y;
 const label = (mounts.length > 1 ? `${escHtml(f.name)} #${i+1}` : escHtml(f.name)) + mark;
 return `<tr>
-        <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color};margin-right:4px"></span>${label}${ft ? ` <span style="color:#999">(${escHtml(ft.name)})</span>` : ''}${off(f)}</td>
+        <td>${who(label)}</td>
         <td class="val">${WandUnits.formatValue(absX)}</td>
         <td class="val">${WandUnits.formatValue(state.wall.width - absX)}</td>
         <td class="val">${WandUnits.formatValue(absY)}</td>
@@ -4826,10 +4866,10 @@ return `<tr>
 `<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, absX, absY)))}</td>`).join('')}
       </tr>`;
 });
-}).join('') + (window.WandLedge ? WandLedge.list(state) : []).flatMap(z => WandLedge.screws(z).map((p, i) => `<tr class="drill-ledge">
+}).join('') + (window.WandLedge ? WandLedge.list(state) : []).flatMap(z => (WandExport.hangs(z, state) ? [none(escHtml(z.label), 'Hängt schon, kein Loch nötig')] : WandLedge.screws(z).length && WandShape.insteadOfHoles(z, WandLedge.screws(z)) ? [none(`${escHtml(z.label)}${off(z)}`, WandShape.insteadOfHoles(z, WandLedge.screws(z)))] : WandLedge.screws(z).map((p, i) => `<tr class="drill-ledge">
         <td>${escHtml(z.label)} #${i + 1}${off(z)}</td><td class="val">${WandUnits.formatValue(p.x)}</td><td class="val">${WandUnits.formatValue(state.wall.width - p.x)}</td>
         <td class="val">${WandUnits.formatValue(p.y)}</td><td class="val">${WandUnits.formatValue(state.wall.height - p.y)}</td>${datums.map(d =>
-`<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, p.x, p.y)))}</td>`).join('')}</tr>`)).join('');
+`<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, p.x, p.y)))}</td>`).join('')}</tr>`))).join('');
 container.innerHTML = `
     <table class="drill-table">
       <thead><tr><th>Bild</th><th>X li.</th><th>X re.</th><th>Y Dck</th><th>Y Bod</th>${datums.map(d =>
@@ -4997,6 +5037,7 @@ if (!window.WandConflicts) return;
 const ids = WandConflicts.current(state);
 const ov = document.getElementById('conflict-overlay');
 if (!ids.length || !ov) return;
+if (window.WandHangMode && WandHangMode.on()) { WandHangMode.conflict = true; return; }      // everything behind that mode is at rest: it says so and brings the dialog when it is left (hang-mode.js)
 const newestId = state.ui._conflict ? state.ui._conflict.newestId : null;
 const { base, options } = WandConflicts.buildOptions(state, ids, newestId);
 state.ui._conflictOptions = { ids, options };
@@ -5114,7 +5155,7 @@ if (Math.abs(newVal - oldVal) < 0.01) { closeInlineEdit(); return; }
 const fA = getFrame(frameAId);
 const fB = getFrame(frameBId);
 if (!fA || !fB) { closeInlineEdit(); return; }
-if (fA.locked && fB.locked && window.WandHome && WandHome.on()) {
+if (fA.locked && fB.locked) {
 closeInlineEdit();
 showRuleToast(`„${fA.name}“ und „${fB.name}“ sind gesperrt. Entsperre eines davon, dann lässt sich der Abstand ändern.`);
 return;
@@ -5488,6 +5529,7 @@ updateViolations();
 updateWallTypeUI();
 updateSettingsUI();
 window.addEventListener('resize', fitView);
+if (WandBrand.studio()) document.fonts.addEventListener('loadingdone', () => { if (!(state.drag && state.drag.active)) render(); });
 document.getElementById('btn-undo').onclick = undo;
 document.getElementById('btn-redo').onclick = redo;
 document.addEventListener('keydown', (e) => {

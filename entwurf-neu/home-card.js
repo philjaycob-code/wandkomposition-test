@@ -587,6 +587,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div class="hc-row hc-acts"><button type="button" class="btn btn-secondary" id="hc-copy" title="Duplizieren" aria-label="Duplizieren">${WandIcons.svg('copy', 17)}<span>Kopie</span></button><button type="button" class="btn btn-secondary hc-delete" id="hc-delete" title="Löschen">${WandIcons.svg('trash', 17)}<span>Löschen</span></button></div>`;
 editor.insertBefore(card, single);
 document.getElementById('hc-notes').append(document.getElementById('fe-warnings'));
+document.getElementById('fe-warnings').setAttribute('role', 'status');      // the message on the wall leaves out what stands here (_notTwice in app.js)
 document.getElementById('hc-gaps').append(document.getElementById('fe-distance-rules-section'));
 const on = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
 const noWrong = but => { for (const i of document.querySelectorAll('#hc-pane-lage [aria-invalid]')) if (i !== but) WandHome.fieldError(i, null, '.hc-figures'); };

@@ -50,9 +50,11 @@ g.beginPath(); g.moveTo(W * 0.14, H * (0.2 + rnd() * 0.5)); g.lineTo(W * 0.86, H
 g.globalAlpha = 1;
 const fs = Math.max(13, Math.round(m * 0.055));
 g.fillStyle = '#5c6066'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-g.font = `600 ${fs}px system-ui, -apple-system, sans-serif`;
+const fam = window.WandBrand && WandBrand.studio() ? getComputedStyle(document.body).fontFamily : 'system-ui, -apple-system, sans-serif';
+g.font = `600 ${fs}px ${fam}`;
+if (window.WandBrand && WandBrand.studio()) g.wordSpacing = `${fs * 0.05}px`;      // --word-gap of theme-home.css, for both lines
 g.fillText(String(frame.name || ''), W / 2, H - fs * 1.5, W * 0.9);
-g.font = `${Math.round(fs * 0.72)}px system-ui, -apple-system, sans-serif`;
+g.font = `${Math.round(fs * 0.72)}px ${fam}`;
 g.fillStyle = '#8a8f96';
 g.fillText(frame.sizeLabel || '', W / 2, H - fs * 0.5, W * 0.9);
 const tex = new THREE.CanvasTexture(c);

@@ -1047,7 +1047,12 @@ return false;
 }
 };
 WandProjects.saveNow = function() {
-return window.WandAutosave && WandAutosave.on() ? WandAutosave.now() : WandProjects.saveCurrentProject();
+if (window.WandAutosave && WandAutosave.on()) return WandAutosave.now();
+const gap = WandRoomUI.gap(), corner = WandRoomUI.pending();
+if (!WandAutosave.take()) return false;                              // what stands in the field somebody is in counts, the open sheet of a corner as well; refused, the field, the sheet or a message says why (SV-2)
+const saved = WandProjects.saveCurrentProject();
+if (saved && corner) WandProjects._showToast(WandRoomUI.savedText(gap));
+return saved;
 };
 WandProjects.saveCurrentProjectAs = function(nameArg) {
 WandProjects.ensureProjectState();

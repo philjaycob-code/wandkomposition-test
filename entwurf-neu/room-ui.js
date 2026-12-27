@@ -323,8 +323,37 @@ if (changed && window.WandProjects) WandProjects.markProjectDirty();           /
 WandRoomUI.afterRestore = function (d) {
 if (!window.WandRoom || !state.activeWallId) return;
 _ruRowBack(d);
-for (const w of WandWalls.list(state)) if (w.data && w.data.wall && d.colours && _ruKey(w) in d.colours) w.data.wall.color = d.colours[_ruKey(w)];
+for (const w of WandWalls.list(state)) if (w.data && w.data.wall && d.colours && _ruKey(w) in d.colours && (w.data.wall.color || null) !== (d.colours[_ruKey(w)] || null)) w.data.wall.color = d.colours[_ruKey(w)];      // only another one: written over a missing one, null made the step differ from itself
+_ruSheetAgain();
 };
+function _ruSame(el) {
+if (el.id) return `#${el.id}`;
+if (el.name) return `[name="${el.name}"][value="${el.value}"]`;
+const data = el.getAttributeNames().find(n => n.startsWith('data-'));
+return data ? `[${data}="${CSS.escape(el.getAttribute(data))}"]` : null;
+}
+function _ruSheetAgain() {
+const what = WandRoomUI._sheet;
+if (!what || _ruHome()) return;
+const ok = what.mode === 'corner' ? !!_ruCorner(what.wallId) : what.mode === 'band' ? !!WandRoom.row(state, state.activeWallId) : WandRoomUI.offers(what.side).length > 0;
+if (!ok) return WandRoomUI.closeSheet();
+const box = document.getElementById('room-body'), had = document.activeElement, at = box.contains(had) ? _ruSame(had) : null;
+const byHand = i => (i.options ? i.value !== ([...i.options].find(o => o.defaultSelected) || i.options[0]).value : i.value !== i.defaultValue || i.checked !== i.defaultChecked || 'set' in i.dataset);
+const typed = what.mode === 'corner' ? [] : [...box.querySelectorAll('input, select')].filter(byHand).map(i => [_ruSame(i), i]);
+WandRoomUI.openSheet({ ...what, changed: false }, true);
+for (const [q, was] of typed) {
+const i = box.querySelector(q);
+if (!i) continue;
+if (i.options) { if (i.id.startsWith('band-') ? i.length === was.length : [...i.options].some(o => o.value === was.value)) i.value = was.value; continue; }      // "Von" and "Bis" count the walls of the row
+if (/radio|checkbox/.test(i.type)) { i.checked = was.checked; continue; }
+i.defaultValue = was.defaultValue; i.value = was.value; Object.assign(i.dataset, was.dataset);
+}
+if (typed.length) WandRoomUI._sheetChanged();
+if (!had || document.contains(had)) return;
+const to = at && box.querySelector(at);
+if (to) to.focus({ preventScroll: true });
+if (!to || document.activeElement !== to) document.getElementById('room-overlay').firstElementChild.focus({ preventScroll: true });      // gone, or not seen now ("Anderer Winkel" after a step to 90°)
+}
 function _ruRowBack(d) {
 const me = WandWalls.active(state), room = WandWalls.rooms(state).find(r => r.id === me.roomId);
 if (!d.room) { if (WandRoom.row(state, me.id)) WandRoom.separate(state, me.id); return; }
@@ -427,7 +456,7 @@ const last = row.wallIds.length - 1, at = what && what.from && what.from.mode ==
 if (at >= 0 && at < last) return [at, at + 1];
 return row.closed ? [0, last] : me < last ? [me, me + 1] : [me - 1, me];
 }
-WandRoomUI._openBand = function (box, title) {
+WandRoomUI._openBand = function (box, title, again) {
 const row = WandRoom.row(state, state.activeWallId), u = WandUnits.unitLabel(), v = cm => _ruNum(WandUnits.cmToDisplay(cm));
 const name = id => `${WandRoom.letter(state, id)}`, [from, to] = _ruBandSpan(row, WandRoomUI._sheet);
 const pick = (id, label, on) => `<label class="room-field">${label}<select id="${id}">${row.wallIds.map((w, i) => `<option value="${i}"${i === on ? ' selected' : ''}>Wand ${name(w)}</option>`).join('')}</select></label>`;
@@ -443,7 +472,7 @@ box.innerHTML = `<div class="room-band-view" id="room-band-view"></div><p class=
     <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Platzieren</button></div>`;
 document.getElementById('room-overlay').style.display = 'flex';
 WandRoomUI._bandChanged();
-document.getElementById('band-count').focus();
+if (!again) document.getElementById('band-count').focus();
 };
 function _ruBandHtml(what) {
 const row = WandRoom.row(state, state.activeWallId), [from, to] = _ruBandSpan(row, what);
@@ -611,12 +640,12 @@ function _ruAngle() {
 const r = document.querySelector('input[name="room-corner"]:checked');
 return (r && +r.value) || WandRoom.cleanAngle(_ruFig(document.getElementById('room-angle').value));
 }
-WandRoomUI.openSheet = function (what) {
+WandRoomUI.openSheet = function (what, again) {
 const box = document.getElementById('room-body'), title = document.getElementById('room-title'), letter = id => WandRoom.letter(state, id);
 if (what.mode === 'room') return window.WandRoomPage ? WandRoomPage.enter(what.zone ? 'ein' : 'wand', what.zone || what.side) : false;
 if (_ruHome()) return _ruPage(what);
 WandRoomUI._sheet = what;
-if (what.mode === 'band') return WandRoomUI._openBand(box, title);
+if (what.mode === 'band') return WandRoomUI._openBand(box, title, again);
 if (what.mode === 'join') {
 const me = WandWalls.active(state), row = me && WandRoom.row(state, me.id);      // no rooms yet: they begin when the wall is joined
 const free = !me ? [] : WandWalls.wallsOf(state, me.roomId).filter(w => w.id !== me.id && !WandRoom.row(state, w.id) && WandRoom.joinable(state, w.id));
@@ -643,16 +672,20 @@ box.innerHTML = `${_ruCornerFields(row.corners[i])}<p class="room-bad" id="room-
 }
 document.getElementById('room-overlay').style.display = 'flex';
 WandRoomUI._sheetChanged();
-(document.getElementById('room-width') || document.querySelector('input[name="room-corner"]:checked')).focus();
+if (!again) (document.getElementById('room-width') || document.querySelector('input[name="room-corner"]:checked')).focus();
 };
 WandRoomUI.unitsHtml = () => `<div class="room-units" role="group" aria-label="Masse in">${[['metric', 'cm', 'Zentimeter'], ['imperial', 'Zoll', 'Fuss und Zoll']].map(([v, t, long]) => `<button type="button" class="room-unit" data-room-unit="${v}" title="${long}" aria-label="${v === 'metric' ? 'cm' : long}" aria-pressed="${WandUnits.getSystem() === v}">${t}</button>`).join('')}</div>`;
 const _ruPlusSign = n => _rpLine('<path d="M12 5v14M5 12h14"/>', 24, n);
 const _ruLen = (id, label, cm) => `<label class="rp-fig"><span>${label}</span><span class="rp-fig-in"><input type="text" ${WandUnits.tape() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" value="${cm == null ? '' : escHtml(WandUnits.formatInputValue(cm))}"${cm == null ? '' : ` data-cm="${cm}"`} id="${id}">${_rpUnit() ? `<i>${_rpUnit()}</i>` : ''}</span></label>`;
 const _ruPick = (id, label, options) => `<label class="rp-fig"><span>${label}</span><span class="rp-fig-in"><select id="${id}">${options}</select></span></label>`;
+function _ruOwnColour(z) {
+const now = WandZones.builtIn(z) && zoneColourOf(z), from = WandFurniture.OPENINGS[z.kind] || (z.furniture && WandFurniture.MODELS[z.furniture.model]);
+return !!now && now !== from.color;
+}
 function _ruSmall(d, k) {
 const w = d.wall, box = (f, c) => `<rect class="${c}" x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}"/>`;
 const dark = WandHome.wallLum(d) < 0.25;                                       // above WALL_DARK: from here on the light one is the clearer of the two
-return `<svg${dark ? ' class="is-dark"' : ''} viewBox="0 0 ${_ruNum(w.width)} ${_ruNum(w.height)}" ${typeof k === 'string' ? `style="width: ${k}"` : `width="${_ruNum(w.width * k)}" height="${_ruNum(w.height * k)}"`} aria-hidden="true"><path class="is-wall" d="M${WandShape.outline(w).map(p => p.map(_ruNum).join(' ')).join('L')}Z" fill="${WandHome.wallFill(d)}"/>${WandZones.list(d).filter(z => !WandZones.isArea(z)).map(z => box(z, 'is-thing')).join('')}${d.frames.map(f => box(f, 'is-picture')).join('')}</svg>`;
+return `<svg${dark ? ' class="is-dark"' : ''} viewBox="0 0 ${_ruNum(w.width)} ${_ruNum(w.height)}" ${typeof k === 'string' ? `style="width: ${k}"` : `width="${_ruNum(w.width * k)}" height="${_ruNum(w.height * k)}"`} aria-hidden="true"><path class="is-wall" d="M${WandShape.outline(w).map(p => p.map(_ruNum).join(' ')).join('L')}Z" fill="${WandHome.wallFill(d)}"/>${WandZones.list(d).filter(z => !WandZones.isArea(z)).map(z => (_ruOwnColour(z) ? WandFurniture.frontSvg(z, z.x, z.y, z.width, z.height) : box(z, 'is-thing'))).join('')}${d.frames.map(f => box(f, 'is-picture')).join('')}</svg>`;
 }
 function _ruCorner(wallId) {
 const row = WandRoom.row(state, state.activeWallId), n = row && row.wallIds.includes(wallId) && WandRoom.neighbours(state, wallId).right;
@@ -895,17 +928,20 @@ if (from !== undefined && WandRoomUI._sheet) WandRoomUI._sheet.changed = _ruOthe
 };
 function _ruBad(text) { const b = document.getElementById('room-bad'); b.textContent = text || ''; b.hidden = !text; if (text && _ruHome()) b.scrollIntoView({ block: 'nearest' }); return !!text; }
 const _ruGap = () => { const gap = WandRoom.closingGap(state, state.activeWallId); return gap > WandRoom.MEET_CM ? `Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf. Stimmen die Breiten und die Winkel? Planen kannst du trotzdem.` : ''; };
+WandRoomUI.gap = () => WandRoom.closingGap(state, state.activeWallId);
+WandRoomUI.savedText = before => [Math.abs(WandRoomUI.gap() - before) > 0.05 && _ruGap(), 'Projekt gespeichert.'].filter(Boolean).join(' ');
 function _ruOtherAngle() {
 const what = WandRoomUI._sheet, row = what && what.mode === 'corner' && WandRoom.row(state, what.wallId);
 return !!row && _ruAngle() !== row.corners[row.wallIds.indexOf(what.wallId)];
 }
-WandRoomUI.pending = () => !!WandRoomUI._sheet && !!WandRoomUI._sheet.changed && _ruOtherAngle();
+WandRoomUI.pending = () => !!WandRoomUI._sheet && !!WandRoomUI._sheet.changed && !!document.getElementById('room-angle') && _ruOtherAngle();      // a step back may have taken the fields away
 WandRoomUI.apply = function () {
 if (WandRoomUI._sheet.mode === 'band') return WandRoomUI.applyBand();
 const what = WandRoomUI._sheet, a = _ruAngle();
 if (a == null) return _ruBad('Gib die Ecke an: eine der drei Formen, die Strecke von Marke zu Marke oder den Winkel.');
 if (what.mode === 'corner' && _ruHome()) return WandRoomUI.turn(a);
 if (what.mode === 'corner') {
+if (!_ruOtherAngle()) return WandRoomUI.closeSheet();                          // the same again is no step: it would end "Wiederholen"
 WandRoom.setAngle(state, what.wallId, 'right', a);
 } else {
 if (_ruHome() && !WandRoomPage.keep()) return false;                           // a size typed for the open wall counts first
@@ -955,7 +991,7 @@ area.append(map);
 if (!_ruHome()) {                                                               // Zuhause has the tab "Wände" instead (room-page.js binds it)
 const ov = document.createElement('div');
 ov.id = 'room-overlay'; ov.className = 'print-overlay'; ov.style.display = 'none';
-ov.innerHTML = `<div class="print-content room-dialog" role="dialog" aria-labelledby="room-title"><div class="print-header"><h1 id="room-title"></h1><button type="button" id="btn-room-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 18)}</button></div><div id="room-body"></div></div>`;
+ov.innerHTML = `<div class="print-content room-dialog" tabindex="-1" role="dialog" aria-labelledby="room-title"><div class="print-header"><h1 id="room-title"></h1><button type="button" id="btn-room-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 18)}</button></div><div id="room-body"></div></div>`;
 document.body.append(ov);
 document.getElementById('btn-room-close').addEventListener('click', WandRoomUI.closeSheet);
 WandRoomUI.bind(ov);

@@ -148,7 +148,7 @@ y += boxH + 10;
 }
 const place = bands.map((b, i) => `${many ? `${title(i)}: schwarze` : 'Schwarze'} Linie ${len(b.lineFloorMm)} über dem Boden. Der Strich auf Blatt 1 kommt ${len(b.markMm)} ${words.left}`).join('. ');
 const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. Auf jedem Blatt den Balken nachmessen: genau 10 cm. Sonst nicht verwenden.',
-...(total > bands.length ? ['Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
+...(total > bands.length ? [WandBrand.studio() ? 'Ab Blatt 2 den linken Rand an der grünen Schnittlinie abschneiden. Diese Kante an die grüne Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.' : 'Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
 `An die Wand kleben, mit der Wasserwaage ausrichten. ${place}.${later ? ` Die Streifen liegen an der Wand teils übereinander: ${bands.map((b, i) => (b.after ? title(i) : '')).filter(Boolean).join(', ')} ${whenText}.` : ''}`,
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
 `Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];

@@ -64,7 +64,7 @@ const W = state.wall.width, H = state.wall.height;
 text.hidden = true;
 box.hidden = false;
 const home = !!(window.WandHome && WandHome.on());
-box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span>${escHtml(z.label)}${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
+box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span><span class="iez-name">${escHtml(z.label)}</span>${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
@@ -895,6 +895,12 @@ else return false;
 }
 return true;
 }
+let _zoneLate = null;
+function zoneFigureNow() {
+const take = _zoneLate;
+_zoneLate = null;
+return !take || take();
+}
 function initZonesUI() {
 const sel = document.getElementById('zone-kind-select');
 const btn = document.getElementById('btn-add-zone');
@@ -914,12 +920,15 @@ if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 
 const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
 if (!own || !field) return;
 const lost = WandUnits.sayUnread(e.target);            // no figure: never "emptied", which means something (screws)
-setTimeout(() => {
+zoneFigureNow();                                       // one before it that is still on its way
+_zoneLate = () => {
 const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
 if (!lost && updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
 const next = at && box.querySelector(`[data-f="${at}"]`);
 if (next) { next.focus(); if (next.select) next.select(); }
-}, 0);
+return !lost;
+};
+setTimeout(zoneFigureNow, 0);
 });
 document.getElementById('btn-mode-frames')?.addEventListener('click', () => setEditMode('frames'));
 document.getElementById('btn-mode-zones')?.addEventListener('click', () => setEditMode('zones'));
@@ -951,7 +960,8 @@ list.addEventListener('change', e => {
 const li = e.target.closest('.zone-item');
 const field = e.target.dataset.f;
 if (!li || !field) return;
-const ok = !WandUnits.sayUnread(e.target) && updateZoneField(li.dataset.zoneId, field, e.target.value);
+const lost = WandUnits.sayUnread(e.target), ok = !lost && updateZoneField(li.dataset.zoneId, field, e.target.value);
+if (lost) { _zoneLate = () => false; setTimeout(zoneFigureNow, 0); }      // saving right then stops, its message would cover this one
 e.target.blur();   // let the panel rebuild with the stored value
 if (ok) _commitZones(); else renderZonesPanel();
 });

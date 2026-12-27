@@ -111,15 +111,14 @@ if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width 
 return out;
 };
 const _WC_OVER = { right: 'über den rechten Rand der Wand hinaus', left: 'über den linken Rand der Wand hinaus', top: 'über die Decke hinaus', slope: 'über die Schräge hinaus', bottom: 'unter den Boden' };
-WandChecks.outsideText = function (hits, len = WandUnits.screenLength) {
-const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name));
+WandChecks.outsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} liegen nicht ganz auf der Wand.`;
 const [h] = hits;
 return h.whole ? `${name(h.i)} liegt ganz ausserhalb der Wand.` : `${name(h.i)} ragt ${len(h.over)} ${_WC_OVER[h.by]}.`;
 };
-WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength) {
-const name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name)), again = 'Miss die Wand nochmals.';
+WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
+const again = 'Miss die Wand nochmals.';
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hängen schon, liegen im Plan aber nicht ganz auf der Wand. ${again}`;
 const [h] = hits;
