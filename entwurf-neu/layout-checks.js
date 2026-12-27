@@ -246,7 +246,9 @@ out.push({ kind: 'implicit', check: 'ledge-end', label: 'Bilder stehen ganz auf 
 pass: true, status: over.length ? 'warn' : 'pass', failures: over });
 }
 if (window.WandRail && WandRail.isRail(s)) {
-const { aboveRail, crossings } = WandRail.findIssues(s, tol);
+const { aboveRail, crossings, noRail } = WandRail.findIssues(s, tol);
+if (WandRail.slope(s)) out.push({ kind: 'implicit', check: 'rail-slope', label: 'Über jedem Seil ist Platz für die Schiene',
+pass: noRail.length === 0, status: noRail.length ? 'fail' : 'pass', failures: noRail });
 out.push({ kind: 'implicit', check: 'rail-below', label: 'Alle Rahmen unter der Schiene',
 pass: aboveRail.length === 0, status: aboveRail.length ? 'fail' : 'pass', failures: aboveRail });
 out.push({ kind: 'implicit', check: 'rail-cords', label: 'Kein Seil läuft hinter einem fremden Bild',

@@ -64,7 +64,7 @@ const files = !all ? '' : go.walls.length === 1 ? `, eine Datei für Wand ${go.w
 const ways = rail ? [{ id: 'rail', icon: 'plan', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }]
 : [
 { id: 'plan', icon: 'plan', title: 'Plan mit allen Massen', text: no || (all ? 'Alle Wände in einer Datei, A4 zum Mitnehmen' : 'A4 zum Mitnehmen: Ansicht, Masse und Sicherheits-Check'), go: ready ? 'PDF laden' : 'PDF mit Lücken', off: !!no, main: ready },
-{ id: 'strip', icon: 'strip', title: 'Bohrstreifen', text: noStrip || blocked || `${n(sheets, 'Blatt', 'Blätter')} A4 in Originalgrösse${files}. Ankleben und durch die Kreuze bohren${left}`, go: 'PDF laden', off: !!(noStrip || blocked), hide: !!(noStrip || blocked) },
+{ id: 'strip', icon: 'strip', title: 'Bohrstreifen', text: noStrip || blocked || `${n(sheets, 'Blatt', 'Blätter')} A4 in Originalgrösse${files}. Ankleben und ${list.some(m => m.hookMm) ? 'nach den Kreuzen' : 'durch die Kreuze'} bohren${left}`, go: 'PDF laden', off: !!(noStrip || blocked), hide: !!(noStrip || blocked) },
 { id: 'screen', icon: 'screen', title: 'Ohne Drucker', text: no || (phone.matches ? 'Die Masse am Handy, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!no },
 ];
 const html = `<div class="ways-state ${ready && !empty && !stop.length && (rail || !open.length) ? 'is-ready' : 'is-open'}" role="status">${state_}</div>

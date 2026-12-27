@@ -1386,6 +1386,7 @@ state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex]);
 if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
+if (window.renderZoneInspector) renderZoneInspector();        // the figures of the chosen piece of furniture: refreshUI leaves them, somebody may be typing there
 if (state.activeWallId !== wall) _arriveWith(hung, wall);
 _flyBack(was);
 }
@@ -1397,6 +1398,7 @@ state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex]);
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
+if (window.renderZoneInspector) renderZoneInspector();
 if (state.activeWallId !== wall) _arriveWith(hung, wall);
 _flyBack(was);
 }
@@ -4876,7 +4878,7 @@ container.innerHTML = `
 `<th class="drill-datum" title="${escHtml(WandDatums.columnLabel(d))}: + ${d.orientation === 'vertical' ? 'rechts, − links' : 'darüber, − darunter'}">${escHtml(d.label)}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · Σ X=${WandUnits.formatValue(state.wall.width)} · Σ Y=${WandUnits.formatValue(state.wall.height)}${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen / geschätzt' : ''}</div>`;
+    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · Σ X=${WandUnits.formatValue(state.wall.width)} · Σ Y=${WandUnits.formatValue(state.wall.height)}${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen / geschätzt' : ''}${WandMounting.hookCm(state) ? ` · Bilderhaken: Nagel ${WandUnits.formatLength(WandMounting.hookCm(state))} über dem Mass` : ''}</div>`;
 }
 function renderRailCordTable() {
 const cords = WandRail.cords(state);

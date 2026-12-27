@@ -779,7 +779,8 @@ return true;
 function _zoneTo(z, side, cm) {
 const wall = state.wall, was = { x: z.x, y: z.y, width: z.width, height: z.height }, to = { ...was }, round = v => Math.round(v * 1e4) / 1e4;
 WandZones.place(to, side, cm, wall);
-const x = Math.max(0, Math.min(to.x, wall.width - z.width)), y = Math.max(0, Math.min(to.y, wall.height - z.height));
+const up = to.y - WandZones.sides(to, wall).top, low = wall.height - z.height, under = (side === 'top' || side === 'bottom') && up <= low ? up : 0;      // up and down it ends at the slope, as at the ceiling (VA-7)
+const x = Math.max(0, Math.min(to.x, wall.width - z.width)), y = Math.max(under, Math.min(to.y, low));
 if (side === 'left' || side === 'right') z.x = round(x); else z.y = round(y);
 if (z.from) WandZones.measured(z, wall, { left: { right: false }, right: { right: true }, bottom: { top: false }, top: { top: true } }[side], was);      // what is built in remembers where it was measured from; furniture does not
 if (Math.abs(x - to.x) > 0.01 || Math.abs(y - to.y) > 0.01) showRuleToast(`„${z.label}“ steht jetzt am Rand der Wand, weiter geht es nicht.`);

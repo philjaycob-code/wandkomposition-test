@@ -38,7 +38,7 @@ return window.WandHardware ? WandHardware.STATUS_LABELS[st] : st;
 }
 WandExport.buildDrillRows = function (model, opts = {}) {
 if (!model || !Array.isArray(model.frames)) return [];
-const wallW = model.wall.widthMm, wallH = model.wall.heightMm;
+const wallW = model.wall.widthMm, wallH = model.wall.heightMm, hook = model.hookMm || 0;
 const datums = Array.isArray(model.datums) ? model.datums : [];
 const fromDatums = (xMm, yMm) => datums.length
 ? { datumsMm: datums.map(d => WandDatums.measure(d.orientation, d.positionMm, xMm, yMm)) } : {};
@@ -72,7 +72,7 @@ hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
 if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
-if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
+if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, (x, y) => cable(x, y - hook)), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (!dps.length && f.standsOn) {
 const y = f.yMm + f.heightMm;
 rows.push({ ...base, point: 'Ecke unten links', edgeOnly: true,
@@ -89,7 +89,7 @@ dps.forEach((dp, k) => {
 rows.push({ ...base, point: _ioPointLabel(dp, f, dps.length, k), edgeOnly: false,
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm,
 fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm), ...(WandExport.fillIn() ? { dropMm: dp.fromFrameTopMm } : {}) });
+...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm - hook), ...(WandExport.fillIn() ? { dropMm: dp.fromFrameTopMm } : {}) });
 });
 });
 for (const r of rows) {
@@ -149,7 +149,7 @@ WandExport.drillTableCsv = function (model, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';                         // a table file: plain numbers, the unit in the head
 const num = mm => _ioNum(mm, units).replace('.', ',');
-const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), warn = rows.some(r => WandExport.risky(r) || r.noDrill), sloped = WandExport.anySlope(rows);
+const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), hook = r => (r.ledge || (r.edgeOnly && !r.gap) || r.hangs ? '' : WandExport.hookText(model, units, true).replace('Kreuz', 'Mass')), warn = rows.some(r => WandExport.risky(r) || r.noDrill || hook(r)), sloped = WandExport.anySlope(rows);
 const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead}${u ? ` (${u})` : ''}`, `${WandExport.sides(model).rightHead}${u ? ` (${u})` : ''}`, `ab Decke${sloped ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}`,
 `ab Boden${u ? ` (${u})` : ''}`, 'Aufhängung', 'Status'];
 const datums = Array.isArray(model.datums) ? model.datums : [];
@@ -159,7 +159,7 @@ const lines = [head.map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(WandExport.upTo(r).mm),
 num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
-...(warn ? [[WandExport.noDrillText(r), ...(r.no || []).map(t => (r.noFirst ? `Loch vielleicht ${t}` : `Loch ${t}`)), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : ''].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
+...(warn ? [[WandExport.noDrillText(r), ...(r.no || []).map(t => (r.noFirst ? `Loch vielleicht ${t}` : `Loch ${t}`)), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : '', hook(r)].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
 };
@@ -253,12 +253,13 @@ y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), WandExport.allFramed(model, Math.min((cw - 46) / model.wall.widthMm, 206 / model.wall.heightMm))); if (stop) notes.push([stop, S.ink, 'bold']);
+const hook = WandExport.hookText(model, units); if (hook) notes.push([hook, S.alarm, 'bold']);
 const over = WandExport.overlapNote(model); if (over) notes.push([over, S.ink, 'bold']);
 if (model.hung) notes.push([WandExport.hungText(model) + (model.frames.some(f => f.hangs) ? ' Bilder, die schon hängen, sind im Plan grau.' : ''), S.ink, 'text']);
 if (studs) notes.push([WandBrand.studio() ? 'Grüne Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.' : 'Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 for (const t of WandExport.riskNotes(rows)) notes.push([t, S.alarm, 'bold']);
 const sums = rows.filter(r => r.gap && r.edgeFloorMm != null), wires = sums.filter(r => /^Draht/.test(r.gapText)), plain = sums.filter(r => !wires.includes(r)), list = q => q.map(r => r.frameName).join(', ');
-if (plain.length) notes.push([`${list(plain)}: Miss am Rahmen von der Oberkante bis zum Aufhänger. Schreib die Zahl hin und zieh sie ab, das Ergebnis ist die Höhe des Nagels.`, S.ink, 'text']);
+if (plain.length) notes.push([`${list(plain)}: Miss am Rahmen von der Oberkante bis zum Aufhänger. Schreib die Zahl hin und zieh sie ab${model.hookMm ? '. Das Ergebnis ist die Höhe, auf der das Bild hängt' : ', das Ergebnis ist die Höhe des Nagels'}.`, S.ink, 'text']);
 if (wires.length) notes.push([`${list(wires)}: Zieh den Draht nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht. Schreib die Zahl hin und zieh sie ab.`, S.ink, 'text']);
 if (!home && rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
 const assumed = model.frames.filter(f => f.sizeAssumed);

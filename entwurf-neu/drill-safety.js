@@ -73,7 +73,7 @@ const out = WandZones.findIssues({ zones: g.zones, frames: spot }).drillHits.map
 const zone = g.zones.find(z => z.id === h.zoneId);
 return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: WandZones.kindOf(zone).body ? `Das Loch liegt in „${zone.label}“.` : `Das Loch liegt zu nah an „${zone.label}“.` };
 });
-if (window.WandShape && WandShape.ceilingY(g.wall, x) - y > 0.05) out.unshift({ level: 'danger', reason: 'slope', zoneId: null, text: 'Das Loch liegt über der Schräge. Dort ist keine Wand.' });
+if (window.WandShape && WandShape.ceilingY(g.wall, x) - y > 0.05) out.unshift({ level: 'danger', reason: 'slope', zoneId: null, text: `Das Loch liegt über der ${WandShape.ceilingY(g.wall, x) > 0.05 ? 'Schräge' : 'Decke'}. Dort ist keine Wand.` });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
 const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));

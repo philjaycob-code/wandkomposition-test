@@ -148,12 +148,12 @@ let y = boxY + boxH + 32;
 'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
 WandBrand.studio() ? 'Das nächste Blatt so auflegen, dass die grünen Kreuze genau übereinander liegen. Dann festkleben.' : 'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
 'Schablone mit der Wasserwaage ausrichten und an die Wand kleben. Zwei Masse nachprüfen.',
-crosses ? `Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${halt.length ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.` : open.length || !model.hung ? 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Zu bohren ist nichts mehr.'].forEach((t, i) => {
+crosses ? `Wand mit dem Ortungsgerät prüfen. ${WandExport.hookDrill(model, units)}${halt.length ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.` : open.length || !model.hung ? 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Zu bohren ist nichts mehr.'].forEach((t, i) => {
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set([stop, WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
+const notes = [...new Set([WandExport.hookText(model, units), stop, WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -198,7 +198,7 @@ const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
 const two = [`${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}`, `${_ioWith(real.fromFloorMm, units)} vom Boden`], label = two.join(', '), left = x + 26 + kit.width(label, { size: 8 }) > W - M;
 const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
 const measures = lines => WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, size: 8, font: 'bold', color: S.alarm }] : []), ...lines.map(t => ({ t, size: 8, color: S.alarm })), ...(risk ? [{ t: WandExport.riskLabel(risk), size: 8, font: 'bold', color: S.alarm }] : [])], 10, [left ? x - 26 : x + 26, y + 15, left ? 'right' : 'left'], true);
-holes.push({ x, y, side: left ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, labels: [Object.assign(measures([label]), { narrow: measures(two) })] });
+holes.push({ x, y, side: left ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, ledge: boards.some(l => l.id === f.id), labels: [Object.assign(measures([label]), { narrow: measures(two) })] });
 });
 WandExport.drawHoles(kit, page, holes, busy, [M + 2, M + 2, W - M - 2, H - M - 2]);
 for (const b of [[0, 0, W, M], [0, H - M, W, M], [0, 0, M, H], [W - M, 0, M, H]]) kit.box(page, ...b, '#ffffff');
@@ -206,7 +206,12 @@ kit.box(page, M, M, W - 2 * M, H - 2 * M, 'none', 0, `stroke="${S.line}" stroke-
 kit.box(page, M, M - 25, 34, 19, S.blue, 6); kit.text(page, t.label, M + 17, M - 11.5, { size: 11.5, font: 'bold', color: '#ffffff', align: 'center' });
 const beside = [t.col ? `links: ${WandExport.generatePageLabel(t.row, t.col - 1)}` : '', t.col < grid.cols - 1 ? `rechts: ${WandExport.generatePageLabel(t.row, t.col + 1)}` : '', t.row ? `oben: ${WandExport.generatePageLabel(t.row - 1, t.col)}` : '', t.row < grid.rows - 1 ? `unten: ${WandExport.generatePageLabel(t.row + 1, t.col)}` : ''].filter(Boolean).join('  ·  ');
 kit.text(page, beside, M + 44, M - 11.5, { size: 9, color: S.quiet });
-kit.text(page, 'Massstab 1:1, nicht skalieren', W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
+const scale = 'Massstab 1:1, nicht skalieren', high = holes.some(h => !h.ledge) ? WandExport.hookText(model, units, true) : '';
+kit.text(page, scale, W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
+if (high) {                                                           // beside the scale, never in its place; four neighbours leave little room
+const end = W - M - kit.width(scale, { size: 9 }) - 12, o = { size: 9, font: 'bold' }, room = end - (M + 44 + kit.width(beside, { size: 9 }) + 12);
+kit.text(page, high, end, M - 11.5, { ...o, size: Math.min(9, 9 * room / kit.width(high, o)), color: S.alarm, align: 'right' });
+}
 if (exportModel.room) kit.text(page, WandExport.sides(exportModel).foot, W - M, H - M + 15, { size: 9, font: 'bold', align: 'right' });
 if (t.hasDrillPointNearEdge) kit.text(page, 'Ein Bohrloch liegt nah am Blattrand: auch auf dem Nachbarblatt prüfen.', M, H - M + 15, { size: 9, font: 'bold', color: S.alarm });
 else kit.text(page, WandBrand.studio() ? 'Grüne Kreuze übereinander legen, dann kleben.' : 'Blaue Kreuze übereinander legen, dann kleben.', M, H - M + 15, { size: 9, color: S.quiet });

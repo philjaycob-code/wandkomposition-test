@@ -35,6 +35,16 @@ const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolba
 const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet, and left of a column or a bar on the right
 const end = r.right - (room ? room.right - 14 : 0), wide = end - r.left;                       // a message belongs over the wall, never on the column beside it
 el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32), wide - 16))}px`);      // not wider than the wall it is centred on
+el.removeAttribute('data-narrow');
+const above = window.WandRoomPage && WandRoomPage.fromAbove() && document.getElementById('room-above');
+if (above && above.childElementCount) {                                     // the room from above: the walls stay in sight, the new one first of all
+const most = parseFloat(el.style.getPropertyValue('--toast-w')), top = Math.max(r.top + room.top - 8, WandFull.headEnd()) + 8;
+const spot = WandRoomUI.noteSpot(above, { left: r.left + 8, top, right: end - 8, bottom: r.bottom - room.bottom + 14 - 8 }, w => {
+el.style.setProperty('--toast-w', `${Math.min(most, w)}px`); el.toggleAttribute('data-narrow', w < 240);
+return [el.offsetWidth, el.offsetHeight];
+});
+if (spot) { el.style.setProperty('--toast-x', `${spot.x}px`); el.style.setProperty('--toast-y', `${spot.y}px`); return; }
+}
 const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
 const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off]), #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
 const task = window.WandFull && WandFull.on() ? WandFull.task(true) : null;
@@ -43,11 +53,12 @@ const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q =>
 const phone = room ? Math.max(r.top + room.top - 8, WandFull.headEnd()) : 0;
 const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
 const x = Math.max(r.left + w / 2 + 8, Math.min(end - w / 2 - 8, r.left + wide / 2));          // whole over the wall's area, whatever the width
-const frames = [...document.querySelectorAll('#wall-svg :is([data-frame-id], .rp-pale)')].filter(g => !g.closest('.rp-next')).map(g => g.getBoundingClientRect()).concat(row);
+const in3d = !!(window.Wand3D && Wand3D.active);
+const frames = (in3d ? [] : [...document.querySelectorAll('#wall-svg :is([data-frame-id], .rp-pale)')]).filter(g => !g.closest('.rp-next')).map(g => g.getBoundingClientRect()).concat(row);
 const on = (f, y, at = x) => f.left < at + w / 2 && at - w / 2 < f.right && f.top < y + h && y < f.bottom;
 const free = y => !frames.some(f => on(f, y));
 const clear = y => !task || !on(task, y);
-const spots = [top, bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : []), ...row.flatMap(q => [q.bottom + 8, q.top - 8 - h])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
+const spots = [top, ...(in3d ? row.map(q => q.bottom + 8) : []), bottom, ...(task ? [task.bottom + 8, task.top - 8 - h] : []), ...row.flatMap(q => [q.bottom + 8, q.top - 8 - h])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
 let y = spots.find(free) ?? spots.find(v => !row.some(f => on(f, v))) ?? spots.find(clear) ?? (task ? task.bottom + 8 : top), left = x;
 const thing = (window.zoneSaidBox && zoneSaidBox()) || (window.WandRoomPage && WandRoomPage.chosenBox()) || null;
 if (thing) {

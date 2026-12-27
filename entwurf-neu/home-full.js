@@ -29,7 +29,7 @@ const task = WandFull.taskRoom();
 const upFor = room => Math.min(end, ...sheets.map(r => r.top - top - 10 - (_wfBarAbove(r) ? room : 0)));
 const tight = upFor(task) - i.top, floats = !side && tight < WandFull.TASK_FLOAT && box.height * s > tight;      // only where the strip would make the wall smaller
 const up = floats ? upFor(0) : upFor(task), aside = Math.max(right, ...sheets.map(r => W - r.left + 10));
-const above = Math.min(s, Math.max(60, up - i.top) / box.height), beside = side ? Math.min(s, (W - left - aside) / box.width) : 0;
+const above = Math.min(s, Math.max(side ? 0 : 60, up - i.top) / box.height), beside = side ? Math.min(s, (W - left - aside) / box.width) : 0;
 if (beside > above) { right = aside; s = beside; } else { end = up; s = above; }
 }
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
@@ -213,7 +213,7 @@ const in3d = window.Wand3D && Wand3D.wanted(), room = window.WandRoomPage && Wan
 if (to === 'fokus' && !WandFocus.thing() && !_wfMany()) return;             // only what is chosen comes near (owner, 26.12.2026); in 3D nothing is
 if (room && to === '3d' && !WandRoomPage.leave()) return;
 if (to === '3d') {
-if (WandHome._sheet) WandHome.tool(null);
+if (WandHome._sheet) WandHome.tool(null, document.getElementById('view-switch').contains(document.activeElement));      // Enter on "3D": the focus stays on the one button, or the second Enter would not end the loading (VX-1)
 if (WandHome.view() === 'picture') { setEditMode('frames'); selectFrame(null); }
 if (window.Wand3D && Wand3D.active) { if (Wand3D.view) Wand3D.view.goHome(null, _cameraAnimationEnabled()); } else await Wand3D.setViewMode('3d');
 } else {
@@ -315,6 +315,15 @@ document.body.dataset.homeZoneTab = id;
 WandFull.settings(!same);
 WandFull.bar();
 };
+WandFull._zoneAt = '';
+WandFull._zoneTop = function (open) {
+const box = document.getElementById('inspector-empty-zone'), at = open ? `${state.ui && state.ui.selectedZoneId} ${document.body.dataset.homeZoneTab || 'size'}` : '';
+if (!box) return;
+if (at && at !== WandFull._zoneAt) box.scrollTop = 0;
+WandFull._zoneAt = at;
+WandFull._zoneMore();
+};
+WandFull._zoneMore = () => { const e = document.getElementById('inspector-empty-zone'); e.toggleAttribute('data-more', e.scrollHeight - e.scrollTop - e.clientHeight > 8); };      // 8: the air at its end
 WandFull.bar = function () {
 const dock = document.getElementById('home-dock');
 if (!dock) return;
@@ -340,6 +349,7 @@ if (WandFull.on() && WandFeel.gliding()) for (const e of dock.children) if (e.id
 }
 const open = document.body.dataset.homeSettings === 'open';
 for (const b of dock.querySelectorAll('[data-zone-tab]')) b.setAttribute('aria-pressed', String(open && b.dataset.zoneTab === (document.body.dataset.homeZoneTab || 'size')));
+WandFull._zoneTop(kind === 'zone' && open);
 for (const b of dock.querySelectorAll('[data-home^="tool:"]')) b.setAttribute('aria-expanded', String(WandHome.view() === 'start' && b.dataset.home === `tool:${WandHome._sheet}`));
 };
 WandFull.wholeGroup = false;
@@ -601,6 +611,7 @@ const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.sett
 for (const e of document.querySelectorAll('#home-sheet, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-dock, #room-page')) ro.observe(e);
 addEventListener('resize', WandFull.task);
 });
+document.getElementById('inspector-empty-zone').addEventListener('scroll', WandFull._zoneMore, { passive: true }); addEventListener('resize', WandFull._zoneMore);
 const many = document.createElement('button');
 many.type = 'button'; many.id = 'home-many'; many.setAttribute('aria-label', 'Werkzeuge für die Auswahl'); many.setAttribute('aria-expanded', 'false');
 many.innerHTML = ic('settings', 22);

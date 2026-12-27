@@ -62,12 +62,14 @@ const onRail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model))
 for (const dp of WandExport.shownHoles(f)) {                        // Zuhause: an assumed hole is no finding
 const x = dp.absXMm;
 const y = dp.absYMm;
-const outside = x < 0 || x > wallW || y < 0 || y > wallH;
+const nail = y - (model.hookMm || 0);                              // a picture hook's hole sits higher
+const outside = x < 0 || x > wallW || nail < 0 || y > wallH;
 if (outside) {
 issues.push({
 severity: 'critical',
 type: 'drill-point-outside-wall',
-message: `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
+message: nail < 0 && y >= 0 && x >= 0 && x <= wallW && y <= wallH ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-nail / 10)} über die Decke hinaus. Häng das Bild tiefer.`
+: `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
 `(${len(x / 10)} / ${len(y / 10)}).`,
 frameId: f.id,
 frameName: f.name,
@@ -75,7 +77,7 @@ actionLabel: 'Aufhängung prüfen',
 });
 continue; // an out-of-wall point is critical regardless of edge proximity
 }
-const fromEdgeMm = Math.min(x, wallW - x, y, wallH - y);
+const fromEdgeMm = Math.min(x, wallW - x, nail, wallH - y);
 if (fromEdgeMm < EDGE_TOO_CLOSE_MM) {
 issues.push({
 severity: 'warning',
@@ -92,7 +94,7 @@ const OVERLAP_TOL_MM = 0.5;
 if (window.WandShape) {
 const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
 for (const [q, ledge] of [...model.frames.map(f => [f, false]), ...(model.ledges || []).map(l => [{ ...l, name: l.label }, true])]) {
-const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
+const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: (d.absYMm - (ledge ? 0 : model.hookMm || 0)) / 10 })));
 if (!m) continue;
 if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: WandChecks.hungOutsideText([{ i: q, by: 'slope', over: m.cm }]), frameId: q.id, frameName: q.name });
 else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
@@ -131,7 +133,7 @@ x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), cleara
 const rail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));      // then the pictures hang on cords: no holes of theirs
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
-drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
+drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm - (model.hookMm || 0)) })) }));
 const byId = new Map(model.frames.map(f => [f.id, f]));
 for (const l of model.ledges || []) if (l.drillPoints.length) {
 frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
@@ -303,14 +305,14 @@ message: `Komposition (${needW.toFixed(0)} × ${needH.toFixed(0)} mm inkl. Rand)
 }
 }
 const calib = WandExport._calibration;
-if (calib && calib.done && calib.accuracy) {
+if (calib && calib.accuracy) {
 const accH = calib.accuracy.accH;
 const accV = calib.accuracy.accV;
 if ((accH && accH.safe === false) || (accV && accV.safe === false)) {
 issues.push({
 severity: 'warning',
 type: 'calibration-unsafe',
-message: 'Kalibrierung als "Unsicher" eingestuft. Druckeinstellungen prüfen ' +
+message: 'Kalibrierung als "Unsicher" eingestuft, sie wird nicht verwendet. Druckeinstellungen prüfen ' +
 'oder neu kalibrieren, bevor gebohrt wird.',
 });
 }

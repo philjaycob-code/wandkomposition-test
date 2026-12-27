@@ -45,6 +45,7 @@ return _wmIsEmpty(out) ? null : out;
 };
 function _wmIsEmpty(m) { return !m.fastener && !m.answers && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
 WandMounting.get = s => ({ ..._wmEmpty(), ...((s && s.wall && s.wall.mounting) || {}) });
+WandMounting.hookCm = s => (window.WandRail && WandRail.isRail(s) ? 0 : (WandMounting.get(s).fastener || {}).hookCm || 0);
 WandMounting.without = function (wall) { const { mounting, ...rest } = wall; return rest; };
 WandMounting.clear = function (d) {
 for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) {

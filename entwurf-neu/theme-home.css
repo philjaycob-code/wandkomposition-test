@@ -328,6 +328,10 @@ html[data-app="home"] :is(#export-install-order, label[for="export-install-order
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+/* The printer test at 320 px: the words give way, not the figure ("100.6" was cut to "1"). */
+html[data-app="home"] #export-calib-overlay .form-grid { grid-template-columns: minmax(0, 1fr) auto; }
+html[data-app="home"] #export-calib-overlay .form-grid label { white-space: normal; }
+html[data-app="home"] #export-calib-overlay .form-grid input { flex: none; }
 
 /* Projects: the same dialog as all others. */
 html[data-app="home"] .pm-modal { border-radius: 26px; padding: 28px; max-width: 720px; box-sizing: border-box; overflow-y: auto; }
@@ -350,6 +354,9 @@ html[data-app="home"] .wand-pool-toast { left: var(--toast-x, 50%); top: var(--t
   background: var(--inv); border-radius: 12px; font-size: 14px; line-height: 1.4; padding: 10px 16px; box-shadow: 0 10px 28px rgba(20, 26, 22, 0.28); width: max-content; max-width: min(560px, calc(100vw - 32px), var(--toast-w, 560px)); }
 html[data-app="home"] .wand-pool-toast:not(.show) { transition: none; }      /* gone at once: it steps back for something else */
 html[data-app="home"] .wand-pool-toast-msg { white-space: normal; }
+html[data-app="home"] .wand-pool-toast[data-narrow] { flex-direction: column; align-items: flex-start; gap: 0; padding: 10px 14px; }      /* between the walls of the room from above (room-ui.js noteSpot) */
+html[data-app="home"] .wand-pool-toast[data-narrow].has-action { padding-bottom: 0; }
+html[data-app="home"] .wand-pool-toast[data-narrow] .wand-pool-toast-action { margin-left: -6px; }
 html[data-app="home"] .wand-pool-toast-action { border: 0; padding: 4px 0; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 html[data-app="home"] .wand-pool-toast-action:hover { background: none; text-decoration-thickness: 2px; }
 
@@ -517,7 +524,7 @@ html[data-app="home"] .nail-field input::placeholder { color: var(--text-muted);
 html[data-app="home"] .nail-more-link { display: block; padding: 10px 0 0; min-height: 0; font-size: 14px; font-weight: 400; }
 html[data-app="home"] .nail-figures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 html[data-app="home"] .nail-figure { display: block; font-size: 28px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; } html[data-app="home"] .nail-figure small { font-size: 15px; font-weight: 400; letter-spacing: 0; }
-html[data-app="home"] .nail-what { display: block; font-size: 13px; color: var(--text-muted); } html[data-app="home"] .nail-box .nail-no { margin: var(--s2) 0 0; font-weight: 500; }
+html[data-app="home"] .nail-what { display: block; font-size: 13px; color: var(--text-muted); } html[data-app="home"] :is(.nail-box, #home-list) .nail-hook { margin: var(--s2) 0 0; font-size: 13px; color: var(--text-muted); } html[data-app="home"] .nail-box .nail-no { margin: var(--s2) 0 0; font-weight: 500; }
 html[data-app="home"] .nail-box + .field-error { margin-top: var(--s2); }
 html[data-app="home"] .hc-ledge { margin: 0 0 14px; font-size: var(--fs-sm); color: var(--text-muted); }
 html[data-app="home"] .hc-ledge .btn { width: 100%; }
@@ -552,6 +559,15 @@ html[data-app="home"] .furniture-room { display: flex; align-items: center; just
 html[data-app="home"] .furniture-room .btn { flex: none; min-height: 44px; white-space: nowrap; }
 html[data-app="home"] .inspector-empty-zone .iez-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: var(--s4); }
 html[data-app="home"] .inspector-empty-zone .iez-swatch { display: none; }
+html[data-app="home"] .inspector-empty-zone .zone-grid :is(input, select) { min-height: 44px; }
+@media (pointer: coarse) {
+  html[data-app="home"] .furniture-colours { gap: 0; }
+  html[data-app="home"] .furniture-colour { flex: 1 1 40px; max-width: 44px; height: 44px; }      /* seven beside each other also at 320 px, there 41 px wide */
+  html[data-app="home"] .furniture-palette .furniture-colour { flex-basis: 44px; }
+  html[data-app="home"] .print-overlay .btn { min-width: 44px; min-height: 44px; }      /* furniture, "Exportieren": a finger target (VX-5) */
+  html[data-app="home"] .print-overlay summary { min-height: 44px; }
+}
+html[data-app="home"] #hc-pane-lage .field-error { scroll-margin: 16px; }
 html[data-app="home"] .inspector-empty-zone > .hc-delete { width: 100%; margin-top: var(--s5); }
 html[data-app="home"] #measure-layer { --m: var(--blue); }
 
@@ -947,6 +963,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .app-header { grid-template-rows: 52px; }
   html[data-app="home"] .app-body > .canvas-area { right: calc(var(--bar-w) + var(--col-w) + var(--edge-r)); }
   html[data-app="home"] .app-header { padding-inline: 12px 12px; border-bottom: 1px solid var(--border); }
+  html[data-app="home"] .view-more { left: calc((100% - var(--bar-w) - var(--col-w) - var(--edge-r)) / 2); }      /* in the middle of the wall, not of the screen: at 1024 px "Von vorn" touched the title of the column (GD-2) */
   html[data-app="home"] .header-actions { gap: 8px; }
   html[data-app="home"] body[data-home-figures="on"] .hs-menu > .toolbar-menu { display: grid; position: static; gap: 0; margin-top: 8px; padding: 6px 14px; border: 0; border-radius: 16px; background: var(--quiet); box-shadow: none; }      /* what is shown besides the figures */
   html[data-app="home"] body[data-home-figures="on"] .hs-menu .toggle-label { min-height: 44px; padding: 0; gap: 10px; font-size: 14px; }
@@ -1310,7 +1327,7 @@ html[data-app="home"] #hang-mode .hm-warn { background: var(--red); color: var(-
 html[data-app="home"] #hang-mode .hm-warn h1 { margin: 0 0 6px; font-size: 25px; }
 html[data-app="home"] #hang-mode .hm-warn p { color: inherit; margin: 0; }
 html[data-app="home"] #hang-mode .hm-choices { display: grid; gap: 10px; margin-top: 14px; }
-html[data-app="home"] #hang-mode .hm-choices button { min-height: 72px; font-size: 21px; }
+html[data-app="home"] #hang-mode .hm-choices button { min-width: 44px; min-height: 72px; font-size: 21px; }
 html[data-app="home"] #hang-mode form { display: flex; flex-direction: column; flex: 1 0 auto; }
 html[data-app="home"] #hang-mode label { display: block; margin-top: 12px; color: var(--hm-mute); font-size: 16px; }
 html[data-app="home"] #hang-mode input { width: 100%; font: 500 42px/1.2 var(--font-ui); color: var(--hm-up); background: none; border: 0; border-bottom: 2px solid var(--hm-up); border-radius: 0; padding: 0; min-height: 52px; }
@@ -1576,6 +1593,25 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
 @media not (((max-height: 500px) and (orientation: landscape) and (pointer: coarse)) or ((min-width: 761px) and (orientation: landscape))) {
   html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .app-body > .panel-right { padding-bottom: 0; max-height: min(420px, max(48dvh, 224px)); }
   html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .hc-head { display: none; }      /* the topic's own head takes its place; a second tap in the bar brings the name and "Fertig" back */
+  /* Furniture: the same 224 px at "Grösse" and at "Lage", as at a picture. Its line stays on top, what is more than two rows of figures is pulled up under it (VA-4). */
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] .app-body > .panel-right:has(#inspector-empty-zone) { box-sizing: border-box; height: 224px; max-height: none; padding-bottom: 0; overflow: hidden; }
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] .iez-title { position: absolute; top: 0; left: 16px; right: 16px; }
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone { box-sizing: border-box; height: 172px; margin: 52px 0 0; padding: 0 0 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone::-webkit-scrollbar { display: none; }
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone[data-more]::after { content: ""; display: block; position: sticky; z-index: 1; bottom: -8px; height: 28px; margin-top: -28px; background: linear-gradient(transparent, var(--sheet) 90%); pointer-events: none; }      /* no mask: the name and "Löschen" stand over the sheet and are its children */
+  /* Each thing stands once: the cable and the colours at "Grösse", the sentences at "Lage". The cable is one row, its warning beside it. */
+  html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] .inspector-empty-zone .iez-cables, html[data-app="home"] body[data-home-bar="zone"]:not([data-home-zone-tab="place"]) .inspector-empty-zone .iez-hint { display: none; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .iez-cables { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; margin-top: 6px; color: var(--text-muted); font-size: 12px; line-height: 14px; white-space: nowrap; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .iez-cables select { grid-area: 2 / 1; min-width: 0; min-height: 44px; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .iez-cables span { grid-area: 2 / 2 / auto / span 2; align-self: center; white-space: normal; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .zone-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin: 0; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .zone-grid label { gap: 2px; min-width: 0; font-size: 12px; line-height: 14px; white-space: nowrap; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .iez-furniture { margin-top: 2px; }
+  html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .furniture-colours { margin: 0; }
+  @media (max-width: 374px) {
+    html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone :is(.zone-grid, .iez-cables) select { padding: 0 0 0 4px; font-size: 14px; }
+    html[data-app="home"] body[data-home-bar="zone"]:not([data-home-zone-tab="place"]) .inspector-empty-zone .zone-grid > label:not(:has([data-f="width"], [data-f="height"], [data-f="depth"])) .zone-unit { display: none; }      /* "Loch ab Ende" beside "Loch von oben"; the unit stands in the row above */
+  }
   html[data-app="home"] .hc-body { max-width: 640px; margin: 0 auto; }
   html[data-app="home"] .hc-pane { position: relative; box-sizing: border-box; height: 224px; padding-bottom: 16px; }
   /* "Details" stands in the place of the page, right under the head: below 224 px of page nobody would see it open. */
@@ -1667,7 +1703,7 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
 }
 @media (max-width: 340px) and (orientation: portrait) {
   html[data-app="home"] .hc-subs button { font-size: 13px; }
-  html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; }
+  html[data-app="home"] #hc-formats .hc-tile { font-size: 12px; letter-spacing: -0.03em; }
   html[data-app="home"] .hc-tiles.is-5 .hc-tile:not(.is-number) { font-size: 12px; }
   html[data-app="home"] #home-card[data-tape] .hc-tiles.is-5 :is(.hc-tile.is-number, .hc-number) { font-size: 12px; letter-spacing: -0.03em; }
 }
@@ -2178,7 +2214,7 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #room-page .rp-wall > svg { max-width: 100%; height: auto; }
   html[data-app="home"] #room-page .rp-wall:only-child { flex: 1; }
   html[data-app="home"] #room-page :is(.rp-wall, .rp-offer .rp-pick) > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
-  html[data-app="home"] #room-page .rp-wall > span.is-guess { display: flex; max-width: 200px; }      /* a long name is cut, never the word behind it */
+  html[data-app="home"] #room-page .rp-wall > span.is-guess { display: flex; max-width: min(200px, 100%); }      /* a long name is cut, never the word behind it */
   html[data-app="home"] #room-page .is-guess > b { min-width: 0; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; }
   html[data-app="home"] #room-page .is-guess > i { flex: none; font-style: normal; white-space: pre; }
   html[data-app="home"] #room-page .rp-wall { position: relative; }
@@ -2191,6 +2227,12 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   @container (max-width: 280px) {
     html[data-app="home"] #room-page .rp-wall[aria-pressed="true"]:has(.is-guess) { padding: 12px 4px; }
     html[data-app="home"] #room-page .rp-wall[aria-pressed="true"] > .is-guess { padding: 0 24px 0 4px; }
+    /* The smallest phones: the name stands closer, so the card is narrower and the figure of the corner beside it is seen whole (VR-5). */
+    @container (max-width: 200px) {
+      html[data-app="home"] #room-page .rp-ends .rp-wall[aria-pressed="true"] > .is-guess { padding: 0 24px 0 0; letter-spacing: -0.03em; }
+      html[data-app="home"] #room-page .rp-ends .rp-wall[aria-pressed="true"]:has(.is-guess) > svg { margin: 0 6px; }
+      html[data-app="home"] #room-page .rp-walls .rp-corner.rp-corner { margin: 0 -12px; }
+    }
     html[data-app="home"] #room-page .rp-wall[aria-pressed="true"]:has(.is-guess) > svg { margin: 0 8px; }      /* the wall keeps the air of the other cards */
     html[data-app="home"] #room-page .rp-walls .rp-corner { margin: 0 -4px; }      /* still 44 px to hit; only its figure is seen, so the cards may stand closer */
     html[data-app="home"] #room-page .rp-wall[aria-pressed="true"]:has(.is-guess) > .rp-tick { right: 4px; width: 16px; height: 16px; }

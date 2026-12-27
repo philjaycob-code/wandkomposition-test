@@ -4,15 +4,9 @@ WandRoomUI._sheet = null;          // what the sheet, or the page in "Wände", i
 WandRoomUI.whole = () => (window.WandRoomPage && WandRoomPage.on && ['wand', 'farbe'].includes(WandRoomPage.tab) ? WandRoomPage.wide : WandRoomUI._whole == null ? innerWidth > 760 : WandRoomUI._whole);
 WandRoomUI.GAP = 12;
 const _ruApartPx = () => (!!window.WandRoomPage && WandRoomPage.on ? WandRoomUI.GAP : 0);
-function _ruTwoRows(all) {
-if (!window.WandRoomPage || !WandRoomPage.wide || all.length < 5) return false;
-const i = WandFull.insets(true), room = document.getElementById('svg-wrapper').clientWidth - i.left - i.right - WandRoomUI.GAP * (all.length - 1);
-return Math.min(...all.map(u => u.height)) * room / all.reduce((s, u) => s + u.width, 0) < 44;
-}
 WandRoomUI.flat = function (k = state.view.pxPerCm * state.view.zoom) {
 if (!window.WandRoom || !WandRoom.row(state, state.activeWallId)) return null;
-const gap = _ruApartPx() / k, row = WandRoom.unfold(state, state.activeWallId), half = _ruTwoRows(row) ? Math.ceil(row.length / 2) : row.length, high = Math.max(...row.map(u => u.height));
-const all = row.map((u, i) => (i < half ? { ...u, x: u.x + i * gap } : { ...u, x: u.x - row[half].x + (i - half) * gap, y: u.y + high + gap, low: true }));      // `low`: in the second row
+const gap = _ruApartPx() / k, all = WandRoom.unfold(state, state.activeWallId).map((u, i) => ({ ...u, x: u.x + i * gap }));      // always one row, also of eight walls: how they stand beside each other is what it shows (owner's draft of job 56)
 const me = all.find(u => u.wallId === state.activeWallId);
 return all.map(u => ({ ...u, x: u.x - me.x, y: u.y - me.y, open: u === me }));
 };
@@ -60,7 +54,7 @@ return flat.filter(u => !u.open).map(u => {
 const p = toSvg(u.x, u.y), w = _ruWall(u.wallId);
 return `<g class="room-neighbour" data-room-wall="${escHtml(u.wallId)}" role="button" tabindex="0" aria-label="${escHtml(`Wand ${u.letter}, ${w.name}, öffnen`)}">
       <g transform="translate(${_ruNum(p.x)} ${_ruNum(p.y)}) scale(${k})">${_ruLook(u)}</g>
-      <rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(u.width * k)}" height="${_ruNum(u.height * k)}" fill="none" stroke="#8b8e99" stroke-width="1.5"/>${blue ? `<g transform="translate(${_ruNum(p.x)} ${_ruNum(p.y)}) scale(${k})">${WandRoomPage.tintSvg(u.wallId, u.letter, WandRoom.stateOf(state, u.wallId), k, u.low ? 0 : WandRoomPage.above(p.y))}</g>` : ''}</g>`;
+      <rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(u.width * k)}" height="${_ruNum(u.height * k)}" fill="none" stroke="#8b8e99" stroke-width="1.5"/>${blue ? `<g transform="translate(${_ruNum(p.x)} ${_ruNum(p.y)}) scale(${k})">${WandRoomPage.tintSvg(u.wallId, u.letter, WandRoom.stateOf(state, u.wallId), k, WandRoomPage.above(p.y))}</g>` : ''}</g>`;
 }).join('');
 };
 WandRoomUI.front = function () {
@@ -228,10 +222,12 @@ if (!wall) { showRuleToast(`Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} W�
 state.wall.width = w; state.wall.height = h; state.wall.color = color;           // the new wall in the colour of the open one
 WandWalls.switchTo(state, from);
 const row = WandRoom.row(state, from), at = row ? row.wallIds[side === 'left' ? 0 : row.wallIds.length - 1] : from;
+const met = !!row && _ruHome() && !row.closed && row.wallIds.length > 3 && WandRoom.meets(state, from);      // the new one lies on the first wall (DW-2)
 if (!WandRoom.join(state, at, side, wall.id, 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return null; }
 WandRoomUI._done();
 WandRoomUI.open(wall.id);
 const letter = WandRoom.letter(state, wall.id);
+if (met) { _ruSaid(`Wand ${letter} angefügt${bare}. Die Wände davor treffen sich schon: „Rückgängig“ und dann „Raum schliessen“ passt hier meist besser.`); return wall.id; }
 const said = `Wand ${letter} angefügt${bare}. Breite angenommen, ${WandUnits.formatLength(w, 0)}.`;
 _ruSaid(`${said} ${inRoom && WandRoomPage.locked() ? 'Zum Ändern zuerst entsperren, dann „Masse“ öffnen.' : inRoom ? 'Die Masse änderst du unter „Masse“.' : 'Masse änderst du unter „Raum“.'}`);
 return wall.id;
@@ -569,21 +565,28 @@ out += `<g data-room-wall="${escHtml(wl.wallId)}" class="room-map-wall${open ? '
 });
 return out + '</svg>';
 };
+function _ruCrosses(a, b, x, y, w, h) {
+let from = 0, to = 1;
+for (const [p, d, lo, hi] of [[a[0], b[0] - a[0], x - w, x + w], [a[1], b[1] - a[1], y - h, y + h]]) {
+if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; }
+const m = (lo - p) / d, n = (hi - p) / d;
+from = Math.max(from, Math.min(m, n)); to = Math.min(to, Math.max(m, n));
+}
+return from <= to;
+}
 WandRoomUI.fromAbove = function (a) {
 const n = _ruNum, plan = WandRoom.plan(state, state.activeWallId), PAD = 34, OUT = 17;
 const things = plan.flatMap(w => WandRoom.items(state, w.wallId).filter(i => i.kind === 'furniture').map(i => WandRoom.footprint(w, i).poly));
 const pts = [...plan.flatMap(w => [w.at, w.end]), ...things.flat()], xs = pts.map(p => p[0]), ys = pts.map(p => -p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-const k = Math.max(0.02, Math.min((a.width - 2 * PAD) / Math.max(w, 1), (a.height - 2 * PAD) / Math.max(h, 1), 1.4)), ox = a.x + (a.width - w * k) / 2 - x0 * k, oy = a.y + (a.height - h * k) / 2 - y0 * k;
+const k = Math.max(0.02, Math.min((a.width - 2 * PAD) / Math.max(w, 1), (a.height - 2 * PAD) / Math.max(h, 1), 1.4)), ox = a.x + (a.width - w * k) / 2 - x0 * k, spare = a.height - 2 * PAD - h * k;
+const oy = a.y + PAD + (plan.length > 1 && spare >= 96 ? Math.min(spare / 2, spare - 96) : spare / 2) - y0 * k;      // in the middle, but where the free part is high enough a message finds its place under the walls (VR-1)
 const P = p => [ox + p[0] * k, oy - p[1] * k], T = l => l.map(p => P(p).map(n).join(',')).join(' ');
 let out = plan.length > 2 ? `<polygon class="ra-floor" points="${T([...plan.map(q => q.at), plan[plan.length - 1].end])}"/>` : '';
 out += things.map(l => `<polygon class="ra-thing" points="${T(l)}"/>`).join('');
 const line = (p, q, cls) => `<line class="${cls}" x1="${n(p[0])}" y1="${n(p[1])}" x2="${n(q[0])}" y2="${n(q[1])}"/>`;
-const wall = q => {
-const open = q.wallId === state.activeWallId, sure = WandReady.widthSure(WandRoom.stateOf(state, q.wallId)), p = P(q.at), e = P(q.end), own = _ruWall(q.wallId), name = own ? WandHome.wallName(own) : 'Wand A';
-const m = [(p[0] + e[0]) / 2 - q.out[0] * OUT, (p[1] + e[1]) / 2 + q.out[1] * OUT], text = q.letter || (name.length > 24 ? `${name.slice(0, 23)}…` : name);      // alone it has no letter
-return `<g class="ra-wall${open ? ' is-open' : ''}${sure ? '' : ' is-guess'}" data-above-wall="${escHtml(q.wallId || '')}" role="button" tabindex="0" aria-pressed="${open}" aria-label="${escHtml(`${name}${sure ? '' : ', angenommen: die Breite'}`)}">${line(p, e, 'ra-hit')}${open ? line(p, e, 'ra-glow is-wide') + line(p, e, 'ra-glow') : ''}${line(p, e, 'ra-line')}<text x="${n(m[0])}" y="${n(m[1] + 5.5)}">${escHtml(text)}</text></g>`;
-};
-out += [...plan].sort((q, r) => (q.wallId === state.activeWallId) - (r.wallId === state.activeWallId)).map(wall).join('');      // the open one last: its yellow lies over the corners
+const say = q => { const own = _ruWall(q.wallId), name = own ? WandHome.wallName(own) : 'Wand A'; return { name, text: q.letter || (name.length > 24 ? `${name.slice(0, 23)}…` : name) }; };      // alone it has no letter
+const lines = plan.map(q => [q.wallId, P(q.at), P(q.end)]), long = q => Math.hypot(q.end[0] - q.at[0], q.end[1] - q.at[1]), spots = new Map(), taken = [];
+let hole = '';
 const from = P(plan[plan.length - 1].end), to = P(plan[0].at), gap = Math.hypot(to[0] - from[0], to[1] - from[1]) / k;
 if (plan.length > 2 && gap > 2) {
 const text = `Lücke ${WandUnits.formatLength(gap, 0)}`, wide = text.length * 7.4 + 16, m = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], small = gap * k < 40;
@@ -593,9 +596,47 @@ const c = [0, 1].map(i => plan.reduce((s, q) => s + P(q.at)[i], 0) / plan.length
 x += u[0] * (24 + Math.abs(u[0]) * wide / 2); y += u[1] * (24 + Math.abs(u[1]) * 12);
 }
 x = Math.max(a.x + wide / 2, Math.min(a.x + a.width - wide / 2, x));
-out += `<g class="ra-gap" pointer-events="none">${small ? `<circle cx="${n(m[0])}" cy="${n(m[1])}" r="${n(gap * k / 2 + 9)}"/>` : line(from, to, 'ra-missing')}<rect x="${n(x - wide / 2)}" y="${n(y - 12)}" width="${n(wide)}" height="24" rx="7"/><text x="${n(x)}" y="${n(y + 4.6)}">${text}</text></g>`;
+taken.push([x, y, wide / 2, 12]);
+hole = `<g class="ra-gap" pointer-events="none">${small ? `<circle cx="${n(m[0])}" cy="${n(m[1])}" r="${n(gap * k / 2 + 9)}"/>` : line(from, to, 'ra-missing')}<rect x="${n(x - wide / 2)}" y="${n(y - 12)}" width="${n(wide)}" height="24" rx="7"/><text x="${n(x)}" y="${n(y + 4.6)}">${text}</text></g>`;
 }
+for (const q of [...plan].sort((q, r) => long(r) - long(q))) {
+const p = P(q.at), e = P(q.end), hw = say(q).text.length * 4.7 + 2, hh = 9, tries = [];
+for (const [side, far] of [[1, OUT], [-1, OUT], [1, OUT + 16], [-1, OUT + 16]]) for (const t of [0.5, 0.25, 0.75]) tries.push([p[0] + (e[0] - p[0]) * t - side * q.out[0] * far, p[1] + (e[1] - p[1]) * t + side * q.out[1] * far]);
+const bad = ([x, y]) => 10 * taken.filter(b => Math.abs(b[0] - x) < b[2] + hw && Math.abs(b[1] - y) < b[3] + hh).length + lines.filter(([id, a, b]) => id !== q.wallId && _ruCrosses(a, b, x, y, hw + 3, hh + 3)).length + (x - hw < a.x || x + hw > a.x + a.width || y - hh < a.y || y + hh > a.y + a.height ? 5 : 0);
+const at = tries.map((m, i) => [bad(m), i, m]).sort((m, o) => m[0] - o[0] || m[1] - o[1])[0][2];
+taken.push([...at, hw, hh]); spots.set(q.wallId, at);
+}
+const wall = q => {
+const open = q.wallId === state.activeWallId, sure = WandReady.widthSure(WandRoom.stateOf(state, q.wallId)), p = P(q.at), e = P(q.end), { name, text } = say(q), m = spots.get(q.wallId);
+return `<g class="ra-wall${open ? ' is-open' : ''}${sure ? '' : ' is-guess'}" data-above-wall="${escHtml(q.wallId || '')}" role="button" tabindex="0" aria-pressed="${open}" aria-label="${escHtml(`${name}${sure ? '' : ', angenommen: die Breite'}`)}">${line(p, e, 'ra-hit')}${open ? line(p, e, 'ra-glow is-wide') + line(p, e, 'ra-glow') : ''}${line(p, e, 'ra-line')}<text x="${n(m[0])}" y="${n(m[1] + 5.5)}">${escHtml(text)}</text></g>`;
+};
+out += [...plan].sort((q, r) => (q.wallId === state.activeWallId) - (r.wallId === state.activeWallId)).map(wall).join('');      // the open one last: its yellow lies over the corners
+out += hole;
 return { svg: `<svg role="group" aria-label="Der Raum von oben">${out}</svg>`, k, at: P(plan[0].at) };
+};
+WandRoomUI.noteSpot = function (host, a, size) {
+const o = host.getBoundingClientRect(), things = [], xs = [], ys = [], inside = (r, x, y, m) => x > r[0] - m && x < r[2] + m && y > r[1] - m && y < r[3] + m;
+const edge = (l, t, r, b, m) => { xs.push([l - m, 1], [r + m, 0]); ys.push([t - m, 1], [b + m, 0]); };      // 1: the message ends there, 0: it begins there
+const add = (l, weight, m) => {
+const q = ['x1', 'y1', 'x2', 'y2'].map((n, i) => +l.getAttribute(n) + (i % 2 ? o.top : o.left)), dots = Array.from({ length: 21 }, (_, i) => [q[0] + (q[2] - q[0]) * i / 20, q[1] + (q[3] - q[1]) * i / 20]);
+edge(Math.min(q[0], q[2]), Math.min(q[1], q[3]), Math.max(q[0], q[2]), Math.max(q[1], q[3]), m);
+things.push(r => { const n = dots.filter(d => inside(r, ...d, m - 0.5)).length; return n && weight * (0.3 + n / 21); });
+};
+const box = (e, weight) => { const b = e.getBoundingClientRect(); edge(b.left, b.top, b.right, b.bottom, 4); things.push(r => (r[0] < b.right + 3 && r[2] > b.left - 3 && r[1] < b.bottom + 3 && r[3] > b.top - 3 ? weight : 0)); };
+for (const g of host.querySelectorAll('.ra-wall')) { const open = g.classList.contains('is-open'); add(g.querySelector('.ra-line'), open ? 40 : 3, open ? 14 : 8); box(g.querySelector('text'), open ? 40 : 3); }
+for (const g of host.querySelectorAll('.ra-gap')) { const l = g.querySelector('.ra-missing'); if (l) add(l, 0.5, 6); box(g.querySelector('rect'), 1); }
+let best = null;
+for (const most of [Infinity, 260, 220, 180]) {
+const [w, h] = size(most), at = (l, from, to, d) => l.map(([v, end]) => (end ? v - d : v)).filter(v => v >= from && v + d <= to);
+const left = at([[(a.left + a.right - w) / 2, 0], [a.left, 0], [a.right, 1], ...xs], a.left, a.right, w), top = at([[a.top, 0], [a.bottom, 1], ...ys], a.top, a.bottom, h);
+for (const y of top) for (const x of left) {
+const r = [x, y, x + w, y + h], cost = things.reduce((s, f) => s + f(r), 0);
+if (!best || cost < best.cost - 0.01) best = { cost, most, x: x + w / 2, y };
+if (!best.cost) { size(best.most); return best; }
+}
+}
+if (best) size(best.most);
+return best;
 };
 WandRoomUI.aboveAt = function (host, x, y) {
 let best = null, least = 24;

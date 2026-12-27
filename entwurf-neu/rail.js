@@ -94,11 +94,17 @@ message: `Die Schiene trägt ${fmt(railKgPerM)} kg pro Meter (${fmt(totalKg)} kg
 return { cordMaxKg: h.cordMaxKg, railMaxKgPerM: h.railMaxKgPerM, totalKg, railKgPerM,
 unknownFrames: frames.filter(f => WandRail.frameWeightKg(f, s) == null).map(f => f.name), overloads };
 };
+const _wrBeside = (slope, xCm, tol = 0) => { const by = slope ? Math.max(slope.from - xCm, xCm - slope.to) : 0; return by > Math.max(tol, 0.05) ? by : 0; };
+WandRail.noRail = function (s, tol = 0) {
+const slope = WandRail.slope(s);
+return WandRail.cords(s).map(c => ({ c, by: _wrBeside(slope, c.xCm, tol) })).filter(q => q.by).map(({ c, by }) => ({ frameIds: [...new Set(c.hooks.map(h => h.frameId))], residual: by,
+message: `Für das Seil von ${[...new Set(c.hooks.map(h => h.frameName))].join(', ')} gibt es keine Schiene (Gleiter bei ${WandUnits.formatLength(c.xCm, 1)} ab links): Dort ist die Decke tiefer. Schiene tiefer setzen oder Bild verschieben.` }));
+};
 WandRail.findIssues = function (s, tol = 0) {
 s = s || window.state;
 const railY = WandRail.get(s).railYCm;
 const frames = s.frames || [];
-const aboveRail = [], crossings = [];
+const aboveRail = [], crossings = [], noRail = WandRail.noRail(s, tol);
 for (const f of frames) {
 const over = railY - f.y;
 if (over > tol) aboveRail.push({ frameIds: [f.id], residual: over,
@@ -118,7 +124,7 @@ message: `Das Seil von ${names} läuft hinter ${f.name} durch (bei ${c.xCm.toFix
 }
 }
 }
-return { aboveRail, crossings };
+return { aboveRail, crossings, noRail };
 };
 function _wrNum(cm, units) {
 const v = units === 'imperial' ? cm / 2.54 : cm;
@@ -138,11 +144,12 @@ cordLoadKg: c.loadKg, cordUnknownWeight: c.unknownWeight,
 WandRail.csv = function (s, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';
-const lines = [['Seil', 'Bild', 'Punkt', `Gleiter ab links (${u})`, `Haken ab Schiene (${u})`, `Seil mind. (${u})`, 'Last am Seil (kg)', 'Status'].map(WandWorks.csvCell).join(';')];
-for (const r of WandRail.rows(s)) {
+const slope = WandRail.slope(s), rows = WandRail.rows(s), off = r => _wrBeside(slope, r.sliderCm) > 0, warn = rows.some(off);      // the note stands at the end, so no other column moves
+const lines = [['Seil', 'Bild', 'Punkt', `Gleiter ab links (${u})`, `Haken ab Schiene (${u})`, `Seil mind. (${u})`, 'Last am Seil (kg)', 'Status', ...(warn ? ['Hinweis'] : [])].map(WandWorks.csvCell).join(';')];
+for (const r of rows) {
 lines.push([r.cord, r.frameName, r.point || '', _wrNum(r.sliderCm, units), _wrNum(r.hookCm, units), _wrNum(r.cordMinCm, units),
 _wrKg(r),
-r.measured ? 'gemessen' : 'nicht gemessen'].map(WandWorks.csvCell).join(';'));
+r.measured ? 'gemessen' : 'nicht gemessen', ...(warn ? [off(r) ? 'Hier gibt es keine Schiene, die Decke ist dort tiefer' : ''] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '\ufeff' + lines.join('\r\n') + '\r\n';
 };
@@ -154,7 +161,7 @@ const esc = window.escHtml || (t => String(t));
 const r = WandRail.get(s), cords = WandRail.cords(s), rows = WandRail.rows(s);
 const issues = WandRail.findIssues(s), load = WandRail.load(s);
 const kg = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
-const warns = [...issues.aboveRail, ...issues.crossings, ...load.overloads];
+const warns = [...issues.noRail, ...issues.aboveRail, ...issues.crossings, ...load.overloads];
 const limits = [load.cordMaxKg != null ? `Seil mit Haken bis ${kg(load.cordMaxKg)} kg` : null,
 load.railMaxKgPerM != null ? `Schiene bis ${kg(load.railMaxKgPerM)} kg pro Meter` : null].filter(Boolean);
 const unmeasured = rows.some(x => !x.measured);

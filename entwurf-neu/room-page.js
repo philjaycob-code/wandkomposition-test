@@ -122,10 +122,16 @@ return [`${many ? `<div class="rp-parts" role="tablist" aria-label="${escHtml(la
     ${_rpSigns(off)}`,
 parts.map(([id, word, html], i) => `<div class="rp-part" data-part="${id}" id="room-part-${id}-box"${tab(id) ? ` role="tabpanel" aria-labelledby="room-part-${id}"` : ''}>${i && word ? `<h3>${escHtml(word)}</h3>` : ''}${html}</div>`).join(''), label];
 }
+function _rpRailText() {
+const k = WandRail.slope(state), len = cm => (WandUnits.tape() ? WandUnits.feetInches(cm) : WandUnits.formatLength(cm, 1)), hang = 'Die Bilder hängen an Seilen und brauchen keine eigenen Löcher.';
+if (!k) return `Die Schiene geht über die ganze Wand. ${hang}`;
+const room = k.from < 0.05 && k.to > state.wall.width - 0.05 ? '' : k.to - k.from < 1 ? ' So hoch oben ist an dieser Wand kein Platz für die Schiene.' : ` So hoch ist die Wand nur von ${len(k.from)} bis ${len(k.to)} ab links.`;
+return `Gemessen ab der höchsten Stelle der Decke. Vom Boden sind es ${len(k.floorCm)}.${room} ${hang}`;
+}
 function _rpEin() {
 const z = WandRoomPage.thing();
 if (WandRoomPage.railOn()) return [_rpSigns('data-rail-off'), `<div class="rp-part" data-part="mass"><div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''} role="group" aria-label="Masse"><div class="rp-step">${_rpPm('rail', -1, 'Ab Decke')}${_rpCm('data-built-f="rail"', 'Ab Decke', WandRail.get(state).railYCm)}${_rpPm('rail', 1, 'Ab Decke')}</div></div>
-    <p class="rp-say is-under">${WandRail.slope(state) ? `Gemessen ab der höchsten Stelle der Decke. Vom Boden sind es ${WandUnits.formatLength(WandRail.slope(state).floorCm, 1)}.` : 'Die Schiene geht über die ganze Wand.'} Die Bilder hängen an Seilen und brauchen keine eigenen Löcher.</p></div>`, 'Schiene'];
+    <p class="rp-say is-under" data-rail-say>${_rpRailText()}</p></div>`, 'Schiene'];
 if (WandRoomPage.stairsOn()) return _rpWhole(_rpStairParts(), 'Treppe', 'data-stairs-off');
 if (!z) return ['', _rpTiles(), 'Einbauen'];
 return _rpWhole(_rpParts(z), z.label, `data-zone-delete="${escHtml(z.id)}"`);
@@ -244,6 +250,8 @@ const was = WandRail.get(state).railYCm, y = _rpRailY(was + by);
 if (y !== was) { _rpHang({ railYCm: y }); _rpRailSaid(was); }
 }
 function _rpRailSaid(was) {
+const gone = at => new Set(WandRail.noRail(at === null ? state : { ...state, wall: { ...state.wall, hanging: { ...WandRail.get(state), railYCm: at } } }, 0.05).flatMap(q => q.frameIds)), before = was === null ? new Set() : gone(was), no = state.frames.filter(f => gone(null).has(f.id) && !before.has(f.id));
+if (no.length) { showRuleToast(no.length === 1 ? `Über „${no[0].name}“ ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.` : `Über ${no.length} Bildern ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.`); return; }
 const y = WandRail.get(state).railYCm, above = (f, r) => r - f.y > 0.05, list = state.frames.filter(f => above(f, y) && !(was !== null && above(f, was))).map(f => `„${f.name}“`), n = list.length;
 if (!n) return;
 showRuleToast(n === 1 ? `${list[0]} hängt höher als die Schiene. Das Bild bleibt, wo es ist.` : n === 2 ? `${list[0]} und ${list[1]} hängen höher als die Schiene. Die Bilder bleiben, wo sie sind.`
@@ -837,6 +845,7 @@ show: cm => {                                                             // the
 const is = state.wall.hanging;
 _rpEl('room-pane-ein').querySelector('[data-built-f="rail"]').value = WandUnits.formatInputValue(cm);
 state.wall.hanging = { ...WandRail.get(state), railYCm: cm };
+const say = _rpEl('room-pane-ein').querySelector('[data-rail-say]'); if (say) say.textContent = _rpRailText();
 try { render(); } finally { state.wall.hanging = is; }
 },
 done: (cm, was) => { _rpHang({ railYCm: cm }); _rpRailSaid(was); return true; },
@@ -1502,16 +1511,16 @@ WandRoomPage.wallSvg = (u, d) => `<g class="rp-next"><rect class="rp-board" widt
 + d.frames.map(f => WandRoomPage.frameSvg(f, f.x, f.y, f.width, f.height)).join('') + '</g>';
 const _RP_DARK = 0.26, _rpDark = d => WandHome.wallLum(d) < _RP_DARK;
 WandRoomPage.tintSvg = function (id, letter, d, k, head) {
-const wall = d.wall, pts = l => l.map(([x, y]) => `${_rpNum(x)},${_rpNum(y)}`).join(' '), steps = WandStairs.shape(wall), open = d === state, above = head >= 26;
+const wall = d.wall, pts = l => l.map(([x, y]) => `${_rpNum(x)},${_rpNum(y)}`).join(' '), steps = WandStairs.shape(wall), open = d === state, above = head >= 26, inset = Math.max(1, Math.min(10, (wall.width * k - 12) / 2));      // in a narrow wall the letter stands in its middle, never beside it
 return `<g class="rp-tint${open ? ' is-open' : ''}${_rpDark(d) ? ' is-dark' : ''}" data-tint-wall="${escHtml(id || '')}"><polygon class="rp-tint-wall" points="${pts(WandShape.outline(wall))}" fill="${WandHome.wallFill(d)}"/>`
 + (steps ? `<clipPath id="rp-tint-${letter || 0}"><rect width="${wall.width}" height="${wall.height}"/></clipPath><polygon class="rp-tint-line" clip-path="url(#rp-tint-${letter || 0})" points="${pts(steps.steps)}"/>` : '')
 + WandRoomPage.order(WandZones.list(d).filter(z => z.kind === 'window' || z.kind === 'door')).map(z => `<g class="rp-tint-line">${_rpShape(z, z.x, z.y, z.width, z.height)}</g>`).join('')
-+ (letter ? `<text class="${above ? 'is-above' : 'is-in'}" x="${above ? 0 : _rpNum(10 / k)}" y="${_rpNum((above ? -9 : 24) / k)}" font-size="${_rpNum(16 / k)}">${letter}</text>` : '') + '</g>';
++ (letter ? `<text class="${above ? 'is-above' : 'is-in'}" x="${above ? 0 : _rpNum(inset / k)}" y="${_rpNum((above ? -9 : 24) / k)}" font-size="${_rpNum(16 / k)}">${letter}</text>` : '') + '</g>';
 };
 WandRoomPage.tint = function () {
 if (!WandRoomPage.plan()) return '';
 const o = toSvg(0, 0), k = state.view.pxPerCm * state.view.zoom;
-return `<g class="rp-tint-open" transform="translate(${_rpNum(o.x)} ${_rpNum(o.y)}) scale(${k})">${WandRoomPage.tintSvg(state.activeWallId, WandRoom.letter(state, state.activeWallId) || '', state, k, ((WandRoomUI.flat() || []).find(u => u.open) || {}).low ? 0 : WandRoomPage.above(o.y))}</g>`;
+return `<g class="rp-tint-open" transform="translate(${_rpNum(o.x)} ${_rpNum(o.y)}) scale(${k})">${WandRoomPage.tintSvg(state.activeWallId, WandRoom.letter(state, state.activeWallId) || '', state, k, WandRoomPage.above(o.y))}</g>`;
 };
 WandRoomPage.above = y => y + _rpEl('svg-wrapper').getBoundingClientRect().top - WandFull.headEnd();
 function _rpAbove() {

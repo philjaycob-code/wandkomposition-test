@@ -13,7 +13,7 @@ if (getFrameDrillMounts(f, s).length > 1) return 'two';
 return st === 'invalid' ? 'outside' : f.hardware && f.hardware.type === 'wire' ? 'wire' : 'ask';      // a wire is measured pulled up, also after a turn
 };
 WandNail.later = (f, s = state) => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f, s));
-WandNail.points = (f, s = state) => (WandNail.kind(f, s) !== 'measured' || WandNail.later(f, s) ? [] : getFrameDrillMounts(f, s).map(m => ({ left: f.x + m.x, floor: s.wall.height - f.y - m.y, drop: m.y })));
+WandNail.points = (f, s = state) => (WandNail.kind(f, s) !== 'measured' || WandNail.later(f, s) ? [] : getFrameDrillMounts(f, s).map(m => ({ left: f.x + m.x, floor: s.wall.height - f.y - m.y, drop: m.y, nail: s.wall.height - f.y - m.y + WandMounting.hookCm(s) })));
 WandNail.side = function (f) {
 const m = getFrameMounts(f), at = f.hardware && f.hardware.at, off = w => Math.abs(m[0].x - w / 2) > 0.05;
 return m.length === 1 && off(f.width) && !(at && at.w && !off(at.w)) ? m[0].x : null;      // in the middle of the old size: in the middle
@@ -44,7 +44,7 @@ const title = many ? (copy ? 'Sitzen die Aufhänger hier am gleichen Ort?' : 'Si
 return { title, text: copy ? 'Das Mass stammt vom kopierten Bild.' : 'Der Rahmen ist jetzt anders gross als beim Messen.', yes: copy ? 'Stimmt auch hier' : 'Ja, stimmt' };
 };
 const _nlBig = (cm, what) => `<div><span class="nail-figure">${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.formatValue(cm, 1)} <small>${WandUnits.unitLabel()}</small>`}</span><span class="nail-what">${what}</span></div>`;
-WandNail.figures = p => `<div class="nail-figures">${_nlBig(p.left, 'von der linken Wand')}${_nlBig(p.floor, 'ab Boden')}</div>`;
+WandNail.figures = p => `<div class="nail-figures">${_nlBig(p.left, 'von der linken Wand')}${_nlBig(p.nail, 'ab Boden')}</div>${p.nail - p.floor > 0.001 ? `<p class="nail-hook">Bilderhaken ${WandUnits.screenLength(p.nail - p.floor)} eingerechnet.</p>` : ''}`;
 const _nlSide = 'Leg das Bild vor dich, die Vorderseite nach oben. Miss von der Oberkante und von der linken Kante bis zum Aufhänger.';
 function _nlAsk(title, text, value, side) {      // value: cm, or null for an empty field; side: { value } when the hanger sits beside the middle
 if (side) return `<div class="nail-box is-open is-ask"><div class="nail-say"><h2>${_NAIL_MARK}${title}</h2><p id="nail-how">${text}</p></div>

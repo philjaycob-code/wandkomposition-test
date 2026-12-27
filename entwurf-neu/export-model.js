@@ -125,6 +125,18 @@ return !WandMounting.status(item, s).changed;
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
+WandExport.hookBy = (model, units) => (model && model.hookMm ? _ioWith(model.hookMm, units) : '');
+WandExport.hookBesideLedge = model => !!(model && model.hookMm && (model.ledges || []).some(l => l.drillPoints.length));
+WandExport.hookText = function (model, units, short) {
+const by = WandExport.hookBy(model, units);
+if (!by) return '';
+return short ? `Bilderhaken: Nagel ${by} über dem Kreuz` : `Bilderhaken: Kreuze und Höhen zeigen, wo das Bild hängt. Der Nagel des Hakens kommt ${by} höher.${WandExport.hookBesideLedge(model) ? ' Die Schrauben der Leiste kommen genau auf ihre Kreuze.' : ''}`;
+};
+WandExport.hookDrill = function (model, units) {
+const by = WandExport.hookBy(model, units);
+return !by ? 'Dann durch die roten Kreuze bohren' : WandExport.hookBesideLedge(model) ? `Dann bei den Bildern ${by} über den roten Kreuzen bohren, bei der Leiste durch die Kreuze` : `Dann ${by} über den roten Kreuzen bohren`;
+};
+WandExport.sumText = model => (model.hookMm ? 'Das Ergebnis ist die Höhe, auf der das Bild hängt.' : 'Das Ergebnis ist die Höhe des Nagels.');
 WandExport.overlapNote = function (model, id = null) {
 const said = WandChecks.overlapTexts(WandChecks.overlapPairs(model.frames.map(f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 })), id && [id]));
 return said.length ? `${said.join(' ')} So sind sie im Plan.` : '';
@@ -267,7 +279,9 @@ drillPoints,
 };
 });
 const hungLedges = (window.WandLedge ? WandLedge.list(appState) : []).filter(z => WandExport.hangs(z, appState)), hung = [...hungLedges.map(z => z.label), ...frames.filter(f => f.hangs).map(f => f.name)];
+const hookMm = window.WandMounting && frames.some(f => f.drillPoints.length) ? cmToMm(WandMounting.hookCm(appState)) : 0;
 const model = {
+...(hookMm ? { hookMm } : {}),
 wall: {
 widthMm:  cmToMm(wallW),
 heightMm: cmToMm(wallH),

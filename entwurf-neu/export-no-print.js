@@ -66,15 +66,15 @@ if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(WandExport.upTo(r).edgeMm)} + ${line} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
-const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
+const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`, by = WandExport.hookBy(model, units);
 const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
 WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
-...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.overlapNote(model)].filter(Boolean),
-...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? ['Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.'] : []),
-'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
+...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.hookText(model, units), WandExport.overlapNote(model)].filter(Boolean),
+...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? [`Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. ${WandExport.sumText(model)}`] : []),
+!by ? 'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.' : `Jede Stelle nach der Tabelle messen und mit Malerklebeband markieren. ${WandExport.hookBesideLedge(model) ? 'Bei den Bildern kommt das Loch' : 'Das Loch kommt'} ${by} höher. Noch nicht bohren.`,
 'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
 'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
 }

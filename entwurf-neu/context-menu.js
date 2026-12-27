@@ -368,6 +368,7 @@ text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 } else {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
+if (WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken: Der Nagel kommt ${WandUnits.formatLength(WandMounting.hookCm(state))} höher.\n`;
 text += '\n';
 }
 if (navigator.clipboard && navigator.clipboard.writeText) {
