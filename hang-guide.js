@@ -160,6 +160,15 @@ const _wgOver = (p, all) => (p.f ? all.filter(q => q.f && q.id !== p.id && !G.ov
 WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id), named = [p, ..._wgOver(p, all)]; for (const q of named) for (const r of _wgOver(q, named)) G.over.add(_wgPair(q, r)); };
 const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(_wgM.asMeasured(state))) : []);
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
+WandGuide.tabs = function () {
+const it = WandGuide.items(), s = WandGuide.screen();
+if (G.sub || ['fastener', 'leveling', 'place', 'width'].includes(s.kind)) return [false, false, false];
+return [it.pics.some(_wgOpen), it.pics.some(_wgUnchecked), !!_wgToHang(it)];
+};
+WandGuide.toTab = function (i) {
+if (!WandGuide.tabs()[i]) return;
+if (i === 0) WandGuide.markOn(); else if (i === 1) WandGuide.checkNow(); else { G.bad.clear(); WandGuide.hangOn(); }
+};
 WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;
 const todo = it.pics.some(p => WandGuide.stateOf(p) !== 'hung');

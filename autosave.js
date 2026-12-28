@@ -20,7 +20,7 @@ _waIn(Math.max(0, Math.min(WandAutosave.QUIET_MS, WandAutosave._since + WandAuto
 };
 function _waIn(ms) { clearTimeout(WandAutosave._timer); WandAutosave._timer = setTimeout(_waRun, ms); }
 const _waDrag = () => WandAutosave._down.size > 0 || !!(state.drag || state.zoneDrag || state._guideDrag);
-const _waHeld = () => _waDrag() || !!document.getElementById('hang-mode');
+const _waHeld = () => _waDrag() || WandHangMode.on();
 const _waReading = () => WandAutosave._holds > 0 && !document.hidden && Date.now() - WandAutosave._since < WandAutosave.MAX_MS;
 WandAutosave.hold = by => { WandAutosave._holds = Math.max(0, WandAutosave._holds + by); };
 const _waTyping = () => !!document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable]') && Date.now() - WandAutosave._typed < WandAutosave.MAX_MS;
@@ -40,7 +40,7 @@ if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
 const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
 const _waCovered = i => (!!window.WandRoomPage && WandRoomPage.on && !i.closest('#room-page'))
-|| [window.WandDialogs && WandDialogs.top(), document.getElementById('hang-mode')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
+|| [window.WandDialogs && WandDialogs.top(), document.querySelector('#hang-mode:not([data-gone])')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
 const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility() && !_waCovered(i));
 const _waCorner = () => !!window.WandRoomUI && !(window.WandRoomPage && WandRoomPage.on) && WandRoomUI.pending();
 const _WA_CODES = '.wc-code input';

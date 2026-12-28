@@ -286,7 +286,7 @@ return `<button id="image-strip-upload-btn" class="home-idea is-new" type="butto
     ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;
 };
 WandHome.stepMark = function () {
-const now = window.WandRoomPage && WandRoomPage.on ? 'room' : 'design';
+const now = window.WandHangMode && WandHangMode.on() ? 'hang' : window.WandRoomPage && WandRoomPage.on ? 'room' : 'design';
 for (const b of document.querySelectorAll('#home-steps button')) {
 const on = b.dataset.home === `step:${now}`;
 if (b.hasAttribute('aria-current') !== on) { if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
@@ -302,6 +302,7 @@ nav.style.setProperty('--line-w', `${(b.offsetWidth - 2 * air).toFixed(1)}px`);
 if (first) requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add('is-set')));      // at the start it is there, it does not fly in
 };
 WandHome.step = function (to) {
+if (window.WandHangMode && WandHangMode.on()) { if (to === 'hang') return; WandHangMode.close(); }      // the way back (job 94); what was done there is saved with every step
 if (to === 'room' && WandRoomPage.on) return;                              // it is open: also the second half of a double tap
 if (to !== 'room' && WandRoomPage.on && !WandRoomPage.leave()) return;     // a typed size that can not be: "Grösse" says why
 document.getElementById(`btn-step-${to}`).focus({ preventScroll: true });  // where the focus comes back to; a finger on an iPhone sets none

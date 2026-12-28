@@ -133,6 +133,7 @@ return p.length < 2 || b.t - a.t < 8 ? { x: 0, y: 0 } : { x: (b.x - a.x) / (b.t 
 },
 };
 },
+wanted: () => wanted && home(),                             // also with "Bewegung reduzieren", for what only fades
 gliding(on) { if (on !== undefined) { wanted = !!on; if (!wanted) finish(); } return moves(); },
 tick() {
 if (ios || reduced() || typeof navigator.vibrate !== 'function') return false;

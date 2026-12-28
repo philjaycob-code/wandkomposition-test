@@ -1,5 +1,6 @@
 window.WandHangMode = window.WandHangMode || {};
-WandHangMode.on = () => !!document.getElementById('hang-mode');
+const _hmRoot = () => document.querySelector('#hang-mode:not([data-gone])');
+WandHangMode.on = () => !!_hmRoot();
 WandHangMode.HOLD_MS = 400;        // a new screen takes no tap that long: the main button lies where the last one was
 WandHangMode._until = 0;
 WandHangMode._from = null;         // the button that opened it; the focus goes back there
@@ -276,7 +277,7 @@ const here = ['danger', 'drill'].includes(kind) && (WandHangMode._screen || {}).
 const wall = WandGuide.wall(), hangs = f => WandExport.hangs(f, state), called = f => (WandGuide.items().all.find(p => p.id === f.id) || f).name, left = q => WandMounting.status(q).state !== 'hung';
 if (!window.WandExport || !(wall.frames.some(left) || (wall !== state && WandLedge.list(state).some(z => WandLedge.screws(z).length && left(z))))) return '';      // no picture, or all of them hang; with a gallery rail the ledges count, too
 if (!WandExport.ready) {
-WandExport.load().then(() => { const root = document.getElementById('hang-mode'); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
+WandExport.load().then(() => { const root = _hmRoot(); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
 return '';
 }
 const check = WandExport.wallCheck(wall), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
@@ -288,7 +289,7 @@ const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}${rim.map(t => ` ${t}`).join('')}`;
 };
 WandHangMode.render = function (focus) {
-const root = document.getElementById('hang-mode');
+const root = _hmRoot();
 if (!root) return;
 const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
 if (root._key && !same) WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;
@@ -300,7 +301,8 @@ root.toggleAttribute('data-done', done);
 if (done) root.style.setProperty('--hm-wall', WandHome.wallFill()); else root.style.removeProperty('--hm-wall');      // the wall in its own colour, only there
 root.toggleAttribute('data-wall-dark', done && WandHome.wallLum() < WandHome.WALL_DARK);      // a dark wall: light edges, or the pictures' edges and the focus mark are lost on it
 const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
-const steps = `<ol class="hm-steps">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<li${i === step ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
+const can = why ? [] : WandGuide.tabs();
+const steps = `<div class="hm-steps" role="group" aria-label="Schritte">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<button type="button" data-hang="tab" data-note="${i}"${i === step ? ' aria-current="step"' : can[i] ? '' : ' disabled'}>${t}</button>`).join('')}</div>`;
 const name = fastener && (WandGuide.wall() === state || WandGuide.wall().frames.length) && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fastener.hookCm)}` : WandMounting.FASTENERS[fastener.kind]);
 const inStep = ['figures', 'size', 'hanger', 'over', 'danger', 'check', 'drill', 'cross', 'hung', 'putOff', 'line', 'lineStill'].includes(s.kind), tool = { level: 'Wasserwaage', laser: 'Laser' }[WandGuide.leveling()];
 const link = (act, t) => (t ? `<button type="button" class="hm-link" data-hang="${act}">${t}</button>` : '');
@@ -310,8 +312,7 @@ const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh 
 const top = same ? root.querySelector('.hm-body').scrollTop : 0;
 const plan = why || s.kind === 'end' ? '' : WandHangMode.planNotice(), notice = plan ? `<p class="hm-plan">${escHtml(plan)}</p>` : '', low = s.kind === 'figures';      // below the figures, never between them and the buttons
 const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one; the light end has only the second
-root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}<button type="button" class="hm-link" data-hang="close">Zum Plan</button></header>`}
-    <div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
+root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
 const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-foot').getBoundingClientRect().top;
@@ -351,11 +352,12 @@ level: () => WandLevel.open(), close: _hmLeave,
 };
 function _hmAct(act, note) {
 const s = WandHangMode._screen;
-if (act === 'note') WandGuide.reopen(note); else _hmDo[act](s);
+if (act === 'tab') { if (Number(note) === WandGuide.step()) return; WandGuide.toTab(Number(note)); }      // where one is already nothing begins anew
+else if (act === 'note') WandGuide.reopen(note); else _hmDo[act](s);
 if (act !== 'checked') WandGuide.session().put = [];                      // said once, right after the check
 if (!WandHangMode.on() || act === 'level') return;
 WandHangMode.save();
-WandHangMode.render(act.startsWith('row-') ? '.hm-rows button' : '.is-main');
+WandHangMode.render(act.startsWith('row-') ? '.hm-rows button' : act === 'tab' ? '.hm-steps [aria-current]' : '.is-main');
 }
 function _hmSubmit(form) {
 const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.querySelector('.hm-error').textContent = text; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; };
@@ -375,7 +377,7 @@ if (act === 'hanger') WandGuide.hangers(f, Object.keys(val).filter(k => k[0] ===
 WandHangMode.save(); WandHangMode.render('.is-main');
 }
 function _hmKeys(e) {
-const root = document.getElementById('hang-mode');
+const root = _hmRoot();
 if (!root || document.getElementById('home-level')) return;
 e.stopImmediatePropagation();
 const g = e.type === 'keydown' && e.target.closest && e.target.closest('g[data-hang-item]');
@@ -392,6 +394,28 @@ if (walls.length > 1 && wall) { const letter = window.WandRoom ? WandRoom.letter
 if (ideas.length > 1) { const i = ideas.findIndex(v => v.id === state.activeVariantId); if (i >= 0) parts.push(WandHome.ideaName(ideas[i], i)); }
 return parts.filter(Boolean).join(', ');
 };
+function _hmTint() {                                                       // the header's colours go over with it: said before they change
+const html = document.documentElement;
+if (!WandFeel.gliding()) return;
+html.classList.add('is-hang-fade'); void document.getElementById('home-steps').offsetWidth;
+clearTimeout(_hmTint.t); _hmTint.t = setTimeout(() => html.classList.remove('is-hang-fade'), 400);
+}
+function _hmFade(root, come) {
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, end = () => { if (!come) root.remove(); };
+if (!root.animate || !(WandFeel.gliding() || (calm && WandFeel.wanted()))) { end(); return; }
+const opts = { duration: calm ? 160 : 340, easing: 'cubic-bezier(.3, .7, .2, 1)', direction: come ? 'normal' : 'reverse', fill: 'both' };
+const a = root.animate([{ opacity: 0 }, { opacity: 1 }], opts);
+a.onfinish = () => { a.cancel(); end(); };
+setTimeout(end, opts.duration + 400);                                       // a page in the background finishes nothing
+if (calm) return;
+const svg = root.querySelector('.hm-svg'), here = svg && svg.querySelector('.hm-wall').getBoundingClientRect(), v = state.view, k = v.pxPerCm * v.zoom, p = document.getElementById('wall-svg').getBoundingClientRect();
+if (here && here.width && k > 0) {
+const z = state.wall.width * k / here.width, o = svg.getBoundingClientRect();
+svg.style.transformOrigin = '0 0';
+svg.animate([{ transform: `translate(${p.left + v.panX - o.left - z * (here.left - o.left)}px, ${p.top + v.panY - o.top - z * (here.top - o.top)}px) scale(${z})` }, { transform: 'none' }], { ...opts, fill: come ? 'none' : 'both' });
+}
+for (const e of root.querySelectorAll('.hm-top, .hm-body')) e.animate([{ transform: 'translateY(48px)' }, { transform: 'none' }], { ...opts, fill: come ? 'none' : 'both' });
+}
 WandHangMode.enter = function (from) {
 if (!WandPlan.canHang()) { WandPlan.refuse('hang'); return false; }
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return false;      // also from inside "Dein Raum"; a typed size that can not be holds one there
@@ -410,10 +434,14 @@ if (window.WandTour && WandTour.running()) WandTour.stop();                 // i
 selectFrame(null);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Hängen');
-WandHangMode._behind = [...document.body.children].filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
+document.querySelector('#hang-mode[data-gone]')?.remove();
+const steps = document.getElementById('home-steps'), rest = el => [...el.children].flatMap(q => (q === steps ? [] : q.contains(steps) ? rest(q) : [q]));
+WandHangMode._behind = rest(document.body).filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
 for (const el of WandHangMode._behind) el.inert = true;
 document.body.append(root);
+_hmTint();
 document.documentElement.classList.add('is-hanging');
+WandHome.stepMark();
 root.addEventListener('click', e => {
 if (_hmHeld()) { e.preventDefault(); return; }                          // the second half of a double tap
 const b = e.target.closest('[data-hang]'), row = e.target.closest('[data-hang-row]'), g = e.target.closest('[data-hang-item]');
@@ -431,19 +459,23 @@ WandGuide.start();
 if (!WandGuide.blocked()) WandHangMode.save();
 else WandAutosave.flush();                                                  // a change of the last second is not written by any step
 WandHangMode.render('.is-main');
+_hmFade(root, true);
 _hmAwake();
 return true;
 };
 WandHangMode.close = function () {
-const root = document.getElementById('hang-mode');
+const root = _hmRoot();
 if (!root) return;
-root.remove();
+root.dataset.gone = ''; root.inert = true;                                  // from here on the mode is over; only its picture still fades
+_hmTint();
 document.documentElement.classList.remove('is-hanging');
 for (const el of WandHangMode._behind || []) el.inert = false;
 for (const t of ['keydown', 'keyup', 'keypress']) removeEventListener(t, _hmKeys, true);
 document.removeEventListener('visibilitychange', _hmAwake); removeEventListener('resize', _hmMoreBelow);
 if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHangMode._lock = null; }
+WandHome.stepMark();
 refreshUI();
+_hmFade(root, false);
 if (WandHangMode.conflict) { WandHangMode.conflict = false; openConflictDialog(); }      // another width left fixed rules that do not go together
 };
 for (const id of ['btn-hang-mode', 'btn-hang-menu']) document.getElementById(id)?.addEventListener('click', e => WandHangMode.enter(e.currentTarget));
