@@ -95,7 +95,7 @@ const p = pair(e), a = pinchFrom.at;
 Object.assign(state.view, pinchFrom.view);
 zoomAtPoint(a.x, a.y, p.d / a.d);
 pan(p.x - a.x, p.y - a.y);
-if (window.WandFull) WandFull.afterFinger();
+if (window.WandFull) WandFull.afterFinger(true);
 last = p;
 if (window.WandGlow) WandGlow.viewMoves();          // no blur until the fingers let go (home-glow.js)
 render();

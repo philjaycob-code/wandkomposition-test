@@ -155,27 +155,32 @@ const k = v.pxPerCm * v.zoom;
 v.panX = Math.min(W, Math.max(W - state.wall.width * k, v.panX));
 v.panY = Math.min(H, Math.max(H - state.wall.height * k, v.panY));
 };
+WandFull._open = () => document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility() || !!document.getElementById('room-page')?.checkVisibility();
 WandFull.room = function (high) {
-const open = document.body.dataset.homeSettings === 'open' || !!document.getElementById('home-sheet')?.checkVisibility() || !!document.getElementById('room-page')?.checkVisibility();
+const open = WandFull._open();
 const w = document.getElementById('svg-wrapper'), i = WandFull.insets(open), low = w.clientHeight - i.bottom, free = low + WandFull.taskRoom() + 4;
 return { left: i.left, right: w.clientWidth - i.right, top: i.top, bottom: open && !WandFull.sideways() && high > low - i.top && high <= free - i.top ? free : low };
 };
-WandFull.holdWall = function (only) {
+WandFull.holdWall = function (only, how) {
 const w = document.getElementById('svg-wrapper'), v = state.view, fit = computeFitView();
-if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); WandFull._held = null; return; }
+if (v.pxPerCm * v.zoom <= fit.pxPerCm * 1.001) { Object.assign(v, fit); WandFull._held = WandFull._loose = null; return; }
 const k = v.pxPerCm * v.zoom, box = only || (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
-const keep = (pan, at, size, from, to) => {                      // the edge of the wall in px → allowed range
+const loose = how === 'finger' && WandFull._loose && Math.abs(WandFull._loose.k - k) < 1e-6 ? WandFull._loose : null;
+const keep = (pan, at, size, from, to, rest, was, left) => {                      // the edge of the wall in px → allowed range
 const edge = pan + at;
-return (size <= to - from ? Math.min(to - size, Math.max(from, edge)) : Math.min(from, Math.max(to - size, edge))) - at;
+let a = Math.min(from, to - size), b = Math.max(from, to - size);
+if (how === 'pinch' && !WandFull._open()) { a = Math.min(a, rest + was - size); b = Math.max(b, rest); } else if (loose) { a = Math.min(a, left + at); b = Math.max(b, left + at); }
+return Math.min(b, Math.max(a, edge)) - at;
 };
-const r = WandFull.room(box.height * k);
-v.panX = keep(v.panX, box.x * k, box.width * k, r.left, r.right);
-v.panY = keep(v.panY, box.y * k, box.height * k, r.top, r.bottom);
+const r = WandFull.room(box.height * k), n = fit.pxPerCm * fit.zoom;
+v.panX = keep(v.panX, box.x * k, box.width * k, r.left, r.right, fit.panX + box.x * n, box.width * n, loose && loose.x);
+v.panY = keep(v.panY, box.y * k, box.height * k, r.top, r.bottom, fit.panY + box.y * n, box.height * n, loose && loose.y);
+WandFull._loose = how ? { k, x: v.panX, y: v.panY } : null;
 v.userAdjusted = true;
 WandFull._held = { ...v };
 };
-WandFull.afterFinger = function () {
-if (!(window.WandFocus && WandFocus.on) && WandFull.on()) WandFull.holdWall(); else WandFull.keepWall();
+WandFull.afterFinger = function (two) {
+if (!(window.WandFocus && WandFocus.on) && WandFull.on()) WandFull.holdWall(null, two ? 'pinch' : 'finger'); else WandFull.keepWall();
 };
 WandFull.lastPlace = function () {
 if (document.body.hasAttribute('data-look') || (window.WandHangMode && WandHangMode.on())) return null;

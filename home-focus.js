@@ -113,7 +113,7 @@ for (const [i, text] of all.entries()) {
 w = wide(text); hh = tall(text);
 const s = typeof spots === 'function' ? spots(w, hh) : { on: spots, beside: [] };
 for (const c of s.on) tries.push({ text, w, c: keep(c), rank: s.name && i === all.length - 1 ? s.name : i - all.length });
-if (s.own && i < all.length - 1) tries.push({ text, w, c: keep(s.own.at), rank: 60 + i, own: s.own.box });      // no free place within 60 px of its line: on the door it is measured to, at the end of the line and with its name (KB-5)
+if (s.own) tries.push({ text, w, c: keep(s.own.at), rank: 60 + i, own: s.own.box });      // no free place within 60 px of its line: on the door it is measured to, at the end of the line, with its name where that has room (KB-5)
 for (const c of s.beside) { const k = keep(c); tries.push({ text, w, c: k, rank: s.far(k) + (s.name && i === all.length - 1 ? s.name : i * 12) }); }      // "Wand" is worth 12 px, the name of a neighbour more: it may be off the screen (`name`)
 }
 for (const t of tries.sort((m, n) => m.rank - n.rank)) { w = t.w; hh = tall(t.text); const n = cost(t.c, t.own); if (!best || n < best.n - 0.5) best = { ...t, n }; if (n < 0.5) break; }

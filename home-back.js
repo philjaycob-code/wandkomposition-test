@@ -68,7 +68,7 @@ const i = _wbOpen(known);
 return i >= 0 && !WandExport.hangs(f, state) && !['again', 'copy'].includes(WandNail.kind(f)) ? i : null;
 };
 WandBack.page = function (box, f) {
-const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : '';
+const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : WandNail.kind(f) === 'outside' ? '<p class="nail-went"><b>Der Aufhänger liegt jetzt ausserhalb des Bildes. Miss neu.</b></p>' : '';
 const mid = _wbMid(f, pts), one = pts.length === 1, done = at != null && _wbOpen(known) < 0;
 let html;
 if (at == null) html = `${went}<div class="hc-tiles is-4">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="hc-tile" data-nail="kind" data-back="${k}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div><p class="hb-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;

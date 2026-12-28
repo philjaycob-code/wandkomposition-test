@@ -29,7 +29,9 @@ if (document.readyState === 'complete') go(); else addEventListener('load', go, 
 return null;
 }
 const list = [], at = new Map();
+WandWarn._note = '';
 for (const i of WandExport.wallCheck(state).issues) {
+if (i.type === 'no-drill-said') WandWarn._note = i.message;      // settled while hanging: no point, but said before somebody drills
 if (WandWarn.OPEN.includes(i.type)) continue;
 const ids = i.ids || (i.frameId ? [i.frameId] : []), was = at.get(i.message);
 const ok = WandWarn.accepted(state, i), mark = WandWarn.mark(state, i);
@@ -105,7 +107,7 @@ const part = (title, some) => (some.length ? `<h3>${title}</h3><ul>${some.map(ro
 const st = n ? {} : WandReady.status(), ready = st.ready === true, stay = page._then && open.length, lead = stay && !n ? 'Offenes zeigt dir „Hängen“ nochmals.' : n === 1 ? 'Noch 1 Punkt offen' : n ? `Noch ${n} Punkte offen` : ready ? `Alles gemessen: ${st.holes === 1 ? '1 Loch' : `${st.holes} Löcher`}.` : page._then ? 'Alles geklärt' : 'Alles geklärt. Jetzt fehlen noch Masse.';
 const hang = WandPlan.canHang() ? '<button type="button" class="btn btn-secondary" data-warn-print>Plan drucken</button><button type="button" class="btn btn-primary" data-warn-hang>Jetzt aufhängen</button>' : '<button type="button" class="btn btn-primary" data-warn-print>Plan drucken</button>';
 page.querySelector('.warn-body').innerHTML = `${WandWarn._mini()}<div class="warn-list">${part('So geht der Plan noch nicht', open.filter(p => p.stop)) + part('Ist das so gewollt?', open.filter(p => !p.stop)) + part('So gelassen', list.filter(p => p.ok))}
-    <p class="warn-note">Geprüft ist nur, was du eingetragen hast. Vor dem Bohren hilft ein Ortungsgerät.</p></div>`;
+    ${WandWarn._note ? `<p class="warn-note is-stop"><b>${escHtml(WandWarn._note)}</b></p>` : ''}<p class="warn-note">Geprüft ist nur, was du eingetragen hast. Vor dem Bohren hilft ein Ortungsgerät.</p></div>`;
 page.querySelector('footer').innerHTML = `<p role="status">${lead}</p>${n ? '' : page._then ? '<button type="button" class="btn btn-primary" data-warn-then>Weiter</button>' : ready ? hang : ''}`;
 page.querySelector('.warn-list').scrollTop = top;
 };
