@@ -132,7 +132,7 @@ return `<i class="hc-prev" aria-hidden="true" style="--col:${colour};--paper:${m
 WandCard.SUBS = {
 bild: [['museum', 'Museum'], ['fotos', 'Deine Fotos']],
 rahmen: [['leiste', 'Leiste'], ['mat', 'Passepartout'], ['groesse', 'Grösse'], ['form', 'Form']],
-lage: [['abstand', 'Abstände'], ['mitte', 'Bildmitte'], ['ausrichten', 'Ausrichten'], ['fest', 'Fest']],
+lage: [['abstand', 'Abstände'], ['mitte', 'Mitte'], ['ausrichten', 'Ausrichten'], ['linien', 'Linien'], ['fest', 'Fest']],
 };
 WandCard.sub = { bild: 'museum', rahmen: 'leiste', lage: 'abstand' };
 WandCard.showSub = function (tab, id) {
@@ -448,6 +448,54 @@ const at = [...box.querySelectorAll('button')].indexOf(document.activeElement);
 box.innerHTML = box._html = html;
 if (at >= 0) { const l = box.querySelectorAll('button'); l[Math.min(at, l.length - 1)].focus({ preventScroll: true }); }
 };
+WandCard.LINES = [
+['eye', 'Augenhöhe', g => g.type === 'eye-level', () => addEyeLevelGuide()],
+['rim', 'Rand', g => g.type === 'safe-zone', () => WandCard._addRim(10)],
+['mid-v', 'Mitte senkrecht', g => g.type === 'wall-center' && g.orientation === 'vertical', () => addWallCenterGuide('vertical')],
+['mid-h', 'Mitte waagrecht', g => g.type === 'wall-center' && g.orientation === 'horizontal', () => addWallCenterGuide('horizontal')],
+];
+WandCard._rimCm = function () {
+const w = state.wall, all = (state.guides || []).filter(g => g.type === 'safe-zone').map(g => { const size = g.orientation === 'vertical' ? w.width : w.height; return Math.min(g.position, size - g.position); });
+return all.length && all.every(v => Math.abs(v - all[0]) < 0.05) ? all[0] : null;
+};
+WandCard._addRim = function (cm) {
+const w = state.wall, line = (orientation, position, word) => createGuide({ orientation, position, type: 'safe-zone', color: GUIDE_COLORS['safe-zone'], name: `Rand ${word} ${WandUnits.formatLength(cm)}` });
+state.guides = [...(state.guides || []), line('vertical', cm, 'links'), line('vertical', w.width - cm, 'rechts'), line('horizontal', cm, 'oben'), line('horizontal', w.height - cm, 'unten')];
+};
+WandCard._dropLines = function (is) {
+const gone = new Set(state.guides.filter(is).map(g => g.id));
+state.guides = state.guides.filter(g => !gone.has(g.id));
+state.guideLocks = (state.guideLocks || []).filter(l => !gone.has(l.guideId));
+if (gone.has(state.selectedGuideId)) state.selectedGuideId = null;
+};
+WandCard._line = function (what, id) {
+const known = WandCard.LINES.find(l => l[0] === what), before = state.historyIndex;
+if (known) { if ((state.guides || []).some(known[2])) WandCard._dropLines(known[2]); else known[3](); }
+else if (what === 'own-h') addGuide('horizontal', state.wall.height / 2, { name: 'Waagrechte Linie' });
+else if (what === 'own-v') addGuide('vertical', state.wall.width / 2, { name: 'Senkrechte Linie' });
+else if (what === 'drop') WandCard._dropLines(g => g.id === id);
+if (state.historyIndex === before) saveToHistory();                          // the functions of guides.js save by themselves
+refreshUI();
+};
+WandCard._rim = function (el) {
+const cm = WandUnits.sayUnread(el) ? null : WandUnits.parseNumberInput(el.value), most = Math.min(state.wall.width, state.wall.height) / 2;
+if (Number.isFinite(cm) && cm > 0 && cm < most) { WandCard._dropLines(g => g.type === 'safe-zone'); WandCard._addRim(cm); saveToHistory(); refreshUI(); }
+else if (cm !== null) showRuleToast(`Der Abstand zum Rand geht von ${WandUnits.formatLength(1, 0)} bis ${WandUnits.formatLength(Math.floor(most - 0.1), 0)}.`);
+WandCard._lined(true);
+};
+WandCard._lined = function (anew) {
+const box = document.getElementById('hc-lines'), list = state.guides || [];
+if (!box) return;
+const own = list.filter(g => !WandCard.LINES.some(l => l[2](g))), rim = list.some(g => g.type === 'safe-zone'), cm = WandCard._rimCm();
+const tile = (key, word, on) => `<button type="button" class="btn btn-secondary" data-line="${key}"${on == null ? '' : ` aria-pressed="${on}"`}>${word}</button>`;
+const html = `<div class="hc-places">${WandCard.LINES.map(l => tile(l[0], l[1], list.some(l[2]))).join('')}${tile('own-h', '+ Waagrecht')}${tile('own-v', '+ Senkrecht')}</div>
+    ${rim ? `<div class="hc-line"><label for="hc-rim-cm">Abstand zum Rand</label><span class="hc-value"><input id="hc-rim-cm" ${WandUnits.figureAttrs(cm)}>${_hcTape() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>` : ''}
+    ${own.length ? `<ul class="hc-ties">${own.map(g => { const v = g.orientation === 'vertical', text = `${v ? 'Senkrecht' : 'Waagrecht'}, ${WandUnits.formatLength(v ? g.position : state.wall.height - g.position)} ${v ? 'von links' : 'vom Boden'}`; return `<li><span>${escHtml(text)}</span><button type="button" class="btn btn-secondary" data-line="drop" data-line-id="${escHtml(g.id)}" aria-label="${escHtml(`Linie entfernen: ${text}`)}">Entfernen</button></li>`; }).join('')}</ul>` : ''}`;
+if (box._html === html && !anew) return;
+const at = document.activeElement, key = box.contains(at) ? (at.id ? `#${at.id}` : `[data-line="${at.dataset.line}"]`) : null;
+box.innerHTML = box._html = html;
+if (key) (box.querySelector(key) || box.querySelector('button')).focus({ preventScroll: true });
+};
 WandCard._loosen = function (what, id) {
 const f = WandCard.frame();
 if (!f) return;
@@ -539,6 +587,10 @@ const turn = document.getElementById('hc-turn'), up_ = f.width > f.height;
 turn.setAttribute('aria-label', up_ ? 'Hoch drehen' : 'Quer drehen');
 turn.querySelector('i').className = `hc-shape ${up_ ? 'is-up' : 'is-wide'}`;
 WandCard._tied(f);
+WandCard._lined();
+const eye = document.getElementById('hc-eye-cm');
+if (eye !== document.activeElement) WandUnits.setInputValue(eye, WandCentreLine.get(state));
+document.getElementById('hc-eye').disabled = !!f.locked;
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;
 document.getElementById('hc-pool').hidden = frameHasImage(f) || !(state.imageAssets || []).length;
 for (const el of card.querySelectorAll('[data-unit]')) el.textContent = WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel();      // 4′ 9″ carries its own signs
@@ -627,10 +679,11 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div class="hc-pane" id="hc-pane-lage" role="tabpanel" aria-labelledby="hc-tab-lage">
       ${subs('lage')}
       ${sec('abstand', 'Abstände', fields(WandCard.SIDES).replace('hc-figures', 'hc-figures is-pair'))}
-      ${sec('mitte', 'Bildmitte', `${fields(['hc-centre'])}<p class="hc-say">So hoch hängt die Mitte des Bildes.</p>`)}
+      ${sec('mitte', 'Mitte', `${fields(['hc-centre'])}<div class="hc-eye"><label><span>Augenhöhe</span><span class="hc-value"><input id="hc-eye-cm" aria-label="Augenhöhe ab Boden, für alle Wände"><span data-unit></span></span></label><button type="button" class="btn btn-secondary" id="hc-eye" aria-description="Die Mitte des Bildes kommt auf Augenhöhe">Auf Augenhöhe</button></div>`)}
       ${sec('ausrichten', 'Ausrichten', `<div class="hc-places"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button><div id="hc-across" hidden></div></div>
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}`)}
+      ${sec('linien', 'Linien', '<div id="hc-lines"></div>')}
       ${sec('fest', 'Fest', '<ul class="hc-ties" id="hc-ties"></ul>')}
     </div>
     <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content" aria-description="Rahmentyp, Format, Aufhängung, Gewicht">${WandIcons.svg('settings', 20)}<span>Details</span></button>
@@ -716,6 +769,10 @@ if (motif) { const f = WandCard.frame(); if (f && motif.getAttribute('aria-press
 });
 card.addEventListener('keydown', e => { if (e.key === 'Escape' && WandCard._own) { e.stopPropagation(); WandCard.closeOwn(true, true); } });      // one step back, the picture stays chosen
 on('hc-ties', 'click', e => { const b = e.target.closest('[data-tie]'); if (b) WandCard._loosen(b.dataset.tie, b.dataset.tieId); });
+on('hc-eye', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) placeFramesOnCentreLine([f]); });
+on('hc-eye-cm', 'change', e => { if (!WandUnits.sayUnread(e.target)) setCentreLine(e.target.value); WandUnits.setInputValue(e.target, WandCentreLine.get(state)); });
+on('hc-lines', 'click', e => { const b = e.target.closest('[data-line]'); if (b) WandCard._line(b.dataset.line, b.dataset.lineId); });
+on('hc-lines', 'change', e => { if (e.target.id === 'hc-rim-cm') WandCard._rim(e.target); });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
 on('hc-across', 'click', e => { const b = e.target.closest('[data-across]'); if (b) WandCard.across(b.dataset.across); });
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places

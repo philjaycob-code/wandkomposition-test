@@ -769,8 +769,36 @@ const turn = i => (!row || walls[i].part !== 'row' ? '' : i < row.wallIds.length
 const line = walls.map((w, i) => word(w, walls[i - 1]) + tile(w) + turn(i)).join('');
 const why = (row || apart || {}).closed ? 'Der Raum ist geschlossen' : (row || apart || { wallIds: [] }).wallIds.length >= WandRoom.MAX_WALLS ? `Höchstens ${WandRoom.MAX_WALLS} Wände` : '', left = side('left'), right = side('right');
 const gap = WandRoom.closingGap(state, state.activeWallId), short = gap > WandRoom.MEET_CM;      // closed, and the walls do not meet: it says so as long as it is so (NR-5), and a room that lacks a wall can be opened (NR-2)
-return [WandRoomPage.subs('wand') + (short && row.wallIds.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`),
+return [WandRoomPage.subs('wand') + (short && row.wallIds.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`) + `<button type="button" class="rp-sign" id="room-wall-more" aria-haspopup="menu" aria-label="Wand und Raum: umbenennen oder löschen" title="Mehr">${WandIcons.svg('more', 20)}</button>`,
 `${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
+}
+function _ruMenu(dots) {
+const walls = WandWalls.list(state), rooms = WandWalls.rooms(state), w = WandWalls.active(state), room = w && rooms.find(r => r.id === w.roomId);
+const own = document.getElementById('room-join-detail');
+WandHome.dotsMenu(dots, 'room-wall-menu', 'Wand und Raum', [
+...(own && !own.checkVisibility() ? [{ id: 'room-own', text: 'Eigene Masse', go: () => own.click() }] : []),      // no room for its button on the smallest phones
+{ id: 'room-wall-rename', text: 'Wand umbenennen', go: () => _ruRename('wall') },
+{ id: 'room-wall-delete', text: 'Wand löschen', bad: true, off: walls.length < 2, go: () => deleteWall(state.activeWallId) },
+...(room ? [{ id: 'room-rename', text: 'Raum umbenennen', go: () => _ruRename('room') }] : []),
+...(rooms.length > 1 ? [{ id: 'room-delete', text: 'Raum löschen', bad: true, go: () => deleteRoom(room.id) }] : []),
+{ id: 'room-new', text: 'Neuer Raum', off: rooms.length >= WandWalls.MAX_ROOMS || walls.length >= WandWalls.MAX_WALLS, go: () => { if (createRoom()) WandRoomPage.draw(); } }]);
+}
+function _ruRename(what) {
+WandWalls.ensure(state);
+const wall = WandWalls.active(state), room = WandWalls.rooms(state).find(r => r.id === wall.roomId), it = what === 'wall' ? wall : room;
+const others = (what === 'wall' ? WandWalls.wallsOf(state, room.id) : WandWalls.rooms(state)).filter(x => x !== it);
+WandDialogs.ask(what === 'wall' ? `${WandHome.wallName(wall)} umbenennen` : `„${room.name}“ umbenennen`, {
+buttons: [{ id: 'ok', label: 'Speichern', kind: 'primary' }],
+field: { label: 'Name', value: /^(Wand \d+|Aktuelle Wand)$/.test(it.name) ? '' : it.name, max: 60, check: t => (t && others.some(x => x.name === t) ? (what === 'wall' ? 'Diesen Namen hat schon eine andere Wand in diesem Raum.' : 'Diesen Namen hat schon ein anderer Raum.') : '') },
+}, (answer, typed) => {
+if (answer !== 'ok') return;
+let n = 1;                                                  // emptied: a plain name, the letter alone is shown again
+if (!typed) while (others.some(x => x.name === `${what === 'wall' ? 'Wand' : 'Raum'} ${n}`)) n++;
+const name = typed || `${what === 'wall' ? 'Wand' : 'Raum'} ${n}`;
+if (name === it.name) return;
+if (what === 'wall') renameWall(it.id, name); else renameRoom(it.id, name);
+refreshUI(); WandRoomPage.draw();
+});
 }
 function _ruOffer(what) {
 const row = WandRoom.row(state, state.activeWallId), first = !!row && row.wallIds.length > 3 && WandRoom.meets(state, state.activeWallId);      // four walls or more that meet already: closing comes first (owner, 27.12.2026)
@@ -902,6 +930,7 @@ return twice;
 WandRoomUI.roomClick = function (e) {
 const at = q => e.target.closest(q), addSide = at('[data-room-add-side]'), what = WandRoomUI._sheet;
 if (at('[data-room-add-side], [data-room-take], .rp-wall, [data-room-corner], .rp-own-size') && _ruTwice(e)) return true;
+if (at('#room-wall-more')) { _ruMenu(at('#room-wall-more')); return true; }
 if (at('#btn-room-open')) { WandRoomUI.openRow(); return true; }
 if (addSide) {
 const side = addSide.dataset.roomAddSide, list = WandRoomUI.offers(side);

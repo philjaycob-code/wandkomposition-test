@@ -1192,7 +1192,7 @@ if (first) {
 if (window.WandSelect && WandSelect.on) WandSelect.stop();
 if (window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');          // there is no 3D in the room, and none comes into it
 if (window.WandFocus && WandFocus.on) WandFocus.stop();
-WandHome._settings = WandHome._wall = false;                             // the form of the menu closes: studs.js finds its fields by the first match
+WandHome._settings = null; WandHome._wall = false;                             // the form of the menu closes: studs.js finds its fields by the first match
 if (WandHome._sheet && !WandHome._atRest) WandHome.tool(null, true);
 setEditMode('frames'); state.selectedGuideId = null;                     // the delete key would take it from in here
 if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);

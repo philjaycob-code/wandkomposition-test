@@ -81,18 +81,19 @@ if (!up || WandIdeas.tab === 'vorlagen') _wiFill(_wiEl('hs-strip-vorlagen'), Wan
 _wiReveal();
 _wiLoad();
 };
-function _wiMenuClose(back) {
-const m = _wiEl('hs-idea-menu');
+WandHome.dotsShut = function (back) {
+const m = document.querySelector('.hs-idea-menu');
 if (!m) return;
 m.remove();
-const dots = _wiEl('hs-idea-more');
+const dots = _wiEl(m.dataset.of);
 if (dots) { dots.removeAttribute('aria-expanded'); if (back) dots.focus({ preventScroll: true }); }
-}
-function _wiMenu() {
-if (_wiEl('hs-idea-menu')) { _wiMenuClose(true); return; }
-const dots = _wiEl('hs-idea-more'), m = document.createElement('div'), last = WandVariants.list(state).length < 2;
-m.id = 'hs-idea-menu'; m.className = 'hs-idea-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Idee');
-m.innerHTML = `<button type="button" role="menuitem" id="hs-idea-rename">Umbenennen</button><button type="button" role="menuitem" id="hs-idea-delete"${last ? ' aria-disabled="true"' : ''}>Löschen</button>`;
+};
+WandHome.dotsMenu = function (dots, id, label, items) {
+if (_wiEl(id)) { WandHome.dotsShut(true); return; }
+WandHome.dotsShut();
+const m = document.createElement('div');
+m.id = id; m.className = 'hs-idea-menu'; m.dataset.of = dots.id; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', label);
+m.innerHTML = items.map(q => `<button type="button" role="menuitem" id="${q.id}"${q.bad ? ' data-bad' : ''}${q.off ? ' aria-disabled="true"' : ''}>${escHtml(q.text)}</button>`).join('');
 document.body.append(m); dots.setAttribute('aria-expanded', 'true');
 const d = dots.getBoundingClientRect(), r = m.getBoundingClientRect(), up = d.top - r.height - 4;
 m.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, d.right - r.width))}px`;
@@ -101,16 +102,22 @@ m.firstElementChild.focus({ preventScroll: true });
 m.addEventListener('keydown', e => {
 const all = [...m.children], to = { ArrowDown: 1, ArrowUp: -1 }[e.key];
 e.stopPropagation();                                        // the arrows would move a picture, Escape close the sheet
-if (e.key === 'Escape') { e.preventDefault(); _wiMenuClose(true); }
-else if (e.key === 'Tab') _wiMenuClose(true);
+if (e.key === 'Escape') { e.preventDefault(); WandHome.dotsShut(true); }
+else if (e.key === 'Tab') WandHome.dotsShut(true);
 else if (to || e.key === 'Home' || e.key === 'End') { e.preventDefault(); all[to ? (all.indexOf(document.activeElement) + to + all.length) % all.length : e.key === 'Home' ? 0 : all.length - 1].focus(); }
 });
 m.addEventListener('click', e => {
-const b = e.target.closest('button'), id = state.activeVariantId;
-if (!b || b.getAttribute('aria-disabled') === 'true') return;      // the last idea is the wall itself
-_wiMenuClose(true);
-if (b.id === 'hs-idea-delete') deleteVariant(id); else _wiRename(id);
+const b = e.target.closest('button'), q = b && items.find(x => x.id === b.id);
+if (!q || q.off) return;
+WandHome.dotsShut(true);
+q.go();
 });
+};
+function _wiMenu() {
+const id = state.activeVariantId, last = WandVariants.list(state).length < 2;      // the last idea is the wall itself
+WandHome.dotsMenu(_wiEl('hs-idea-more'), 'hs-idea-menu', 'Idee', [
+{ id: 'hs-idea-rename', text: 'Umbenennen', go: () => _wiRename(id) },
+{ id: 'hs-idea-delete', text: 'Löschen', bad: true, off: last, go: () => deleteVariant(id) }]);
 }
 function _wiRename(id) {
 const list = WandVariants.list(state), v = list.find(x => x.id === id), i = list.indexOf(v), was = WandHome.ideaOwn(v);
@@ -201,8 +208,8 @@ if (mode) { WandIdeas._empty = mode.dataset.arrangeMode === 'empty'; WandIdeas.d
 if (n && WandIdeas.own()) { const G = WandArrange.GAPS, to = G[G.indexOf(WandArrange.gap) + (n.id === 'hs-more' ? 1 : -1)]; if (to) { WandArrange.set('gap', to); WandIdeas.draw(); } }
 else if (n && WandTemplatesUI.step(n.id === 'hs-more' ? 1 : -1)) { WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
 });
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#hs-idea-menu, #hs-idea-more')) _wiMenuClose(); }, true);
-sheet.addEventListener('scroll', () => _wiMenuClose(), true); addEventListener('resize', () => _wiMenuClose());
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.hs-idea-menu, [aria-haspopup="menu"]')) WandHome.dotsShut(); }, true);
+sheet.addEventListener('scroll', () => WandHome.dotsShut(), true); addEventListener('resize', () => WandHome.dotsShut());
 sheet.addEventListener('wheel', e => {
 const s = _wiUp() && e.target.closest('.hs-strip');
 if (!s || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || s.scrollWidth <= s.clientWidth) return;

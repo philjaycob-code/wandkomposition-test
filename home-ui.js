@@ -1,6 +1,6 @@
 window.WandHome = window.WandHome || {};
 WandHome.on = () => document.documentElement.dataset.app === 'home';
-WandHome._settings = false;   // the user opened "Alle Einstellungen"
+WandHome._settings = null;    // a part of the panel on the left, alone: 'types' (own frames) or 'insight' (what is counted). "Alle Einstellungen" is gone (job 35)
 WandHome._wall = false;       // the size of the wall is being changed
 WandHome.view = function () {
 if (window.WandRoomPage && WandRoomPage.on) return 'start';      // what is chosen in "Dein Raum" has its figures in that sheet
@@ -92,7 +92,6 @@ return `${_whWall()}
     ${_whSaved(_whSavedText())}
     ${_whMenuRows()}
     ${_whTone()}
-    <div class="home-links"><button type="button" class="home-link" data-home="settings">Alle Einstellungen</button></div>
     ${WandPlan.isFree() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}
     <p class="home-brand"><i aria-hidden="true"></i>${escHtml(WandBrand.name)}</p>`;
 }
@@ -105,7 +104,7 @@ WandHome._big = false;        // the sheet pulled up
 WandHome.phone = () => matchMedia('(max-width: 760px)').matches;          // upright
 WandHome.small = () => WandHome.on();
 WandHome.SIZES = [[13, 18], [21, 30], [30, 40], [40, 50], [50, 70], [70, 100], [21, 29.7, 'A4']];
-WandHome.addFrame = function (w, h) {
+WandHome.addFrame = function (w, h, type) {
 if (!WandPlan.allowFrames(1)) return null;
 const at = WandHang.spot(w, h);
 if (!at) { WandImagePool._toast('An der Wand ist kein Platz mehr für diesen Rahmen.'); return null; }
@@ -113,6 +112,7 @@ if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
 const f = createFrame({ name: `Rahmen ${state.frames.length + 1}`, x: at.x, y: at.y, width: w, height: h,
 orientation: w > h ? 'landscape' : 'portrait', shape: w === h ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(h / 4)) });
 state.frames.push(f);
+if (type) applyTypeToFrame(f, type.id, f.orientation);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
@@ -172,6 +172,7 @@ if (note.nextElementSibling !== before) before.before(note);
 const text = `Bild antippen, es kommt in „${f.name}“.`;
 if (note.textContent !== text) note.textContent = text;
 };
+const _whTypes = () => { const g = WandFrameTypes.findFrameTypesGroupedBySource(state); return [...(g.project || []), ...(g.user || [])]; };
 function _whSheet(kind) {
 if (kind === 'frames') {
 const own = WandHome._ownSize;
@@ -181,7 +182,9 @@ return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen kom
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
       ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
         <label>Höhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
-      <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>`;
+      <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>
+      ${_whTypes().length ? `<div class="hs-types" role="group" aria-label="Eigene Rahmen">${_whTypes().map(t => `<button type="button" class="hs-size" data-home="type:${escHtml(t.id)}" title="${escHtml(t.name)}" aria-label="${escHtml(`${t.name}, ${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)}`)}"><span>${escHtml(t.name)}</span></button>`).join('')}</div>` : ''}
+      <div class="hs-kinds"><button type="button" class="btn btn-secondary" data-home="click:btn-ikea-catalog">IKEA-Rahmen</button><button type="button" class="btn btn-secondary" data-home="part:types">Eigene Rahmen</button></div>`;
 }
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
@@ -204,7 +207,7 @@ else if (empty) WandHome._fillFor = empty.id;
 if (kind && window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
 if (kind && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);
 if (!kind && WandHome._sheet) WandFull.leave(sheet, WandFull._vel);
-if (kind && WandHome._settings) WandHome._settings = false;
+if (kind && WandHome._settings) WandHome._settings = null;
 const pool = document.getElementById('image-strip'), start = document.getElementById('home-start');
 if (WandHome._sheet === 'pictures' && kind !== 'pictures') document.getElementById('home-pool-panel').append(pool);
 if (WandHome._sheet === 'menu' && kind !== 'menu') { document.querySelector('.app-body').insertBefore(start, document.querySelector('.panel-left')); start.removeAttribute('role'); document.getElementById('header-secondary').append(document.getElementById('view-menu')); }
@@ -272,6 +275,7 @@ return `<div class="home-rows">
     ${row('figures', WandHome._figures ? 'Masse ausblenden' : 'Masse', 'Abstände und Bohrpunkte auf der Wand')}
     ${room ? row('click:btn-room-view', WandRoomUI.whole() ? 'Diese Wand' : 'Ganzer Raum', WandRoomUI.whole() ? 'Nur die offene Wand zeigen' : 'Alle Wände nebeneinander zeigen') : ''}
     ${row('click:btn-load-example', 'Beispiel laden', '')}
+    ${window.WandInsight ? row('part:insight', 'Nutzung messen', 'Ansehen, ein- oder ausschalten') : ''}
     ${row('click:btn-clear', 'Alles löschen', 'Bilder, Regeln und Hilfslinien', ' data-danger')}</div>`;
 }
 WandHome.poolHeader = function () {
@@ -373,6 +377,8 @@ if (!WandHome.on() || !document.getElementById('home-start')) return;
 const view = WandHome.view();
 if (document.body.dataset.homeView === 'picture' && view !== 'picture' && window.WandFull) WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
 document.body.dataset.homeView = view;
+document.body.dataset.homePart = (view === 'settings' && WandHome._settings) || '';
+if (view === 'settings') setLeftSidebarTab(WandHome._settings === 'types' ? 'assets' : 'project');
 document.body.dataset.homeFigures = WandHome._figures ? 'on' : 'off';
 document.body.dataset.homeSheet = WandHome._sheet || 'none';
 document.body.dataset.homeSheetSize = WandHome._big ? 'large' : 'medium';
@@ -424,6 +430,7 @@ if (what === 'tool:ideas' && (!WandIdeas.open() || WandFull.wide())) WandIdeas.s
 else if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet !== what.slice(5) || WandFull.wide() ? what.slice(5) : null);
 else if (what === 'sheet-close') WandHome.tool(null);
 else if (what === 'sheet-size') { WandHome._big = !WandHome._big; WandHome.update(); }
+else if (what.startsWith('type:')) { const t = _whTypes().find(q => q.id === what.slice(5)); if (t) WandHome.addFrame(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide, t); }
 else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h); }
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
@@ -449,14 +456,14 @@ WandHome.update(); render();
 }
 else if (what === 'pool') WandHome.tool('pictures');           // the pool is the sheet "Bilder"
 else if (what === 'ideas') WandIdeas.show('ideen');
-else if (what === 'settings' || what === 'start') {
+else if (what.startsWith('part:') || what === 'start') {
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;
 if (WandHome._sheet) WandHome.tool(null);
-WandHome._settings = what === 'settings';
+WandHome._settings = what === 'start' ? null : what.slice(5);
 if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
 if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
 WandHome.update();
-document.querySelector(what === 'settings' ? '#btn-home-back' : '[data-home="settings"]')?.focus({ preventScroll: true });
+document.querySelector(what === 'start' ? '#btn-header-more' : '#btn-home-back')?.focus({ preventScroll: true });
 }
 };
 (function initHome() {

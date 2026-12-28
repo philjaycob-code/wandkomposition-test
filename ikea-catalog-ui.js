@@ -128,7 +128,7 @@ const b = e.target.closest('[data-action="add"]');
 const li = e.target.closest('.ikea-item');
 if (!b || !li) return;
 const res = WandIkea.addToProject(li.dataset.ikeaId, { withMat: document.getElementById('ikea-with-mat').checked });
-if (res && res.added) showRuleToast(`„${res.type.name}“ als Rahmentyp hinzugefügt. Aufhängung: nicht gemessen.`);
+if (res && res.added) showRuleToast(window.WandHome && WandHome.on() ? `„${res.type.name}“ steht jetzt unter „Rahmen“. Wo der Aufhänger sitzt, misst du am Rahmen.` : `„${res.type.name}“ als Rahmentyp hinzugefügt. Aufhängung: nicht gemessen.`);
 WandIkea._renderList();
 });
 })();
