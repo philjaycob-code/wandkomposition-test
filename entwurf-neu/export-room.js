@@ -1,12 +1,12 @@
 window.WandExport = window.WandExport || {};
 WandExport.ROOM_WORKFLOWS = ['plan', 'cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail'];
-WandExport.roomWalls = function (s) {
+WandExport.roomWalls = function (s, workflow) {
 s = s || window.state;
 const row = window.WandRoom ? WandRoom.row(s, s.activeWallId) : null;
 if (!row) return null;
-const rail = WandRail.isRail(s), walls = [], skipped = [];
+const rail = workflow ? WandExport.isRailFlow(workflow) : WandRail.isRail(s), walls = [], skipped = [];
 for (const id of row.wallIds) {
-const src = WandRoom.stateOf(s, id), letter = WandRoom.letter(s, id), name = WandWalls.list(s).find(w => w.id === id).name;
+const own = WandRoom.stateOf(s, id), src = rail ? own : WandExport.screwWall(own) || own, letter = WandRoom.letter(s, id), name = WandWalls.list(s).find(w => w.id === id).name;
 const model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} });
 if (!model) skipped.push({ wallId: id, letter, why: 'ohne Bilder' });
 else if (WandRail.isRail(src) !== rail) skipped.push({ wallId: id, letter, why: rail ? 'wird gebohrt' : 'hängt an der Schiene' });
@@ -14,6 +14,7 @@ else walls.push({ wallId: id, letter, name, src, model });
 }
 return { walls, skipped };
 };
+WandExport.holeWalls = s => WandExport.roomWalls(s, WandExport.screwWall(s || window.state) ? 'plan' : undefined);
 WandExport.skippedText = list => (list.length ? `Nicht dabei: ${list.map(w => `Wand ${w.letter} (${w.why})`).join(', ')}.` : '');
 WandExport.ledgeOpen = function (m) {
 const s = WandExport.sourceOf(m);
@@ -63,6 +64,7 @@ const len = cm => _ioWith(cm * 10, units), deg = a => `${String(a).replace('.', 
 const plan = WandRoom.plan(s, s.activeWallId), row = WandRoom.row(s, s.activeWallId);
 const walls = plan.map(p => {
 const src = WandRoom.stateOf(s, p.wallId), model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} }) || Object.defineProperty({ wall: { widthMm: p.width * 10, heightMm: p.height * 10 }, frames: [], ledges: [] }, 'source', { value: src });
+if (WandRail.isRail(src)) for (const f of model.frames) f.drillPoints = [];      // they hang on cords: drawn, but without a cross
 return { ...p, model, name: WandWalls.list(s).find(w => w.id === p.wallId).name, right: WandRoom.cornerReport(s, p.wallId).find(c => c.side === 'right') || null };
 });
 kit.text(page, 'Die Wände nebeneinander, wie man sie von links nach rechts sieht. Der Boden liegt auf einer Linie.', S.m, 116, { size: 10, color: S.quiet });
@@ -134,7 +136,7 @@ printshop: (m, o) => WandExport.renderPrintShopPdf(m, { ...o, includeInstruction
 };
 WandExport.exportRoom = async function (workflow, opts = {}) {
 const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', tiled: 'a4-schablone', strip: 'bohrstreifen', printshop: 'druckerei-schablone' }[workflow];
-const room = WandExport.roomWalls(window.state);
+const room = WandExport.roomWalls(window.state, workflow);
 if (!room || !room.walls.length) throw new Error('An keiner Wand ist ein Bild.');
 await WandExport.ensurePdfLib();
 const go = WandExport.roomSheets(workflow, room.walls), done = [], skipped = [...room.skipped, ...go.left];
@@ -152,5 +154,5 @@ for (const p of parts) for (const pg of await doc.copyPages(p.d, p.d.getPageIndi
 return { files: [{ name: `${NAME}-raum.pdf`, bytes: await doc.save() }], skipped };
 };
 WandExport.roomCsv = function (opts) {
-return '\uFEFF' + WandExport.roomWalls(window.state).walls.map(w => `${WandWorks.csvCell(WandExport.sides(w.model).foot)}\r\n${WandExport.drillTableCsv(w.model, opts).replace(/^\uFEFF/, '')}`).join('\r\n');
+return '\uFEFF' + WandExport.roomWalls(window.state, 'csv').walls.map(w => `${WandWorks.csvCell(WandExport.sides(w.model).foot)}\r\n${WandExport.drillTableCsv(w.model, opts).replace(/^\uFEFF/, '')}`).join('\r\n');
 };

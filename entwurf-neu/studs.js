@@ -187,7 +187,7 @@ if (!WandStuds.on()) return '';
 const studs = WandStuds.list();
 if (!studs.length) return '';
 let out = '';
-for (const q of WandStuds.nails()) for (const m of getFrameDrillMounts(q.f)) {
+for (const q of WandStuds.nails()) for (const m of getFrameHoles(q.f)) {
 const r = WandStuds.at(q.f.x + m.x, studs), p = toSvg(q.f.x + m.x, q.f.y + m.y);
 out += r.level === 'good' && r.stud.found ? `<circle cx="${p.x}" cy="${p.y}" r="7" style="fill:var(--blue)" stroke="#fff" stroke-width="1.5"/><path d="M${p.x - 3} ${p.y}l2 2.2 4-4.4" fill="none" stroke="#fff" stroke-width="1.6"/>`
 : r.level === 'good' ? `<circle cx="${p.x}" cy="${p.y}" r="7" fill="#fff" style="stroke:var(--blue)" stroke-width="2"/>`

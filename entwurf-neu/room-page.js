@@ -191,7 +191,9 @@ WandRoomPage.said(z, null);
 _rpHead().focus({ preventScroll: true });
 };
 WandRoomPage.said = function (z, was) {
-const text = WandRoomPage.inTheWay(z, was);
+const up = WandZones.sides(z, state.wall), before = was ? WandZones.sides(was, state.wall).top : 0, away = { x: -1e6, y: -1e6, width: 0, height: 0 };
+const slope = up.slope && up.top < -0.05 && up.top < before - 0.05 ? `${WandZones.names([z])} ragt jetzt in die Schräge.` : '';
+const text = [WandRoomPage.inTheWay(z, was), WandZones.meetingText(WandZones.meeting([z], WandZones.list(state), new Map([[z.id, was || away]]))), slope].filter(Boolean).join(' ');
 if (text) showRuleToast(text);
 return !!text;
 };
@@ -910,7 +912,8 @@ const to = { width: Math.min(b.width, W), height: Math.min(b.height, H) };
 to.x = Math.max(0, Math.min(b.x, W - to.width)); to.y = Math.max(0, Math.min(b.y, H - to.height));
 const edge = ['x', 'y', 'width', 'height'].some(k => Math.abs(to[k] - b[k]) > 0.01);
 for (const k of ['x', 'y', 'width', 'height']) if (Math.abs(to[k] - z[k]) > 1e-6) z[k] = round(to[k]);
-if (z.from || what === 'right' || what === 'top') WandZones.measured(z, state.wall, _RP_FROM[what] || {}, was);      // measured from there: it stays so when the wall gets another size
+const slip = what === 'width' && !(z.from && 'right' in z.from) && b.x - to.x > 0.01 ? { left: b.x } : what === 'height' && !(z.from && 'top' in z.from) && to.y - b.y > 0.01 ? { bottom: H - b.y - b.height } : {};
+if (z.from || what === 'right' || what === 'top' || Object.keys(slip).length) WandZones.measured(z, state.wall, { ..._RP_FROM[what], ...slip }, what === 'width' ? undefined : was);      // measured from there: it stays so when the wall gets another size
 return edge ? 'edge' : true;
 }
 let _rpTyped = null, _rpTypedTimer = 0, _rpHeld = false;

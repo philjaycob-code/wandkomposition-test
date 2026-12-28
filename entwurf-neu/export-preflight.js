@@ -7,7 +7,7 @@ const COMP_VERY_SMALL_MM = 50;  // composition <50×50 mm — likely a unit mist
 WandExport.runPreflight = function (model, options) {
 options = options || {};
 const issues = [];
-if (!model || !model.frames || model.frames.length === 0) {
+if (!model || !model.frames || (model.frames.length === 0 && !(model.ledges || []).length)) {      // a ledge alone: on a wall with a gallery rail
 issues.push({
 severity: 'critical',
 type: 'no-frames',
@@ -62,13 +62,13 @@ const onRail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model))
 for (const dp of WandExport.shownHoles(f)) {                        // Zuhause: an assumed hole is no finding
 const x = dp.absXMm;
 const y = dp.absYMm;
-const nail = y - (model.hookMm || 0);                              // a picture hook's hole sits higher
-const outside = x < 0 || x > wallW || nail < 0 || y > wallH;
+const hanger = y + (model.hookMm || 0);                            // the point is the nail; with a picture hook the picture hangs lower
+const outside = x < 0 || x > wallW || y < 0 || y > wallH;
 if (outside) {
 issues.push({
 severity: 'critical',
 type: 'drill-point-outside-wall',
-message: nail < 0 && y >= 0 && x >= 0 && x <= wallW && y <= wallH ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-nail / 10)} über die Decke hinaus. Häng das Bild tiefer.`
+message: y < 0 && hanger >= 0 && model.hookMm && x >= 0 && x <= wallW ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-y / 10)} über die Decke hinaus. Häng das Bild tiefer.`
 : `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
 `(${len(x / 10)} / ${len(y / 10)}).`,
 frameId: f.id,
@@ -77,7 +77,7 @@ actionLabel: 'Aufhängung prüfen',
 });
 continue; // an out-of-wall point is critical regardless of edge proximity
 }
-const fromEdgeMm = Math.min(x, wallW - x, nail, wallH - y);
+const fromEdgeMm = Math.min(x, wallW - x, y, wallH - y);
 if (fromEdgeMm < EDGE_TOO_CLOSE_MM) {
 issues.push({
 severity: 'warning',
@@ -92,9 +92,9 @@ frameName: f.name,
 }
 const OVERLAP_TOL_MM = 0.5;
 if (window.WandShape) {
-const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
+const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, shape: q.shape, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
 for (const [q, ledge] of [...model.frames.map(f => [f, false]), ...(model.ledges || []).map(l => [{ ...l, name: l.label }, true])]) {
-const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: (d.absYMm - (ledge ? 0 : model.hookMm || 0)) / 10 })));
+const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
 if (!m) continue;
 if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: WandChecks.hungOutsideText([{ i: q, by: 'slope', over: m.cm }]), frameId: q.id, frameName: q.name });
 else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
@@ -133,7 +133,7 @@ x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), cleara
 const rail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));      // then the pictures hang on cords: no holes of theirs
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
-drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm - (model.hookMm || 0)) })) }));
+drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
 const byId = new Map(model.frames.map(f => [f.id, f]));
 for (const l of model.ledges || []) if (l.drillPoints.length) {
 frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
@@ -335,7 +335,7 @@ return;
 let grid;
 let bounds;
 try {
-const pb = W.calculatePrintBounds(WandExport.printItems(model), {
+const pb = W.calculatePrintBounds(WandExport.printBoxes(model), {
 paddingMm: W.TILED_PADDING_MM,
 wallMm: null,
 });
@@ -396,13 +396,13 @@ distanceMm: distRounded,
 }
 }
 function _getSharedPrintBounds(model) {
-if (!model || !Array.isArray(model.frames) || model.frames.length === 0) return null;
+if (!model || !Array.isArray(model.frames) || !WandExport.printItems(model).length) return null;
 if (typeof WandExport.calculatePrintBounds !== 'function') return null;
 const pad = typeof WandExport.PREFLIGHT_PADDING_MM === 'number'
 ? WandExport.PREFLIGHT_PADDING_MM
 : 50;
 try {
-return WandExport.calculatePrintBounds(WandExport.printItems(model), {
+return WandExport.calculatePrintBounds(WandExport.printBoxes(model), {
 paddingMm: pad,
 wallMm: model.wall || null,
 });

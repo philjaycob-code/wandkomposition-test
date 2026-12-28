@@ -14,8 +14,8 @@ WandZones.builtIn = z => z.kind !== 'furniture' || !!(z.furniture && WandZones.B
 WandZones.BUILT_IN_MODELS = ['lavabo', 'heizkoerper', 'cheminee'];
 WandZones.isArea = z => z.kind === 'no-drill' || z.kind === 'custom';
 WandZones.sides = function (b, wall) {
-const cut = x => (window.WandShape ? WandShape.ceilingY(wall, x) : 0), up = Math.max(cut(b.x), cut(b.x + b.width));
-return { left: b.x, right: wall.width - b.x - b.width, top: b.y - up, bottom: wall.height - b.y - b.height, slope: up > 0.05 };
+const r = window.WandShape ? WandShape.reach(b, wall) : null, top = r ? Math.min(b.y, -r.cm) : b.y;
+return { left: b.x, right: wall.width - b.x - b.width, top, bottom: wall.height - b.y - b.height, slope: top < b.y - 0.05 };
 };
 WandZones.place = function (b, what, cm, wall) {
 const s = WandZones.sides(b, wall);
@@ -23,31 +23,47 @@ if (what === 'left') b.x = cm;
 else if (what === 'right') b.x += s.right - cm;
 else if (what === 'top') b.y += cm - s.top;
 else if (what === 'bottom') b.y += s.bottom - cm;
-else if (what === 'width') { if (_wzFrom(b, 'right')) b.x = wall.width - _wzHeld(b, 'right', wall) - cm; b.width = cm; }
-else if (what === 'height') { if (_wzFrom(b, 'top')) b.y += _wzHeld(b, 'top', wall) - s.top; else b.y += b.height - cm; b.height = cm; }
+else if (what === 'width') {
+const up = _wzFrom(b, 'top') ? _wzHeld(b, 'top', wall) : null;            // under a slope another width meets another piece of it: the figure stays (DM-3)
+if (_wzFrom(b, 'right')) b.x = wall.width - _wzHeld(b, 'right', wall) - cm; else if (_wzFrom(b, 'left')) b.x = _wzHeld(b, 'left', wall);
+b.width = cm;
+if (up !== null) { const at = { ...b, width: Math.min(cm, wall.width) }; at.x = Math.max(0, Math.min(b.x, wall.width - at.width)); b.y += up - WandZones.sides(at, wall).top; }
+}
+else if (what === 'height') {
+if (_wzFrom(b, 'top')) b.y += _wzHeld(b, 'top', wall) - s.top; else b.y = wall.height - (_wzFrom(b, 'bottom') ? _wzHeld(b, 'bottom', wall) : s.bottom) - cm;
+b.height = cm;
+}
 };
+const _WZ_SIDES = ['right', 'top', 'left', 'bottom'];
 const _WZ_SAME = 0.06;                        // a drag rounds to a millimetre: that is no move
 const _wzFrom = (z, side) => !!z.from && Number.isFinite(z.from[side]);
 const _wzCeiling = (z, wall) => z.y - WandZones.sides(z, wall).top;
 function _wzFigure(z, side, wall) {
-const now = WandZones.sides(z, wall)[side], said = z.from[side], end = side === 'right' ? z.x <= 0.05 : z.y + z.height >= wall.height - 0.05;
+const now = WandZones.sides(z, wall)[side], said = z.from[side], end = side === 'right' ? z.x <= 0.05 : side === 'top' ? z.y + z.height >= wall.height - 0.05 : true;      // a note counts until it is moved or measured anew (`measured`)
 return Math.abs(now - said) < _WZ_SAME || (end && said > now) ? said : null;
 }
 function _wzHeld(z, side, wall) {
 const now = WandZones.sides(z, wall)[side], said = _wzFigure(z, side, wall);
 return said === null || Math.abs(now - said) < _WZ_SAME ? now : said;      // within the rounding: the exact edge stays
 }
-WandZones.kept = function (z, wall) {
+WandZones.kept = function (z, wall, sides = ['right', 'top']) {
 const out = {};
-for (const side of ['right', 'top']) { const cm = _wzFrom(z, side) ? _wzFigure(z, side, wall) : null; if (cm !== null) out[side] = Math.round(cm * 1e4) / 1e4; }
+for (const side of sides) {
+const cm = _wzFrom(z, side) ? _wzFigure(z, side, wall) : null;
+if (cm !== null && !((side === 'left' || side === 'bottom') && Math.abs(WandZones.sides(z, wall)[side] - cm) < _WZ_SAME)) out[side] = Math.round(cm * 1e4) / 1e4;      // back at its place: from the left and from the floor needs no note
+}
 return Object.keys(out).length ? out : null;
 };
 WandZones.measured = function (z, wall, said, was) {
+const floor = said.top !== undefined;
 if (was && said.top === undefined && Math.abs(_wzCeiling(z, wall) - _wzCeiling(was, wall)) > _WZ_SAME) said = { ...said, top: false };
-const from = { ...z.from };
+const from = { ...z.from };                                            // `left`, `bottom`: a figure = the place a slip pushed it from (DM-2); another place typed or pulled ends that
+if (said.right !== undefined) delete from.left;
+if (floor) delete from.bottom;
 for (const side of ['right', 'top']) if (said[side] === false) delete from[side]; else if (said[side]) from[side] = Math.round(WandZones.sides(z, wall)[side] * 1e3) / 1e3;
 z.from = from;                                                          // a new object: whoever keeps the old one can put it back
-const kept = WandZones.kept(z, wall);
+for (const side of ['left', 'bottom']) if (Number.isFinite(said[side])) from[side] = said[side];
+const kept = WandZones.kept(z, wall, _WZ_SIDES);
 if (kept) z.from = kept; else delete z.from;
 };
 WandZones.dragged = function (z, was, wall) {
@@ -64,7 +80,7 @@ WandZones.keep = function (z, kept, wall, stuck = []) {
 const was = { x: z.x, y: z.y };
 if (kept.right !== undefined) { WandZones.place(z, 'right', kept.right, wall); z.x = Math.round(Math.max(0, Math.min(z.x, wall.width - z.width)) * 1e4) / 1e4; }
 if (kept.top !== undefined) { WandZones.place(z, 'top', kept.top, wall); z.y = Math.round(Math.min(wall.height - z.height, Math.max(0, z.y)) * 1e4) / 1e4; }
-z.from = kept;
+z.from = { ...Object.fromEntries(['left', 'bottom'].filter(side => _wzFrom(z, side)).map(side => [side, z.from[side]])), ...kept };
 if (WandZones.unmet(z, kept, wall).some(side => !stuck.includes(side))) return 'edge';
 return Math.abs(z.x - was.x) > 0.05 || Math.abs(z.y - was.y) > 0.05;
 };
@@ -93,13 +109,16 @@ const side = (q, x) => Math.max(q.x - x - z.width, x - q.x - q.width), level = q
 const hidden = (q, x) => side(q, x) < 0 && level(q) < 0, behind = (list, x) => list.filter(q => hidden(q, x)).length;
 const gap = (q, x) => (tall && pictures.includes(q) ? Math.max(side(q, x), level(q)) : level(q) < 0 ? side(q, x) : near);
 const lacks = x => Math.max(0, ...[...pictures, ...loose].filter(q => !hidden(q, x)).map(q => near - gap(q, x)));      // the cm that are missing beside those it does not lie behind
-const shut = x => WandZones.sides({ ...z, x }, wall).top < 0 || fixed.some(q => side(q, x) < 4 && level(q) < 0);
+const shut = x => WandZones.sides({ ...z, x }, wall).top < 0 || fixed.some(q => side(q, x) < -1e-6 && level(q) < 0);
+const tight = x => Math.max(0, ...fixed.filter(q => level(q) < 0).map(q => 4 - side(q, x)));      // 4 cm beside what is built in: a wish, better than behind a picture or over a thing (DM-1)
 let best = mid, least = null;
-for (let d = 0; d <= mid + 2; d += 2) for (const x of [Math.max(0, mid - d), Math.min(end, mid + d)]) {
-if (shut(x)) continue;
-const cost = [behind(pictures, x), behind(loose, x), lacks(x), Math.abs(x - mid)], i = least ? cost.findIndex((c, k) => Math.abs(c - least[k]) > 1e-6) : 0;
+const ask = x => {
+if (x < 0 || x > end || shut(x)) return;
+const cost = [behind(pictures, x), behind(loose, x), tight(x), lacks(x), Math.abs(x - mid)], i = least ? cost.findIndex((c, k) => Math.abs(c - least[k]) > 1e-6) : 0;
 if (!least || (i >= 0 && cost[i] < least[i])) { least = cost; best = x; }
-}
+};
+for (let d = 0; d <= mid + 2; d += 2) { ask(Math.max(0, mid - d)); ask(Math.min(end, mid + d)); }
+if (!least || least.slice(0, 4).some(c => c > 1e-6)) for (const q of [...others, ...pictures]) for (const gap of [0, near, 4]) { ask(q.x - gap - z.width); ask(q.x + q.width + gap); }
 return Math.round(best * 10) / 10;
 };
 WandZones.CABLES = { vertical: 'senkrecht', both: 'senkrecht und waagrecht', none: 'keine Leitung hier' };
@@ -214,7 +233,7 @@ x: _wzNum(z.x, -10000, 10000, 0),                                    // not by t
 y: _wzNum(z.y, -10000, 10000, 0),
 width, height,
 clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
-...(from => (Object.keys(from).length ? { from } : {}))(Object.fromEntries(['right', 'top'].filter(k => z.from && typeof z.from === 'object' && typeof z.from[k] === 'number' && Math.abs(z.from[k]) <= 10000).map(k => [k, z.from[k]]))),   // schema 24
+...(from => (Object.keys(from).length ? { from } : {}))(Object.fromEntries(_WZ_SIDES.filter(k => z.from && typeof z.from === 'object' && typeof z.from[k] === 'number' && Math.abs(z.from[k]) <= 10000).map(k => [k, z.from[k]]))),   // schema 24
 ...own,
 ...((kind === 'window' || kind === 'door') ? { look: window.WandFurniture ? WandFurniture.sanitizeLook(kind, z.look) : null } : {}),   // schema 15
 ...(WandZones.kindOf({ kind, ...own }).cables ? { cables: WandZones.cablesOf(z) }   // schema 14; kindOf, not KINDS: a lamp, a basin and a radiator have it from their model

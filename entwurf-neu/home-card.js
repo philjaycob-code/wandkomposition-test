@@ -49,14 +49,15 @@ const l = WandCard.look(f);
 if (l.mat > 0 && l.mat <= 30 && l.bar >= 0.5 && l.bar <= 20) f.look = { barCm: l.bar, matCm: l.mat, round: false };
 };
 WandCard.setLooks = function (change, all, colour, matColour, f = WandCard.frame()) {
-WandCard.setLooks.left = [];
+WandCard.setLooks.left = []; WandCard.setLooks.went = [];
 if (!f) return false;
 if ('bar' in change && !(change.bar >= 0.5 && change.bar <= 20)) return false;
 if ('mat' in change && !(change.mat >= 0 && change.mat <= 30)) return false;
 const sized = 'bar' in change || 'mat' in change;
 const frames = (all ? state.frames : [f]).filter(x => !x.locked), back = _noteFrames();
 const at = new Map(state.frames.map(x => [x, { x: x.x, y: x.y, width: x.width, height: x.height }]));
-const put = some => { for (const x of some) {
+let went = [];                                             // who went back onto the wall
+const put = some => { went = []; for (const x of some) {
 const was = { x: x.x, y: x.y, w: x.width, h: x.height }, open = !!window.WandHang && WandHang.assumed(x);
 const l = WandCard.look(x), p = WandCard.picture(x);
 const small = sized && (p.width < WandCard.MIN_PICTURE_CM || p.height < WandCard.MIN_PICTURE_CM);      // too small to say where the picture is
@@ -69,12 +70,14 @@ if (sized && !small && (next.bar !== l.bar || next.mat !== l.mat)) {      // cor
 const cx = x.x + x.width / 2, cy = x.y + x.height / 2, m = 2 * (next.bar + next.mat);
 x.width = Math.round((p.width + m) * 10) / 10; x.height = Math.round((p.height + m) * 10) / 10;
 if (open) x.assumedSize = { width: x.width, height: x.height };             // another frame around it confirms no size
-x.x = Math.max(0, Math.min(state.wall.width - x.width, cx - x.width / 2)); x.y = Math.max(0, Math.min(state.wall.height - x.height, cy - x.height / 2));
+x.x = cx - x.width / 2; x.y = cy - x.height / 2;
+if (_fitOnWall(x, at.get(x))) went.push(x);
 }
 if (next.mat && !l.mat && !x.matHex) x.matHex = WandCard.MAT_COLORS[0][0];      // a new passepartout is the white its tile shows
 x.look = { barCm: next.bar, matCm: next.mat, round: !!next.round };
 WandCard._makeRoom(x, was, some);
 }
+if (all && sized) for (const x of some) if (_backOnWall(x, at.get(x)) && !went.includes(x)) went.push(x);      // somebody who made room was sent into the slope
 if (all && sized && some.length < frames.length) WandCard._keepOff(some, frames.filter(x => !some.includes(x)), at);
 };
 let left = [];
@@ -82,11 +85,12 @@ if (all && sized) left = _putSizes(frames, put); else put(frames);
 if (left.length && frames.every(x => x === f || left.includes(x))) { back(); WandCard.setLooks.left = left; return false; }
 applyAndCommit(frames.filter(x => !left.includes(x)).map(x => x.id));
 if (!all && _refusedSize(f, back)) return false;
-WandCard.setLooks.left = left;
+WandCard.setLooks.left = left; WandCard.setLooks.went = went;
 saveToHistory(); refreshUI();
+if (!all && sized) _saySized(f, went.includes(f));
 return true;
 };
-WandCard.setLooks.left = [];
+WandCard.setLooks.left = []; WandCard.setLooks.went = [];
 WandCard._makeRoom = function (x, was, frames) {
 const dw = (x.width - was.w) / 2, dh = (x.height - was.h) / 2, cx = was.x + was.w / 2, cy = was.y + was.h / 2;
 if (Math.abs(dw) < 0.01 && Math.abs(dh) < 0.01) return;
@@ -196,11 +200,13 @@ f.look = { barCm: l.bar, matCm: l.mat, round: l.round };
 }
 f.width = w; f.height = h; f.orientation = land ? 'landscape' : 'portrait';
 delete f.assumedSize;
-f.x = Math.max(0, Math.min(state.wall.width - w, cx - w / 2)); f.y = Math.max(0, Math.min(state.wall.height - h, cy - h / 2));
+f.x = cx - w / 2; f.y = cy - h / 2;
+const went = _fitOnWall(f, back.at.get(f.id));
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
 saveToHistory(); refreshUI();
+_saySized(f, went);
 return true;
 };
 WandCard._own = null;
@@ -357,8 +363,13 @@ if (id === 'hc-width' || k) set('width', 'x', id === 'hc-width' ? cm : f.width *
 if (id === 'hc-height' || k) set('height', 'y', id === 'hc-height' ? cm : f.height * k);
 delete f.assumedSize;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
+if (_lockedOut(f, back)) return false;
+const went = _backOnWall(f, back.at.get(f.id));                           // only as far as it must (owner, 27.12.2026)
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
+saveToHistory(); refreshUI();
+_saySized(f, went);
+return true;
 } else {
 const [lo, hi] = WandCard.range(id, f);
 if (cm < lo - WandCard.EDGE || cm > hi + WandCard.EDGE) return false;      // not off the wall
@@ -405,8 +416,8 @@ const m = a && a.motifId ? WandMotifs.find(a.motifId) : null;
 const url = getFrameImageUrl(f) || f.thumbnailDataUrl;
 return { url, text: m ? `${m.title}, ${m.artist}, ${m.year}` : frameHasImage(f) ? (a && a.displayName) || 'Eigenes Foto' : 'Noch kein Bild' };
 }
-WandCard.toSlope = function () {
-const at = document.querySelector('.hc-slope-out [data-slope-under]');
+WandCard.toSlope = function (card = '#home-card') {
+const at = document.querySelector(`${card} .hc-slope-out [data-slope-under]`);
 if (!at) return false;
 WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true });
 return true;
@@ -456,9 +467,9 @@ if (!WandCard.setLooks(change, true, part === 'bar' ? _hcColourOf(f, 'c') : null
 if (WandCard.setLooks.left.length) showRuleToast(_stayAsTheyAre(WandCard.setLooks.left));
 return false;
 }
-const who = state.frames.some(x => x.locked && x !== f) ? 'Alle Bilder ausser den gesperrten haben jetzt' : 'Alle Bilder haben jetzt', but = _butNot(WandCard.setLooks.left), size = but ? '' : ' Die Bilder behalten ihre Grösse.';      // with a name in it the sentence is long enough for a phone
+const who = state.frames.some(x => x.locked && x !== f) ? 'Alle Bilder ausser den gesperrten haben jetzt' : 'Alle Bilder haben jetzt', but = _butNot(WandCard.setLooks.left), went = _backText(WandCard.setLooks.went.filter(x => !WandCard.setLooks.left.includes(x))), size = but || went ? '' : ' Die Bilder behalten ihre Grösse.';      // with a name in it the sentence is long enough for a phone
 const done = part === 'bar' ? `${who} diese Leiste${but}.${size}` : part === 'mat' ? `${who} dieses Passepartout${but}.${size}` : `${who} diese Form.`, said = applyAndCommit.said;
-sayHeld({ rules: [], ...said, text: _andOver([done, said && said.text].filter(Boolean).join(' ')) });
+sayHeld({ rules: [], ...said, text: _andOver([done, part !== 'round' && went, said && said.text].filter(Boolean).join(' ')) });
 return true;
 };
 WandCard.update = function () {
@@ -526,7 +537,7 @@ const stairs = !low ? '' : `<div class="nail-box is-open hc-stairs-low" role="st
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-stairs-up>${WandUnits.screenLength(up)} hochschieben</button></div></div>`;
 const out = window.WandShape ? WandShape.over(f) : { cm: 0 };
 const slope = !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out" role="alert"><h2>Ragt über die Schräge</h2>
-    <p>Die Ecke ${out.corner} ragt ${WandUnits.screenLength(Math.ceil(out.cm))} hinaus. So kann das Bild nicht hängen.</p>
+    <p>${WandShape.overText(f, out)} So kann das Bild nicht hängen.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div></div>`;
 const st = document.getElementById('hc-stairs');
 if (st && st._html !== slope + stairs) st.innerHTML = st._html = slope + stairs;
@@ -666,11 +677,12 @@ const back = _noteFrames(), cx = f.x + f.width / 2, cy = f.y + f.height / 2;
 [f.width, f.height] = [f.height, f.width];
 f.orientation = f.width > f.height ? 'landscape' : 'portrait';
 const again = WandHardware.turned(f, f.height);                         // job 21: the hanger was measured from another edge
-f.x = Math.max(0, Math.min(state.wall.width - f.width, cx - f.width / 2)); f.y = Math.max(0, Math.min(state.wall.height - f.height, cy - f.height / 2));
+f.x = cx - f.width / 2; f.y = cy - f.height / 2;
+const went = _fitOnWall(f, back.at.get(f.id));
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return;
 saveToHistory(); refreshUI();
-const held = applyAndCommit.said, said = [again && WandHardware.TURNED, held && held.text, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' ');      // turned onto its neighbour or close to the sofa
+const held = applyAndCommit.said, said = [_sizeText(f, went), again && WandHardware.TURNED, held && held.text, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' ');      // turned onto its neighbour or close to the sofa
 if (said) sayHeld({ rules: [], ...held, text: said });
 });
 on('hc-own', 'click', () => { if (WandPlan.allow('images')) document.getElementById('fe-image-file').click(); });

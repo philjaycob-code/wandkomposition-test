@@ -602,6 +602,7 @@ hole = `<g class="ra-gap" pointer-events="none">${small ? `<circle cx="${n(m[0])
 for (const q of [...plan].sort((q, r) => long(r) - long(q))) {
 const p = P(q.at), e = P(q.end), hw = say(q).text.length * 4.7 + 2, hh = 9, tries = [];
 for (const [side, far] of [[1, OUT], [-1, OUT], [1, OUT + 16], [-1, OUT + 16]]) for (const t of [0.5, 0.25, 0.75]) tries.push([p[0] + (e[0] - p[0]) * t - side * q.out[0] * far, p[1] + (e[1] - p[1]) * t + side * q.out[1] * far]);
+for (const [c, s] of [[e, 1], [p, -1]]) { const l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; for (const far of [OUT, -OUT]) tries.push([c[0] + s * (e[0] - p[0]) / l * OUT - q.out[0] * far, c[1] + s * (e[1] - p[1]) / l * OUT + q.out[1] * far]); }      // at last beside one of its ends
 const bad = ([x, y]) => 10 * taken.filter(b => Math.abs(b[0] - x) < b[2] + hw && Math.abs(b[1] - y) < b[3] + hh).length + lines.filter(([id, a, b]) => id !== q.wallId && _ruCrosses(a, b, x, y, hw + 3, hh + 3)).length + (x - hw < a.x || x + hw > a.x + a.width || y - hh < a.y || y + hh > a.y + a.height ? 5 : 0);
 const at = tries.map((m, i) => [bad(m), i, m]).sort((m, o) => m[0] - o[0] || m[1] - o[1])[0][2];
 taken.push([...at, hw, hh]); spots.set(q.wallId, at);
@@ -769,7 +770,8 @@ return [WandRoomPage.subs('wand') + (short && row.wallIds.length < WandRoom.MAX_
 `${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
 }
 function _ruOffer(what) {
-const list = WandRoomUI.offers(what.side), k = id => { const w = WandRoom.stateOf(state, id).wall; return Math.min(36 / w.height, 84 / w.width); };
+const row = WandRoom.row(state, state.activeWallId), first = !!row && row.wallIds.length > 3 && WandRoom.meets(state, state.activeWallId);      // four walls or more that meet already: closing comes first (owner, 27.12.2026)
+const all = WandRoomUI.offers(what.side), list = first ? [...all.filter(o => o.key === 'close'), ...all.filter(o => o.key !== 'close')] : all, k = id => { const w = WandRoom.stateOf(state, id).wall; return Math.min(36 / w.height, 84 / w.width); };
 const tile = o => {
 const w = o.wallId && _ruWall(o.wallId), [sign, word, more] = o.key === 'new' ? [_ruPlusSign(24), 'Neue Wand', 'So breit und so hoch wie diese Wand'] : o.key === 'close' ? [_rpLine('<path d="M4 5h16v14H4z"/>'), 'Raum schliessen', `Mit Wand ${WandRoom.letter(state, o.wallId)}`]
 : [_ruSmall(WandRoom.stateOf(state, o.wallId), k(o.wallId)), o.key === 'row' ? `An ${WandHome.wallName(w)}` : WandHome.wallName(w), ''];

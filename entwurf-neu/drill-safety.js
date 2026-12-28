@@ -109,15 +109,15 @@ return { shown: findings.filter(f => kept.has(f)), more: left.length, corners: l
 WandSafety.renderPanel = function () {
 const box = document.getElementById('export-safety');
 if (!box) return;
-const all = window.WandExport && WandExport._allWalls && WandExport._allWalls() ? WandExport.roomWalls(state).walls : null;
-const srcs = all ? all.map(w => w.src) : [state], rail = !!(window.WandRail && WandRail.isRail(state));      // a room is exported with walls of one kind only
+const all = window.WandExport && WandExport._allWalls && WandExport._allWalls() ? WandExport.holeWalls(state).walls : null;
+const srcs = all ? all.map(w => w.src) : [WandExport.screwWall(state) || state], rail = srcs.every(s => window.WandRail && WandRail.isRail(s));      // with a ledge to screw on a wall is seen without its cords
 box.hidden = rail && !(window.WandLedge && srcs.some(s => WandLedge.list(s).length));                          // on a rail only the screws of a ledge are drilled
 const checked = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges); }, unknown = rail ? [] : srcs.flatMap(s => WandExport.toDrill(s).unknown), up = srcs.some(s => [...s.frames, ...(window.WandLedge ? WandLedge.list(s) : [])].some(i => WandExport.hangs(i, s)));
 const r = !all ? checked(state) : all.map(w => ({ w, r: checked(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
 findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
 const off = srcs.flatMap((s, i) => [...(window.WandLedge ? WandLedge.list(s) : []), ...s.frames].filter(q => WandExport.noDrill(q, s)).map(q => `${all ? `Wand ${all[i].letter}, ` : ''}${q.label || q.name}`));
 const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
-box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
+const html = `<div class="export-section-title">Sicherheits-Check</div>
     <label class="safety-country">Land <select id="safety-country" class="export-select">${Object.entries(WandSafety.COUNTRIES).map(([id, x]) =>
 `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>
     ${unknown.length ? `<p class="safety-none">${escHtml(WandExport.unknownText(unknown))}</p>` : ''}
@@ -128,6 +128,7 @@ box.innerHTML = `<div class="export-section-title">Sicherheits-Check</div>
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>
       <p>Quelle: ${c.sources.map(q => `<a href="${escHtml(q.url)}" target="_blank" rel="noopener noreferrer">${escHtml(q.name)}</a>`).join(', ')}. Gelesen am ${WandSafety.READ_ON}.</p></details>
     <p class="safety-notice">${WandSafety.NOTICE}</p>`;
+if (box._html !== html) box.innerHTML = box._html = html;                    // asked again with every choice in the dialog: "Was gilt" stays open
 };
 WandSafety.setCountry = function (id) {
 if (!WandSafety.COUNTRIES[id]) return false;

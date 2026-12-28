@@ -117,26 +117,29 @@ const top = Math.min(l.yMm, ...l.drillPoints.map(d => d.absYMm)), low = Math.max
 return { ...l, name: l.label, yMm: top, heightMm: low - top };
 })];
 };
+WandExport.printBoxes = model => WandExport.printItems(model).map(f => {
+const ys = WandExport.knownHoles(f).map(d => d.absYMm), top = Math.min(f.yMm, ...ys), low = Math.max(f.yMm + f.heightMm, ...ys);
+return top < f.yMm || low > f.yMm + f.heightMm ? { ...f, yMm: top, heightMm: low - top } : f;
+});
 WandExport.hangs = function (item, s) {
 if (!window.WandMounting || !WandMounting.get(s).hung[item.id]) return false;
 if (window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) return false;
 return !WandMounting.status(item, s).changed;
 };
+WandExport.screwWall = function (s) {
+if (!window.WandRail || !WandRail.isRail(s)) return null;
+const d = WandRail.toScrew(s);
+return d && WandLedge.list(s).some(z => !WandExport.hangs(z, s) && (WandLedge.screws(z).length || WandLedge.standing(z, s.frames).length)) ? d : null;
+};
+WandExport.isRailFlow = workflow => ['rail', 'railcsv'].includes(workflow);
+WandExport.sheetWall = (s, workflow) => (WandExport.isRailFlow(workflow) ? s : WandExport.screwWall(s) || s);
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
+WandExport.railText = model => { const s = WandExport.sourceOf(model); return s && s.allFrames && s.allFrames.length > s.frames.length ? 'Bilder an der Galerieschiene brauchen kein Loch und sind hier nicht gezeichnet.' : ''; };
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
-WandExport.hookBy = (model, units) => (model && model.hookMm ? _ioWith(model.hookMm, units) : '');
-WandExport.hookBesideLedge = model => !!(model && model.hookMm && (model.ledges || []).some(l => l.drillPoints.length));
-WandExport.hookText = function (model, units, short) {
-const by = WandExport.hookBy(model, units);
-if (!by) return '';
-return short ? `Bilderhaken: Nagel ${by} über dem Kreuz` : `Bilderhaken: Kreuze und Höhen zeigen, wo das Bild hängt. Der Nagel des Hakens kommt ${by} höher.${WandExport.hookBesideLedge(model) ? ' Die Schrauben der Leiste kommen genau auf ihre Kreuze.' : ''}`;
-};
-WandExport.hookDrill = function (model, units) {
-const by = WandExport.hookBy(model, units);
-return !by ? 'Dann durch die roten Kreuze bohren' : WandExport.hookBesideLedge(model) ? `Dann bei den Bildern ${by} über den roten Kreuzen bohren, bei der Leiste durch die Kreuze` : `Dann ${by} über den roten Kreuzen bohren`;
-};
-WandExport.sumText = model => (model.hookMm ? 'Das Ergebnis ist die Höhe, auf der das Bild hängt.' : 'Das Ergebnis ist die Höhe des Nagels.');
+WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${String(+(model.hookMm / 10).toFixed(2)).replace('.', ',')} cm`) : '');
+WandExport.hookText = (model, units) => (model && model.hookMm ? `Bilderhaken ${WandExport.hookLen(model, units)} eingerechnet.` : '');
+WandExport.hookInSum = (model, units) => (model && model.hookMm ? ` Der Bilderhaken (${WandExport.hookLen(model, units)}) ist in der vorgegebenen Zahl schon drin.` : '');
 WandExport.overlapNote = function (model, id = null) {
 const said = WandChecks.overlapTexts(WandChecks.overlapPairs(model.frames.map(f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 })), id && [id]));
 return said.length ? `${said.join(' ')} So sind sie im Plan.` : '';
@@ -199,14 +202,15 @@ const status = window.WandHardware ? WandHardware.frameStatus(frame, s) : 'measu
 const mounts = (frame.mounts && frame.mounts.length > 0)
 ? frame.mounts
 : [{ x: frame.width / 2, y: frame.mountOffset }];
+const hook = window.WandMounting ? WandMounting.hookCm(s || window.state) : 0;
 return mounts.map((m, i) => {
 const absXMm = cmToMm(frame.x + m.x);
-const absYMm = cmToMm(frame.y + m.y);
+const absYMm = cmToMm(frame.y + m.y - hook);
 return {
 id:     `${frame.id}_dp${i}`,
 label:  mounts.length > 1 ? `Bohrpunkt ${i+1}` : 'Bohrpunkt',
 xMm:    cmToMm(m.x),
-yMm:    cmToMm(m.y),
+yMm:    cmToMm(m.y - hook),
 absXMm,
 absYMm,
 fromFloorMm:      cmToMm(wallHeightCm) - absYMm,
@@ -214,16 +218,18 @@ fromRightWallMm:  cmToMm(wallWidthCm)  - absXMm,
 fromLeftWallMm:   absXMm,
 fromTopWallMm:    absYMm,
 fromFrameLeftMm:  cmToMm(m.x),
-fromFrameTopMm:   cmToMm(m.y),
+fromFrameTopMm:   cmToMm(m.y - hook),
 fromFrameRightMm: cmToMm(frame.width - m.x),
+...(hook ? { hangerMm: cmToMm(m.y) } : {}),
 hardwareStatus:   status,
 };
 });
 };
+WandExport.hangerMm = d => d.hangerMm ?? d.fromFrameTopMm;
 WandExport.createExportModelFromState = function(appState, options = {}) {
 const { cmToMm } = WandExport;
 const { selectedOnly = false, onWarn = console.warn, onError = console.error } = options;
-if (!appState.frames || appState.frames.length === 0) {
+if (!appState.frames || (appState.frames.length === 0 && !appState.allFrames)) {
 onError('Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.');
 return null;
 }
@@ -239,7 +245,7 @@ onWarn('Keine Bilder ausgewählt – alle Bilder werden exportiert.');
 const wallW = appState.wall.width;
 const wallH = appState.wall.height;
 const room = WandExport.roomOf(appState);
-const no = WandExport.fillIn() ? new Map([...appState.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
+const no = WandExport.fillIn() ? new Map([...(appState.allFrames || appState.frames)].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
 const label = f => (no && WandExport.autoName(f.name) ? `Nummer ${no.get(f.id)}` : f.name);
 const frames = framesToExport.map(f => {
 const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
@@ -320,6 +326,7 @@ generatedAt: new Date().toISOString(),
 ...(room ? { room } : {}),
 ...(hung.length ? { hung } : {}),
 };
+if (!model.frames.length && !model.ledges.length && !hungLedges.length) { onError('Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.'); return null; }
 Object.defineProperty(model, 'source', { value: appState });
 return model;
 };

@@ -32,25 +32,60 @@ if (!s) return [[0, 0], [W, 0], [W, H], [0, H]];
 const left = s.side === 'left' || s.gable, right = s.side === 'right' || s.gable;
 return [...(left ? [[0, s.drop], [s.run, 0]] : [[0, 0]]), ...(right ? [[W - s.run, 0], [W, s.drop]] : [[W, 0]]), [W, H], [0, H]];
 };
-WandShape.over = function (f, wall = state.wall) {
-if (!WandShape.slope(wall)) return { cm: 0, corner: null };
-const l = WandShape.ceilingY(wall, f.x) - f.y, r = WandShape.ceilingY(wall, f.x + f.width) - f.y;       // the ceiling is highest at the middle: a top corner is always the worst
-return Math.max(l, r) > 0.05 ? { cm: Math.max(l, r), corner: r >= l ? 'oben rechts' : 'oben links' } : { cm: 0, corner: null };
+WandShape.reach = function (f, wall = state.wall, inside = false) {
+const s = WandShape.slope(wall);
+if (!s) return null;
+const W = wall.width, rx = f.width / 2, ry = (f.height || 0) / 2, cx = f.x + rx, round = f.shape === 'circle' || f.shape === 'oval';
+let best = null;
+for (const [on, dir] of [[s.side === 'left' || s.gable, -1], [s.side === 'right' || s.gable, 1]]) {
+if (!on) continue;
+const m = s.drop / s.run, from = dir < 0 ? s.run : W - s.run, line = x => dir * (x - from) * m;
+const lo = Math.max(f.x, 0, inside && dir > 0 ? from : 0), hi = Math.min(f.x + f.width, W, inside && dir < 0 ? from : W);
+if (lo > hi) continue;
+const x = Math.max(lo, Math.min(hi, round && rx && ry ? cx + dir * m * rx * rx / Math.hypot(m * rx, ry) : dir < 0 ? f.x : f.x + f.width));
+const y = f.y + (round && rx ? ry - ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2)) : 0), cm = line(x) - y;
+if (!best || cm > best.cm) best = { cm, x, y };
+}
+return best;
 };
+const _wsAbove = (wall, x, y) => { const c = WandShape.ceilingY(wall, x); return c > 0.05 && c - y > 0.05; };
+WandShape.over = function (f, wall = state.wall) {
+const r = WandShape.reach(f, wall, true);
+let on = !!r && r.cm > 0.05;
+if (on && r.y < 0) {                                     // it reaches over the top of the wall: over the slope as well only when it still lies on it below that edge
+const rx = f.width / 2, ry = f.height / 2, half = f.y + f.height <= 0 ? null : f.shape === 'circle' || f.shape === 'oval' ? rx * Math.sqrt(1 - ((f.y + ry) / ry) ** 2) : rx;
+on = half !== null && Math.max(WandShape.ceilingY(wall, f.x + rx - half), WandShape.ceilingY(wall, f.x + rx + half)) > 0.05;
+}
+return on ? { cm: r.cm, corner: r.x > f.x + f.width / 2 ? 'oben rechts' : 'oben links' } : { cm: 0, corner: null };
+};
+WandShape.overText = (f, o) => `${f.shape === 'circle' || f.shape === 'oval' ? 'Der Rand' : 'Die Ecke'} ${o.corner} ragt ${WandUnits.screenLength(Math.ceil(o.cm - 1e-6))} hinaus.`;
 WandShape.misfit = function (box, wall, holes = []) {
 if (!WandShape.slope(wall)) return null;
 const { cm } = WandShape.over(box, wall);
-return cm ? { cm } : holes.some(h => WandShape.ceilingY(wall, h.x) - h.y > 0.05) ? { hole: true } : null;
+return cm ? { cm } : holes.some(h => _wsAbove(wall, h.x, h.y)) ? { hole: true } : null;
 };
 WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
 : `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus. Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
 WandShape.insteadOfHoles = function (item, holes) {
-const ledge = !!window.WandLedge && WandLedge.is(item), m = !WandExport.hangs(item, state) && WandShape.misfit(item, state.wall, holes);
-return m ? WandShape.misfitText(m, ledge ? `„${item.label}“` : WandChecks.called(item.name), ledge) : '';
+if (WandExport.hangs(item, state)) return '';
+const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item.name)), W = state.wall;
+const at = holes.map(h => ({ x: h.x, y: h.y - up })), m = WandShape.misfit(item, W, at);
+return m ? WandShape.misfitText(m, who(), ledge)
+: at.some((h, i) => h.x < -0.005 || h.x > W.width + 0.005 || h.y < -0.005 || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.` : '';
+};
+WandShape.noHoles = function (item) {
+const holes = window.WandLedge && WandLedge.is(item) ? WandLedge.screws(item) : getFrameDrillMounts(item).map(m => ({ x: item.x + m.x, y: item.y + m.y }));
+return holes.length ? WandShape.insteadOfHoles(item, holes) : '';
+};
+WandShape.between = function (y, width, wall = state.wall) {
+const s = WandShape.slope(wall), W = wall.width;
+if (!s || y >= s.drop) return [0, W - width];
+const far = s.run * (1 - y / s.drop);
+return [s.side === 'left' || s.gable ? far : 0, (s.side === 'right' || s.gable ? W - far : W) - width];
 };
 WandShape.needY = (f, wall = state.wall) => {
-const s = WandShape.slope(wall);
-return s ? Math.max(WandShape.ceilingY(wall, f.x), WandShape.ceilingY(wall, f.x + f.width)) + s.gap : 0;
+const r = WandShape.reach(f, wall);
+return r ? Math.max(0, f.y + r.cm + WandShape.slope(wall).gap) : 0;
 };
 WandShape.under = function (f, wall = state.wall) {
 const y0 = f.y, need = Math.ceil(WandShape.needY(f, wall) * 10) / 10;
@@ -60,6 +95,7 @@ return f.y - y0;
 WandShape.snap = function (f, wall = state.wall) {
 if (!WandShape.slope(wall)) return;
 const need = WandShape.needY(f, wall);
+if (need <= 0) return;                                   // the flat ceiling holds it, not the slope: that is the edge of the wall, as on a straight one
 if (f.y < need + WandShape.SNAP_CM) f.y = Math.min(wall.height - f.height, need);
 };
 WandShape.svg = function () {

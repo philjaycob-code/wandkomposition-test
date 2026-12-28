@@ -301,7 +301,7 @@ html[data-app="home"] .ways-state { border-radius: 14px; padding: var(--s4); bac
 html[data-app="home"] .ways-state.is-open { background: #fff0c9; }
 html[data-app="home"] .ways-state p { margin: 0; }
 html[data-app="home"] .ways-title { font-weight: 500; font-size: 15px; }
-html[data-app="home"] .ways-state .btn { margin-top: var(--s3); }
+html[data-app="home"] .ways-state .btn { margin-top: var(--s3); min-height: 44px; }
 html[data-app="home"] .ways-warn { margin-top: var(--s2); border-radius: 14px; padding: var(--s3) var(--s4); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; line-height: 1.45; }      /* pictures on each other, near to the sofa: said, nothing is locked */
 html[data-app="home"] .ways-warn p { margin: 0; overflow-wrap: anywhere; }
 html[data-app="home"] .wand-ask-field { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
@@ -352,6 +352,9 @@ html[data-app="home"] .pm-storage-info { border: 0; padding: var(--s5) 0 0; }
 html[data-app="home"] .project-toast { border-radius: 12px; font-size: 14px; }
 html[data-app="home"] .wand-pool-toast { left: var(--toast-x, 50%); top: var(--toast-y, 80px); bottom: auto !important;      /* style.css lifts it over the open pool */
   background: var(--inv); border-radius: 12px; font-size: 14px; line-height: 1.4; padding: 10px 16px; box-shadow: 0 10px 28px rgba(20, 26, 22, 0.28); width: max-content; max-width: min(560px, calc(100vw - 32px), var(--toast-w, 560px)); }
+html[data-app="home"] .wand-pool-toast.has-action { max-height: calc(100dvh - 8px); overflow-y: auto; }      /* taller than a phone on its side: it scrolls */
+html[data-app="home"] .wand-pool-toast.has-action.is-tall { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; padding-top: 10px; }
+html[data-app="home"] .wand-pool-toast.is-tall .wand-pool-toast-msg { flex: 1 0 100%; }
 html[data-app="home"] .wand-pool-toast:not(.show) { transition: none; }      /* gone at once: it steps back for something else */
 html[data-app="home"] .wand-pool-toast-msg { white-space: normal; }
 html[data-app="home"] .wand-pool-toast[data-narrow] { flex-direction: column; align-items: flex-start; gap: 0; padding: 10px 14px; }      /* between the walls of the room from above (room-ui.js noteSpot) */
@@ -744,7 +747,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .app-body > .panel-right { padding: 0 16px 12px; }
   html[data-app="home"] body:is([data-home-bar="picture"], [data-home-bar="zone"]):not([data-home-settings]) .app-body > .panel-right { padding-bottom: 0; }
   html[data-app="home"] body[data-home-bar="picture"]:not([data-home-settings]) :is(#frame-editor > :not(#home-card), #home-card > :not(.hc-head, #hc-stairs, #hc-notes)) { display: none !important; }
-  html[data-app="home"] body[data-home-bar="zone"]:not([data-home-settings]) #inspector-empty-zone > :not(.iez-title, .hc-delete) { display: none !important; }
+  html[data-app="home"] body[data-home-bar="zone"]:not([data-home-settings]) #inspector-empty-zone > :not(.iez-title, .hc-delete, .iez-slope) { display: none !important; }
   html[data-app="home"] body[data-home-bar="zone"] .panel-right > .home-back { display: inline-flex; align-items: center; justify-content: center; position: absolute; z-index: 4; top: 4px; right: 12px; min-height: 44px; min-width: 44px; padding: 0 4px; font-weight: 600; }
   html[data-app="home"] body[data-home-bar="zone"] #frame-edit-hint { margin: 0; padding: 0; text-align: left; }
   html[data-app="home"] body[data-home-bar="zone"] .iez-title { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 10px; min-height: 52px; margin: 0; padding-right: 124px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em; }
@@ -1598,7 +1601,7 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] body[data-home-bar="zone"][data-home-settings] .iez-title { position: absolute; top: 0; left: 16px; right: 16px; }
   html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone { box-sizing: border-box; height: 172px; margin: 52px 0 0; padding: 0 0 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone::-webkit-scrollbar { display: none; }
-  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone[data-more]::after { content: ""; display: block; position: sticky; z-index: 1; bottom: -8px; height: 28px; margin-top: -28px; background: linear-gradient(transparent, var(--sheet) 90%); pointer-events: none; }      /* no mask: the name and "Löschen" stand over the sheet and are its children */
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] #inspector-empty-zone[data-more]::after { content: ""; display: block; position: sticky; z-index: 1; bottom: -8px; height: 28px; margin-top: -28px; background: linear-gradient(transparent, var(--card) 90%); pointer-events: none; }      /* no mask: the name and "Löschen" stand over the sheet and are its children */
   /* Each thing stands once: the cable and the colours at "Grösse", the sentences at "Lage". The cable is one row, its warning beside it. */
   html[data-app="home"] body[data-home-bar="zone"][data-home-zone-tab="place"] .inspector-empty-zone .iez-cables, html[data-app="home"] body[data-home-bar="zone"]:not([data-home-zone-tab="place"]) .inspector-empty-zone .iez-hint { display: none; }
   html[data-app="home"] body[data-home-bar="zone"] .inspector-empty-zone .iez-cables { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; margin-top: 6px; color: var(--text-muted); font-size: 12px; line-height: 14px; white-space: nowrap; }

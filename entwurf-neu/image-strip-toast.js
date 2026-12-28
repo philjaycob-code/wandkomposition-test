@@ -35,6 +35,7 @@ const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolba
 const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet, and left of a column or a bar on the right
 const end = r.right - (room ? room.right - 14 : 0), wide = end - r.left;                       // a message belongs over the wall, never on the column beside it
 el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32), wide - 16))}px`);      // not wider than the wall it is centred on
+el.classList.remove('is-tall');
 el.removeAttribute('data-narrow');
 const above = window.WandRoomPage && WandRoomPage.fromAbove() && document.getElementById('room-above');
 if (above && above.childElementCount) {                                     // the room from above: the walls stay in sight, the new one first of all
@@ -68,6 +69,12 @@ const places = xs.flatMap(a => ys.map(b => ({ x: a, y: b }))).filter(p => !on(th
 const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !row.some(f => on(f, p.y, p.x)));
 if (!best && room && WandFull.stepAside(true)) return;                     // "Fokus" went down to the edge and had the message placed again
 if (best) { y = best.y; left = best.x; }
+}
+if (y < 4 || y + h > innerHeight - 4 || h > floor - top) {
+el.style.setProperty('--toast-w', `${innerWidth - 16}px`); left = innerWidth / 2;
+el.classList.toggle('is-tall', innerWidth < 480);
+const tall = el.offsetHeight, half = el.offsetWidth / 2, off = task && left - half < task.right && task.left < left + half, most = innerHeight - 4 - tall;
+y = [top, ...(off ? [task.bottom + 8, task.top - 8 - tall] : [])].find(v => v >= 4 && v <= most && !(off && v < task.bottom && task.top < v + tall)) ?? Math.max(4, Math.min(y, most));
 }
 el.style.setProperty('--toast-x', `${left}px`);
 el.style.setProperty('--toast-y', `${y}px`);
