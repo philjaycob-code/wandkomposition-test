@@ -87,7 +87,7 @@ nav button[aria-selected=true]{color:var(--pick);font-weight:500}
 @media(max-height:620px){.fl svg{height:52px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition-duration:1ms!important}}
 </style></head><body>
-<div id="app" data-mode="messen" data-sub="masse" data-kopf="2">
+<div id="app" data-mode="messen" data-sub="masse" data-kopf="1">
 <header><div id="steps" role="tablist" aria-label="Bereiche"></div><span class="sp"></span><button class="ic" id="undo" aria-label="Rückgängig"></button><button class="ic" id="more" aria-label="Mehr"></button></header>
 <div id="stage"><div class="gridbg"></div><svg class="main" aria-label="Zeichnung"></svg></div>
 <button id="room"></button>
@@ -229,11 +229,11 @@ const angle=p=>{const[u,w]=at(p),e=S.pts[p],a=S.pts[oth(u,p)],b=S.pts[oth(w,p)];
 const MODES=[['messen','Messen'],['gestalten','Gestalten'],['haengen','Hängen']];
 $('#steps').innerHTML=MODES.map(([k,t])=>`<button role="tab" data-m="${k}"><span>${t}</span><i aria-hidden="true">${t}</i></button>`).join('')+'<b id="mark"></b>';
 $('#undo').innerHTML=I('undo')||L('<path d="M8 10h6a5 5 0 0 1 0 10H8M9.5 5v10L3 10z"/>');$('#more').innerHTML=I('more');
-const NAV={messen:[['masse','Masse'],['ein','Einbauen'],['decke','Decke'],['waende','Wände']],gestalten:[['pic','Bilder'],['frame','Rahmen'],['sofa','Möbel'],['idee','Ideen'],['cube','3D']],haengen:[['',''],['','']]};
+const NAV={messen:[['masse','Grösse'],['ein','Einbauen'],['decke','Decke'],['waende','Wände']],gestalten:[['pic','Bilder'],['frame','Rahmen'],['sofa','Möbel'],['idee','Ideen'],['cube','3D']],haengen:[['',''],['','']]};
 $('nav').innerHTML=Object.entries(NAV).map(([m,l])=>`<div class="set" data-set="${m}">${m==='haengen'?`<div class="act" style="flex:1;align-items:center"><button class="btn sm" id="hback" aria-label="Zurück">${L('<path d="M14 6l-6 6 6 6"/>')}</button><button class="btn main" id="hnext"></button></div>`:l.map(([k,t])=>`<button data-nav="${k}">${L(IC[k],22)}<span>${t}</span></button>`).join('')}</div>`).join('');
 const T=(i,n,k)=>`<button class="tile" data-say="${n}">${(i&&I(i,20))||L(k||IC.rect,20)}<span>${n}</span></button>`;
 sheet.innerHTML=`
-<div class="pane" data-p="masse"><div class="head"><span>Masse</span><span class="sp"></span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px"><div class="fig">Breite<b data-w0>400</b></div><div class="fig">Höhe<b>250</b></div></div><div class="tiles" style="grid-template-columns:repeat(3,1fr);padding-top:12px">${[['Massiv','M3 6h18v12H3zM3 12h18M9 6v6M15 12v6'],['Gipskarton','M4 5h16v14H4zM9 5v14M15 5v14'],['Unklar','M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.1']].map(([n,d])=>`<button class="tile" style="height:60px;gap:4px" data-say="Wie heute.">${L(`<path d="${d}"/>`)}<span>${n}</span></button>`).join('')}</div></div>
+<div class="pane" data-p="masse"><div class="head"><span>Grösse</span><span class="sp"></span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px"><div class="fig">Breite<b data-w0>400</b></div><div class="fig">Höhe<b>250</b></div></div><div class="tiles" style="grid-template-columns:repeat(3,1fr);padding-top:12px">${[['Massiv','M3 6h18v12H3zM3 12h18M9 6v6M15 12v6'],['Gipskarton','M4 5h16v14H4zM9 5v14M15 5v14'],['Unklar','M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.1']].map(([n,d])=>`<button class="tile" style="height:60px;gap:4px" data-say="Wie heute.">${L(`<path d="${d}"/>`)}<span>${n}</span></button>`).join('')}</div></div>
 <div class="pane" data-p="ein"><div class="head"><span style="font-size:12px;font-weight:400;color:var(--soft);align-self:flex-end;padding-bottom:5px">Öffnungen</span><span class="sp"></span><button class="ic" data-say="Das Schloss sperrt den Raum." aria-label="Raum sperren">${L(IC.lock)}</button></div>
  <div class="tiles">${T('window','Fenster')}${T('door','Tür')}${T('niche','Nische')}${T('stairs','Treppe')}</div><div class="nm">Technik</div>
  <div class="tiles">${T('outlet','Steckdose')}${T('switch','Schalter')}${T('radiator','Heizkörper')}${T('basin','Lavabo')}</div><div class="nm">Weiteres</div>
