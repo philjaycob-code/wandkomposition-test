@@ -1,6 +1,6 @@
 window.WandRoomPage = window.WandRoomPage || {};
 WandRoomPage.on = false;
-WandRoomPage.tab = 'ein';
+WandRoomPage.tab = 'masse';
 WandRoomPage.mark = null;                   // the side in "Wände" that a tap on the wall led here for
 WandRoomPage.part = 'mass';                 // which part of the chosen thing: 'mass', 'form', 'lane', 'name', 'farbe'; of the stairs 'mass', 'way', 'landing', 'rule'
 WandRoomPage.own = false;                   // "Eigene Farbe" of the chosen thing instead of the ready-made ones
@@ -45,11 +45,14 @@ i.replaceWith(b); (row || b).dataset.rpNo = '';
 }
 for (const b of box.querySelectorAll('[data-studs], [data-seek-set], [data-seek-none], [data-room-shape], [data-colour], [data-built-set], [data-built-own]')) b.setAttribute('aria-disabled', 'true');
 }
-WandRoomPage.TILES = [['window', 'Fenster', 'window'], ['door', 'Tür', 'door'], ['niche', 'Nische', 'niche'], ['stairs', 'Treppe', 'stairs'],
-['outlet', 'Steckdose', 'outlet'], ['switch', 'Schalter', 'switch'], ['no-drill', 'Nicht bohren', 'no-drill'], ['custom', 'Frei halten', 'keep-free'],
-['heizkoerper', 'Heizkörper', 'radiator'], ['cheminee', 'Cheminée', 'fireplace'], ['lavabo', 'Lavabo', 'basin'], ['rail', 'Schiene', 'rail']];
-const _rpTiles = () => `<div class="rp-tiles" role="group" aria-label="Einbauen">${WandRoomPage.TILES.map(([k, name, icon]) =>
-`<button type="button" class="rp-tile" data-built-add="${k}" aria-label="${WandZones.isArea({ kind: k }) ? `Fläche „${name}“ einzeichnen` : (k === 'rail' && WandRail.isRail(state)) || (k === 'stairs' && WandStairs.on()) ? `${name} auswählen` : `${name} einbauen`}">${WandIcons.svg(icon, 22)}<span>${name}</span></button>`).join('')}</div>`;
+WandRoomPage.TILE_ROWS = [
+['Öffnungen', [['window', 'Fenster', 'window'], ['door', 'Tür', 'door'], ['niche', 'Nische', 'niche'], ['stairs', 'Treppe', 'stairs']]],
+['Technik', [['outlet', 'Steckdose', 'outlet'], ['switch', 'Schalter', 'switch'], ['heizkoerper', 'Heizkörper', 'radiator'], ['lavabo', 'Lavabo', 'basin']]],
+['Weiteres', [['cheminee', 'Cheminée', 'fireplace'], ['rail', 'Schiene', 'rail'], ['no-drill', 'Nicht bohren', 'no-drill'], ['custom', 'Frei halten', 'keep-free']]],
+];
+const _rpTile = ([k, name, icon]) =>
+`<button type="button" class="rp-tile" data-built-add="${k}" aria-label="${WandZones.isArea({ kind: k }) ? `Fläche „${name}“ einzeichnen` : (k === 'rail' && WandRail.isRail(state)) || (k === 'stairs' && WandStairs.on()) ? `${name} auswählen` : `${name} einbauen`}">${WandIcons.svg(icon, 22)}<span>${name}</span></button>`;
+const _rpTiles = () => WandRoomPage.TILE_ROWS.map(([title, tiles]) => `<div class="rp-kind" aria-hidden="true">${title}</div><div class="rp-tiles" role="group" aria-label="${title}">${tiles.map(_rpTile).join('')}</div>`).join('');
 const _RP_PLACE = ['left', 'right', 'top', 'bottom', 'width', 'height'];      // WandZones.place
 const _rpUnit = () => (WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel());      // feet and inches carry their own signs
 const _rpFigure = cm => `type="text" ${WandUnits.tape() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" value="${escHtml(WandUnits.formatInputValue(cm))}"`;
@@ -1108,10 +1111,11 @@ _rpPicked = null;
 if (state.zoneDrag && (state.zoneDrag.rail || state.zoneDrag.stairs)) state.zoneDrag = null;      // and with it a pull: what is not there is not moved on
 }
 const it = z ? z.id : _rpPicked && { rail: _RP_RAIL, stairs: _RP_STAIRS }[_rpPicked.what];
+const shown = it && it !== _rpChosen && WandRoomPage.column();               // in the column its part may be below or above what is seen
 if (it !== _rpChosen) { _rpChosen = it; WandRoomPage.part = 'mass'; WandRoomPage.own = false; _rpEl('room-pane-ein').querySelector('.rp-scroll').scrollTop = 0; }
 if (it && WandRoomPage.tab !== 'ein') {                                       // chosen on the plan from another tab
 _rpGo('ein');
-if (WandRoomPage.column()) { _rpEl('room-page').scrollTop = 0; _rpIn = null; }
+if (WandRoomPage.column()) _rpIn = null;
 }
 if (WandRoomPage.tab === 'ein' && !WandRoomPage.column() && !_rpStudsOpen()) WandRoomPage.page = null;
 const seen = _rpRow().map(id => `${id} ${_rpColour(id)}`).join();
@@ -1128,7 +1132,7 @@ if (t) { const here = _rpBar(WandRoomPage.tab) === t; t.setAttribute('aria-selec
 pane.toggleAttribute('data-on', on);
 _rpPut(id);
 }
-WandRoomPage._more();
+if (shown) WandRoomPage.toTop('ein'); else WandRoomPage._more();
 if (other || WandRoomPage.seeking() !== _rpLined) render();                  // the line of the studs comes and goes with their page
 };
 const _rpStudsOpen = () => !!_rpEl('room-pane-masse').querySelector('.studs [aria-invalid]') || WandStuds.waiting();
@@ -1180,7 +1184,7 @@ const pane = _rpEl(`room-pane-${tab}`);
 if (WandRoomPage.column()) _rpEl('room-page').scrollTop = pane.offsetTop - _rpEl('btn-room-lock').parentElement.offsetHeight; else pane.querySelector('.rp-scroll').scrollTop = 0;
 WandRoomPage._more();
 };
-WandRoomPage.first = () => (WandWalls.list(state).length > 1 ? 'wand' : 'ein');
+WandRoomPage.first = () => (WandWalls.list(state).length > 1 ? 'wand' : 'masse');
 WandRoomPage.enter = function (tab = 'ein', mark = null) {
 if (!window.WandHome || !WandHome.on() || !_rpEl('room-page')) return false;
 const first = !WandRoomPage.on;
@@ -1289,15 +1293,15 @@ const _rpPush = () => { try { history.pushState({ raum: 1 }, ''); } catch { /* s
 if (!window.WandHome || !WandHome.on() || !_rpEl('home-dock')) return;
 if (_rpHere()) try { history.replaceState(null, ''); } catch { /* nothing to clear */ }      // the page was loaded anew in the room
 const bar = document.createElement('div');
-bar.className = 'room-tabs'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Dein Raum');
-bar.innerHTML = `<button type="button" role="tab" id="room-tab-ein" data-room-tab="ein" aria-controls="room-pane-ein">${WandIcons.svg('window', 24)}<span>Einbauen</span></button>
-    <button type="button" role="tab" id="room-tab-masse" data-room-tab="masse" aria-controls="room-pane-masse">${WandIcons.svg('ruler', 24)}<span>Masse</span></button>
+bar.className = 'room-tabs'; bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Messen');
+bar.innerHTML = `<button type="button" role="tab" id="room-tab-masse" data-room-tab="masse" aria-controls="room-pane-masse">${WandIcons.svg('ruler', 24)}<span>Grösse</span></button>
+    <button type="button" role="tab" id="room-tab-ein" data-room-tab="ein" aria-controls="room-pane-ein">${WandIcons.svg('window', 24)}<span>Einbauen</span></button>
     <button type="button" role="tab" id="room-tab-decke" data-room-tab="decke" aria-controls="room-pane-decke">${WandIcons.svg('ceiling', 24)}<span>Decke</span></button>
     <button type="button" role="tab" id="room-tab-wand" data-room-tab="wand" aria-controls="room-pane-wand">${WandIcons.svg('walls', 24)}<span>Wände</span></button>`;
 _rpEl('home-dock').append(bar);
 const page = document.createElement('section');
-page.id = 'room-page'; page.className = 'room-page'; page.setAttribute('aria-label', 'Dein Raum');
-page.innerHTML = '<div class="rp-lock"><span aria-hidden="true">Dein Raum</span><button type="button" id="btn-room-lock"></button></div>' + [['ein', 'Einbauen'], ['masse', 'Masse'], ['decke', 'Decke'], ['wand', 'Wände'], ['farbe', 'Wände']]
+page.id = 'room-page'; page.className = 'room-page'; page.setAttribute('aria-label', 'Messen');
+page.innerHTML = '<div class="rp-lock"><span aria-hidden="true">Dein Raum</span><button type="button" id="btn-room-lock"></button></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['wand', 'Wände'], ['farbe', 'Wände']]
 .map(([id, name]) => `<div class="rp-pane" id="room-pane-${id}" data-pane="${id}" role="tabpanel" ${id === 'farbe' ? 'aria-label="Farbe der Wände"' : `aria-labelledby="room-tab-${id}"`}><div class="rp-h"><h2 tabindex="-1">${name}</h2><div class="rp-tools"></div></div><div class="rp-scroll"></div></div>`).join('');
 document.querySelector('.app-body').append(page);
 WandRoomUI.bind(_rpEl('room-pane-wand'));
@@ -1319,7 +1323,7 @@ bar.addEventListener('click', e => {
 const b = e.target.closest('[data-room-tab]');
 if (!b) return;
 WandRoomUI.leavePage(); WandRoomPage.mark = null; WandRoomUI._sheet = null;      // "Wände" once more: back to the walls
-if (b.dataset.roomTab === 'masse' && WandRoomPage.tab === 'masse' && WandRoomPage.page) { WandRoomPage.showPage(null); return; }      // "Masse" once more: back to the size
+if (b.dataset.roomTab === 'masse' && WandRoomPage.tab === 'masse' && WandRoomPage.page) { WandRoomPage.showPage(null); return; }      // "Grösse" once more: back to the size
 if (WandRoomPage.picked()) { WandRoomPage.take(); _rpUnpick(); }      // "Einbauen" once more: back to the tiles
 WandRoomPage.show(b.dataset.roomTab);                                    // "Wände" always begins with how they stand
 });

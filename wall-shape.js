@@ -208,13 +208,13 @@ function _wsPlaces(block, opts) {
 const parts = block.turns.map(turn => _wsPlacesOne({ ...block, ...turn }, opts));
 return { all: parts.flatMap(p => p.all).sort((p, q) => p.d - q.d), fits: (dx, dy) => parts.some(p => p.fits(dx, dy)) };
 }
-function _wsPlacesOne({ f, moving, fixed, loose, dirX, dirY }, { air, apart = 0, pics = true, reach = false, on = null, ledge = null }) {
+function _wsPlacesOne({ f, moving, fixed, loose, dirX, dirY }, { air, apart = 0, pics = true, reach = false, on = null, ledge = null, leave = null }) {
 const W = state.wall, E = 0.002, no = [], ids = new Set(moving.map(m => m.q.id)), still = state.frames.filter(q => !ids.has(q.id) && !loose.has(q.id)), x = [-Infinity, Infinity], y = [-Infinity, Infinity];
 const span = (p, len, q, wide, c, d) => { if (d >= Math.min(len, wide) - E) return null; const a = q - len - p + d, b = q + wide - p - d; return !c ? (a < -E && b > E ? [-Infinity, Infinity] : null) : c > 0 ? [a / c, b / c] : [b / c, a / c]; };
 const bar = (a, b, ax, ay, gap = 0) => { const r = { x: b.x - gap, y: b.y - gap, width: b.width + 2 * gap, height: b.height + 2 * gap }, d = _overlapDepth(a, r), h = span(a.x, a.width, r.x, r.width, ax, d), v = span(a.y, a.height, r.y, r.height, ay, d); if (h && v) no.push([...h, ...v]); };
 const limit = (range, c, lo, hi) => { if (c) { range[0] = Math.max(range[0], (c > 0 ? lo : hi) / c); range[1] = Math.min(range[1], (c > 0 ? hi : lo) / c); } };
 const falls = moving.map(({ q, ax, ay }, i) => {
-const own = _standsOn(q), me = q === f, r = WandShape.reach(q, W);
+const at = _standsOn(q), own = at && at === leave ? null : at, me = q === f, r = WandShape.reach(q, W);
 for (const z of _wsSolid(q, me ? (on ? ledge : null) : own, me && reach)) bar(q, z, ax, ay);
 if (pics) for (const gap of apart ? [apart, 0] : [0]) { for (const p of still) bar(q, p, ax, ay, gap); for (const m of moving.slice(i + 1)) bar(q, m.q, ax - m.ax, ay - m.ay, gap); }      // who lies on it now does not come deeper either
 const least = (edge, v) => Math.max(v, ...state.constraints.filter(c => c.enabled !== false && c.type === 'MIN_DIST_EDGE' && c.frameA === q.id && (c.edge || 'top') === edge).map(c => c.value)), low = (at, v) => (me ? v : Math.min(at, v)) - at, high = (at, v) => (me ? v : Math.max(at, v)) - at;
@@ -254,7 +254,7 @@ for (const dy of a === b ? [a] : [a, b]) if (dy >= h[0] - 1e-6 && dy <= h[1] + 1
 }
 return { all, fits };
 }
-function _wsArrives(f, to, met, pics) {
+function _wsArrives(f, to, met, pics, leave = null) {
 const ui = state.ui = state.ui || {}, last = ui._lastSolvedPos, x = f.x, y = f.y, W = _wsBoth(), tol = 0.06;
 let at;
 Object.assign(f, to);
@@ -262,21 +262,23 @@ try { const { pos, solved } = solve([f.id]); at = new Map(state.frames.map(q => 
 const there = at.get(f.id), gone = state.frames.filter(q => Math.hypot(at.get(q.id).x - q.x, at.get(q.id).y - q.y) > tol), deeper = (q, now, r, r0 = r) => _overlapDepth(now, r) > _overlapDepth(q, r0) + tol;
 if (Math.hypot(there.x - to.x, there.y - to.y) > tol || !met.every(c => _met(c, at, tol))) return false;
 return gone.every(q => {
-const now = at.get(q.id), own = _standsOn(q);
+const now = at.get(q.id), on = _standsOn(q), own = on && on === leave ? null : on;
 if (q !== f && (q.locked || WandExport.hangs(q, state) || (own && (Math.abs(now.y - q.y) > tol || now.x + q.width / 2 < own.x || now.x + q.width / 2 > own.x + own.width)))) return false;
 return WandShape.over(now, W).cm <= WandShape.over(q, W).cm + tol && !_wsSolid(q, own).some(r => deeper(q, now, r)) && (!pics || state.frames.every(p => p === q || !deeper(q, now, at.get(p.id), p)));
 });
 }
 function _wsTogether(f, block, ledge) {
 block.unsure = block.loose.size > 0 || block.uneven;                      // the place of these is not reckoned, only tried
-const gap = WandShape.slope(state.wall).gap, place = opts => _wsOnBoth(() => _wsPlaces(block, { ledge, ...opts })), usual = WandHang.GAP_CM;
+const gap = WandShape.slope(state.wall).gap, usual = WandHang.GAP_CM, way = to => Math.hypot(to.x - f.x, to.y - f.y);
+let leave = null;                                                        // its ledge, once it has no room on it: whom a rule ties to it goes off it, too (SA-1)
+const place = opts => _wsOnBoth(() => _wsPlaces(block, { ledge, leave, ...opts }));
 const first = (all, pics = true) => {
 const tried = [];
 for (const { dx, dy } of all) {
 if (tried.length >= 400) { block.unsure = true; return null; }
 if (tried.some(t => Math.hypot(t.dx - dx, t.dy - dy) < 1)) continue;
 const to = { x: f.x + dx, y: f.y + dy };
-if (_wsArrives(f, to, block.met, pics)) return to;
+if (_wsArrives(f, to, block.met, pics, leave)) return to;
 tried.push({ dx, dy });
 }
 return null;
@@ -289,8 +291,10 @@ return (wide.length && (wide[0].d <= 2 * usual || !all.length || wide[0].d <= al
 if (ledge) {
 const on = { x: ledge.x, width: ledge.width, top: ledge.y - f.height };
 for (const [air, apart] of [[gap, WandLedge.GAP_CM], [0, WandLedge.GAP_CM], [gap, 0], [0, 0]]) { const to = first(place({ air, apart, on }).all); if (to) return to; }
+leave = ledge;
 }
-return down(true) || near(gap, true) || near(0, true) || near(0, false) || down(false) || near(gap, false, false) || near(0, false, false);
+const under = () => { const wide = near(gap, true), close = !wide || way(wide) > 2 * usual ? near(0, true) : null; return wide && close && way(wide) > way(close) + 2 * usual ? close : wide || close; };
+return down(true) || under() || near(0, false) || down(false) || near(gap, false, false) || near(0, false, false);
 }
 function _wsHeld(f, { met, fixed, moving, unsure }, instead = '') {
 const who = WandChecks.called(f.name), own = met.filter(c => WandRules.referencesAny(c, [f.id])), y = own.filter(c => WandRules.axis(c, CT) === 'y'), rules = fixed.y && y.length ? y : own, n = rules.length, others = moving.filter(m => m.q !== f && (!fixed.y || m.ay)).map(m => m.q), held = fixed.x || fixed.y || !others.length;
@@ -325,16 +329,17 @@ let to = _wsOnBoth(look);
 if (!to) { showRuleToast(`${who} hat ${stairs ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen ${WandShape.nearest(f, 0, { wall: W }) ? 'freien ' : ''}Platz.`); return; }
 const block = _wsBlock(f);
 if (block.met.some(c => WandRules.referencesAny(c, [f.id]))) {
-if (block.fixed.y) to = null; else if (!stairs) to = _wsTogether(f, block, ledge);
+if (!stairs) to = _wsTogether(f, block, ledge);                      // where only its height is held, sideways (SA-2, SB-2)
+else if (block.fixed.y) to = null;
 else { const { fits } = _wsOnBoth(() => _wsPlaces(block, { air: 0, pics: false })); to = _wsOnBoth(() => _placeOn(f, true, false, p => clear(p) && fits(p.x - x, p.y - y))); if (to && !_wsArrives(f, to, block.met, false)) to = null; }
 if (!to) { _wsHeld(f, block); return; }
 }
-const gone = _wsHungGone();
+const gone = _wsHungGone(), mates = ledge ? WandLedge.standing(ledge, rest) : [];
 Object.assign(f, to);
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
-const there = !above(f), dx = f.x - x, aside = `weiter ${dx < 0 ? 'links' : 'rechts'}`, said = [], stands = !!ledge && WandLedge.under(f, state) === ledge;
+const there = !above(f), dx = f.x - x, aside = `weiter ${dx < 0 ? 'links' : 'rechts'}`, said = [], stands = !!ledge && WandLedge.under(f, state) === ledge, off = mates.filter(q => WandLedge.under(q, state) !== ledge).map(q => q.id);
 if (stands) { if (there && Math.abs(dx) > tol) said.push(`${who} steht jetzt ${aside} auf „${ledge.label}“.`); }
-else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`Auf „${ledge.label}“ hat ${who} unter der Schräge keinen freien Platz. Das Bild steht nicht mehr darauf.`);
+else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`Auf „${ledge.label}“ hat ${who} unter der Schräge keinen freien Platz. ${off.length ? `${_named([f.id, ...off])} stehen` : 'Das Bild steht'} nicht mehr darauf.`);
 else if (there && Math.abs(dx) > tol) said.push(`${who} hängt jetzt ${aside}, dort ist unter der Schräge Platz.`);
 if (!there && !applyAndCommit.said) said.push(_inTheWay(f, stands ? 'h' : ''));      // on a ledge it went sideways: what it stands on is not in its way
 said.push(gone());

@@ -178,6 +178,13 @@ delete m.hung[item.id]; delete m.putOff[item.id];
 m.hung[item.id] = { at: _wmNow(), ...(asPlanned === 'edge' || !asPlanned ? { left: null, top: null, plan: _wmPlace(item, state), ...(asPlanned ? {} : { elsewhere: true }) } : _wmPlace(item, state)) };
 });
 WandMounting.unhang = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { delete m.hung[id]; });
+WandMounting.OFF_WALL = -5000;
+WandMounting.across = function (id) {
+const h = WandMounting.get(state).hung[id], off = WandMounting.OFF_WALL;
+if (!h) return () => {};
+if (h.plan && h.plan.left === off) _wmChange(m => { delete m.hung[id]; });
+return to => { if (!WandMounting.get(state).hung[to]) _wmChange(m => { m.hung[to] = { at: h.at, left: null, top: null, plan: { left: off, top: off } }; }); };
+};
 WandMounting.hangsElsewhere = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { const { at, left, top, plan = left == null ? null : { left, top } } = m.hung[id]; m.hung[id] = { at, left: null, top: null, ...(plan ? { plan, elsewhere: true } : {}) }; });
 WandMounting.placeUnknown = function ({ id }, s = state) {      // by its id: who asks may have it in millimetres, or only its name in the guide
 const h = WandMounting.get(s).hung[id], item = h && h.elsewhere && _wmItems(s).find(i => i.id === id);

@@ -347,7 +347,9 @@ get looking() { return !!this._look; }
 lookAhead() {
 const l = this._look, m = this._model;
 if (!l || !m) return;
-const W = m.wall.width, H = m.wall.height, depth = (m.room && m.room.depth) || 400;
+const W = m.wall.width, H = m.wall.height;
+const across = (m.row ? m.row.walls : []).filter(w => !w.open && Math.abs(w.dx) > 1e-6).map(w => ({ w, t: (W / 2 - w.x) / w.dx })).filter(({ w, t }) => t >= 0 && t <= w.width).map(({ w, t }) => w.z + w.dz * t).filter(z => z > 1);
+const depth = Math.min((m.room && m.room.depth) || 400, ...across);
 const eye = Math.min(165, H * 0.7), away = Math.min(depth * 0.8, Math.max(220, W * 0.55));
 this.camera.position.set(W / 2, eye, away);
 this.camera.fov = 62; this.camera.updateProjectionMatrix();

@@ -14,7 +14,7 @@ WandGuide._back = null;
 };
 WandGuide.blocked = function (s = state) {
 if (!s.frames.length && !WandLedge.list(s).length) return 'An dieser Wand ist noch kein Bild geplant.';
-if (!WandRail.toScrew(s)) return 'Die Bilder dieser Wand hängen an der Galerieschiene. Dafür braucht es keine einzelnen Löcher. Die Schiene änderst du unter „Raum“.';
+if (!WandRail.toScrew(s)) return 'Die Bilder dieser Wand hängen an der Galerieschiene. Dafür braucht es keine einzelnen Löcher. Die Schiene änderst du unter „Messen“.';
 if (s.wall.type === 'staircase' && WandShape.slope(s.wall)) return 'An einer Treppe mit Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';      // neither the floor nor the wall's end can be reached
 return null;
 };

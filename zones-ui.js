@@ -705,20 +705,22 @@ return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="
 }).join('');
 }
 function _commitZones(more = () => '') {
-const left = WandLedge.leaves(state), real = WandMounting.asMeasured(state).wall, on = (state.ui && state.ui._ledge) || {}, was = _then.at;                    // locked pictures a moved ledge leaves behind; who stood where, and where all hung
+const left = WandLedge.leaves(state), real = WandMounting.asMeasured(state).wall, on = (state.ui && state.ui._ledge) || {}, was = _then.at,                    // locked pictures a moved ledge leaves behind; who stood where, and where all hung
+rode = state.frames.filter(f => { const m = on[f.id], z = m && !f.locked && WandLedge.list(state).find(q => q.id === m.ledge); return !!z && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw); }).map(f => [f, on[f.id].ledge]), goes = rode.length ? rode.map(([f]) => f.id) : null;
 if (_inRoom()) {                                                          // "Dein Raum": the pictures stay where they are, whatever is built in changes (the room says which one is in front of it)
 const were = state.frames.map(f => [f, f.x, f.y]);
 applyAndCommit(null, false, false);                                     // without a word: what it would bring back does not come
 for (const [f, x, y] of were) { f.x = x; f.y = y; }
 WandLedge.remember(state); rememberRules();                             // where they hang now is where the next step begins, or it would take them for moved by hand
-} else applyAndCommit();
+} else applyAndCommit(goes);
 saveToHistory();
 refreshUI();
 renderZoneInspector();
 const high = _tooHigh(state.frames.filter(f => {
 const m = on[f.id], z = m && WandLedge.under(f, state), w = was.get(f.id);
 return (z && z.id === m.ledge && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw)) || (w && Math.hypot(f.x - w.x, f.y - w.y) > 0.05 && window.WandShape && !WandShape.over({ ...f, x: w.x, y: w.y }, real).cm);
-})), said = [high, more()].filter(Boolean).join(' ');
+})), off = _inRoom() ? [] : rode.filter(([f, id]) => { const z = WandLedge.under(f, state); return !z || z.id !== id; }).map(([f]) => f);
+const said = [!off.length ? '' : `${_named(off.map(f => f.id))} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der Leiste.${high || !_tooHigh(off) ? '' : ` ${_tooHigh(off)}`}`, high, more()].filter(Boolean).join(' ');
 if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${left.length === 1 ? 'ist' : 'sind'} gesperrt und ${left.length === 1 ? 'bleibt' : 'bleiben'} an der Wand.${said && ` ${said}`}`);
 else if (said) _sayWith(said);
 }

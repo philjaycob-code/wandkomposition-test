@@ -516,14 +516,15 @@ return _together(moved, passThrough, isStaircaseWall() ? _onItsLine(moved, passT
 }
 function _together(moved, passThrough, r, last) {
 const own = _own(moved), was = _then.at;
-if (own.length < 2 || !(r.edge || r.high || []).length) return r;
+const halt = isStaircaseWall() && (r.stop || []).length > 0 && own.some(id => getFrame(id).staircaseLineLocked);
+if (own.length < 2 || !(halt || (r.edge || r.high || []).length)) return r;
 const F = moved.map(getFrame), hand = F.filter(f => own.includes(f.id) && !f.locked), fixed = f => f.staircaseLineLocked && isStaircaseWall();
 if (!F.every(f => was.has(f.id) && was.get(f.id).width === f.width && was.get(f.id).height === f.height)) return r;
 const by = k => hand.filter(f => k === 'x' || !fixed(f)).map(f => f[k] - was.get(f.id)[k]), way = { x: by('x'), y: by('y') };
 if (['x', 'y'].some(k => way[k].some(v => Math.abs(v - way[k][0]) > 0.02))) return r;      // each to a place of its own
 const there = (q, f) => (q.solved ? q.pos[f.id] : f);
-const line = r.line || [], stops = [...(r.edge || []), ...(r.high || [])], beyond = f => ['x', 'y'].some(k => way[k].length && (f[k] - there(r, f)[k]) * Math.sign(way[k][0]) > 0.005 && _atEdge({ ...f, ...there(r, f) }, k));
-const at = F.filter(f => (stops.includes(f.id) && !line.includes(f.id)) || (line.length && beyond(f))).map(f => f.id);
+const line = r.line || [], stops = [...(r.edge || []), ...(r.high || [])], beyond = f => ['x', 'y'].some(k => way[k].length && (f[k] - there(r, f)[k]) * Math.sign(way[k][0]) > 0.005 && ((halt && k === 'x') || _atEdge({ ...f, ...there(r, f) }, k)));
+const at = F.filter(f => (stops.includes(f.id) && !line.includes(f.id)) || ((line.length || halt) && beyond(f))).map(f => f.id);
 if (!at.length) return r;
 const { rules } = _rulesNow(moved), block = getDistanceClusterForFrames(at, getBindingDistanceRules(moved)), short = {}, stood = {}, least = (f, k) => (way[k].length ? (f[k] - there(r, f)[k]) * Math.sign(way[k][0]) : 0);
 const on = _ksHangsOn(getBindingDistanceRules(moved), own, new Set(moved.filter(id => !own.includes(id)))), party = at.flatMap(id => { const up = []; for (let q = id; q; q = on.get(q)) up.push(q); return up; });
@@ -1447,14 +1448,19 @@ const frames = state.frames.filter(f => was.has(f.id)).map(f => ({ ...f, ...at.g
 const { pos, degraded } = WandSolver.solveKiwi(s, { movedFrameIds: sized.filter(f => !f.locked).map(f => f.id), hold: new Set(rules.map(c => c.id)), from, orderFrom: Object.fromEntries(was) });
 return degraded || WandSolver.shovedOn(s, from, pos).length ? null : frames.map(f => ({ ...f, x: pos[f.id].x, y: pos[f.id].y }));
 }
-const _backText = moved => (!moved.length ? '' : moved.length === 1 ? `${WandChecks.called(moved[0].name)} ist etwas verschoben, damit das Bild an der Wand bleibt.` : `${_named(moved.map(f => f.id))} sind etwas verschoben, damit sie an der Wand bleiben.`);
+const _highNow = q => !!window.WandShape && !!WandShape.slope(state.wall) && WandShape.over(q, WandMounting.asMeasured(state).wall).cm > 0;
+function _backText(moved) {
+const still = moved.filter(_highNow), back = moved.filter(f => !still.includes(f));
+return [_onWallText(back), !still.length ? '' : `${_named(still.map(q => q.id))} ${still.length === 1 ? 'ist' : 'sind'} etwas verschoben.`].filter(Boolean).join(' ');
+}
+const _onWallText = moved => (!moved.length ? '' : moved.length === 1 ? `${WandChecks.called(moved[0].name)} ist etwas verschoben, damit das Bild an der Wand bleibt.` : `${_named(moved.map(f => f.id))} sind etwas verschoben, damit sie an der Wand bleiben.`);
 function _sizeText(f, moved) {
 const wide = f.width > state.wall.width + 0.005, tall = f.height > state.wall.height + 0.005, who = WandChecks.called(f.name);
 const real = window.WandShape && WandShape.slope(state.wall) ? WandMounting.asMeasured(state).wall : state.wall, high = q => real !== state.wall && WandShape.over(q, real).cm > 0, room = () => !!WandShape.askOn(WandShape.both(), () => _placeOn(f, true, true));
 if (high(f) && !wide && !tall && !WandShape.over(f).cm && !room()) return `${who} hat unter der Schräge keinen Platz.${WandShape.widthWhy(WandShape.over(f, real))}`;
-const went = [...new Set([...(moved ? [f] : []), ...(_refusedSize.aside || [])])], still = went.filter(high);
+const went = [...new Set([...(moved ? [f] : []), ...(_refusedSize.aside || [])])];
 return wide || tall ? `${who} ist ${wide && tall ? 'grösser' : wide ? 'breiter' : 'höher'} als die Wand.`
-: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat ${_placeOn({ ...f, staircaseLineLocked: false }, true, true) ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen Platz.` : [_backText(went.filter(q => !high(q))), !still.length ? '' : `${_named(still.map(q => q.id))} ${still.length === 1 ? 'ist' : 'sind'} etwas verschoben.`].filter(Boolean).join(' ');
+: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat ${_placeOn({ ...f, staircaseLineLocked: false }, true, true) ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen Platz.` : _backText(went);
 }
 function _saySized(f, moved, more) {
 const own = [_sizeText(f, moved), more].filter(Boolean);
@@ -1511,7 +1517,8 @@ if (near) {
 const on = held().find(z => block.some(f => _overlapDepth(f, z) > _DROP_TOL));       // only in its margin: a few cm, no words
 const before = state.frames.map(f => [f, f.x, f.y, moved.includes(f) ? Infinity : Math.max(0, _misplaced(brought.includes(f) ? at0(f.id) : f)) + _DROP_TOL]);
 free = false;
-for (const [only, far] of [['', false], ['x', false], ['y', false], ['', true], ['x', true], ['y', true]]) {
+const lie = moved.map(f => [f, f.x, f.y]), apart = () => { const [[a, ax, ay]] = lie; return lie.some(([f, x, y]) => Math.abs(f.x - a.x - x + ax) > 0.05 || Math.abs(f.y - a.y - y + ay) > 0.05); };
+for (const [only, far, any] of [...(moved.length > 1 ? [false, true] : [true]).flatMap(any => [['', false, any], ['x', false, any], ['y', false, any], ['', true, any], ['x', true, any], ['y', true, any]])]) {
 const way = _nearestFree(block, only, far);
 if (!way) continue;
 for (const f of moved) {
@@ -1519,7 +1526,7 @@ f.x += way.dx; f.y += way.dy;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 }
 applyAndCommit(ids, true);
-free = !held().length && before.every(([f, , , most]) => _misplaced(f) <= most);
+free = !held().length && before.every(([f, , , most]) => _misplaced(f) <= most) && (any || !apart());
 if (free) break;
 for (const [f, x, y] of before) { f.x = x; f.y = y; }
 applyAndCommit(ids, true);
@@ -2853,11 +2860,12 @@ if (aside.guideY !== null) state.snapGuides.y = aside.guideY;
 if (f.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(f);
 }
-if (window.WandShape) WandShape.snap(f);
+const lowest = window.WandShape && WandShape.slope(state.wall) ? WandShape.both() : state.wall;
+if (window.WandShape) WandShape.askOn(lowest, () => WandShape.snap(f));
 const primaryDragIds = [state.drag.frameId, ...state.drag.others.filter(o => !o.distanceCoMove).map(o => o.id)];
 if (primaryDragIds.length > 1 && window.WandShape && WandShape.slope(state.wall) && !isStaircaseWall()) {
 const to = state.drag.others.filter(o => !o.distanceCoMove).map(o => ({ o, q: getFrame(o.id) })).filter(({ q }) => q && !q.locked).map(({ o, q }) => ({ o, q: { ...q, x: Math.max(0, Math.min(state.wall.width - q.width, o.startX + f.x - state.drag.startFrameX)), y: o.startY + f.y - state.drag.startFrameY } }));
-const down = Math.max(0, ...to.map(({ q }) => WandShape.needY(q) - q.y)), room = Math.min(...[f, ...to.map(({ q }) => q)].map(q => state.wall.height - q.height - q.y));
+const down = Math.max(0, ...to.map(({ q }) => WandShape.needY(q, lowest) - q.y)), room = Math.min(...[f, ...to.map(({ q }) => q)].map(q => state.wall.height - q.height - q.y));
 f.y += Math.max(0, Math.min(down, room));
 }
 const dx = f.x - state.drag.startFrameX, dy = f.y - state.drag.startFrameY;
@@ -2876,7 +2884,7 @@ of2.y = Math.max(0, Math.min(state.wall.height - of2.height, other.startY + dy))
 if (of2.staircaseLineLocked && isStaircaseWall()) {
 enforceStaircaseLineLock(of2);
 }
-if (window.WandShape && (other.distanceCoMove || of2.y < WandShape.needY(of2) - 0.01)) WandShape.snap(of2);      // a chosen one keeps its place beside the others
+if (window.WandShape && (other.distanceCoMove || of2.y < WandShape.needY(of2, lowest) - 0.01)) WandShape.askOn(lowest, () => WandShape.snap(of2));      // a chosen one keeps its place beside the others
 }
 const allMoved = [state.drag.frameId, ...state.drag.others.map(o => o.id)], hung = new Map([[state.drag.frameId, { x: state.drag.startFrameX, y: state.drag.startFrameY }], ...state.drag.others.map(o => [o.id, { x: o.startX, y: o.startY }])]);
 _withTheFixed(allMoved, primaryDragIds, id => hung.get(id));

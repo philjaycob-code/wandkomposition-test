@@ -120,7 +120,7 @@ document.getElementById('btn-furniture-close').addEventListener('click', WandFur
 if (_fuHome()) {                                                          // what is built in is not furniture: the way to where it is
 const p = document.createElement('p');
 p.className = 'furniture-room';
-p.innerHTML = '<span>Fenster, Türen und Heizkörper findest du unter „Raum“.</span><button type="button" class="btn btn-secondary" id="btn-furniture-room">Zum Raum</button>';
+p.innerHTML = '<span>Fenster, Türen und Heizkörper findest du unter „Messen“.</span><button type="button" class="btn btn-secondary" id="btn-furniture-room">Messen öffnen</button>';
 document.querySelector('#furniture-overlay .dialog-filters').before(p);
 p.lastElementChild.addEventListener('click', () => { WandFurnitureUI.close(); WandRoomPage.enter('ein'); });
 }

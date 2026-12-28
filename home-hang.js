@@ -50,8 +50,11 @@ const y0 = zone ? zone.y - WandTemplates.RULES.aboveFurnitureCm - h : H - WandCe
 const xs = [x0, m, W - m - w, ...taken.flatMap(t => [t.x + t.width, t.x - w])];
 const ys = [y0, m, H - m - h, ...taken.flatMap(t => [t.y + t.height, t.y - h]), ...state.frames.map(f => f.y + f.height / 2 - h / 2)];
 const stairs = typeof isStaircaseWall === 'function' && isStaircaseWall();
+const slope = !!window.WandShape && !!WandShape.slope(state.wall), roof = slope ? WandShape.both() : null, under = x => Math.ceil(WandShape.needY({ x, y: 0, width: w, height: h }, roof) * 10) / 10;
+if (slope) for (let x = m; x <= roof.width - m - w; x += 5) xs.push(x);
 let best = null;
-for (const x of xs) for (const y of ys) {
+for (const x of xs) for (const y of slope ? [...ys, under(x)] : ys) {
+if (slope && (x + w > roof.width - m + 1e-6 || y < under(x) - 1e-6)) continue;
 if (x < m - 1e-6 || y < m - 1e-6 || x + w > W - m + 1e-6 || y + h > H - m + 1e-6) continue;
 const d = Math.hypot(x - x0, y - y0);
 if (best && d >= best.d - 1e-6) continue;
@@ -125,7 +128,7 @@ saveToHistory();                                       // also when nothing foun
 refreshUI();
 WandImagePool.renderStrip();
 const wait = left === 1 ? 'Ein Bild hat keinen Platz mehr und wartet in deinen Bildern.' : `${left} Bilder haben keinen Platz mehr und warten in deinen Bildern.`;
-const near = opts.at ? WandChecks.saidAt(state, made.map(f => f.id)) : '';
+const near = opts.at ? [WandChecks.saidAt(state, made.map(f => f.id)), _tooHigh(made)].filter(Boolean).join(' ') : '';
 const failed = (near && ` ${near}`) + (opts.failed || '');
 if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + failed);
 else {

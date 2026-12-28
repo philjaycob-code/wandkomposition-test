@@ -291,10 +291,19 @@ for (const b of document.querySelectorAll('#home-steps button')) {
 const on = b.dataset.home === `step:${now}`;
 if (b.hasAttribute('aria-current') !== on) { if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }
 }
+WandHome.stepLine();
+};
+WandHome.stepLine = function () {
+const nav = document.getElementById('home-steps'), b = nav && nav.querySelector('[aria-current]');
+if (!b || !b.offsetWidth) return;                                          // the header is not shown: fitSteps comes again
+const air = parseFloat(getComputedStyle(b).paddingLeft), first = !nav.style.getPropertyValue('--line-w');
+nav.style.setProperty('--line-x', `${(b.offsetLeft + air).toFixed(1)}px`);
+nav.style.setProperty('--line-w', `${(b.offsetWidth - 2 * air).toFixed(1)}px`);
+if (first) requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add('is-set')));      // at the start it is there, it does not fly in
 };
 WandHome.step = function (to) {
 if (to === 'room' && WandRoomPage.on) return;                              // it is open: also the second half of a double tap
-if (to !== 'room' && WandRoomPage.on && !WandRoomPage.leave()) return;     // a typed size that can not be: "Masse" says why
+if (to !== 'room' && WandRoomPage.on && !WandRoomPage.leave()) return;     // a typed size that can not be: "Grösse" says why
 document.getElementById(`btn-step-${to}`).focus({ preventScroll: true });  // where the focus comes back to; a finger on an iPhone sets none
 if (to === 'room') WandRoomPage.enter(WandRoomPage.first());
 else if (to === 'hang') {
@@ -316,7 +325,7 @@ if (!nav) return;
 WandHome.fitSign();
 const width = e => e.getBoundingClientRect().width, words = [...nav.children], need = () => words.reduce((n, b) => n + width(b), 0), over = () => need() > width(nav) + 0.5;
 nav.style.removeProperty('--step-x'); nav.style.removeProperty('--step-k');
-if (!over()) return;                                                       // also while the header is not shown
+if (!over()) return WandHome.stepLine();                                   // also while the header is not shown
 for (let air = parseFloat(getComputedStyle(words[0]).paddingLeft), i = 0; i < 8 && air > WandHome.STEP_AIR && over(); i++) {
 air = Math.max(WandHome.STEP_AIR, air - (need() - width(nav)) / (2 * words.length) - 0.1);
 nav.style.setProperty('--step-x', `${air.toFixed(2)}px`);
@@ -326,6 +335,7 @@ const fix = 2 * WandHome.STEP_AIR * words.length;
 k = Math.max(0.3, k * 0.995 * (width(nav) - fix) / (need() - fix));
 nav.style.setProperty('--step-k', k.toFixed(3));
 }
+WandHome.stepLine();
 };
 WandHome.fitSign = function () {
 const sign = document.getElementById('save-state'), wall = document.getElementById('home-wall-pick');
@@ -560,7 +570,7 @@ WandHome.update();
 });
 const steps = document.createElement('nav');
 steps.id = 'home-steps'; steps.className = 'home-steps'; steps.setAttribute('aria-label', 'Schritte');
-steps.innerHTML = '<button type="button" id="btn-step-room" data-home="step:room">Raum</button><button type="button" id="btn-step-design" data-home="step:design">Gestalten</button><button type="button" id="btn-step-hang" data-home="step:hang" data-insight="hang-entry">Aufhängen</button>';
+steps.innerHTML = '<button type="button" id="btn-step-room" data-home="step:room">Messen</button><button type="button" id="btn-step-design" data-home="step:design">Gestalten</button><button type="button" id="btn-step-hang" data-home="step:hang" data-insight="hang-entry">Hängen</button>';
 document.querySelector('.app-header').prepend(steps);
 WandHome.stepMark();
 const fits = new ResizeObserver(() => requestAnimationFrame(WandHome.fitSteps));      // in the next frame: an observer that changes what it observes reports an error

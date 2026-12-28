@@ -38,9 +38,9 @@ const _hmMore = (holes, ledge) => ledge && holes.length > 2 ? [`Alle ${holes.len
 : holes.slice(1).map((h, i) => `Loch ${i + 2}: ${_hmEven(h.left - holes[0].left) ? 'genau senkrecht zu' : `${_hmSide(h.left - holes[0].left)} von`} Loch 1, ${_hmHigh(h.floor - holes[0].floor)}.`);
 const _HM_UNSAVED = {
 other: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Lade die Seite neu.',
-newer: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
-version: 'Nicht gesichert: Dieses Projekt stammt aus einer neueren Version der App. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
-gone: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gelöscht. Verlass „Aufhängen“ und tipp auf „Nicht gespeichert“.',
+newer: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gespeichert. Verlass „Hängen“ und tipp auf „Nicht gespeichert“.',
+version: 'Nicht gesichert: Dieses Projekt stammt aus einer neueren Version der App. Verlass „Hängen“ und tipp auf „Nicht gespeichert“.',
+gone: 'Nicht gesichert: Dieses Projekt wurde in einem anderen Fenster gelöscht. Verlass „Hängen“ und tipp auf „Nicht gespeichert“.',
 };
 WandHangMode.save = function () {
 const p = state.project;
@@ -409,7 +409,7 @@ if (window.WandReady) WandReady.close();
 if (window.WandTour && WandTour.running()) WandTour.stop();                 // its bubble would lie above the mode
 selectFrame(null);
 const root = document.createElement('main');
-root.id = 'hang-mode'; root.setAttribute('aria-label', 'Aufhängen');
+root.id = 'hang-mode'; root.setAttribute('aria-label', 'Hängen');
 WandHangMode._behind = [...document.body.children].filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
 for (const el of WandHangMode._behind) el.inert = true;
 document.body.append(root);

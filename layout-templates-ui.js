@@ -55,10 +55,24 @@ const lay = WandTemplates.layoutOf(t, opts.gapCm);
 const gap = lay.gap;
 const zone = opts.aboveZoneId ? WandZones.list(state).find(z => z.id === opts.aboveZoneId) : null;
 const R = WandTemplates.RULES;
-return { template: t, gap, placed: WandTemplates.place(lay, state.wall, zone
+return { template: t, gap, placed: _wtUnderSlope(WandTemplates.place(lay, state.wall, zone
 ? { above: zone, aboveGapCm: R.aboveFurnitureCm, marginCm: R.wallMarginCm }
-: { centreHeightCm: WandCentreLine.get(state), marginCm: R.wallMarginCm }) };
+: { centreHeightCm: WandCentreLine.get(state), marginCm: R.wallMarginCm }), zone) };
 };
+function _wtUnderSlope(p, zone) {
+if (!p.fits || !window.WandShape || !WandShape.slope(state.wall)) return p;
+const roof = WandShape.both(), m = WandTemplates.RULES.wallMarginCm, lowest = (zone ? zone.y : roof.height) - m - p.h;
+const down = dx => Math.max(0, ...p.frames.map(f => Math.ceil((WandShape.needY({ ...f, x: f.x + dx }, roof) - f.y) * 10) / 10));
+if (!down(0) && p.x + p.w <= roof.width) return p;
+let best = null;
+for (let x = m; x <= roof.width - m - p.w + 1e-6; x += 1) {
+const dx = x - p.x, dy = down(dx), d = Math.hypot(dx, dy);
+if (p.y + dy <= lowest + 1e-6 && (!best || d < best.d)) best = { dx, dy, d };
+}
+if (!best) return p;
+const r = v => Math.round(v * 100) / 100;
+return { ...p, x: r(p.x + best.dx), y: r(p.y + best.dy), frames: p.frames.map(f => ({ ...f, x: r(f.x + best.dx), y: r(f.y + best.dy) })) };
+}
 WandTemplatesUI.apply = function (id, opts = {}) {
 const p = WandTemplatesUI.preview(id, opts);
 if (!p || !p.placed.fits) return null;
@@ -150,7 +164,7 @@ const { place } = WandTemplatesUI.cards(), made = WandTemplatesUI.apply(id, { ..
 if (made) _wtSaid(made, 0);
 return made;
 };
-const _wtSaid = (made, old) => WandImagePool.showUndoToast(old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`, () => undo(), 9000);
+const _wtSaid = (made, old) => WandImagePool.showUndoToast((old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`) + (_tooHigh(made) && ` ${_tooHigh(made)}`), () => undo(), 9000);
 WandTemplatesUI._render = function () {
 const st = WandTemplatesUI._state;
 const counts = document.getElementById('tpl-counts'), list = document.getElementById('tpl-list');

@@ -229,7 +229,7 @@ WandRoomUI.open(wall.id);
 const letter = WandRoom.letter(state, wall.id);
 if (met) { _ruSaid(`Wand ${letter} angefügt${bare}. Die Wände davor treffen sich schon: „Rückgängig“ und dann „Raum schliessen“ passt hier meist besser.`); return wall.id; }
 const said = `Wand ${letter} angefügt${bare}. Breite angenommen, ${WandUnits.formatLength(w, 0)}.`;
-_ruSaid(`${said} ${inRoom && WandRoomPage.locked() ? 'Zum Ändern zuerst entsperren, dann „Masse“ öffnen.' : inRoom ? 'Die Masse änderst du unter „Masse“.' : 'Masse änderst du unter „Raum“.'}`);
+_ruSaid(`${said} ${inRoom && WandRoomPage.locked() ? 'Zum Ändern zuerst entsperren, dann „Grösse“ öffnen.' : inRoom ? 'Die Masse änderst du unter „Grösse“.' : 'Masse änderst du unter „Messen“.'}`);
 return wall.id;
 };
 const _ruSaid = text => { if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(text, () => undo(), 8000); };
@@ -396,6 +396,7 @@ const f = getFrame(frameId), row = WandRoom.row(state, state.activeWallId);
 if (!f || f.locked || !row || !row.wallIds.includes(toWallId) || toWallId === state.activeWallId) return false;
 const flat = WandRoomUI.flat(), u = flat.find(q => q.wallId === toWallId), k = state.view.pxPerCm * state.view.zoom;
 const ids = new Set([f.id]), rules = state.constraints.filter(c => WandRules.referencesAny(c, ids)).length;
+const hangs = WandMounting.across(f.id);
 state.frames = state.frames.filter(q => q !== f);
 state.constraints = state.constraints.filter(c => !WandRules.referencesAny(c, ids));
 if (state.guideLocks) state.guideLocks = state.guideLocks.filter(l => l.frameId !== f.id);
@@ -406,6 +407,7 @@ _ruShift(u, k);                                            // the walls stay whe
 f.x = x; f.y = y; f.staircaseLineLocked = false; delete f._top;      // what lies on top is a matter of each wall
 while (state.frames.some(q => q.id === f.id)) f.id = `f${state.nextFrameId++}`;
 state.frames.push(f);
+hangs(f.id);
 let told = '';
 WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true); told = settleDrop([f.id]); selectFrame(f.id); }, 'step');
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
