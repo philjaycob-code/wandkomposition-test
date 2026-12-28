@@ -2312,6 +2312,8 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-niche > * { stroke-dasharray: 6 4; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-area > * { fill: none; stroke-dasharray: 3 4; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > path { fill: none; stroke-width: 1.2px; }
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > path.is-body { fill: #ffffff14; stroke-width: 1.6px; }      /* a round top: its outline is no box */
+  html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > path.is-fine { stroke-width: 0.8px; stroke-opacity: 0.75; }
   /* What is chosen glows yellow (home-glow.js draws it as on the wall), whatever the wall's colour; its corners and its figures are white and blue. */
   html[data-app="home"] body[data-room] #wall-svg { --glow: var(--room-pick); --glow-mid: var(--room-pick); --glow-dark: var(--room-pick); }
   html[data-app="home"] body[data-room="plan"] #wall-svg .zone-handle { fill: var(--room-word); stroke: var(--room-desk); }
@@ -2381,6 +2383,7 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #wall-svg .rp-tint :is(polygon, rect, path, circle) { vector-effect: non-scaling-stroke; }
   html[data-app="home"] #wall-svg .rp-tint-wall { stroke: var(--room-word); stroke-width: 2px; }
   html[data-app="home"] #wall-svg :is(.rp-tint-line, .rp-tint-line > *) { fill: none; stroke: #143466; stroke-width: 1.5px; stroke-opacity: 0.5; }
+  html[data-app="home"] #wall-svg .rp-tint-line > .is-fine { stroke-width: 0.8px; }
   html[data-app="home"] #wall-svg .is-dark > .rp-tint-line, html[data-app="home"] #wall-svg .is-dark > .rp-tint-line > * { stroke: var(--room-word); }
   html[data-app="home"] #wall-svg .rp-tint text { fill: #143466; font-family: var(--font-ui); font-weight: 500; }
   html[data-app="home"] #wall-svg .rp-tint text.is-above, html[data-app="home"] #wall-svg .rp-tint.is-dark text { fill: var(--room-word); }

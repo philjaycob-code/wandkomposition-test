@@ -1503,13 +1503,38 @@ WandRoomPage.thingSvg = function (z, x, y, w, h) {
 if (!WandZones.builtIn(z)) return `<g class="rp-pale">${_rpRect(x, y, w, h)}</g>`;
 return `<g class="rp-built${z.kind === 'niche' ? ' is-niche' : WandZones.isArea(z) ? ' is-area' : ''}${z === WandRoomPage.thing() ? ' is-picked' : ''}" data-rp-thing="${escHtml(z.id)}">${_rpShape(z, x, y, w, h)}</g>`;
 };
+function _rpOpening(z, look, x, y, w, h) {
+const n = _rpNum, kx = w / z.width, ky = h / z.height, s = look.sashes, pw = w / s, all = draw => Array.from({ length: s }, (_, i) => draw(x + pw * i, i)).join('');
+const line = (d, cls = '') => (d ? `<path${cls && ` class="${cls}"`} d="${d}"/>` : ''), box = (a, b, c, d) => `M${n(a)} ${n(b)}h${n(c)}v${n(d)}h${n(-c)}z`;
+const parts = top => Array.from({ length: s - 1 }, (_, i) => { const a = x + pw * (i + 1), t = top(a); return `M${n(a)} ${n(t)}V${n(y + h)}`; }).join('');
+if (z.kind === 'window') {
+if (look.design === 'bogen') {
+const r = WandFurniture.archOf(z.width, z.height) * ky, top = a => y + r - r * Math.sqrt(Math.max(0, 1 - ((a - x - w / 2) / (w / 2)) ** 2));
+return line(`M${n(x)} ${n(y + h)}V${n(y + r)}A${n(w / 2)} ${n(r)} 0 0 1 ${n(x + w)} ${n(y + r)}V${n(y + h)}z`, 'is-body') + line(`M${n(x)} ${n(y + r)}h${n(w)}${parts(top)}`);
+}
+const over = look.design === 'oberlicht' ? y + h * 0.27 : y, q = WandFurniture.barsOf(z.width / s, z.height);
+return _rpRect(x, y, w, h) + line((over > y ? `M${n(x)} ${n(over)}h${n(w)}` : '') + parts(() => over))
++ (look.design === 'sprossen' ? line(all(a => Array.from({ length: q.v }, (_, i) => `M${n(a + pw * (i + 1) / (q.v + 1))} ${n(y)}v${n(h)}`).join(''))
++ Array.from({ length: q.h }, (_, i) => `M${n(x)} ${n(y + h * (i + 1) / (q.h + 1))}h${n(w)}`).join(''), 'is-fine') : '');
+}
+const e = Math.min(pw * 0.15, 12 * kx), slide = look.design === 'schiebe', grip = y + h - Math.min(105 * ky, h * 0.5);
+const inner = a => ({
+kassette: () => box(a + e, y + e, pw - 2 * e, h * 0.42) + box(a + e, y + e * 1.8 + h * 0.42, pw - 2 * e, h * 0.58 - e * 2.8),
+glas: () => box(a + e, y + e, pw - 2 * e, h * 0.52),                          // as on its tile: glass above, a plain leaf below
+balkon: () => box(a + e * 0.7, y + e * 0.7, pw - e * 1.4, h - e * 2.4),
+schiebe: () => box(a + e, y + e, pw - 2 * e, h - 2 * e),
+}[look.design] || (() => ''))();
+const lap = Math.min(pw * 0.08, 7 * kx);                                        // one leaf before the other
+return _rpRect(x, y, w, h) + line(all(inner) + parts(() => y) + (slide ? all((a, i) => (i ? `M${n(a - lap)} ${n(y)}v${n(h)}` : '')) + `M${n(x + e / 2)} ${n(grip - 14 * ky)}v${n(28 * ky)}` : ''))
++ (slide ? '' : all((a, i) => `<circle cx="${n(a + pw * ((s === 2 ? i === 1 : look.hinge === 'right') ? 0.08 : 0.92))}" cy="${n(grip)}" r="${n(Math.min(pw, h) * 0.03)}"/>`));
+}
 function _rpShape(z, x, y, w, h) {
 const cx = x + w / 2, cy = y + h / 2, s = Math.min(w, h), path = d => `<path d="${d}"/>`, n = _rpNum;
-const own = z.furniture && _RP_DRAW[z.furniture.model];
-const more = own ? path(own(x, y, w, h)) : z.kind === 'window' ? path(`M${_rpNum(cx)} ${_rpNum(y)}V${_rpNum(y + h)}`)
+const look = WandFurniture.openingOf(z), own = z.furniture && _RP_DRAW[z.furniture.model];
+if (look) return _rpOpening(z, look, x, y, w, h);
+const more = own ? path(own(x, y, w, h))
 : z.kind === 'custom' ? path(`M${n(x)} ${n(y)}L${n(x + w)} ${n(y + h)}M${n(x + w)} ${n(y)}L${n(x)} ${n(y + h)}`)
 : z.kind === 'no-drill' ? path(_rpHatch(x, y, w, h))
-: z.kind === 'door' ? `<circle cx="${_rpNum(x + w * 0.88)}" cy="${_rpNum(y + h * 0.52)}" r="${_rpNum(s * 0.03)}"/>`
 : z.kind === 'outlet' ? `<circle cx="${_rpNum(cx)}" cy="${_rpNum(cy)}" r="${_rpNum(s * 0.2)}"/>`
 : z.kind === 'switch' ? path(`M${_rpNum(x)} ${_rpNum(cy)}H${_rpNum(x + w)}`) : '';
 return _rpRect(x, y, w, h) + more;
