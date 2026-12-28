@@ -36,6 +36,7 @@ if (!Array.isArray(state.wall.zones)) state.wall.zones = [];
 state.wall.zones.push(z);
 state.ui = state.ui || {};
 state.ui.selectedZoneId = z.id;
+if (window.WandHome && WandHome.on() && window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');
 if (!(window.Wand3D && Wand3D.active)) setEditMode('zones');
 _commitZones();
 return z;
