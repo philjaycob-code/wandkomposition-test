@@ -290,7 +290,7 @@ if (X(b.minX) - la > 12 && top > 14) { dim(la, top, X(b.minX), top); write(len(f
 if (ra - X(b.maxX) > 12 && X(b.maxX) < W && top > 14) { dim(X(b.maxX), top, ra, top); write(len(far.rightMm), ra, top - 21, { ...o, align: 'right' }); write(WandExport.sides(model).rightWall, ra, top - 8, { size: 10, align: 'right' }); }
 if (left > 40) {
 const cut = WandExport.slopeAt(model, side.minX), up = Math.max(ta, Y(cut));      // under a slope the way up ends there (BR-5)
-if (Y(side.minY) - up > 12) { dim(left, up, left, Y(side.minY)); write(len(side.minY - cut), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); write(cut ? 'zur Schräge' : 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
+if (Y(side.minY) - up > 12 && WandExport.slopeSure(model, side.minX)) { dim(left, up, left, Y(side.minY)); write(len(side.minY - cut), left - 8, Math.max(ta + 34, top + 14), { ...o, align: 'right' }); write(cut ? 'zur Schräge' : 'zur Decke', left - 8, Math.max(ta + 34, top + 14) + 13, { size: 10, align: 'right' }); }
 if (ba - Y(side.maxY) > 12) { dim(left, Y(side.maxY), left, ba); write(len(wall.heightMm - side.maxY), left - 8, Y(side.maxY) + 14, { ...o, align: 'right' }); write('zum Boden', left - 8, Y(side.maxY) + 27, { size: 10, align: 'right' }); }
 }
 for (const f of WandExport.printItems(model)) for (const [i, d] of WandExport.knownHoles(f).entries()) {
@@ -393,10 +393,10 @@ if (options.includeInstallSheet && typeof WandExport.appendInstallSheetPages ===
 await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
 { units, order: options.installOrder, country: options.country, kit });
 }
-const a4 = pdfDoc.getPages(), foot = () => WandExport.sheetFooters(kit, a4, model, pdfDoc.getPageCount());       // numbered once the large sheets are there too
+const a4 = pdfDoc.getPages(), foot = () => WandExport.sheetFooters(kit, a4, model, units, pdfDoc.getPageCount());       // numbered once the large sheets are there too
 const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) - (plan.counts.hung || 0) : 0, short = open > 0 ? `${open} ${open === 1 ? 'Aufhängung' : 'Aufhängungen'} nicht gemessen` : '';      // a picture on a ledge needs none, nor does one that hangs
 const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
-const info = [name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
+const info = [model.wall.plannedMm ? `Wand mit ${_ioWith(model.wall.widthMm, units)} gemessen` : '', name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 const rollWidthMm = chosen.wMm;
 const needsMultiStrip = isDynamic &&
 Number.isFinite(rollWidthMm) && rollWidthMm < bounds.widthMm &&

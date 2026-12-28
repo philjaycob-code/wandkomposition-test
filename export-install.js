@@ -62,14 +62,14 @@ return cables.length ? { cable: cables.join(', '), cables } : {};
 };
 const rows = [];
 if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, k) => rows.push({
-step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
+step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), ...(l.elsewhere ? { elsewhere: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, l.id) }));
 const all = WandExport.fillIn() ? (q => q.allFrames || q.frames)(WandExport.sourceOf(model)) : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
 const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
-statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}) };
+statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}), ...(f.elsewhere ? { elsewhere: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
 if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable, model.hookMm || 0), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
@@ -99,6 +99,7 @@ fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 });
 for (const r of rows) {
 const cut = r.fromLeftMm == null ? 0 : WandExport.slopeAt(model, r.fromLeftMm);
+if (r.fromLeftMm != null && !WandExport.slopeSure(model, r.fromLeftMm)) { r.noUp = true; continue; }
 if (cut && r.fromTopMm != null) r.fromCeilingMm = r.fromTopMm - cut;
 if (cut && r.edgeTopMm != null) r.edgeCeilingMm = r.edgeTopMm - cut;
 }
@@ -108,8 +109,10 @@ WandExport.slopeAt = function (model, xMm) {
 const cm = window.WandShape ? WandShape.ceilingY(WandExport.sourceOf(model).wall, xMm / 10) : 0;
 return cm > 0.05 ? cm * 10 : 0;
 };
+WandExport.slopeSure = (model, xMm) => !window.WandShape || !WandShape.ceilingUnsure(WandExport.sourceOf(model).wall, xMm / 10);
 WandExport.upSum = (r, model) => { const mm = WandExport.upTo(r).edgeMm, less = !!(model && model.hookMm) && mm < 0; return { mm: less ? -mm : mm, less }; };
-WandExport.upTo = r => (r.fromCeilingMm != null || r.edgeCeilingMm != null ? { word: 'Schräge', mm: r.fromCeilingMm ?? null, edgeMm: r.edgeCeilingMm ?? null } : { word: 'Decke', mm: r.fromTopMm, edgeMm: r.edgeTopMm });
+WandExport.upTo = r => (r.noUp ? { word: 'Schräge', mm: null, edgeMm: null } : r.fromCeilingMm != null || r.edgeCeilingMm != null ? { word: 'Schräge', mm: r.fromCeilingMm ?? null, edgeMm: r.edgeCeilingMm ?? null } : { word: 'Decke', mm: r.fromTopMm, edgeMm: r.edgeTopMm });
+const _ioUp = (r, units) => (r.noUp ? '' : `, ${WandExport.upTo(r).word} ${_ioLen(WandExport.upTo(r).mm, units)}`);
 WandExport.anySlope = rows => rows.some(r => WandExport.upTo(r).word !== 'Decke');
 function _ioGap(f, dps, wallW, wallH, cable, hook = 0) {
 const gap = WandExport.nailGap(f), sum = gap === 'hanger' && dps.length === 1 && Math.abs(dps[0].xMm - f.widthMm / 2) < 0.5, x = f.xMm + f.widthMm / 2, wire = f.hardware && f.hardware.type === 'wire';
@@ -132,7 +135,8 @@ WandExport.riskNotes = function (rows) {
 const cables = [...new Set(rows.flatMap(r => r.cables || []))], flues = [...new Set(rows.filter(r => r.flue).map(r => r.flue))];
 const said = r => (r.no || []).map(t => WandExport.noText(r, t, true));
 const stops = [...new Set(rows.flatMap(said))].map(t => `! bei ${[...new Set(rows.filter(r => said(r).includes(t)).map(r => r.frameName))].join(', ')}: ${t}`);
-return [...stops, ...(cables.length ? [`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`] : []),
+const moved = WandExport.elsewhereText([...new Set(rows.filter(r => r.elsewhere).map(r => r.frameName))]);
+return [...(moved ? [moved] : []), ...stops, ...(cables.length ? [`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`] : []),
 ...flues.map(l => `! bei ${[...new Set(rows.filter(r => r.flue === l).map(r => r.frameName))].join(', ')}: ${WandZones.flueText(l)}`)];
 };
 WandExport.drawSum = function (kit, page, x, y, mm, units, { size = 12, color = WandExport.SHEET.ink, sign = '−', line = size * 2.9, max = Infinity, gapFirst = false } = {}) {
@@ -156,7 +160,7 @@ WandExport.drillTableCsv = function (model, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';                         // a table file: plain numbers, the unit in the head
 const num = mm => _ioNum(mm, units).replace('.', ',');
-const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), hook = r => (r.ledge || (r.edgeOnly && !r.gap) || r.hangs ? '' : WandExport.hookText(model, units).replace(/\.$/, '')), warn = rows.some(r => WandExport.risky(r) || r.noDrill || hook(r)), sloped = WandExport.anySlope(rows);
+const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), wide = WandExport.widthText(model, units), hook = r => (r.ledge || (r.edgeOnly && !r.gap) || r.hangs ? '' : WandExport.hookText(model, units).replace(/\.$/, '')), warn = rows.some(r => WandExport.risky(r) || r.noDrill || r.elsewhere || hook(r) || wide), sloped = WandExport.anySlope(rows);
 const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead}${u ? ` (${u})` : ''}`, `${WandExport.sides(model).rightHead}${u ? ` (${u})` : ''}`, `ab Decke${sloped ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}`,
 `ab Boden${u ? ` (${u})` : ''}`, 'Aufhängung', 'Status'];
 const datums = Array.isArray(model.datums) ? model.datums : [];
@@ -166,7 +170,7 @@ const lines = [head.map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(WandExport.upTo(r).mm),
 num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante${model.hookMm ? ' plus Bilderhaken' : ''} ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
-...(warn ? [[WandExport.noDrillText(r), ...(r.no || []).map(t => (r.noFirst ? `Loch vielleicht ${t}` : `Loch ${t}`)), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : '', hook(r)].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
+...(warn ? [[WandExport.noDrillText(r), r.elsewhere ? 'hängt schon, im Plan an einer anderen Stelle' : '', ...(r.no || []).map(t => (r.noFirst ? `Loch vielleicht ${t}` : `Loch ${t}`)), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : '', hook(r), wide].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
 };
@@ -189,8 +193,9 @@ page = await WandExport.sheetPage(pdfDoc, kit, first ? title : `${title}, weiter
 y = 116;
 };
 await newPage(true);
-const sub = [model.variant ? model.variant.name : '', home ? '' : plan.title, home ? 'Nummern wie in der App' : 'Reihenfolge ' + (WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out']), `Masse in ${u} ab Wandkante, ${WandExport.anySlope(rows) ? 'Decke, Schräge' : 'Decke'} und Boden`].filter(Boolean).join('  ·  ');
-kit.text(page, kit.fit(sub, cw, { size: 9 }), S.m, y, { size: 9, color: home || plan.kind === 'drill' ? S.quiet : S.alarm });
+const sub = [model.variant ? model.variant.name : '', home ? '' : plan.title, home ? 'Nummern wie in der App' : 'Reihenfolge ' + (WandExport.INSTALL_ORDER_LABELS[opts.order] || WandExport.INSTALL_ORDER_LABELS['center-out']), `Masse in ${u || 'Fuss und Zoll'} ab Wandkante, ${WandExport.anySlope(rows) ? 'Decke, Schräge' : 'Decke'} und Boden`].filter(Boolean).join('  ·  ');
+const small = u ? 9 : Math.max(7.5, Math.min(9, 9 * cw / kit.width(sub, { size: 9 })));      // "Fuss und Zoll" is longer than a unit: under a slope the line is set a little smaller before it is cut
+kit.text(page, kit.fit(sub, cw, { size: small }), S.m, y, { size: small, color: home || plan.kind === 'drill' ? S.quiet : S.alarm });
 y += 14;
 kit.box(page, S.m, y, cw, 250, S.pale, 16);
 const studs = home && WandExport.studsOf(model).length > 0;
@@ -227,10 +232,10 @@ let fy = y + 13;
 kit.text(page, kit.fit(fix.title, nw, { size: 9, font: 'bold' }), nx, fy, { size: 9, font: 'bold', color: fix.title === 'Nur Gipskarton' || /nur berechnet|Knapp/.test(fix.title) ? '#8a5a00' : S.ink });
 for (const l of fixLines) { fy += 10; kit.text(page, l, nx, fy, { size: 8, color: S.quiet }); }
 whole(note, fy + 12, 8, S.quiet);
-whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, ${WandExport.upTo(r).word} ${_ioLen(WandExport.upTo(r).mm, units)}`, fy + 22, 8, S.quiet);
+whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}${_ioUp(r, units)}`, fy + 22, 8, S.quiet);
 } else {
 whole(note, r.gap || r.hangs ? b : b - 5, 9, r.hangs ? S.quiet : S.ink);
-if (!r.gap && !r.hangs) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}, ${WandExport.upTo(r).word} ${_ioLen(WandExport.upTo(r).mm, units)}`, b + 7, 8, S.quiet);
+if (!r.gap && !r.hangs) whole(`Kontrolle: ${WandExport.sides(model).right} ${_ioLen(r.fromRightMm, units)}${_ioUp(r, units)}`, b + 7, 8, S.quiet);
 }
 if (r.noDrill) WandExport.drawNoDrill(kit, page, nx, y + H0 - 2);      // below its measures: a line of its own
 y += H; kit.box(page, S.m, y, cw, 0.5, S.line);

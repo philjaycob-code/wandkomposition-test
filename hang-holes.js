@@ -1,6 +1,6 @@
 window.WandHoles = window.WandHoles || {};
 const _WH_OPEN = ['ask', 'wire', 'two', 'outside', 'again', 'copy'];      // WandNail.kind: something has to be measured first
-const _whGround = (s, width = s.wall.width) => ({ s, width, g: WandSafety.ground(s), sides: WandExport.sides({ room: WandExport.roomOf(s) }), studs: window.WandStuds && WandStuds.on() ? WandStuds.list(s) : [] });
+const _whGround = (s, width) => ({ s, width, g: WandSafety.ground(s), sides: WandExport.sides({ room: WandExport.roomOf(s) }), studs: window.WandStuds && WandStuds.on() ? WandStuds.list(s) : [] });
 function _whHole({ s, width, g, sides, studs }, x, y, owner, extra) {
 const H = s.wall.height, stairs = s.wall.type === 'staircase', at = studs.length ? WandStuds.at(x, studs) : null;
 return {
@@ -14,7 +14,8 @@ fixing: at && WandStuds.fixing(at, WandStuds.of(s)),
 ...extra,
 };
 }
-WandHoles.of = function (f, s, hookCm = 0, width = s.wall.width) {
+WandHoles.of = function (f, s, hookCm = 0, width) {
+s = WandMounting.asMeasured(s); width ??= s.wall.width;
 const kind = WandNail.kind(f, s), out = { open: null, none: null, holes: [] };
 if (['rail', 'standing', 'none'].includes(kind)) return { ...out, none: kind };
 if (WandNail.later(f, s)) return { ...out, open: 'size' };
@@ -24,14 +25,15 @@ out.holes = points.map((p, i) => _whHole(ground, p.left, s.wall.height - p.floor
 return WandHoles._onWall(out, f, s, width);
 };
 WandHoles.slope = function (item, s) {
+s = WandMounting.asMeasured(s);
 const m = window.WandShape ? WandShape.misfit(item, s.wall) : null, ledge = !!(window.WandLedge && WandLedge.is(item));
 return m ? { level: 'danger', reason: 'slope', zoneId: null, text: WandShape.misfitText(m, ledge ? 'Die Leiste' : 'Das Bild', ledge) } : null;
 };
-WandHoles.outside = function (item, s, width = s.wall.width) {
+WandHoles.outside = function (item, s, width = WandMounting.asMeasured(s).wall.width) {
 const [h] = WandChecks.outside([item], { ...s.wall, width }, ['slope']), who = window.WandLedge && WandLedge.is(item) ? 'Die Leiste' : 'Das Bild';
 return h ? { level: h.whole ? 'danger' : 'warn', reason: h.whole ? 'off-wall' : 'outside', zoneId: null, text: WandChecks.outsideText([h], cm => WandUnits.screenLength(cm).replace('.', ','), () => who) } : null;
 };
-WandHoles._onWall = function (out, item, s, width = s.wall.width) {
+WandHoles._onWall = function (out, item, s, width) {
 const q = out.holes.length && WandHoles.slope(item, s), o = out.holes.length && WandHoles.outside(item, s, width);
 for (const h of out.holes) {
 if (q) h.findings.unshift(q);
@@ -40,7 +42,8 @@ if (!(h.left > 0.05 && h.right > 0.05 && h.floor > 0.05 && h.floor < s.wall.heig
 }
 return out;
 };
-WandHoles.ofLedge = function (z, s, width = s.wall.width) {
+WandHoles.ofLedge = function (z, s, width) {
+s = WandMounting.asMeasured(s); width ??= s.wall.width;
 const ground = _whGround(s, width), points = WandLedge.screws(z);
 return WandHoles._onWall({ open: points.length ? null : 'screws', none: null, holes: points.map((p, i) => _whHole(ground, p.x, p.y, z.id, { no: i + 1, count: points.length, drop: p.y - z.y })) }, z, s, width);
 };

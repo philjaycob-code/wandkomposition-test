@@ -82,10 +82,12 @@ if (all && sized && some.length < frames.length) WandCard._keepOff(some, frames.
 };
 let left = [];
 if (all && sized) left = _putSizes(frames, put); else put(frames);
-if (left.length && frames.every(x => x === f || left.includes(x))) { back(); WandCard.setLooks.left = left; return false; }
+const has = x => { const l = WandCard.look(x); return ['bar', 'mat', 'round'].every(k => !(k in change) || (k === 'round' ? !!l[k] === !!change[k] : l[k] === change[k])) && (x === f || ((!colour || x.mouldingHex === colour) && (!matColour || x.matHex === matColour))); };
+const named = Object.assign(left.filter(x => !has(x)), { why: (left.why || []).filter(q => !q.of || !has(q.of)) });
+if (left.length && frames.every(x => x === f || left.includes(x))) { back(); WandCard.setLooks.left = named; return false; }
 applyAndCommit(frames.filter(x => !left.includes(x)).map(x => x.id));
 if (!all && _refusedSize(f, back)) return false;
-WandCard.setLooks.left = left; WandCard.setLooks.went = went;
+WandCard.setLooks.left = named; WandCard.setLooks.went = went;
 saveToHistory(); refreshUI();
 if (!all && sized) _saySized(f, went.includes(f));
 return true;
@@ -535,7 +537,7 @@ const low = window.WandStairs && WandStairs.on() && typeof getFrameStaircaseViol
 const stairs = !low ? '' : `<div class="nail-box is-open hc-stairs-low" role="status"><h2>Zu tief über der Treppe</h2>
     <p>Unterkante ${WandUnits.screenLength(Math.max(0, Math.round(low.minBottomCornerDistanceCm)))} über ${state.wall.staircase.handrail ? 'den Stufen, der Handlauf liegt dazwischen' : 'den Stufen'}. Frei bleiben sollen ${WandUnits.screenLength(low.requiredSafetyDistanceCm)} (Faustregel, keine Norm).</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-stairs-up>${WandUnits.screenLength(up)} hochschieben</button></div></div>`;
-const out = window.WandShape ? WandShape.over(f) : { cm: 0 };
+const out = window.WandShape ? WandShape.over(f, WandMounting.asMeasured(state).wall) : { cm: 0 };      // the ceiling that keeps the holes back (WandShape.insteadOfHoles)
 const slope = !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out" role="alert"><h2>Ragt über die Schräge</h2>
     <p>${WandShape.overText(f, out)} So kann das Bild nicht hängen.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div></div>`;
@@ -602,6 +604,10 @@ document.getElementById('fe-warnings').setAttribute('role', 'status');      // t
 document.getElementById('hc-gaps').append(document.getElementById('fe-distance-rules-section'));
 const on = (id, type, fn) => document.getElementById(id).addEventListener(type, fn);
 const noWrong = but => { for (const i of document.querySelectorAll('#hc-pane-lage [aria-invalid]')) if (i !== but) WandHome.fieldError(i, null, '.hc-figures'); };
+let refused = 0;
+const covers = () => [...document.querySelectorAll('#hc-pane-lage .hc-figures:has([aria-invalid]) > *')].some(q => !q.checkVisibility());
+document.getElementById('hc-pane-lage').addEventListener('focusout', e => { if (e.target.matches('[aria-invalid]') && performance.now() - refused > 50 && covers()) noWrong(null); });
+document.addEventListener('click', e => { if (performance.now() - refused > 400 && !(e.target.closest && e.target.closest('[aria-invalid]')) && covers()) noWrong(null); });
 for (const id of Object.keys(WandCard.FIELDS)) on(id, 'change', e => {
 const f = WandCard.frame();
 if (!f) return;
@@ -619,6 +625,7 @@ const why = !size && Number.isNaN(cm) ? WandUnits.unreadText()           // no f
 : off ? `Die Bildmitte muss zwischen ${L(lo)} und ${L(hi)} ab Boden liegen, sonst hängt das Bild nicht mehr ganz an der Wand.` : null;
 noWrong(e.target);
 WandHome.fieldError(e.target, why, '.hc-figures');
+if (why) refused = performance.now();
 if (why && window.WandFull && WandFull.sideways()) {                       // the figures stand under each other: right under its own row, and in sight (VA-2). Upright it takes the place of the other row (theme-home.css)
 const p = document.getElementById('field-error'), row = [...e.target.closest('.hc-figures').children].filter(q => q.contains(e.target) || q.offsetTop === e.target.closest('.hc-figures > *').offsetTop);
 row[row.length - 1].after(p); p.scrollIntoView({ block: 'nearest' });
@@ -633,7 +640,7 @@ if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
 });
 on('hc-stairs', 'click', e => {
-if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) { WandShape.under(f); applyAndCommit([f.id]); saveToHistory(); refreshUI(); } return; }
+if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) { WandShape.under(f, WandMounting.asMeasured(state).wall); applyAndCommit([f.id]); saveToHistory(); refreshUI(); } return; }
 if (!e.target.closest('[data-stairs-up]')) return;
 const f = WandCard.frame(); if (!f) return;
 moveFrameToStaircaseSafetyLine(f); f.y = Math.floor(f.y);                     // whole cm, a little higher rather than lower

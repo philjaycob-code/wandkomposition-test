@@ -131,7 +131,7 @@ return select('Modell', 'look:design', o.designs, look.design)
 + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
 function _ledgeSlope(z) {
-const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z) : { cm: 0 };
+const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z, WandMounting.asMeasured(state).wall) : { cm: 0 };
 return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die Leiste nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
 }
 function _ledgeText(z) {
@@ -917,7 +917,7 @@ sel.innerHTML = _zoneKindOptions('furniture');
 btn.addEventListener('click', () => addZone(sel.value));
 const box = document.getElementById('inspector-empty-zone');
 box?.addEventListener('click', e => {
-if (e.target.closest('[data-slope-under]')) { const z = WandZones.list(state).find(q => q.id === (state.ui || {}).selectedZoneId); if (z) { WandShape.under(z); _commitZones(); } return; }
+if (e.target.closest('[data-slope-under]')) { const z = WandZones.list(state).find(q => q.id === (state.ui || {}).selectedZoneId); if (z) { WandShape.under(z, WandMounting.asMeasured(state).wall); _commitZones(); } return; }
 const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
 if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
 _commitZones();

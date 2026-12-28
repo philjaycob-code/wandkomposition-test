@@ -285,7 +285,7 @@ for (const z of window.WandLedge ? WandLedge.list(s) : []) { const m = WandShape
 const fails = out2.some(q => q.severity === 'error');
 out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });
 }
-if (s === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
+if ((Object.hasOwn(s, 'planned') ? s.planned : s) === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
 typeof getFrameStaircaseViolation === 'function') {
 const stair = [];
 for (const f of frames) {

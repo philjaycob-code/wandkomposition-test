@@ -59,11 +59,12 @@ cut(0, n, []);
 return best;
 }
 WandExport.appendRoomPage = async function (doc, kit, s, opts = {}) {
+s = WandMounting.asMeasured(s);                                 // every wall as wide as it was measured: the row, the floor plan and the distances to the corners
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Der ganze *Raum*'), units = opts.units;
 const len = cm => _ioWith(cm * 10, units), deg = a => `${String(a).replace('.', ',')}°`;
 const plan = WandRoom.plan(s, s.activeWallId), row = WandRoom.row(s, s.activeWallId);
 const walls = plan.map(p => {
-const src = WandRoom.stateOf(s, p.wallId), model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} }) || Object.defineProperty({ wall: { widthMm: p.width * 10, heightMm: p.height * 10 }, frames: [], ledges: [] }, 'source', { value: src });
+const src = WandRoom.stateOf(s, p.wallId), model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} }) || Object.defineProperty({ wall: { widthMm: p.width * 10, heightMm: p.height * 10, ...(src.wall.plannedWidth ? { plannedMm: src.wall.plannedWidth * 10 } : {}) }, frames: [], ledges: [] }, 'source', { value: src });
 if (WandRail.isRail(src)) for (const f of model.frames) f.drillPoints = [];      // they hang on cords: drawn, but without a cross
 return { ...p, model, name: WandWalls.list(s).find(w => w.id === p.wallId).name, right: WandRoom.cornerReport(s, p.wallId).find(c => c.side === 'right') || null };
 });
@@ -107,6 +108,7 @@ put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilde
 }
 for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.hookText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
+for (const w of walls) { const t = WandExport.widthText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.overlapNote(w.model); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9 }); }
 ty += 8; put('Die Ecken', { size: 12, font: 'bold' }); ty += 3;
 const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' };
@@ -118,7 +120,7 @@ ty += 2;
 }
 y = Math.max(y + boxH, ty) + 16;
 const left = S.h - 46 - y;
-if (opts.room !== false && window.Wand3D && Wand3D.snapshot && left > 110) {
+if (opts.room !== false && !s.planned && window.Wand3D && Wand3D.snapshot && left > 110) {      // the room in 3D stands as it is planned
 const h = Math.min(left, cw * 0.6), shot = await Wand3D.snapshot(1600, Math.round(1600 * h / cw));
 if (shot) await kit.picture(page, shot, S.m, y, cw, h, { dpi: 220 });
 }

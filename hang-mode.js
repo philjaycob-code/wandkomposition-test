@@ -161,17 +161,18 @@ nothing: () => `<h1>Steht unter den Bildern ein Möbel, zum Beispiel ein Sofa?</
 missing: s => `<div class="hm-warn"><h1>Das Möbel fehlt im Plan.</h1><p>${s.hung ? _hmHanging(s.hung).trim() : 'Zeichne es im Plan ein und richte die Bilder danach neu aus.'}</p></div>${_hmPlanOr(s)}`,
 width: () => `<h1>Ist die Wand ${_hmLen(state.wall.width)} breit?</h1><p>Miss sie einmal ganz, von links nach rechts.${_hmLow()}</p>${_hmFoot(_hmBtn('width-form', 'Anders'), _hmBtn('width-later', 'Später'), _hmBtn('width-ok', 'Stimmt', true))}`,
 widthForm: s => _hmForm('width', `${s.item ? _hmHead(s.item) : ''}<h1>${s.meet ? 'Miss die Wand einmal ganz.' : 'Was hast du gemessen?'}</h1><p>${s.meet ? 'Treffen sich die zwei Masse nicht, ist sie meist anders breit als im Plan.' : 'Von ganz links bis ganz rechts.'}${_hmLow()}</p>${_hmField('width', 'Breite der Wand')}`, 'Vergleichen', true),
-widthSame: s => `${_hmHead(s.item)}<h1>Die Breite stimmt.</h1><p>Miss das Kreuz nochmals von links und von rechts, waagrecht und nicht schräg.</p>${_hmFoot(_hmBtn('cancel', 'Masse zeigen', true))}`,
+widthSame: s => `${_hmHead(s.item)}${Math.abs(s.by) < 0.01 ? '<h1>Die Breite stimmt.</h1><p>Miss das Kreuz nochmals von links und von rechts, waagrecht und nicht schräg.</p>'
+: `<h1>${_hmLen(Math.abs(s.by))} Unterschied ist normal.</h1><p>Liegen die zwei Kreuze nicht weiter auseinander, zählt das von links. Sonst miss nochmals, waagrecht und nicht schräg.</p>`}${_hmFoot(_hmBtn('cancel', 'Masse zeigen', true))}`,
 widthDiff: s => {
 const open = s.out.filter(h => !h.up), up = s.out.filter(h => h.up), ledges = s.moved.filter(p => p.z), ruled = s.moved.filter(p => p.f && !s.on.includes(p)), all = s.moved.filter(p => p.f).length, n = ledges.length + s.things.length;
-const taped = s.moved.filter(p => ['marked', 'checked'].includes(WandGuide.stateOf(p))), hung = s.moved.filter(p => WandGuide.stateOf(p) === 'hung');
+const taped = s.moved.filter(p => WandMounting.get(state).marks[p.id] && !['hung', 'putOff'].includes(WandGuide.stateOf(p))), hung = s.moved.filter(p => WandGuide.stateOf(p) === 'hung');
 const things = [ledges.length && _hmList(ledges, true), s.things.length && escHtml(WandZones.names(s.things))].filter(Boolean).join(' und ');
 const with_ = [n && `${things} ${n === 1 ? 'ist von rechts gemessen und rückt mit' : 'sind von rechts gemessen und rücken mit'}.`, s.on.length && `${_hmList(s.on, true)} ${s.on.length === 1 ? 'steht' : 'stehen'} auf ${ledges.length > 1 ? 'den Leisten' : ledges[0].alone ? 'der Leiste' : _hmName(ledges[0])} und ${s.on.length === 1 ? 'geht' : 'gehen'} mit.`,
 ruled.length && `${_hmList(ruled, true)} ${ruled.length === 1 ? 'rückt' : 'rücken'} dabei mit${{ fixed: ', so verlangt es eine feste Regel', soft: ', so verlangt es eine Regel' }[s.rule] || ''}.`,
 all < WandGuide.items().all.filter(p => p.f).length && `${all ? 'Alle anderen' : 'Alle'} Bilder behalten ihren Abstand von links.`,
 taped.length && `${taped.length === 1 ? 'Dieses Kreuz zeichnest' : 'Diese Kreuze zeichnest'} du danach neu an: ${_hmList(taped)}.`, hung.length && `${_hmList(hung, true)} ${hung.length === 1 ? 'hängt' : 'hängen'} schon, im Plan danach aber anders.`].filter(Boolean).join(' ');
-const say = [WandChecks.outsideText(open, _hmLen, _hmCall(s.out)), WandChecks.hungOutsideText(up, _hmLen, _hmCall(s.out))].filter(Boolean);
-return `<h1>Die Wand ist ${_hmLen(Math.abs(s.by))} ${s.by > 0 ? 'breiter' : 'schmaler'} als im Plan.</h1><p>Soll der Plan ${_hmLen(s.measured)} übernehmen? ${with_}</p>${say.length ? `<p class="hm-caution">Danach: ${say.map(escHtml).join(' ')}</p>` : ''}
+const say = [WandChecks.outsideText(open, _hmLen, _hmCall(s.out)), WandChecks.hungOutsideText(up, _hmLen, _hmCall(s.out)), s.besides].filter(Boolean);
+return `<h1>Die Wand ist ${_hmLen(Math.abs(s.by))} ${s.by > 0 ? 'breiter' : 'schmaler'} als im Plan.</h1><p>${s.again ? `Du hast ${_hmLen(s.measured)} gemessen, im Plan stehen ${_hmLen(state.wall.width)}. ` : ''}Soll der Plan ${_hmLen(s.measured)} übernehmen? ${with_}</p>${say.length ? `<p class="hm-caution">Danach: ${say.map(escHtml).join(' ')}</p>` : ''}
       <p><button type="button" class="hm-link" data-hang="width-form">Nochmals messen</button></p>${_hmFoot(_hmBtn('width-keep', 'So lassen'), _hmBtn('width-take', 'Übernehmen', true))}`;
 },
 widthDone: s => {
@@ -277,7 +278,8 @@ WandExport.load().then(() => { const root = document.getElementById('hang-mode')
 return '';
 }
 const check = WandExport.wallCheck(wall), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
-const list = check.critical.filter(i => i.type !== 'drill-point-in-no-drill-zone' && !(['frame-above-slope', 'frame-outside-wall', 'drill-point-outside-wall'].includes(i.type) && here && i.frameId === here.id)).map(i => i.message);
+const width = ['widthDiff', 'widthDone'].includes(kind);
+const list = check.critical.filter(i => i.type !== 'drill-point-in-no-drill-zone' && !(width && ['frame-outside-wall', 'drill-point-outside-wall'].includes(i.type)) && !(['frame-above-slope', 'frame-outside-wall', 'drill-point-outside-wall'].includes(i.type) && here && i.frameId === here.id)).map(i => i.message);
 if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(wall.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).concat(high).join(' ') : '';
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}`;

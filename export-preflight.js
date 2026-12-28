@@ -19,6 +19,7 @@ const len = cm => (window.WandUnits && WandUnits.isImperial() ? WandUnits.screen
 const wall = model.wall || {};
 const wallW = wall.widthMm;
 const wallH = wall.heightMm;
+const short = right => (wall.plannedMm > wallW && right > wallW && right <= wall.plannedMm + 0.5 ? `, sie ist mit ${len(wallW / 10)} gemessen` : '');
 if (!Number.isFinite(wallW) || wallW <= 0 ||
 !Number.isFinite(wallH) || wallH <= 0) {
 issues.push({
@@ -43,7 +44,7 @@ if (fullyOutside) {
 issues.push({
 severity: 'critical',
 type: 'frame-outside-wall',
-message: `"${f.name}" liegt komplett ausserhalb der Wand.`,
+message: `"${f.name}" liegt komplett ausserhalb der Wand${short(fEndX)}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Rahmen verschieben',
@@ -52,7 +53,7 @@ actionLabel: 'Rahmen verschieben',
 issues.push({
 severity: 'warning',
 type: 'frame-partly-outside-wall',
-message: `"${f.name}" ragt über den Wandrand hinaus.`,
+message: `"${f.name}" ragt über den Wandrand hinaus${short(fEndX) && `. Die Wand ist mit ${len(wallW / 10)} gemessen`}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Rahmen anpassen',
@@ -70,7 +71,7 @@ severity: 'critical',
 type: 'drill-point-outside-wall',
 message: y < 0 && hanger >= 0 && model.hookMm && x >= 0 && x <= wallW ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-y / 10)} über die Decke hinaus. Häng das Bild tiefer.`
 : `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
-`(${len(x / 10)} / ${len(y / 10)}).`,
+`(${len(x / 10)} / ${len(y / 10)})${short(x)}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Aufhängung prüfen',
@@ -90,9 +91,16 @@ frameName: f.name,
 }
 }
 }
+for (const l of model.ledges || []) {
+const d = l.drillPoints.find(p => p.absXMm < -0.5 || p.absXMm > wallW + 0.5 || p.absYMm < -0.5 || p.absYMm > wallH + 0.5);
+if (d) issues.push({ severity: 'critical', type: 'drill-point-outside-wall', ledge: true, frameId: l.id, frameName: l.label, actionLabel: 'Leiste verschieben',
+message: `„${l.label}“: Ein Loch liegt ausserhalb der Wand (${len(d.absXMm / 10)} / ${len(d.absYMm / 10)})${short(d.absXMm)}.` });
+}
 const OVERLAP_TOL_MM = 0.5;
+const wide = wall.plannedMm && window.WandZones ? WandChecks.outsideText(WandChecks.outside(WandZones.list(WandExport.sourceOf(model)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), { width: wallW / 10, height: wallH / 10 })) : '';
+if (wide) issues.push({ severity: 'warning', type: 'things-outside-measured', message: `Die Wand ist mit ${len(wallW / 10)} gemessen. ${wide} Miss nach, wo das wirklich ist.` });
 if (window.WandShape) {
-const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, shape: q.shape, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
+const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10, ...(wall.plannedMm ? { plannedWidth: wall.plannedMm / 10 } : {}) }, box = q => ({ name: q.name, shape: q.shape, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
 for (const [q, ledge] of [...model.frames.map(f => [f, false]), ...(model.ledges || []).map(l => [{ ...l, name: l.label }, true])]) {
 const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
 if (!m) continue;
@@ -100,6 +108,8 @@ if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', m
 else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
 }
 }
+const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
+if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went });
 const fr = model.frames, soft = WandChecks.onlyWarns();
 const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 });
 if (soft) {
@@ -305,7 +315,7 @@ message: `Komposition (${needW.toFixed(0)} × ${needH.toFixed(0)} mm inkl. Rand)
 }
 }
 const calib = WandExport._calibration;
-if (calib && calib.accuracy) {
+if (calib && calib.accuracy && ['tiled', 'strip'].includes(options.workflow)) {      // only what is printed at home in full size is made with it (NA-5)
 const accH = calib.accuracy.accH;
 const accV = calib.accuracy.accV;
 if ((accH && accH.safe === false) || (accV && accV.safe === false)) {

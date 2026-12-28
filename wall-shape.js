@@ -17,32 +17,46 @@ const run = Math.max(1, Math.min(s.gable ? W / 2 : W, W - Math.max(0, Math.min(W
 return { side: s.side === 'left' ? 'left' : 'right', gable: !!s.gable, run, drop, low, gap: Number.isFinite(s.gapCm) ? s.gapCm : WandShape.GAP_CM,
 angle: Math.atan2(drop, run) * 180 / Math.PI };
 };
+function _wsRuns(wall, s) {
+const left = s.side === 'left' || s.gable, right = s.side === 'right' || s.gable, W = wall.width, P = wall.plannedWidth ?? W;
+if (P === W) return { left: left ? s.run : 0, right: right ? s.run : 0, end: W };
+const run = width => WandShape.slope({ ...wall, width, plannedWidth: undefined }).run;
+return { left: left ? run(Math.max(W, P)) : 0, right: right ? run(Math.min(W, P)) : 0, end: Math.min(W, P) };
+}
+WandShape.runs = wall => { const s = WandShape.slope(wall); return s && _wsRuns(wall, s); };
 WandShape.ceilingY = function (wall, x) {
 const s = WandShape.slope(wall);
 if (!s) return 0;
-const W = wall.width, left = s.side === 'left' || s.gable, right = s.side === 'right' || s.gable;
+const r = _wsRuns(wall, s);
 let y = 0;
-if (right && x > W - s.run) y = Math.max(y, Math.min(1, (x - (W - s.run)) / s.run) * s.drop);
-if (left && x < s.run) y = Math.max(y, Math.min(1, (s.run - x) / s.run) * s.drop);
+if (r.right && x > r.end - r.right) y = Math.max(y, Math.min(1, (x - (r.end - r.right)) / r.right) * s.drop);
+if (r.left && x < r.left) y = Math.max(y, Math.min(1, (r.left - x) / r.left) * s.drop);
 return y;
 };
+WandShape.ceilingUnsure = (wall, x) => wall.plannedWidth != null && wall.plannedWidth !== wall.width && !!wall.slope
+&& Math.abs(WandShape.ceilingY({ ...wall, plannedWidth: undefined }, x) - WandShape.ceilingY({ ...wall, width: wall.plannedWidth, plannedWidth: undefined }, x)) > 0.05;
 WandShape.outline = function (wall) {
 const W = wall.width, H = wall.height, s = WandShape.slope(wall);
 if (!s) return [[0, 0], [W, 0], [W, H], [0, H]];
-const left = s.side === 'left' || s.gable, right = s.side === 'right' || s.gable;
-return [...(left ? [[0, s.drop], [s.run, 0]] : [[0, 0]]), ...(right ? [[W - s.run, 0], [W, s.drop]] : [[W, 0]]), [W, H], [0, H]];
+const r = _wsRuns(wall, s), from = r.end - r.right, end = [[r.end, s.drop], ...(r.end < W ? [[W, s.drop]] : [])];
+if (r.left && r.right && r.left > from + 1e-9) {                      // the lower halves of two gables: they meet below the top
+const x = (1 + from / r.right) / (1 / r.right + 1 / r.left);
+return [[0, s.drop], [x, (1 - x / r.left) * s.drop], ...end, [W, H], [0, H]];
+}
+return [...(r.left ? [[0, s.drop], [r.left, 0]] : [[0, 0]]), ...(r.right ? [[from, 0], ...end] : [[W, 0]]), [W, H], [0, H]];
 };
 WandShape.reach = function (f, wall = state.wall, inside = false) {
 const s = WandShape.slope(wall);
 if (!s) return null;
-const W = wall.width, rx = f.width / 2, ry = (f.height || 0) / 2, cx = f.x + rx, round = f.shape === 'circle' || f.shape === 'oval';
+const W = wall.width, runs = _wsRuns(wall, s), rx = f.width / 2, ry = (f.height || 0) / 2, cx = f.x + rx, round = f.shape === 'circle' || f.shape === 'oval';
 let best = null;
-for (const [on, dir] of [[s.side === 'left' || s.gable, -1], [s.side === 'right' || s.gable, 1]]) {
-if (!on) continue;
-const m = s.drop / s.run, from = dir < 0 ? s.run : W - s.run, line = x => dir * (x - from) * m;
+for (const [run, dir] of [[runs.left, -1], [runs.right, 1]]) {
+if (!run) continue;
+const m = s.drop / run, from = dir < 0 ? run : runs.end - run, line = x => dir * ((dir > 0 && runs.end < W ? Math.min(x, runs.end) : x) - from) * m;      // past the end of the narrower wall it stays as low as there
 const lo = Math.max(f.x, 0, inside && dir > 0 ? from : 0), hi = Math.min(f.x + f.width, W, inside && dir < 0 ? from : W);
 if (lo > hi) continue;
-const x = Math.max(lo, Math.min(hi, round && rx && ry ? cx + dir * m * rx * rx / Math.hypot(m * rx, ry) : dir < 0 ? f.x : f.x + f.width));
+let x = Math.max(lo, Math.min(hi, round && rx && ry ? cx + dir * m * rx * rx / Math.hypot(m * rx, ry) : dir < 0 ? f.x : f.x + f.width));
+if (dir > 0 && round && runs.end < W && x > runs.end) x = Math.max(lo, Math.min(x, Math.max(runs.end, cx)));      // there its top meets the low ceiling first
 const y = f.y + (round && rx ? ry - ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2)) : 0), cm = line(x) - y;
 if (!best || cm > best.cm) best = { cm, x, y };
 }
@@ -68,10 +82,10 @@ WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who
 : `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus. Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
 WandShape.insteadOfHoles = function (item, holes) {
 if (WandExport.hangs(item, state)) return '';
-const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item.name)), W = state.wall;
+const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item.name)), W = WandMounting.asMeasured(state).wall;
 const at = holes.map(h => ({ x: h.x, y: h.y - up })), m = WandShape.misfit(item, W, at);
 return m ? WandShape.misfitText(m, who(), ledge)
-: at.some((h, i) => h.x < -0.005 || h.x > W.width + 0.005 || h.y < -0.005 || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.` : '';
+: at.some((h, i) => h.x < -0.005 || h.x > W.width + 0.005 || h.y < -0.005 || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand${W.width < state.wall.width && at.some(h => h.x > W.width + 0.005 && h.x <= state.wall.width + 0.005) ? `, sie ist nur ${WandUnits.formatLength(W.width)} breit` : ''}. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.` : '';
 };
 WandShape.noHoles = function (item) {
 const holes = window.WandLedge && WandLedge.is(item) ? WandLedge.screws(item) : getFrameDrillMounts(item).map(m => ({ x: item.x + m.x, y: item.y + m.y }));

@@ -64,7 +64,7 @@ const line = '<span class="fill"></span>';
 if (r.hangs) return '<td colspan="4">Hängt schon, kein Loch nötig</td>';
 if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(r.gapText)}</td>`;
 const up = r.gap ? WandExport.upSum(r, model) : null;
-return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${up.less ? `${line} − ${len(up.mm)}` : `${len(up.mm)} + ${line}`} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
+return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.noUp ? '' : r.gap ? `${up.less ? `${line} − ${len(up.mm)}` : `${len(up.mm)} + ${line}`} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
 const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
@@ -104,7 +104,7 @@ return `<style>
 <h2>Messen <i>ohne</i> Drucker</h2>
 <p>Du brauchst Massband, Bleistift, Wasserwaage oder Laser und Malerklebeband.</p>
 ${model.frames.some(f => f.sizeAssumed) ? `<div class="note"><b>Grösse nur angenommen:</b> ${_esc(model.frames.filter(f => f.sizeAssumed).map(f => f.name).join(', '))}. Miss diese Bilder mit Rahmen, bevor du bohrst.</div>` : ''}
-${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_esc(model.plan.summary)}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.</div>` : ''}
+${model.wall.plannedMm ? `<div class="note"><b>${_esc(WandExport.widthText(model, units))}</b></div>` : ''}${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_esc(model.plan.summary)}. Löcher mit ~ beruhen auf Standard- oder Schätzwerten, vor dem Bohren am Rahmen nachmessen.</div>` : ''}
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
 <table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${WandExport.anySlope(rows) ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}</th></tr></thead><tbody>
@@ -165,7 +165,7 @@ await WandExport.sheetTable(kit, at, more, [
 }
 if (options.includeCheckReport) await WandExport.appendCheckReportPages(doc, model, { units, selectedOnly: options.selectedOnly, kit });
 if (options.includeInstallSheet) await WandExport.appendInstallSheetPages(doc, model, { units, order: options.installOrder, country: options.country, kit });
-WandExport.sheetFooters(kit, doc.getPages(), model);
+WandExport.sheetFooters(kit, doc.getPages(), model, units);
 kit.finish();
 return doc.save();
 };

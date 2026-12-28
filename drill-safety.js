@@ -62,6 +62,7 @@ const hits = WandSafety.lanes(zones, wall, country, ends).filter(l => l.reason !
 return hits.find(l => l.why.includes(' bei ')) || hits[0] || null;
 };
 WandSafety.ground = function (s) {
+s = WandMounting.asMeasured(s);                                   // its ends are where somebody measured them
 const country = WandSafety.country(s), id = window.WandRoom ? WandRoom.idOf(s) : null, row = id && WandRoom.row(WandRoom.root(s), id);
 const around = row ? WandRoom.neighbours(WandRoom.root(s), id) : null;
 return { country, wall: s.wall, zones: WandZones.list(s), ends: around ? { left: !!around.left, right: !!around.right } : undefined,

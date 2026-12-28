@@ -108,7 +108,7 @@ const moved = new Set(opts.movedFrameIds || []);
 const rules = (opts.constraints || s.constraints || []).filter(c => c && c.enabled !== false);
 const was = new Map((opts.from || []).map(p => [p.id, p])), grown = id => moved.has(id) && _ksGrown(f[id], was.get(id)), sized = [...moved].some(grown);
 const may = opts.may || WandSolver.movers(s, rules, [...moved]), free = opts.passThrough && moved.size ? _ksTied(rules, moved) : new Set(), along = new Set(opts.along || []);
-const ORDER = K.Strength.create(100, 0, 0), STAYS = K.Strength.create(1000, 0, 0), COMES = K.Strength.create(0, 500, 0), LINK = K.Strength.create(50, 0, 0), WAY = K.Strength.create(98, 0, 0);
+const ORDER = K.Strength.create(100, 0, 0), STAYS = K.Strength.create(1000, 0, 0), COMES = K.Strength.create(0, 500 / Math.max(1, along.size), 0), LINK = K.Strength.create(50, 0, 0), WAY = K.Strength.create(98, 0, 0);
 const hand = id => (along.has(id) ? COMES : S.strong * (1 - Math.min(400, own.indexOf(id)) / 1000)), own = [...moved].filter(id => !along.has(id));
 const stay = fr => (!may.has(fr.id) || (fr.locked && !grown(fr.id)) ? STAYS : fr.locked ? K.Strength.create(600, 0, 0) : S.weak);
 for (const fr of s.frames) {
