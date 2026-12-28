@@ -15,6 +15,7 @@ return st === 'invalid' ? 'outside' : f.hardware && f.hardware.type === 'wire' ?
 WandNail.later = (f, s = state) => !!(window.WandHang && WandHang.assumed(f)) && !['rail', 'standing', 'none'].includes(WandNail.kind(f, s));
 WandNail.points = (f, s = state) => (WandNail.kind(f, s) !== 'measured' || WandNail.later(f, s) ? [] : getFrameDrillMounts(f, s).map(m => ({ left: f.x + m.x, floor: s.wall.height - f.y - m.y, drop: m.y, nail: s.wall.height - f.y - m.y + WandMounting.hookCm(s) })));
 WandNail.side = function (f) {
+if (!f.mounts || !f.mounts.length) return null;                        // no point of its own: always in the middle, whatever the size
 const m = getFrameMounts(f), at = f.hardware && f.hardware.at, off = w => Math.abs(m[0].x - w / 2) > 0.05;
 return m.length === 1 && off(at && at.w ? at.w : f.width) ? m[0].x : null;      // what counts is the size it was measured at: in its middle is in the middle
 };
@@ -99,10 +100,11 @@ if (WandHardware.isMeasured(f)) return true;
 return t != null && !!m && Math.abs(m[field] - t) < 1e-6;
 };
 WandNail.typed = function (f, i, field) {
-if (field === 'y' && getFrameMounts(f).length === 1 && WandNail.side(f) == null) f.mounts = [{ x: f.width / 2, y: getFrameMounts(f)[0].y }];
+const mid = field === 'y' && getFrameMounts(f).length === 1 && WandNail.side(f) == null;
+if (mid) f.mounts = [{ x: f.width / 2, y: getFrameMounts(f)[0].y }];
 const mounts = getFrameMounts(f), T = _nlTyped(f);
 T[`${i}.${field}`] = mounts[i][field];
-const all = mounts.every((m, k) => WandNail.knows(f, k, 'y') && ((mounts.length === 1 && WandNail.side(f) == null) || WandNail.knows(f, k, 'x')));
+const all = mounts.every((m, k) => WandNail.knows(f, k, 'y') && (mid || (mounts.length === 1 && WandNail.side(f) == null) || WandNail.knows(f, k, 'x')));
 f.hardware = { type: 'custom-points', dropCm: null, insetCm: null, measured: all, measuredUnderLoad: false };
 };
 WandNail.keep = function (f, before, map) {
