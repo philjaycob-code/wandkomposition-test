@@ -123,11 +123,18 @@ function _wsBoth() {
 const w = state.wall, real = WandMounting.asMeasured(state).wall;
 return real.plannedWidth == null ? w : { ...w, width: Math.min(real.width, w.width), plannedWidth: Math.max(real.width, w.width) };
 }
-function _wsOnBoth(look) {
-const wall = state.wall;
-state.wall = _wsBoth();
-try { return look(); } finally { state.wall = wall; }
-}
+const _wsOnBoth = look => WandShape.askOn(_wsBoth(), look);
+WandShape.both = _wsBoth;
+WandShape.wallFor = function (was) {
+if (!was || !WandShape.slope(state.wall)) return state.wall;
+const w = _wsBoth();
+return w !== state.wall && was.x + was.width <= w.width + 0.005 && !WandShape.over(was, w).cm ? w : state.wall;
+};
+WandShape.askOn = function (wall, look) {
+const open = state.wall;
+state.wall = wall;
+try { return look(); } finally { state.wall = open; }
+};
 WandShape.needY = (f, wall = state.wall, gap = null) => {
 const r = WandShape.reach(f, wall);
 return r ? Math.max(0, f.y + r.cm + (gap === null ? WandShape.slope(wall).gap : gap)) : 0;
@@ -140,6 +147,156 @@ return f.y - y0;
 function _wsHungGone() {
 const was = state.frames.filter(f => WandExport.hangs(f, state)).map(f => [f, f.x, f.y]);
 return () => { const n = was.filter(([f, x, y]) => state.frames.includes(f) && Math.hypot(f.x - x, f.y - y) > 0.05).map(([f]) => WandChecks.called(f.name)); return !n.length ? '' : n.length === 1 ? `${n[0]} hängt schon und ist im Plan mitgegangen.` : `${n.slice(0, -1).join(', ')} und ${n.at(-1)} hängen schon und sind im Plan mitgegangen.`; };
+}
+function _wsBlock(f, goes = [], down = 0) {
+const { rules, hold } = _rulesNow([f.id]), met = rules.filter(c => hold.has(c.id)), way = { x: new Map([[f.id, 1]]), y: new Map([[f.id, 1]]) }, fixed = { x: false, y: false }, loose = new Set(), many = { x: false, y: false };
+for (const k of ['x', 'y']) for (const [id, by] of way[k]) {
+const q = getFrame(id);
+if (q !== f && !goes.includes(q) && (q.locked || WandExport.hangs(q, state))) fixed[k] = true;
+for (const c of met) {
+if (WandRules.axis(c, CT) !== k || c.type === 'MIN_DIST_EDGE' || !WandRules.referencesAny(c, [id])) continue;
+const others = [...new Set(WandRules.frameIds(c))].filter(o => o !== id);
+if (!others.length || ['WALL_CENTER_H', 'FIXED_BOTTOM_FLOOR', 'FIXED_TOP_CEILING'].includes(c.type)) { fixed[k] = true; continue; }
+if (others.length > 1) { many[k] = true; others.forEach(o => loose.add(o)); continue; }
+const to = c.type === 'SYMMETRIC_H' || c.type === 'CENTER_AT_FLOOR' ? -by : by;
+if (!way[k].has(others[0])) way[k].set(others[0], to); else if (way[k].get(others[0]) !== to) fixed[k] = true;
+}
+}
+const plain = k => (fixed[k] ? [] : [{ dir: 0, by: way[k] }]), ways = { x: plain('x'), y: plain('y') };
+const straight = { x: way.x, y: way.y }, any = new Set(loose);
+let uneven = false;
+if (loose.size) {
+const stays = q => q !== f && !goes.includes(q) && (q.locked || WandExport.hangs(q, state)), open = { x: false, y: false };
+for (const k of ['x', 'y']) {
+if (!many[k] || fixed[k] || (down && k === 'x')) continue;
+const all = _wsShares(f, goes, k, met, down);
+if (!all.length && !down) { open[k] = true; continue; }
+uneven = uneven || !!all.uneven;
+for (const { by } of all) for (const id of by.keys()) if (!straight[k].has(id)) any.add(id);
+ways[k] = all.filter(({ by }) => !state.frames.some(q => stays(q) && by.has(q.id)));
+if (!ways[k].length) fixed[k] = true;
+way[k] = new Map([[f.id, 1], ...all.flatMap(({ by }) => [...by])]);
+}
+if (!open.x && !open.y) loose.clear(); else for (const id of [...way.x.keys(), ...way.y.keys()]) loose.delete(id);
+}
+const moving = (x, y) => [...new Set([...x.keys(), ...y.keys()])].map(id => ({ q: getFrame(id), ax: x.get(id) || 0, ay: y.get(id) || 0 })), none = [{ dir: 0, by: new Map([[f.id, 1]]) }];
+const turns = (ways.x.length ? ways.x : none).flatMap(x => (ways.y.length ? ways.y : none).map(y => ({ moving: moving(x.by, y.by), dirX: x.dir, dirY: y.dir })));
+if (uneven) { for (const id of [...straight.x.keys(), ...straight.y.keys()]) any.delete(id); turns.push({ moving: moving(straight.x, straight.y), dirX: 0, dirY: 0, loose: any }); }      // somebody is stopped on the way and another one goes on for it: also what the solver alone finds
+return { f, met, fixed, loose, uneven, turns, moving: moving(way.x, way.y) };
+}
+function _wsShares(f, goes, k, met, only = 0) {
+const ui = state.ui = state.ui || {}, last = ui._lastSolvedPos, go = [...new Set([f, ...goes])], from = go.map(q => q[k]), was = new Map(state.frames.map(q => [q.id, q[k]])), ways = [];
+const ask = (dir, cm) => {
+try {
+go.forEach((q, i) => { q[k] = from[i] + dir * cm; });
+const { pos, solved } = solve(go.map(q => q.id)), at = new Map(state.frames.map(q => [q.id, pos[q.id] && (solved || !go.includes(q)) ? { ...q, ...pos[q.id] } : { ...q }]));
+if (go.every((q, i) => Math.abs(at.get(q.id)[k] - from[i] - dir * cm) < 0.02) && met.every(c => _met(c, at, 0.06))) return new Map([...was].map(([id, v]) => [id, Math.round((at.get(id)[k] - v) / dir / cm * 12) / 12]).filter(e => e[1]));
+} finally { go.forEach((q, i) => { q[k] = from[i]; }); ui._lastSolvedPos = last; }
+return null;
+}, same = (a, b) => a.size === b.size && [...a].every(([id, v]) => b.get(id) === v);
+let uneven = false;
+for (const dir of only ? [only] : [1, -1]) {
+const by = ask(dir, 6) || ask(dir, 1);
+if (by) ways.push({ dir: only ? 0 : dir, by });
+if (!only) uneven = [20, 50, 90].map(cm => ask(dir, cm)).some(far => far && (!by || !same(by, far))) || uneven;
+}
+const [a, b] = ways;
+return Object.assign(!b ? ways.map(w => ({ ...w, dir: 0 })) : same(a.by, b.by) ? [{ ...a, dir: 0 }] : ways, { uneven });
+}
+const _wsSolid = (q, own, reach = false) => WandZones.list(state).filter(z => z !== own && (WandZones.kindOf(z).blocks === 'frame' || (reach && WandZones.kindOf(z).reach))).map(WandZones.expanded);
+function _wsPlaces(block, opts) {
+const parts = block.turns.map(turn => _wsPlacesOne({ ...block, ...turn }, opts));
+return { all: parts.flatMap(p => p.all).sort((p, q) => p.d - q.d), fits: (dx, dy) => parts.some(p => p.fits(dx, dy)) };
+}
+function _wsPlacesOne({ f, moving, fixed, loose, dirX, dirY }, { air, apart = 0, pics = true, reach = false, on = null, ledge = null }) {
+const W = state.wall, E = 0.002, no = [], ids = new Set(moving.map(m => m.q.id)), still = state.frames.filter(q => !ids.has(q.id) && !loose.has(q.id)), x = [-Infinity, Infinity], y = [-Infinity, Infinity];
+const span = (p, len, q, wide, c, d) => { if (d >= Math.min(len, wide) - E) return null; const a = q - len - p + d, b = q + wide - p - d; return !c ? (a < -E && b > E ? [-Infinity, Infinity] : null) : c > 0 ? [a / c, b / c] : [b / c, a / c]; };
+const bar = (a, b, ax, ay, gap = 0) => { const r = { x: b.x - gap, y: b.y - gap, width: b.width + 2 * gap, height: b.height + 2 * gap }, d = _overlapDepth(a, r), h = span(a.x, a.width, r.x, r.width, ax, d), v = span(a.y, a.height, r.y, r.height, ay, d); if (h && v) no.push([...h, ...v]); };
+const limit = (range, c, lo, hi) => { if (c) { range[0] = Math.max(range[0], (c > 0 ? lo : hi) / c); range[1] = Math.min(range[1], (c > 0 ? hi : lo) / c); } };
+const falls = moving.map(({ q, ax, ay }, i) => {
+const own = _standsOn(q), me = q === f, r = WandShape.reach(q, W);
+for (const z of _wsSolid(q, me ? (on ? ledge : null) : own, me && reach)) bar(q, z, ax, ay);
+if (pics) for (const gap of apart ? [apart, 0] : [0]) { for (const p of still) bar(q, p, ax, ay, gap); for (const m of moving.slice(i + 1)) bar(q, m.q, ax - m.ax, ay - m.ay, gap); }      // who lies on it now does not come deeper either
+const least = (edge, v) => Math.max(v, ...state.constraints.filter(c => c.enabled !== false && c.type === 'MIN_DIST_EDGE' && c.frameA === q.id && (c.edge || 'top') === edge).map(c => c.value)), low = (at, v) => (me ? v : Math.min(at, v)) - at, high = (at, v) => (me ? v : Math.max(at, v)) - at;
+limit(x, ax, low(q.x, least('left', 0)), high(q.x, W.width - least('right', 0) - q.width)); limit(y, ay, low(q.y, least('top', 0)), high(q.y, W.height - least('bottom', 0) - q.height));
+if (!me && own) { limit(y, ay, 0, 0); limit(x, ax, own.x - q.x - q.width / 2, own.x + own.width - q.x - q.width / 2); }      // it stays on its ledge
+return { q, ax, ay, may: me ? -air : Math.max(r ? r.cm : -Infinity, -air) };
+});
+if (on) { limit(x, 1, on.x - f.x - f.width / 2, on.x + on.width - f.x - f.width / 2); limit(y, 1, on.top - f.y, on.top - f.y); }
+if (dirX) limit(x, dirX, 0, Infinity);
+if (dirY) limit(y, dirY, 0, Infinity);
+if (fixed.x) limit(x, 1, 0, 0);
+if (fixed.y) limit(y, 1, 0, 0);
+const heights = dx => {
+let [lo, hi] = y;
+for (const { q, ax, ay, may } of falls) {
+const r = WandShape.reach({ ...q, x: q.x + ax * dx }, W), over = r ? r.cm - may : -Infinity;
+if (ay > 0) lo = Math.max(lo, over / ay); else if (ay < 0) hi = Math.min(hi, over / ay); else if (over > 1e-6) return null;
+}
+return lo > hi + 1e-6 ? null : [lo, hi];
+};
+const inside = (r, dx) => r[0] + E < dx && dx < r[1] - E, fits = (dx, dy) => { const h = dx >= x[0] - 1e-6 && dx <= x[1] + 1e-6 && heights(dx); return !!h && dy >= h[0] - 1e-6 && dy <= h[1] + 1e-6 && !no.some(r => inside(r, dx) && r[2] + E < dy && dy < r[3] - E); };
+const down = [...no].sort((a, b) => a[2] - b[2]), up = [...no].sort((a, b) => b[3] - a[3]), xs = new Map(), add = v => { if (v >= x[0] - 1e-6 && v <= x[1] + 1e-6) xs.set(Math.round(v * 1000), v); };
+for (const v of [0, ...x, ...no.flatMap(r => [r[0], r[1]])]) add(v);
+if (x[1] > x[0]) {
+for (let v = Math.ceil(x[0]); v <= x[1]; v++) add(v);
+const levels = new Set([0, ...y, ...no.flatMap(r => [r[2], r[3]])].filter(Number.isFinite));
+for (const { q, ax, ay, may } of falls) if (ax && Number.isFinite(may)) for (const v of ay ? levels : [0]) for (const at of WandShape.between(q.y + ay * v, q, -may, W)) add((at - q.x) / ax);
+}
+const all = [];
+for (const dx of xs.values()) {
+const h = heights(dx);
+if (!h) continue;
+let a = Math.min(Math.max(0, h[0]), Math.max(h[0], h[1])), b = Math.max(Math.min(0, h[1]), Math.min(h[0], h[1]));
+for (const r of down) { if (r[2] + E >= a) break; if (a < r[3] - E && inside(r, dx)) a = r[3]; }
+for (const r of up) { if (r[3] - E <= b) break; if (b > r[2] + E && inside(r, dx)) b = r[2]; }
+for (const dy of a === b ? [a] : [a, b]) if (dy >= h[0] - 1e-6 && dy <= h[1] + 1e-6) all.push({ dx, dy, d: Math.hypot(dx, dy) });
+}
+return { all, fits };
+}
+function _wsArrives(f, to, met, pics) {
+const ui = state.ui = state.ui || {}, last = ui._lastSolvedPos, x = f.x, y = f.y, W = _wsBoth(), tol = 0.06;
+let at;
+Object.assign(f, to);
+try { const { pos, solved } = solve([f.id]); at = new Map(state.frames.map(q => [q.id, pos[q.id] && (solved || q !== f) ? { ...q, x: pos[q.id].x, y: pos[q.id].y } : { ...q }])); } finally { f.x = x; f.y = y; ui._lastSolvedPos = last; }
+const there = at.get(f.id), gone = state.frames.filter(q => Math.hypot(at.get(q.id).x - q.x, at.get(q.id).y - q.y) > tol), deeper = (q, now, r, r0 = r) => _overlapDepth(now, r) > _overlapDepth(q, r0) + tol;
+if (Math.hypot(there.x - to.x, there.y - to.y) > tol || !met.every(c => _met(c, at, tol))) return false;
+return gone.every(q => {
+const now = at.get(q.id), own = _standsOn(q);
+if (q !== f && (q.locked || WandExport.hangs(q, state) || (own && (Math.abs(now.y - q.y) > tol || now.x + q.width / 2 < own.x || now.x + q.width / 2 > own.x + own.width)))) return false;
+return WandShape.over(now, W).cm <= WandShape.over(q, W).cm + tol && !_wsSolid(q, own).some(r => deeper(q, now, r)) && (!pics || state.frames.every(p => p === q || !deeper(q, now, at.get(p.id), p)));
+});
+}
+function _wsTogether(f, block, ledge) {
+block.unsure = block.loose.size > 0 || block.uneven;                      // the place of these is not reckoned, only tried
+const gap = WandShape.slope(state.wall).gap, place = opts => _wsOnBoth(() => _wsPlaces(block, { ledge, ...opts })), usual = WandHang.GAP_CM;
+const first = (all, pics = true) => {
+const tried = [];
+for (const { dx, dy } of all) {
+if (tried.length >= 400) { block.unsure = true; return null; }
+if (tried.some(t => Math.hypot(t.dx - dx, t.dy - dy) < 1)) continue;
+const to = { x: f.x + dx, y: f.y + dy };
+if (_wsArrives(f, to, block.met, pics)) return to;
+tried.push({ dx, dy });
+}
+return null;
+};
+const down = pics => { const x = Math.max(0, Math.min(f.x, _wsBoth().width - f.width)), dx = x - f.x, dy = Math.ceil(WandShape.needY({ ...f, x }, _wsBoth()) * 10) / 10 - f.y; return place({ air: gap, pics }).fits(dx, dy) ? first([{ dx, dy }], pics) : null; };
+const near = (air, reach, pics = true) => {              // with the usual gap to other pictures, unless that is clearly farther (_nearestFree)
+const wide = pics ? place({ air, reach, apart: usual }).all : [], all = place({ air, reach, pics }).all;
+return (wide.length && (wide[0].d <= 2 * usual || !all.length || wide[0].d <= all[0].d + 2 * usual) && first(wide)) || first(all, pics);
+};
+if (ledge) {
+const on = { x: ledge.x, width: ledge.width, top: ledge.y - f.height };
+for (const [air, apart] of [[gap, WandLedge.GAP_CM], [0, WandLedge.GAP_CM], [gap, 0], [0, 0]]) { const to = first(place({ air, apart, on }).all); if (to) return to; }
+}
+return down(true) || near(gap, true) || near(0, true) || near(0, false) || down(false) || near(gap, false, false) || near(0, false, false);
+}
+function _wsHeld(f, { met, fixed, moving, unsure }, instead = '') {
+const who = WandChecks.called(f.name), own = met.filter(c => WandRules.referencesAny(c, [f.id])), y = own.filter(c => WandRules.axis(c, CT) === 'y'), rules = fixed.y && y.length ? y : own, n = rules.length, others = moving.filter(m => m.q !== f && (!fixed.y || m.ay)).map(m => m.q), held = fixed.x || fixed.y || !others.length;
+const list = (F, one, many) => (!F.length ? '' : ` ${_named(F.map(q => q.id))} ${F.length === 1 ? one : many}.`), words = `${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`;
+sayHeld({ rules, text: instead ? `${instead} ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${words}` : unsure && !fixed.y ? `Unter der Schräge fand sich für ${who} kein Platz, an dem ${n === 1 ? 'diese Regel bleibt' : `diese ${n} Regeln bleiben`}${words}` : held ? `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${words}${list(others.filter(q => q.locked), 'ist gesperrt', 'sind gesperrt')}${list(others.filter(q => !q.locked && WandExport.hangs(q, state)), 'hängt schon', 'hängen schon')}`
+: `${who} hat zusammen mit ${others.length === 1 ? WandChecks.called(others[0].name) : `${others.length} anderen Bildern`} unter der Schräge keinen freien Platz. ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${words}` });
 }
 WandShape.tuck = function (f) {
 const who = WandChecks.called(f.name), x = f.x, y = f.y, W = _wsBoth(), tol = 0.05, above = q => WandShape.over(q, WandMounting.asMeasured(state).wall).cm;
@@ -158,14 +315,20 @@ const gap = WandShape.slope(W).gap;
 to = tries(gap, WandLedge.GAP_CM) || tries(0, WandLedge.GAP_CM) || tries(gap, 0) || tries(0, 0) || null;
 } else if (stairs) to = _placeOn(f, true, false, clear);               // only along its line
 if (!to && !stairs) {
-const near = gap => { const p = _nearestFree([f], '', true, Infinity, gap); return p && { x: x + p.dx, y: y + p.dy }; };
-const ways = [{ x: Math.max(0, Math.min(x, W.width - f.width)), y: Math.ceil(WandShape.needY(f) * 10) / 10 }, near(null), near(0), WandShape.nearest(f, 0, { ok: clear })].filter(p => p && _whole({ ...f, ...p }, true) && clear(p));
+const inX = Math.max(0, Math.min(x, W.width - f.width)), near = gap => { const p = _nearestFree([{ ...f, x: inX }], '', true, Infinity, gap); return p && { x: inX + p.dx, y: y + p.dy }; };      // from inside the narrower of the two walls
+const ways = [{ x: inX, y: Math.ceil(WandShape.needY(f) * 10) / 10 }, near(null), near(0), WandShape.nearest(f, 0, { ok: clear })].filter(p => p && _whole({ ...f, ...p }, true) && clear(p));
 to = ways.find(p => free(p, rest)) || ways[0] || null;                // where every place lies on another picture, straight down
 }
 return to;
 };
-const to = _wsOnBoth(look);
+let to = _wsOnBoth(look);
 if (!to) { showRuleToast(`${who} hat ${stairs ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen ${WandShape.nearest(f, 0, { wall: W }) ? 'freien ' : ''}Platz.`); return; }
+const block = _wsBlock(f);
+if (block.met.some(c => WandRules.referencesAny(c, [f.id]))) {
+if (block.fixed.y) to = null; else if (!stairs) to = _wsTogether(f, block, ledge);
+else { const { fits } = _wsOnBoth(() => _wsPlaces(block, { air: 0, pics: false })); to = _wsOnBoth(() => _placeOn(f, true, false, p => clear(p) && fits(p.x - x, p.y - y))); if (to && !_wsArrives(f, to, block.met, false)) to = null; }
+if (!to) { _wsHeld(f, block); return; }
+}
 const gone = _wsHungGone();
 Object.assign(f, to);
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
@@ -182,6 +345,8 @@ if (WandExport.hangs(z, state)) return () => '';
 const gone = _wsHungGone();
 const both = _wsBoth(), by = q => WandShape.needY(q, both) - q.y, y = z.y, on = WandLedge.standing(z, state.frames).filter(f => !f.locked), own = by(z), all = Math.max(own, ...on.map(by)), room = state.wall.height - z.height - y;
 const tol = 0.05, zones = WandZones.list(state).filter(q => q !== z), solid = zones.filter(q => WandZones.kindOf(q).blocks === 'frame'), rest = state.frames.filter(f => !on.includes(f));
+const blocks = on.map(f => _wsBlock(f, on, 1)), along = new Map(blocks.flatMap(b => b.moving.filter(m => m.ay && !on.includes(m.q)).map(m => [m.q, m.ay]))), came = [...along].map(([q, by]) => ({ q, by, y: q.y, up: Math.max(0, WandShape.over(q, both).cm) }));
+const held = blocks.find(b => b.met.some(c => WandRules.axis(c, CT) === 'y') && (b.fixed.y || b.moving.some(m => m.ay && (on.includes(m.q) ? m.ay !== 1 : along.get(m.q) !== m.ay || _standsOn(m.q)))));
 const under = () => {
 const pins = WandLedge.asFrames(state, q => q === z), holes = WandZones.findIssues({ zones, frames: pins }).drillHits.map(h => h.zoneId), pin = (p, q) => p.x > q.x && p.x < q.x + q.width && p.y > q.y && p.y < q.y + q.height;
 const over = (w, r) => _overlapDepth(w, r) > tol, list = (key, w, all, is) => all.filter(is).map(q => ({ key, w, q }));
@@ -189,11 +354,22 @@ return [...list('body', z, [...solid, ...rest], q => over(z, q)), ...list('hole'
 ...on.flatMap(f => [...list('margin', f, solid, q => over(f, WandZones.expanded(q))), ...list('on', f, solid, q => over(f, q))])];
 };
 const was = under(), since = () => under().filter(n => !was.some(o => o.key === n.key && o.w === n.w && o.q === n.q));
-const down = cm => { z.y = y + cm; for (const f of on) f.y = z.y - f.height; }, back = on.map(f => f.y);
-down(Math.max(0, Math.ceil(all * 10) / 10));
-const no = all > room || since().length > 0;
-down(0); on.forEach((f, i) => { f.y = back[i]; });
-if (no) WandShape.under(z, both); else z.y += Math.max(0, Math.ceil(all * 10) / 10);
+const down = cm => { z.y = y + cm; for (const f of on) f.y = z.y - f.height; for (const { q, by, y } of came) q.y = y + by * cm; }, back = on.map(f => f.y);
+const harm = ({ q, y, up }) => {
+const lies = solid.find(z => { const r = WandZones.expanded(z); return _overlapDepth(q, r) > _overlapDepth({ ...q, y }, r) + tol; });
+return q.y < Math.min(0, y) - tol || q.y + q.height > Math.max(state.wall.height, y + q.height) + tol ? 'über den Rand der Wand' : WandShape.over(q, both).cm > up + tol ? 'über die Schräge' : lies ? `auf ${WandChecks.called(lies.label)} zu liegen` : '';
+}, harmed = () => came.map(m => [m.q, harm(m)]).find(h => h[1]);
+const up = v => Math.max(0, Math.ceil(v * 10) / 10), least = Math.min(up(own), Math.max(0, room));
+down(up(all));
+let out = harmed();
+const no = all > room || since().length > 0 || !!out;
+if (no && least) { down(least); out = harmed(); }
+if (held || out) {
+z.y = y; on.forEach((f, i) => { f.y = back[i]; }); for (const m of came) m.q.y = m.y;
+const by = held || blocks.find(b => b.moving.some(m => m.q === out[0]));
+return () => { _wsHeld(by.f, { ...by, fixed: { x: false, y: true } }, held ? '' : `„${z.label}“ hat mit den Bildern darauf unter der Schräge keinen Platz: ${WandChecks.called(out[0].name)} käme ${out[1]}.`); return ''; };
+}
+if (no && !least) { z.y = y; on.forEach((f, i) => { f.y = back[i]; }); for (const m of came) m.q.y = m.y; }
 return () => {
 const now = since(), who = [...new Set(now.map(({ w }) => (w === z ? `„${z.label}“` : WandChecks.called(w.name))))], what = [...new Set(now.map(({ q }) => WandChecks.called(q.label || q.name)))];
 const list = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a.at(-1)}` : a[0]);
