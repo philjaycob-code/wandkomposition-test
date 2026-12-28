@@ -1,4 +1,31 @@
 window.WandImagePool = window.WandImagePool || {};
+function _likeCard(is, want) {
+for (const a of [...is.attributes]) if (!want.hasAttribute(a.name)) is.removeAttribute(a.name);
+for (const a of want.attributes) if (is.getAttribute(a.name) !== a.value) is.setAttribute(a.name, a.value);
+const now = [...is.childNodes], next = [...want.childNodes];
+if (now.length !== next.length) { is.replaceChildren(...next); return; }
+now.forEach((n, i) => {
+const w = next[i];
+if (n.nodeName !== w.nodeName) n.replaceWith(w);
+else if (n.nodeType !== 1) { if (n.data !== w.data) n.data = w.data; }
+else if (!n.isEqualNode(w)) _likeCard(n, w);
+});
+}
+WandImagePool._drawCards = function(scrollEl, assets) {
+const old = new Map(), tpl = document.createElement('template');
+for (const el of scrollEl.children) if (el._card) old.set(el.dataset.assetId, el);
+const html = new Map(assets.map(a => [String(a.id), WandImagePool._renderCard(a)]));
+tpl.innerHTML = [...html].filter(([id, h]) => !old.has(id) || old.get(id)._card !== h).map(([, h]) => h).join('');
+const fresh = new Map([...tpl.content.children].map(el => [el.dataset.assetId, el]));
+for (const n of [...scrollEl.childNodes]) if (!n._card || !html.has(n.dataset.assetId)) n.remove();
+let at = scrollEl.firstChild;
+for (const [id, h] of html) {
+const kept = old.get(id), el = kept || fresh.get(id);
+if (kept && kept._card !== h) _likeCard(kept, fresh.get(id));
+el._card = h;
+if (el === at) at = at.nextSibling; else scrollEl.insertBefore(el, at);
+}
+};
 WandImagePool.renderStrip = function() {
 WandImagePool.ensureState();
 const root = document.getElementById('image-strip');
@@ -127,7 +154,7 @@ const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && 
 : 'Keine Bilder, die zu den aktiven Filtern passen.');
 scrollEl.innerHTML = `<div class="image-strip-empty">${hint}</div>`;
 } else {
-scrollEl.innerHTML = visible.map(a => WandImagePool._renderCard(a)).join('');
+WandImagePool._drawCards(scrollEl, visible);
 }
 }
 WandImagePool._bindStripEvents();

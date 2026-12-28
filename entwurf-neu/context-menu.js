@@ -370,7 +370,7 @@ text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 } else {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
-if (!high && !unknown && WandExport.hungElsewhere(f, state)) text += '  Hängt schon, im Plan aber an einer anderen Stelle.\n';
+if (!high && !unknown && WandExport.hungElsewhere(f, state)) text += `  ${WandExport.ELSEWHERE}.\n`;
 if (holes.length && !high && !unknown && !WandExport.hangs(f, state) && WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken ${WandUnits.formatLength(WandMounting.hookCm(state))} eingerechnet.\n`;
 text += '\n';
 }
@@ -629,7 +629,7 @@ return { header: null, items };
 }
 function handleCanvasContextMenu(e) {
 e.preventDefault();
-if (state.drag) { state.drag = null; }
+if (state.drag && state.drag.active) cancelFrameDrag(); else state.drag = null;      // pulled already: back to where it hung, or it would stay lifted and without an undo step
 if (state.marquee) { state.marquee = null; const w = document.getElementById('svg-wrapper'); if (w) w.classList.remove('is-marquee'); render(); }
 if (state.isPanning) { state.isPanning = false; state.panStart = null; const w = document.getElementById('svg-wrapper'); if (w) w.classList.remove('is-panning'); if (window.WandGlow) WandGlow.viewRests(); }
 const pt = getSvgPoint(e);

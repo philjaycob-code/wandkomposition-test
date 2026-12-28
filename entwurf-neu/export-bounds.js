@@ -1,6 +1,5 @@
 window.WandExport = window.WandExport || {};
 WandExport.PRINTSHOP_PADDING_MM = 50;   // Print-shop bleed convention.
-WandExport.TILED_PADDING_MM     = 40;   // Tile-safe-area padding.
 WandExport.PREFLIGHT_PADDING_MM = 50;   // Matches printshop on purpose.
 WandExport.getCompositionBoundsMm = function (frames) {
 if (!frames || frames.length === 0) return null;
@@ -18,7 +17,7 @@ return { minX, minY, maxX, maxY, widthMm: maxX - minX, heightMm: maxY - minY };
 };
 WandExport.calculatePrintBounds = function (frames, options) {
 if (!options || typeof options.paddingMm !== 'number') {
-throw new Error('calculatePrintBounds: options.paddingMm is required (use PRINTSHOP_PADDING_MM / TILED_PADDING_MM / PREFLIGHT_PADDING_MM).');
+throw new Error('calculatePrintBounds: options.paddingMm is required (use PRINTSHOP_PADDING_MM / PREFLIGHT_PADDING_MM).');
 }
 const composition = WandExport.getCompositionBoundsMm(frames);
 if (!composition) return null;

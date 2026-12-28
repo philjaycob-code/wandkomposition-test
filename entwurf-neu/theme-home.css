@@ -287,7 +287,7 @@ html[data-app="home"] .safety-more summary { color: var(--text-muted); }
 html[data-app="home"] .vc-bar { margin-bottom: var(--s5); }
 html[data-app="home"] .vc-card .btn { margin-top: var(--s2); }
 
-/* "Plan zum Aufhängen" (home-export.js): three ways first, all formats one tap away in the same window. */
+/* "Plan zum Aufhängen" (home-export.js): its ways first, all formats one tap away in the same window. */
 html[data-app="home"] .export-modal .print-header { flex-wrap: wrap; }
 html[data-app="home"] .export-modal .print-header h1 i { font-family: var(--font-accent); font-weight: var(--accent-weight); letter-spacing: -0.02em; word-spacing: 0; }
 html[data-app="home"] #ways-back { flex: 1 0 100%; width: fit-content; padding-top: 0; }
@@ -301,7 +301,8 @@ html[data-app="home"] .ways-state { border-radius: 14px; padding: var(--s4); bac
 html[data-app="home"] .ways-state.is-open { background: #fff0c9; }
 html[data-app="home"] .ways-state p { margin: 0; }
 html[data-app="home"] .ways-title { font-weight: 500; font-size: 15px; }
-html[data-app="home"] .ways-state .btn { margin-top: var(--s3); min-height: 44px; }
+html[data-app="home"] :is(.ways-state, .ways-warn) .btn { margin-top: var(--s3); min-height: 44px; }
+html[data-app="home"] :is(.ways-state.is-ready, .ways-warn) .btn-secondary { background: var(--raised); }
 html[data-app="home"] .ways-warn { margin-top: var(--s2); border-radius: 14px; padding: var(--s3) var(--s4); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; line-height: 1.45; }      /* pictures on each other, near to the sofa: said, nothing is locked */
 html[data-app="home"] .ways-warn p { margin: 0; overflow-wrap: anywhere; }
 html[data-app="home"] .wand-ask-field { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
@@ -318,21 +319,19 @@ html[data-app="home"] .ways-notes ul { margin: 0; padding-left: 18px; }
 html[data-app="home"] .ways-list { list-style: none; margin: var(--s4) 0 var(--s3); padding: 0; border-top: 1px solid var(--hair); }
 html[data-app="home"] .way { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 11px 0; border-bottom: 1px solid var(--hair); }
 html[data-app="home"] .way-icon { width: 64px; height: 48px; padding: 5px 8px; box-sizing: border-box; border-radius: 10px; background: var(--quiet); }
-html[data-app="home"] .way-icon .hole { stroke: #c22a12; }
 html[data-app="home"] .way-text h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 html[data-app="home"] .way-text p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 html[data-app="home"] .way .btn { min-height: 40px; padding-inline: 14px; }
 /* The numbers are always those of the list in the app: from the left (export-install.js). */
 html[data-app="home"] :is(#export-install-order, label[for="export-install-order"]) { display: none; }
-/* Only what the chosen format uses (export-modal.js reads the same fields; a hidden one keeps its value). */
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+/* The template is drawn only for the print shop. */
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="printshop"]:checked)) #export-print-preview { display: none !important; }
 html[data-app="home"] #export-ps-format-rec { margin-bottom: 8px; }
-/* The printer test at 320 px: the words give way, not the figure ("100.6" was cut to "1"). */
-html[data-app="home"] #export-calib-overlay .form-grid { grid-template-columns: minmax(0, 1fr) auto; }
-html[data-app="home"] #export-calib-overlay .form-grid label { white-space: normal; }
-html[data-app="home"] #export-calib-overlay .form-grid input { flex: none; }
+/* The formats behind the link are of one height, whatever is chosen (on a high screen the print shop needs more than the table): what the table fills, the print shop scrolls. The buttons stay at the foot. */
+html[data-app="home"] .export-modal[data-view="more"]:has(.export-workflow-card:not([style*="none"]) [value="printshop"]) { display: flex; flex-direction: column; height: min(92vh, 936px); }
+html[data-app="home"] .export-modal[data-view="more"] > * { flex: none; }
+html[data-app="home"] .export-modal[data-view="more"] .export-actions { margin-top: auto; }
+html[data-app="home"] .export-print-preview-caption .ep-row { white-space: normal; }
 
 /* Projects: the same dialog as all others. */
 html[data-app="home"] .pm-modal { border-radius: 26px; padding: 28px; max-width: 720px; box-sizing: border-box; overflow-y: auto; }
@@ -411,6 +410,7 @@ html[data-app="home"] .home-sizes { background: var(--warn-bg); border-radius: 1
 html[data-app="home"] .home-sizes h3 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; } html[data-app="home"] .home-sizes p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .home-sizes-row { display: flex; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .home-sizes .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 42px; font-size: 16px; -moz-appearance: textfield; }
 html[data-app="home"] .nail-box > .is-short { display: none; }
+html[data-app="home"] .fe-to-width { margin: 2px 0; min-height: 44px; }      /* with the gap of the list 8 px */
 html[data-app="home"] .hc-size-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .hc-size-acts .btn { flex: 1 1 auto; } html[data-app="home"] .hc-size-acts .btn-secondary { background: var(--raised); }
 html[data-app="home"] .home-wall.is-open { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-wall label { display: grid; gap: var(--s1); font-size: 13px; font-weight: 400; color: var(--text-muted); }
@@ -859,6 +859,9 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .hs-pool .image-strip-header { display: flex; justify-content: flex-end; }
   html[data-app="home"] .hs-pool .image-strip-scroll { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; overflow: visible; flex: none; }
   html[data-app="home"] .hs-pool .image-asset-card { width: auto; min-width: 0; }
+  /* Only the cards in sight are worked out (300 photos are 6700 elements). Their height is known before: a square picture, 3 px, the stars; so nothing jumps while scrolling. */
+  html[data-app="home"] .hs-pool .image-strip-scroll { --cols: 3; container-type: inline-size; }
+  html[data-app="home"] .hs-pool .image-asset-card { content-visibility: auto; contain-intrinsic-block-size: calc((100cqw - (var(--cols) - 1) * 10px) / var(--cols) + 27px); }
   html[data-app="home"] .hs-pool .image-strip-scroll > :not(.image-asset-card) { grid-column: 1 / -1; }
   html[data-app="home"] .hs-pool .image-strip-header { border: 0; }
   html[data-app="home"] .hs-pool .image-asset-thumb { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
@@ -906,7 +909,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { height: auto; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
   html[data-app="home"] .home-sheet-grab { display: none; }
-  html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] .hs-pool .image-strip-scroll { --cols: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
   /* "Ideen" without tabs: both parts under each other, the cards wrap */
   html[data-app="home"] #home-sheet[data-kind="ideas"] { --ideas-h: 224px; height: auto; }
@@ -1819,6 +1822,8 @@ html[data-app="home"] #wall-svg .wall-glow.on-mid { color: var(--glow-mid); }
 html[data-app="home"] #wall-svg .wall-glow.on-dark { color: var(--glow-dark); }
 /* Its wide shadow would lie on the glow and swallow it on a middle wall; the narrow one keeps it on the wall. */
 html[data-app="home"] #wall-svg g:is([data-frame-id], [data-was-frame]).is-chosen:not(.is-lifted) { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28)); }
+/* A picture is pulled: only what is in the hand has a shadow (owner, "Flach"). Each shadow is two blurs of the browser, and all of them were drawn again at every step. */
+html[data-app="home"] #wall-svg[data-hand] g:is([data-frame-id], [data-was-frame]):not(.is-lifted) { filter: none; }
 /* Several chosen: a small tick in each; the empty circle only before the first one. */
 html[data-app="home"] #wall-svg .select-tick circle { fill: var(--blue); stroke: var(--on-fill); stroke-width: 1.2; }
 html[data-app="home"] #wall-svg .select-tick path { fill: none; stroke: var(--on-fill); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1890,11 +1895,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --bad: #b3261e; --bad-bg: #ffe9e4; --warn-bg: #fff0cc; --warn-ink: #7a4b00; --ok: #1e6b32;
     --warning-text: #7a4f00; --surface-soft: initial; --border-soft: initial; }
   /* Light notes that keep their light ground (the script or the shared sheet writes it): the words on them stay dark (T2, N4). */
-  html[data-app="home"][data-tone="dark"] #export-calib-result[style*="background"] { color: #141a16; }      /* only with its light ground: "Bitte gültige Messwerte eingeben." has none (re-audit of 4640050, F1) */
-  html[data-app="home"][data-tone="dark"] #export-calib-overlay .print-content > p[style*="5f6670"] { color: var(--text-muted) !important; }
   html[data-app="home"][data-tone="dark"] .export-warning { --warning-text: #7a4f00; }
-  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount { color: var(--text-muted) !important; }
-  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount.is-many { color: var(--bad) !important; }
   /* Fixed colours in areas the dark tone did not know (T3 to T8, N1, N2, N5 to N7). */
   html[data-app="home"][data-tone="dark"] :is(#zone-kind-select, #datum-kind-select) { background: var(--raised); }
   html[data-app="home"][data-tone="dark"] :is(.rail-sheet-warn, .rail-load-line.is-over, .fte-hw-note) { color: var(--warn-ink); }

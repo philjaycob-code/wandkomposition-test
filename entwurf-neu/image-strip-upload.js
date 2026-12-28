@@ -72,6 +72,7 @@ updatedAt:         now,
 };
 if (opts.motifId) asset.motifId = opts.motifId;   // from the motif library (motifs-ui.js)
 state.imageAssets.push(asset);
+if (opts.loose) opts.loose.push(JSON.stringify(asset));      // at once: another change may be committed while its address is made
 if (opts.commitHistory !== false && typeof saveToHistory === 'function') saveToHistory();
 else WandProjects.markProjectDirty();                       // its step in undo comes later, with the others; saving must not wait for that
 await WandLocalImages.getImageObjectUrl(meta.id).catch(e => console.warn('[WandImagePool]', e));
@@ -120,29 +121,47 @@ try { input.click(); } catch (_) { /* swallow — picker just won't open */ }
 };
 WandImagePool.unreadText = n => !n ? '' : n === 1 ? ' Eine Datei konnte nicht gelesen werden.' : ` ${n} Dateien konnten nicht gelesen werden.`;
 WandImagePool.notStoredText = n => !n ? '' : ` ${n === 1 ? 'Ein Bild konnte' : `${n} Bilder konnten`} nicht gespeichert werden. ${WandLocalImages.STORE_FULL}`;
+const _reads = new Set();
+WandImagePool.readStep = () => {
+for (const r of _reads) {
+if (!r.loose.length || r.plan !== WandProjects._opened) continue;
+const step = photosToHistory(r.loose, r.step);
+if (step) { r.step = step; r.loose.length = 0; }
+}
+};
 WandImagePool.handleImageFiles = async function(fileList, { hang = false } = {}) {
 if (!WandPlan.allow('images')) return { added: 0, errors: 0 };
 const files = Array.from(fileList || []);
 let added = 0, unread = 0, notStored = 0;
 const assets = [], plan = WandProjects._opened;
+const read = { plan, loose: [], step: null };
+let done = false;
+_reads.add(read);
 if (window.WandAutosave) WandAutosave.hold(1);              // the saving waits a little while they are read in
 try { for (const f of files) {
 if (!f || !f.type || !f.type.startsWith('image/')) { unread++; continue; }
 const asset = await WandImagePool.addImageFromFile(f, {
-commitHistory: !hang,                              // hung pictures: one undo step for all (WandHang.hang)
+commitHistory: false, loose: read.loose,           // one undo step for all: below, or WandHang.hang
 onError: (m, full) => { if (full) notStored++; else { unread++; WandImagePool._toast(m); } },      // no room: told once, below
 onWarn:  (m) => WandImagePool._toast(m),
 });
 if (WandProjects._opened !== plan) {                     // the rest was meant for the project before
 WandImagePool._toast('Das Einlesen der Bilder wurde abgebrochen, weil inzwischen ein anderes Projekt geöffnet wurde.');
-return { added, errors: unread + notStored };
+return { added: assets.length, errors: unread + notStored };
 }
-if (asset) { added++; assets.push(asset); }
-} } finally { if (window.WandAutosave) WandAutosave.hold(-1); }
+if (asset) assets.push(asset);
+} done = true; } finally {
+const own = state.history.lastIndexOf(read.step), alone = own < 0 || own > state.historyIndex;
+if (!(hang && done && alone)) WandImagePool.readStep();
+_reads.delete(read);
+if (window.WandAutosave) WandAutosave.hold(-1);
+}
+const here = assets.filter(a => WandImagePool.getAsset(a.id));      // taken away again meanwhile ("Rückgängig", deleted): not hung, not counted
+added = here.length;
 const errors = unread + notStored, failed = WandImagePool.unreadText(unread) + WandImagePool.notStoredText(notStored);
 if (hang && added) {
 if (window.WandHome && WandHome._sheet === 'pictures') WandHome.tool(null);
-WandHang.hang(assets, { failed }); return { added, errors };
+WandHang.hang(here, { failed }); return { added, errors };
 }
 if (added) {
 WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + failed);

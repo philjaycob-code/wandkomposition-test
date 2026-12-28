@@ -1,7 +1,6 @@
 window.WandDialogs = window.WandDialogs || {};
 WandDialogs.REGISTRY = {
 'export-modal-overlay':    { close: 'btn-export-close' },
-'export-calib-overlay':    { close: 'btn-calib-close' },
 'print-overlay':           { close: 'btn-print-close' },
 'project-manager-overlay': { close: 'btn-pm-close' },
 'ikea-catalog-overlay':    { close: 'btn-ikea-close' },

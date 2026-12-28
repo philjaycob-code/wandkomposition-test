@@ -4,7 +4,7 @@ WandPoolDrag.HOLD_MS = 350;       // or held this long without moving
 (function initPoolDrag() {
 const pool = document.getElementById('image-strip');
 if (!pool || !(window.WandHome && WandHome.on())) return;
-let press = null, drag = null;
+let press = null, drag = null, held = null;
 const frameAt = (x, y) => {
 const el = document.elementFromPoint(x, y);
 return el && el.closest && el.closest('#wall-svg [data-frame-id]');
@@ -58,7 +58,7 @@ if (e.pointerType !== 'touch' || drag) return;
 const card = e.target.closest('.image-asset-card');
 if (!card || e.target.closest('.image-asset-star, .image-asset-hang, button')) return;
 press = { card, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId };
-card.draggable = false;                                    // the browser's own drag would take the long press (the strip draws the card anew after)
+card.draggable = false; held = card;                       // the browser's own drag would take the long press
 press.timer = setTimeout(() => { if (press && !drag) begin(press); }, WandPoolDrag.HOLD_MS);
 });
 addEventListener('pointermove', e => {
@@ -70,6 +70,7 @@ if (dy > WandPoolDrag.MOVE_PX && dy > dx) { clearTimeout(press.timer); press = n
 if (dx > WandPoolDrag.MOVE_PX && dx > dy) { clearTimeout(press.timer); begin(press); }
 }, { passive: false });
 addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (held && e.pointerType === 'touch') { held.draggable = true; held = null; } });      // the card stays the same element: a mouse can drag it again
 addEventListener('pointerup', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, false); });
 addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, true); });
 pool.addEventListener('click', e => { if (pool._wandSwallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);

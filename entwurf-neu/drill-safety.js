@@ -65,7 +65,8 @@ WandSafety.ground = function (s) {
 s = WandMounting.asMeasured(s);                                   // its ends are where somebody measured them
 const country = WandSafety.country(s), id = window.WandRoom ? WandRoom.idOf(s) : null, row = id && WandRoom.row(WandRoom.root(s), id);
 const around = row ? WandRoom.neighbours(WandRoom.root(s), id) : null;
-return { country, wall: s.wall, frames: s.frames, guess: f => WandZones.guessed(f, s), zones: WandZones.list(s), ends: around ? { left: !!around.left, right: !!around.right } : undefined,
+const plan = s.wall.plannedWidth != null && Object.hasOwn(s, 'planned') ? s.planned : null, ends = around ? { left: !!around.left, right: !!around.right } : undefined;
+return { country, wall: s.wall, planLanes: plan && WandSafety.lanes(WandZones.list(plan), plan.wall, country, ends), frames: s.frames, guess: f => WandZones.guessed(f, s), zones: WandZones.list(s), ends,
 round: row ? WandRoom.neighbourLanes(s, id, !!WandSafety.COUNTRIES[country].level) : [], tight: row ? WandRoom.cornerFindings(s, id).drill : [] };
 };
 WandSafety.atHole = function (g, x, y, owner) {
@@ -73,16 +74,17 @@ const box = q => ({ x: q.x, y: q.y, width: q.width, height: q.height }), pic = (
 const spot = [{ ...(pic ? { ...box(pic), guess: !!g.guess && g.guess(pic) } : ledge ? { ...box(ledge), width: 0, height: 0, ledge: box(ledge) } : { x, y, width: 0, height: 0 }), id: owner, name: '', drillPoints: [{ x, y }] }];      // in a niche it matters where the picture hangs, or its ledge
 const out = WandZones.findIssues({ zones: g.zones, frames: spot, holes: true }).drillHits.map(h => {
 const zone = g.zones.find(z => z.id === h.zoneId);
-return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das Loch liegt ${WandZones.holeAt(h.at, zone.label)}.` };
+return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, ...(h.measured ? { measured: h.measured } : {}), text: `Das Loch liegt ${WandZones.holeAt(h.at, zone.label)}.` };
 });
 if (window.WandShape && WandShape.ceilingY(g.wall, x) - y > 0.05) out.unshift({ level: 'danger', reason: 'slope', zoneId: null, text: `Das Loch liegt über der ${WandShape.ceilingY(g.wall, x) > 0.05 ? 'Schräge' : 'Decke'}. Dort ist keine Wand.` });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);
-const tol = WandZones.HOLE_TOL_CM, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol);
+const tol = WandZones.HOLE_TOL_CM, on = l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(on);
+const inPlan = (g.planLanes || []).filter(on), why = l => (!g.planLanes || l.wallId || inPlan.some(q => q.why === l.why && q.zoneId === l.zoneId) ? {} : { measured: g.wall.width });
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
-for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, text: `Übliche Leitungszone: ${l.why}.` });
-for (const l of inside) if (l.reason === 'flue' && !said.has(l.zoneId)) out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
+for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, ...why(l), text: `Übliche Leitungszone: ${l.why}.` });
+for (const l of inside) if (l.reason === 'flue' && !said.has(l.zoneId)) out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, ...why(l), text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
-if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true,
+if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true, ...(t.side === 'right' && g.planLanes && g.wall.plannedWidth !== g.wall.width ? { measured: g.wall.width, ...(g.wall.plannedWidth - x < t.limit - 0.05 ? { also: true } : {}) } : {}),
 text: `Das Loch liegt ${_wsAt(t.dist)} neben der Ecke zu Wand ${t.letter}. Unter ${_wsAt(t.limit)} ${t.inside ? 'passt die Bohrmaschine oft nicht gerade an die Wand' : 'kann die Kante ausbrechen'} (Richtwert).` });
 return out;
 };
@@ -93,14 +95,18 @@ if (ledges && window.WandLedge) list.push(...WandLedge.asFrames(s, Array.isArray
 for (const f of list) {
 out.holes += f.drillPoints.length;
 const each = f.drillPoints.map(p => WandSafety.atHole(g, p.x, p.y, f.id)), all = each.flat(), corner = all.find(h => h.corner), said = new Set();
-const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), ...(h.reason === 'flue' ? { flue: true } : {}), ...(h.reason === 'slope' ? { slope: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null });
+const say = h => ({ level: h.level, frameId: f.id, name: f.name, ...(h.corner ? { corner: true } : {}), ...(h.reason === 'flue' ? { flue: true } : {}), ...(h.reason === 'slope' ? { slope: true } : {}), text: h.text, zoneId: h.zoneId, wallId: h.wallId || null, ...(h.measured ? { measured: h.measured, ...(h.also ? { also: true } : {}) } : {}) });
 out.hit += each.filter(q => q.length).length;
-for (const h of all) if (!h.corner && !said.has(h.text)) { said.add(h.text); out.findings.push(say(h)); }
+for (const h of [...all].sort((a, b) => !!a.measured - !!b.measured)) if (!h.corner && !said.has(h.text)) { said.add(h.text); out.findings.push(say(h)); }
 if (corner) corners.push(say(corner));
 }
 out.findings.push(...corners);
 out.findings.sort((a, b) => (a.level === 'danger' ? 0 : 1) - (b.level === 'danger' ? 0 : 1));
 return out;
+};
+WandSafety.said = function (findings) {
+const list = findings.filter((h, i) => findings.findIndex(q => q.text === h.text && !!q.measured === !!h.measured) === i), one = list.length > 1 && list.every(h => h.measured);
+return one ? [...list.map(h => h.text), WandShape.widthWhy(WandChecks.byWidth(list)).trim()] : list.map(h => h.text + WandShape.widthWhy(h));
 };
 WandSafety.forPaper = function (findings, max) {
 const named = new Set(), rank = new Map();
@@ -118,7 +124,7 @@ const checked = s => { const t = WandExport.toDrill(s); return WandSafety.check(
 const r = !all ? checked(state) : all.map(w => ({ w, r: checked(w.src) })).reduce((a, q) => ({ country: q.r.country, holes: a.holes + q.r.holes,
 findings: [...a.findings, ...q.r.findings.map(f => ({ ...f, name: `Wand ${q.w.letter}, ${f.name}:` }))] }), { country: WandSafety.country(state), holes: 0, findings: [] }), c = WandSafety.COUNTRIES[r.country];
 const off = srcs.flatMap((s, i) => [...(window.WandLedge ? WandLedge.list(s) : []), ...s.frames].filter(q => WandExport.noDrill(q, s)).map(q => `${all ? `Wand ${all[i].letter}, ` : ''}${q.label || q.name}`));
-const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(f.text)}</span></li>`;
+const item = f => `<li class="is-${f.level}">${WandIcons.svg('warning', 15)}<span><b>${escHtml(f.name)}</b> ${escHtml(WandSafety.said([f])[0])}</span></li>`;
 const html = `<div class="export-section-title">Sicherheits-Check</div>
     <label class="safety-country">Land <select id="safety-country" class="export-select">${Object.entries(WandSafety.COUNTRIES).map(([id, x]) =>
 `<option value="${id}"${id === r.country ? ' selected' : ''}>${x.label}</option>`).join('')}</select></label>

@@ -56,7 +56,7 @@ steps.forEach((step, i) => {
 const [t, second] = [].concat(step);
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
 for (const l of kit.wrap(t, S.w - 2 * S.m - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
-if (second) { kit.text(page, second, S.m + 26, y - 1, { size: 9, color: S.quiet }); y += 12; }
+for (const l of second ? kit.wrap(second, S.w - 2 * S.m - 28, { size: 9 }) : []) { kit.text(page, l, S.m + 26, y - 1, { size: 9, color: S.quiet }); y += 12; }
 y += 9;
 });
 return y;
@@ -146,10 +146,9 @@ for (const q of noted) { let n = note(q, q.pile && q.no ? q.no : null, soft); if
 for (const q of [...noted, ...holes.filter(p => !p.noDrill)]) {
 const o = out.get(q);
 for (let l of q.labels) {
-const find = v => { const first = v.first.map(([a, b]) => [a, b, a + v.w, b + v.h]), r = place(q, v.w, v.h, { first }); return [r, first.includes(r)]; };
-let [r, asUsual] = find(l), named = false;
-if (!asUsual && l.narrow) { l = l.narrow; [r] = find(l); }
-if (l.named && unclear(r, q)) { l = l.named(q.no); [r] = find(l); named = true; }
+const find = v => place(q, v.w, v.h, { first: v.first.map(([a, b]) => [a, b, a + v.w, b + v.h]) });
+let r = find(l), named = false;
+if (l.named && unclear(r, q)) { l = l.named(q.no); r = find(l); named = true; }
 o.labels.push(r); o.drawn.push(l); o.named.push(named); taken.push(r);
 }
 }
@@ -180,6 +179,7 @@ if (ground) kit.box(page, (align === 'center' ? lx - lw / 2 : right ? lx - lw : 
 kit.text(page, l.t, lx, ly, { ...l, align: al });
 }) };
 };
+WandExport.elsewhereLines = (q, o) => (q.elsewhere ? WandExport.ELSEWHERE.split(/(?<=,) /).map(t => ({ ...o, t, font: 'bold' })) : []);
 WandExport.textBox = function (kit, t, x, y, o) {
 const w = kit.width(t, o), left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
 return [left, y - o.size * 0.8, left + w, y + o.size * 0.28];
@@ -306,7 +306,7 @@ WandExport.appendLookPage = async function (doc, kit, model, opts) {
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, null), u = opts.units === 'imperial' ? '' : 'cm';
 WandExport.sheetTitle(kit, page, 'So kommt deine Idee', 104, 40);
 WandExport.sheetTitle(kit, page, '*an die* Wand', 145, 40);
-const ratio = model.wall.heightMm / model.wall.widthMm, top = 168, free = S.h - 92 - 14 - top, floor = 9, gap = 14;
+const ratio = model.wall.heightMm / model.wall.widthMm, top = 168, fy = S.h - 92 - (WandExport.widthText(model, opts.units) ? 12 : 0), free = fy - 14 - top, floor = 9, gap = 14;
 const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExport.sourceOf(model).wall === window.state.wall,   /* the 3D picture shows the open wall as it is planned: not beside a drawing of the measured one */ most = wants ? free - 150 - gap - floor : free - floor, w = Math.min(cw, most / ratio);
 const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? await Wand3D.snapshot(1600, Math.round(1600 * room / cw)) : null;
 const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
@@ -315,7 +315,7 @@ const items = model.frames.length ? model.frames : model.ledges, board = items !
 const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, model.wall.plannedMm ? 'deine Wand, gemessen' : 'deine Wand'],
 [S.red, S.ink, board ? `${items.length} ${items.length === 1 ? 'Leiste' : 'Leisten'}` : `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown && !up ? ', dazu die Leiste' : ''}`],
 [S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (board ? Math.min(...ys) : (Math.min(...ys) + Math.max(...ye)) / 2), opts.units)}`, board ? 'Oberkante über dem Boden' : 'Mitte über dem Boden']];
-const fw = (cw - 20) / 3, fy = S.h - 92;
+const fw = (cw - 20) / 3;                                      // fy: above the red line about the measured width (sheetFooters) as much air as else above the grey one (WB-5)
 facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: Math.min(15, 15 * (fw - 28) / kit.width(big, { size: 15, track: -0.04 })), track: -0.04, color: fg });      /* a wall in feet and inches is long */ kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
 return page;
 };

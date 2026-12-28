@@ -538,7 +538,7 @@ const stairs = !low ? '' : `<div class="nail-box is-open hc-stairs-low" role="st
     <p>Unterkante ${WandUnits.screenLength(Math.max(0, Math.round(low.minBottomCornerDistanceCm)))} über ${state.wall.staircase.handrail ? 'den Stufen, der Handlauf liegt dazwischen' : 'den Stufen'}. Frei bleiben sollen ${WandUnits.screenLength(low.requiredSafetyDistanceCm)} (Faustregel, keine Norm).</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-stairs-up>${WandUnits.screenLength(up)} hochschieben</button></div></div>`;
 const out = window.WandShape ? WandShape.over(f, WandMounting.asMeasured(state).wall) : { cm: 0 };      // the ceiling that keeps the holes back (WandShape.insteadOfHoles)
-const slope = !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out" role="alert"><h2>Ragt über die Schräge</h2>
+const slope = !out.cm ? '' : WandExport.hangs(f, state) ? `<div class="nail-box" role="status"><p>${escHtml(WandChecks.hungSlopeText(f, out))}</p></div>` : `<div class="nail-box is-open hc-stairs-low hc-slope-out" role="alert"><h2>Ragt über die Schräge</h2>
     <p>${WandShape.overText(f, out)} So kann das Bild nicht hängen.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div></div>`;
 const st = document.getElementById('hc-stairs');
@@ -639,6 +639,7 @@ if (!f) return;
 if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
 });
+on('fe-warnings', 'click', e => { if (e.target.closest('[data-ask-width]')) WandReady.ask(); });      // something is in the way only on the wall as it was measured (RS-1)
 on('hc-stairs', 'click', e => {
 if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) WandShape.tuck(f); return; }
 if (!e.target.closest('[data-stairs-up]')) return;

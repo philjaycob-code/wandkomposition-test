@@ -1,5 +1,5 @@
 window.WandExport = window.WandExport || {};
-WandExport.ROOM_WORKFLOWS = ['plan', 'cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail'];
+WandExport.ROOM_WORKFLOWS = ['plan', 'cards', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail'];
 WandExport.roomWalls = function (s, workflow) {
 s = s || window.state;
 const row = window.WandRoom ? WandRoom.row(s, s.activeWallId) : null;
@@ -22,14 +22,13 @@ return !!window.WandLedge && WandLedge.list(s).some(z => !WandLedge.screws(z).le
 };
 const _ER_LEDGE = 'Löcher der Bilderleiste fehlen';
 WandExport.leftOut = function (workflow, m) {
-if (workflow === 'strip') return !WandExport.stripBlocked(m) ? '' : m.frames.some(WandExport.nailGap) ? 'noch nicht gemessen' : WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : 'ohne Bohrloch';
-if (!['cards', 'tiled', 'printshop'].includes(workflow) || [...m.frames, ...(m.ledges || [])].some(f => (f.drillPoints || []).length)) return '';
+if (!['cards', 'printshop'].includes(workflow) || [...m.frames, ...(m.ledges || [])].some(f => (f.drillPoints || []).length)) return '';
 if (workflow === 'cards') return WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : 'ohne Bohrloch';
 return !m.frames.every(f => f.hangs) ? '' : WandExport.ledgeOpen(m) ? _ER_LEDGE : 'hängt schon';
 };
 WandExport.roomSheets = function (workflow, walls) {
 const left = walls.map(w => ({ ...w, why: WandExport.leftOut(workflow, w.model) })).filter(w => w.why);
-if (left.length === walls.length && ['tiled', 'printshop'].includes(workflow)) return { walls, left: [] };
+if (left.length === walls.length && workflow === 'printshop') return { walls, left: [] };
 return { walls: walls.filter(w => !left.some(q => q.wallId === w.wallId)), left };
 };
 WandExport.nothingText = function (workflow, walls) {
@@ -107,6 +106,7 @@ const at = (opts.pages || []).find(q => q.wallId === w.wallId), n = w.model.fram
 put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilder'}${at ? `, Seite ${at.from}${at.to > at.from ? ` bis ${at.to}` : ''} dieser Datei` : n && opts.pages ? ', nicht in dieser Datei' : ''}`, { size: 9 });
 }
 for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
+for (const w of walls) { const t = WandExport.elsewhereText([...(w.model.ledges || []).map(l => ({ ...l, name: l.label })), ...w.model.frames].filter(q => q.elsewhere).map(q => q.name)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.hookText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.widthText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.overlapNote(w.model); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9 }); }
@@ -130,21 +130,19 @@ return page;
 };
 const _ER_PDF = {
 plan: (m, o) => WandExport.renderMountingPlanPdf(m, { ...o, room: false }),
-cards: (m, o, i) => WandExport.renderSmartDrillCardsPdf(m, { ...o, includeCalibration: !i && o.includeCalibration }),
+cards: (m, o) => WandExport.renderSmartDrillCardsPdf(m, o),
 noprintpdf: (m, o) => WandExport.renderNoPrintGuidePdf(m, { ...o, includeCheckReport: !WandExport.fillIn(), includeInstallSheet: true }),
-tiled: (m, o, i) => WandExport.renderA4TiledWallTemplatePdf(m, { ...o, includeCalibration: !i && o.includeCalibration }),
-strip: (m, o) => WandExport.renderDrillStripPdf(m, o),
 printshop: (m, o) => WandExport.renderPrintShopPdf(m, { ...o, includeInstructionPage: true, includeCheckReport: !WandExport.fillIn(), includeInstallSheet: true }),
 };
 WandExport.exportRoom = async function (workflow, opts = {}) {
-const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', tiled: 'a4-schablone', strip: 'bohrstreifen', printshop: 'druckerei-schablone' }[workflow];
+const NAME = { plan: 'montageplan', cards: 'bohrkarten', noprintpdf: 'messanleitung', printshop: 'druckerei-schablone' }[workflow];
 const room = WandExport.roomWalls(window.state, workflow);
 if (!room || !room.walls.length) throw new Error('An keiner Wand ist ein Bild.');
 await WandExport.ensurePdfLib();
 const go = WandExport.roomSheets(workflow, room.walls), done = [], skipped = [...room.skipped, ...go.left];
-for (const w of go.walls) done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts, done.length) });
+for (const w of go.walls) done.push({ ...w, bytes: await _ER_PDF[workflow](w.model, opts) });
 if (!done.length) throw new Error(WandExport.nothingText(workflow, room.walls));
-if (['tiled', 'strip', 'printshop'].includes(workflow)) return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
+if (workflow === 'printshop') return { files: done.map(w => ({ name: `${NAME}-wand-${w.letter.toLowerCase()}.pdf`, bytes: w.bytes })), skipped };
 const L = window.PDFLib, parts = [];
 let next = 2;                                                  // page 1 is the overview
 for (const w of done) { const d = await L.PDFDocument.load(w.bytes), n = d.getPageCount(); parts.push({ w, d, from: next, to: next + n - 1 }); next += n; }

@@ -1,10 +1,4 @@
 window.WandExport = window.WandExport || {};
-WandExport._calibration = {
-done:  false,
-corrX: 1,
-corrY: 1,
-accuracy: null,
-};
 WandExport._downloadPdf = function(bytes, filename) {
 WandExport._downloadBlob(new Blob([bytes], { type: 'application/pdf' }), filename);
 };
@@ -86,8 +80,7 @@ WandConstants.LS_KEYS.UI_EXPORT_PRINTSHOP_OPTIONS) ||
 const _OPTS_LS_KEY = (window.WandConstants && WandConstants.LS_KEYS &&
 WandConstants.LS_KEYS.UI_EXPORT_OPTIONS) ||
 'wandkomposition.export.options';
-const _KNOWN_WORKFLOWS = ['cards', 'tiled', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'];
-const _KNOWN_ORIENTATIONS = ['auto', 'portrait', 'landscape'];
+const _KNOWN_WORKFLOWS = ['plan', 'cards', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'];
 function _knownPrintShopFormatIds() {
 const sel = document.getElementById('export-ps-format');
 if (!sel) return [];
@@ -147,15 +140,11 @@ return {};
 WandExport._saveExportOptions = function() {
 try {
 const workflowEl  = document.querySelector('input[name="export-workflow"]:checked');
-const orientEl    = document.getElementById('export-orientation');
 const selOnlyEl   = document.getElementById('export-sel-only');
-const inclCalibEl = document.getElementById('export-incl-calib');
-if (!workflowEl && !orientEl && !selOnlyEl && !inclCalibEl) return;
+if (!workflowEl && !selOnlyEl) return;
 const payload = {};
 if (workflowEl)  payload.workflow = workflowEl.value;
-if (orientEl)    payload.tiledOrientation = orientEl.value;
 if (selOnlyEl)   payload.selectedOnly = !!selOnlyEl.checked;
-if (inclCalibEl) payload.includeCalibration = !!inclCalibEl.checked;
 const orderEl = document.getElementById('export-install-order');
 if (orderEl) payload.installOrder = orderEl.value;
 localStorage.setItem(_OPTS_LS_KEY, JSON.stringify(payload));
@@ -163,11 +152,9 @@ localStorage.setItem(_OPTS_LS_KEY, JSON.stringify(payload));
 };
 WandExport._restoreExportOptionsToDom = function() {
 const data = WandExport._loadExportOptions();
-const tiledPanel    = document.getElementById('export-opts-tiled');
 const printshopPanel = document.getElementById('export-opts-printshop');
 function _syncPanels() {
 const active = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
-if (tiledPanel)     tiledPanel.style.display     = active === 'tiled'    ? 'block' : 'none';
 if (printshopPanel) printshopPanel.style.display = active === 'printshop' ? 'block' : 'none';
 }
 if (typeof data.workflow === 'string' && _KNOWN_WORKFLOWS.includes(data.workflow)) {
@@ -175,11 +162,6 @@ const radio = document.querySelector(`input[name="export-workflow"][value="${dat
 if (radio) radio.checked = true;
 }
 _syncPanels();
-if (typeof data.tiledOrientation === 'string' &&
-_KNOWN_ORIENTATIONS.includes(data.tiledOrientation)) {
-const orientEl = document.getElementById('export-orientation');
-if (orientEl) orientEl.value = data.tiledOrientation;
-}
 if (typeof data.installOrder === 'string' && (WandExport.INSTALL_ORDERS || []).includes(data.installOrder)) {
 const el = document.getElementById('export-install-order');
 if (el) el.value = data.installOrder;
@@ -187,10 +169,6 @@ if (el) el.value = data.installOrder;
 if (typeof data.selectedOnly === 'boolean') {
 const el = document.getElementById('export-sel-only');
 if (el) el.checked = data.selectedOnly;
-}
-if (typeof data.includeCalibration === 'boolean') {
-const el = document.getElementById('export-incl-calib');
-if (el) el.checked = data.includeCalibration;
 }
 };
 WandExport._runPreflightForModal = function(want) {
@@ -228,21 +206,11 @@ if (!picked.length || picked.some(f => own.frames.includes(f))) return '';
 return picked.length === 1 ? 'Das ausgewählte Bild hängt an der Galerieschiene und braucht kein Loch.' : 'Die ausgewählten Bilder hängen an der Galerieschiene und brauchen kein Loch.';
 };
 WandExport._preflightOf = function (model, workflow, formatId, customRollWidthMm) {
-let tiledEstimate = null;
-if (workflow === 'tiled' && model && WandExport.printItems(model).length > 0 &&
-typeof WandExport.calculatePrintBounds === 'function' &&
-typeof WandExport.estimateA4PageCount === 'function') {
-const pb = WandExport.calculatePrintBounds(WandExport.printBoxes(model), {
-paddingMm: WandExport.TILED_PADDING_MM,
-wallMm: null,
-});
-if (pb) tiledEstimate = WandExport.estimateA4PageCount(pb.print);
-}
-return WandExport.runPreflight(model, { workflow, formatId, tiledEstimate, customRollWidthMm });
+return WandExport.runPreflight(model, { workflow, formatId, customRollWidthMm });
 };
 WandExport._allWalls = () => !document.getElementById('export-scope').hidden && document.querySelector('input[name="export-scope"]:checked')?.value === 'all';
 WandExport._previewWall = function (workflow) {
-const room = ['tiled', 'printshop'].includes(workflow) && WandExport._allWalls() ? WandExport.roomWalls(window.state, workflow) : null;
+const room = workflow === 'printshop' && WandExport._allWalls() ? WandExport.roomWalls(window.state, workflow) : null;
 const walls = room ? WandExport.roomSheets(workflow, room.walls).walls : [];
 return walls.some(w => w.wallId === state.activeWallId) ? null : walls[0] || null;
 };
@@ -257,8 +225,8 @@ const go = WandExport.roomSheets(workflow, room.walls), letters = (go.walls.leng
 document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
 document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
 const cords = () => { const on = WandExport.roomWalls(window.state, 'rail').walls.map(w => w.letter); return on.length && on.length < letters.length ? `Der Plan für die Galerieschiene ist nur für Wand ${on.join(', ')}.` : ''; };
-const files = ['tiled', 'printshop'].includes(workflow);            // the drill strip says it itself (home-export.js)
-document.getElementById('export-scope-note').textContent = !all || (room.walls.length && !go.walls.length) ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Vorschau und Seitenzahl unten gelten für Wand ${shown ? shown.letter : me}.`
+const files = workflow === 'printshop';
+document.getElementById('export-scope-note').textContent = !all || (room.walls.length && !go.walls.length) ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Die Angaben unten gelten für Wand ${shown ? shown.letter : me}.`
 : ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', both ? cords() : '', WandExport.skippedText([...room.skipped, ...go.left])].filter(Boolean).join(' ');
 };
 WandExport._getExportModel = function(options) {
@@ -269,78 +237,6 @@ onWarn: (m) => warnings.push(m),
 onError: (m) => { throw new Error(m); },
 });
 return { model, warnings };
-};
-WandExport._showCalibStatus = function () {
-const el = document.getElementById('export-calib-status'), c = WandExport._calibration, by = k => `${k >= 1 ? '+' : '−'}${(Math.abs(k - 1) * 100).toFixed(1)} %`;
-if (el) el.textContent = c.done ? `Kalibriert: waagrecht ${by(c.corrX)}, senkrecht ${by(c.corrY)}` : c.accuracy ? 'Messung nicht verwendbar, keine Korrektur' : 'Noch nicht kalibriert';
-};
-WandExport.showCalibrationDialog = function(onComplete) {
-const overlay = document.getElementById('export-calib-overlay');
-overlay.style.display = 'flex';
-document.getElementById('export-calib-measured-h').value = '';
-document.getElementById('export-calib-measured-v').value = '';
-document.getElementById('export-calib-result').textContent = '';
-document.getElementById('export-calib-result').style.display = 'none';
-const sheet = document.getElementById('export-calib-sheet'), unitEl = document.getElementById('export-calib-unit');
-const inches = WandExport.calibrationMode() === 'imperial' || (window.WandUnits && WandUnits.isImperial());
-document.querySelectorAll('.calib-sheet').forEach(el => { el.hidden = !inches; });
-const name = () => {
-const c = WandExport.calibrationLines(sheet.value), inch = sheet.value === 'imperial';
-document.getElementById('export-calib-name-h').textContent = `„${c.horzLabel} waagrecht“`;
-document.getElementById('export-calib-name-v').textContent = `„${c.vertLabel} senkrecht“`;
-document.getElementById('export-calib-expected').textContent = inch ? '4 in, das sind 101.6 mm' : '100 mm';
-const near = f => (unitEl.value === 'inch' ? (c.horzMm * f / 25.4).toFixed(2) : unitEl.value === 'cm' ? (c.horzMm * f / 10).toFixed(2) : (c.horzMm * f).toFixed(1));
-document.getElementById('export-calib-measured-h').placeholder = `z.B. ${near(0.995)}`;
-document.getElementById('export-calib-measured-v').placeholder = `z.B. ${near(1.002)}`;
-document.getElementById('export-calib-result').style.display = 'none';      // it was about the other page
-};
-sheet.value = WandExport.calibrationMode(); unitEl.value = sheet.value === 'imperial' ? 'inch' : 'mm';
-sheet.onchange = unitEl.onchange = name;
-name();
-document.getElementById('btn-calib-generate').onclick = async function() {
-try { await WandExport.ensurePdfLib(); } catch { alert('pdf-lib ist nicht geladen.'); return; } // pre-flight failure — not tracked
-if (window.WandEvents) try { WandEvents.track('export.started', { format: 'calibration' }); } catch {}
-try {
-const { PDFDocument } = PDFLib;
-const pdfDoc = await PDFDocument.create();
-await WandExport.drawCalibrationPage(pdfDoc, PDFLib, sheet.value);
-const bytes = await pdfDoc.save();
-WandExport._downloadPdf(bytes, 'kalibrierung.pdf');
-if (window.WandEvents) try { WandEvents.track('export.completed', { format: 'calibration' }); } catch {}
-} catch (err) {
-if (window.WandEvents) try { WandEvents.track('export.failed', { format: 'calibration', result: 'error' }); } catch {}
-throw err;
-}
-};
-document.getElementById('btn-calib-calc').onclick = function() {
-const hVal = parseFloat(document.getElementById('export-calib-measured-h').value);
-const vVal = parseFloat(document.getElementById('export-calib-measured-v').value);
-const { cmToMm, inchToMm, detectPrinterDistortion } = WandExport, unit = unitEl.value;
-if (isNaN(hVal) || isNaN(vVal) || hVal <= 0 || vVal <= 0) {
-WandExport._warn(document.getElementById('export-calib-result'), 'Bitte gültige Messwerte eingeben.');
-return;
-}
-const measHmm = unit === 'cm' ? cmToMm(hVal) : unit === 'inch' ? inchToMm(hVal) : hVal;
-const measVmm = unit === 'cm' ? cmToMm(vVal) : unit === 'inch' ? inchToMm(vVal) : vVal;
-const lines = WandExport.calibrationLines(sheet.value), r = WandExport.readCalibration(sheet.value, measHmm, measVmm), { accH, accV } = r.accuracy;
-WandExport._calibration = { done: r.usable, corrX: r.corrX, corrY: r.corrY, accuracy: r.accuracy };
-WandExport._showCalibStatus();
-const resEl = document.getElementById('export-calib-result');
-resEl.style.display = 'block';
-const worst = r.usable ? (accH.level === 'excellent' && accV.level === 'excellent' ? 'excellent' : 'ok') : 'unsafe', dist = detectPrinterDistortion(lines.horzMm / measHmm, lines.vertMm / measVmm);
-const slip = [measHmm / lines.horzMm, measVmm / lines.vertMm].some(q => q < 0.8 || q > 1.25);      // no printer is off by that much
-resEl.style.background = worst === 'unsafe' ? '#ffe0e0' : worst === 'excellent' ? '#e0f5f0' : '#fff8e0';
-resEl.innerHTML = `
-      <b>Horizontal:</b> ${accH.label} (Messung: ${measHmm.toFixed(1)} mm, Erwartet: ${lines.horzMm} mm)<br>
-      <b>Vertikal:</b> ${accV.label} (Messung: ${measVmm.toFixed(1)} mm, Erwartet: ${lines.vertMm} mm)<br>
-      ${dist.isDistorted && !slip ? `<b style="color:#e63946">Druckerverzerrung erkannt: ${dist.differencePercent}% Unterschied zwischen H und V</b><br>` : ''}
-      ${worst === 'unsafe' ? `<b style="color:#b3261e">${WandIcons.svg('warning', 14)} Unsicher – Korrektur zu gross. ${slip ? 'Bitte Zahl und Einheit prüfen.' : 'Bitte Druckeinstellungen prüfen.'}</b> Diese Messung wird nicht verwendet, die Schablone wird nicht korrigiert.` : `<b style="color:#1f7a70">${WandIcons.svg('check', 13)} Kalibrierung gespeichert.</b>`}
-    `;
-};
-document.getElementById('btn-calib-close').onclick = function() {
-overlay.style.display = 'none';
-if (typeof onComplete === 'function') onComplete(WandExport._calibration);
-};
 };
 WandExport.openExportModal = function() {
 WandExport._showSaved([]); document.getElementById('export-warning').classList.remove('is-error');
@@ -355,7 +251,6 @@ WandExport._restorePrintShopOptionsToDom();
 const one = document.querySelector('input[name="export-scope"][value="one"]');
 if (one) one.checked = true;                                     // never remembered: most people drill one wall at a time
 WandExport._applyHangingToWorkflows();
-WandExport._showCalibStatus();
 WandExport._refreshModalEstimates();
 };
 WandExport._applyHangingToWorkflows = function () {
@@ -379,28 +274,6 @@ document.getElementById('export-modal-overlay').style.display = 'none';
 WandExport._refreshModalEstimates = function() {
 WandExport._refreshScope();
 WandSafety.renderPanel();                                       // a format can change which walls it is about
-try {
-const { createExportModelFromState, calculatePrintBounds,
-estimateA4PageCount } = WandExport;
-const chosen = document.querySelector('input[name="export-workflow"]:checked')?.value, other = WandExport._previewWall(chosen);
-const model = other ? other.model : createExportModelFromState(WandExport.sheetWall(window.state, chosen), { onWarn: () => {}, onError: () => {} });
-if (model && WandExport.printItems(model).length) {
-const pb = calculatePrintBounds(WandExport.printBoxes(model), {
-paddingMm: WandExport.TILED_PADDING_MM,
-wallMm: null,
-});
-if (!pb) return;
-const bounds = pb.print;   // legacy shape consumed by estimateA4PageCount
-const est    = estimateA4PageCount(bounds);
-const infoEl = document.getElementById('export-tiled-pagecount');
-if (infoEl) {
-infoEl.textContent = `Geschätzte Seitenanzahl: Hochformat ${est.portrait.total} Seiten (${est.portrait.cols}×${est.portrait.rows}), Querformat ${est.landscape.total} Seiten (${est.landscape.cols}×${est.landscape.rows})`;
-const many = est.portrait.total > 24 || est.landscape.total > 24;
-infoEl.style.color = many ? '#e63946' : '#6c757d';
-infoEl.classList.toggle('is-many', many);                                        // the dark tone of Zuhause asks this, the colour above is inline
-}
-}
-} catch(e) { /* silent */ }
 if (typeof WandExport._runPreflightForModal === 'function' &&
 typeof WandExport._renderPreflight === 'function') {
 const result = WandExport._runPreflightForModal();
@@ -428,13 +301,10 @@ section.style.display = 'none';
 return;
 }
 const workflow = document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
-const paddingMm = workflow === 'tiled'
-? WandExport.TILED_PADDING_MM
-: WandExport.PRINTSHOP_PADDING_MM;
 let pb = null;
 try {
 pb = WandExport.calculatePrintBounds(WandExport.printBoxes(model), {
-paddingMm,
+paddingMm: WandExport.PRINTSHOP_PADDING_MM,
 wallMm: model.wall ? { widthMm: model.wall.widthMm, heightMm: model.wall.heightMm } : null,
 });
 } catch (_) { /* invalid options — skip preview */ }
@@ -465,7 +335,7 @@ body.innerHTML = rendered.svg;
 cap.innerHTML  = rendered.caption;
 section.style.display = 'block';
 };
-const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'tiled', 'strip', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'].map(w => [w, w]));
+const _WORKFLOW_FORMAT = Object.fromEntries(['plan', 'cards', 'printshop', 'noprint', 'noprintpdf', 'csv', 'rail', 'railcsv'].map(w => [w, w]));
 function _trackEvent(name, payload) {
 if (window.WandEvents && typeof WandEvents.track === 'function') {
 try { WandEvents.track(name, payload); } catch (e) { /* analytics is local-only and best-effort */ }
@@ -475,7 +345,6 @@ WandExport._doExport = async function(want, button) {
 const workflow    = typeof want === 'string' ? want : document.querySelector('input[name="export-workflow"]:checked')?.value || 'plan';
 const all = WandExport._allWalls();
 const selectedOnly = !all && (document.getElementById('export-sel-only')?.checked || false);
-const inclCalib   = document.getElementById('export-incl-calib')?.checked !== false;
 const units       = window.WandUnits ? WandUnits.getSystem() : 'metric';
 const installOrder = document.getElementById('export-install-order')?.value || 'center-out';
 const warnEl      = document.getElementById('export-warning');
@@ -538,18 +407,10 @@ document.getElementById('print-overlay').style.display = 'flex';
 _trackEvent('export.completed', { format });
 return;
 }
-const needsCalib = workflow === 'tiled';      // the only one the user prints 1:1 at home
-if (needsCalib && inclCalib && !WandExport._calibration.done) {
-const answer = await new Promise(done => WandDialogs.ask('Für genaue Masse druckst du zuerst die Kalibrierseite und misst sie nach.',
-{ title: 'Noch nicht kalibriert', buttons: [{ id: 'go', label: 'Trotzdem exportieren', kind: 'primary' }, { id: 'calib', label: 'Erst kalibrieren' }] }, done));
-if (answer === 'calib') WandExport.showCalibrationDialog(() => {});
-if (answer !== 'go') return; // calibration first, or not now — no started/completed events for this attempt
-}
 if (format) { _trackEvent('export.started', { format }); trackedStart = true; }
 if (all) {
-const { corrX, corrY } = WandExport._calibration;
-const out = await WandExport.exportRoom(workflow, { includeCalibration: inclCalib, units, corrX, corrY, installOrder, country: WandSafety.country(state),
-orientation: document.getElementById('export-orientation')?.value || 'auto', formatId: document.getElementById('export-ps-format')?.value || 'auto', customRollWidthMm: WandExport._readCustomRollWidthMm() });
+const out = await WandExport.exportRoom(workflow, { units, installOrder, country: WandSafety.country(state),
+formatId: document.getElementById('export-ps-format')?.value || 'auto', customRollWidthMm: WandExport._readCustomRollWidthMm() });
 for (const [i, f] of out.files.entries()) { if (i) await new Promise(r => setTimeout(r, 300)); WandExport._downloadPdf(f.bytes, f.name); }      // browsers drop downloads started at the same moment
 if (format) _trackEvent('export.completed', { format });
 if (out.skipped.length) showRuleToast(WandExport.skippedText(out.skipped));
@@ -557,22 +418,14 @@ return;
 }
 const { model, warnings } = WandExport._getExportModel({ selectedOnly, workflow });
 if (!model) return;
-const { corrX, corrY } = WandExport._calibration;
-const baseOpts = { includeCalibration: inclCalib, units, corrX, corrY, installOrder, country: WandSafety.country(state) };
+const baseOpts = { units, installOrder, country: WandSafety.country(state) };
 let bytes, filename;
-if (workflow === 'strip') {
-bytes    = await WandExport.renderDrillStripPdf(model, baseOpts);
-filename = 'bohrstreifen.pdf';
-} else if (workflow === 'plan') {
+if (workflow === 'plan') {
 bytes    = await WandExport.renderMountingPlanPdf(model, baseOpts);
 filename = 'montageplan.pdf';
 } else if (workflow === 'cards') {
-bytes    = await WandExport.renderSmartDrillCardsPdf(model, { ...baseOpts, includeCalibration: inclCalib && !WandExport.fillIn() });      // nothing on a card is 1:1
+bytes    = await WandExport.renderSmartDrillCardsPdf(model, baseOpts);
 filename = 'bohrkarten.pdf';
-} else if (workflow === 'tiled') {
-const orient = document.getElementById('export-orientation')?.value || 'auto';
-bytes    = await WandExport.renderA4TiledWallTemplatePdf(model, { ...baseOpts, orientation: orient });
-filename = 'a4-schablone.pdf';
 } else if (workflow === 'printshop') {
 const fmtSel = document.getElementById('export-ps-format')?.value || 'auto';
 const customRollWidthMm = WandExport._readCustomRollWidthMm();
@@ -616,11 +469,9 @@ document.getElementById('btn-export-close').addEventListener('click', WandExport
 document.getElementById('btn-export-go').addEventListener('click', WandExport._doExport);
 document.getElementById('btn-export-done').addEventListener('click', WandExport.closeExportModal);
 document.querySelector('.export-modal').addEventListener('change', () => WandExport._showSaved([]));
-document.getElementById('btn-export-calibrate').addEventListener('click', () => WandExport.showCalibrationDialog(() => {}));
 document.querySelectorAll('input[name="export-workflow"]').forEach(radio => {
 radio.addEventListener('change', () => {
 const w = radio.value;
-document.getElementById('export-opts-tiled').style.display    = w === 'tiled'    ? 'block' : 'none';
 document.getElementById('export-opts-printshop').style.display = w === 'printshop' ? 'block' : 'none';
 WandExport._saveExportOptions();
 WandExport._refreshModalEstimates();
@@ -628,16 +479,6 @@ WandExport._refreshModalEstimates();
 });
 const selOnly = document.getElementById('export-sel-only');
 if (selOnly) selOnly.addEventListener('change', () => {
-WandExport._saveExportOptions();
-WandExport._refreshModalEstimates();
-});
-const inclCalib = document.getElementById('export-incl-calib');
-if (inclCalib) inclCalib.addEventListener('change', () => {
-WandExport._saveExportOptions();
-WandExport._refreshModalEstimates();
-});
-const orientation = document.getElementById('export-orientation');
-if (orientation) orientation.addEventListener('change', () => {
 WandExport._saveExportOptions();
 WandExport._refreshModalEstimates();
 });
@@ -672,8 +513,5 @@ customWidth.addEventListener('change', onWidthChange);
 }
 document.getElementById('export-modal-overlay').addEventListener('click', function(e) {
 if (e.target === this) WandExport.closeExportModal();
-});
-document.getElementById('export-calib-overlay').addEventListener('click', function(e) {
-if (e.target === this) this.style.display = 'none';
 });
 };

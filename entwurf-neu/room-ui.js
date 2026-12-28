@@ -280,6 +280,7 @@ animateViewTo(computeFitView());
 WandRoomUI.update();
 };
 WandRoomUI._keepHistory = function (fn, how) {
+if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();      // photos on their way in: their step belongs to the history that stays
 const h = state.history, i = state.historyIndex;
 fn();
 if (!WandRoom.row(state, state.activeWallId) && how === 'replace') return;      // not in a row: a fresh history, as always

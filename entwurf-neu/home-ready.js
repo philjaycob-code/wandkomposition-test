@@ -14,7 +14,8 @@ const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.
 if (!ready) return { ready: false };
 if (!WandExport.ready) return { ready: null };
 const out = WandReady.outside(), sure = WandReady.widthSure(state), bad = WandExport.wallCheck(state).critical;
-if (bad.some(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall', 'frame-above-slope'].includes(i.type)))) return { ready: false };      // what is outside is said by name
+const lock = bad.filter(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall', 'frame-above-slope'].includes(i.type)));      // what is outside is said by name
+if (lock.length) return lock.every(i => i.measured && !i.also) && WandMounting.otherWidth(state) != null ? { ready: false, ask: 'width' } : { ready: false };      // only the measured width is in the way: then that is the question (RS-1)
 if (out.length && sure) return { ready: false, ask: 'outside', out };
 const holes = frames.filter(f => !up(f) && st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));
@@ -22,7 +23,7 @@ return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...
 };
 WandReady.outside = function (but) {
 const wall = WandMounting.asMeasured(state).wall, hits = [...WandChecks.outside(state.frames, wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], wall)]
-.map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)) }));
+.map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)), unknown: WandMounting.placeUnknown(h.i) }));
 return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 };
 WandReady.thingsText = (wall = WandMounting.asMeasured(state).wall, put) => WandChecks.outsideText(WandChecks.outside(WandZones.list(put ? state : WandMounting.asMeasured(state)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))).map(put || (z => z)), wall));
@@ -98,14 +99,14 @@ if (box._told) WandReady.close(); else WandReady._place(box);
 WandReady.NOTE_MAX = 110;                                              // letters; more would cover the wall of a phone held sideways
 WandReady._note = function () {
 const no = new Map(WandList.order().map((f, i) => [f, i + 1])), name = f => (WandExport.autoName(f.name) ? `Nummer ${no.get(f)}` : WandChecks.called(f.name));
-const pairs = WandChecks.overlapPairs(state.frames), near = WandChecks.nearFurniture(state.frames, WandZones.list(state)), up = WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state));
+const zones = WandZones.list(WandMounting.asMeasured(state)), pairs = WandChecks.overlapPairs(state.frames), near = WandChecks.nearFurniture(state.frames, zones), up = WandChecks.hungOver(state.frames, zones, f => WandExport.hangs(f, state));
 const ledges = window.WandLedge ? WandLedge.list(state).filter(z => WandExport.noDrill(z, state)) : [], off = [...ledges.map(z => WandChecks.called(z.label)), ...[...no.keys()].filter(f => WandExport.noDrill(f, state)).map(name)];
 const stop = off.length ? `${WandExport.noDrillText({ noDrill: true })}: ${off.join(', ')}.` : '';      // its holes are counted above
 const things = WandReady._besides();
 const said = [stop, things, ...WandChecks.hungOverTexts(up, name), ...WandChecks.overlapTexts(pairs, name), ...WandChecks.nearTexts(near, name)].filter(Boolean), text = said.join(' ');
 if (said.length < 3 && text.length <= WandReady.NOTE_MAX) return text;
-const over = new Set(pairs.flat()).size, close = new Set(near.map(n => n.f)).size, hung = new Set(up.map(h => h.f)).size;
-return [stop && (off.length === 1 ? `An einer Stelle hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.` : `An ${off.length} Stellen hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.`), things, over && `${over} Bilder liegen übereinander.`, close && (close === 1 ? 'Ein Bild hängt nah an einem Möbel.' : `${close} Bilder hängen nah an Möbeln.`), hung && (hung === 1 ? 'Ein Bild hängt schon, passt im Plan aber nicht. Miss nochmals nach.' : `${hung} Bilder hängen schon, passen im Plan aber nicht. Miss nochmals nach.`), 'Der Plan nennt sie.'].filter(Boolean).join(' ');
+const over = new Set(pairs.flat()).size, close = new Set(near.map(n => n.f)).size, hung = new Set(up.map(h => h.f)).size, at = WandChecks.whereText(up);
+return [stop && (off.length === 1 ? `An einer Stelle hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.` : `An ${off.length} Stellen hast du „${WandExport.noDrillText({ noDrill: true })}“ gesagt.`), things, over && `${over} Bilder liegen übereinander.`, close && (close === 1 ? 'Ein Bild hängt nah an einem Möbel.' : `${close} Bilder hängen nah an Möbeln.`), hung && (hung === 1 ? `Ein Bild hängt schon, passt ${at} aber nicht. Miss nochmals nach.` : `${hung} Bilder hängen schon, passen ${at} aber nicht. Miss nochmals nach.`), 'Der Plan nennt sie.'].filter(Boolean).join(' ');
 };
 WandReady._say = function (box, s) {
 const holes = s.holes === 1 ? '1 Loch' : `${s.holes} Löcher`, note = s.out ? WandReady._besides() : WandReady._note(), open = (s.out || []).filter(h => !h.up);

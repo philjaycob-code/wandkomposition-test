@@ -80,7 +80,7 @@ const rules = state.constraints.filter(c => c.enabled !== false && WandRules.ref
 return { moved, on, rule, things: WandZones.list(state).filter(z => !WandLedge.is(z) && goes(z)), out: _wgOut(all, p => ({ ..._wgOf(p), ...at.get(p.id) }), width), besides: WandReady.besidesAt(width, z => ({ ...z, ...at.get(z.id) })) };
 }
 function _wgOut(all, put, width) {
-const hits = all.flatMap(p => WandChecks.outside([put(p)], { ...state.wall, width }, ['slope']).map(h => ({ ...h, p, up: WandGuide.stateOf(p) === 'hung' })));
+const hits = all.flatMap(p => WandChecks.outside([put(p)], { ...state.wall, width }, ['slope']).map(h => ({ ...h, p, up: WandGuide.stateOf(p) === 'hung', unknown: _wgM.placeUnknown(p) })));
 return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 }
 WandGuide.widthOk = () => { setWallSize(state.wall.width, state.wall.height, true); G.sub = null; };
@@ -158,7 +158,7 @@ const _wgCrossDue = () => { const r = WandGuide.reference(), f = WandGuide.cross
 const _wgPair = (a, b) => [a.id, b.id].sort().join('|');
 const _wgOver = (p, all) => (p.f ? all.filter(q => q.f && q.id !== p.id && !G.over.has(_wgPair(p, q)) && _overlapDepth(p.f, q.f) > WandChecks.DEFAULT_TOLERANCE_CM) : []);
 WandGuide.overOk = function (id) { const { all } = WandGuide.items(), p = all.find(q => q.id === id), named = [p, ..._wgOver(p, all)]; for (const q of named) for (const r of _wgOver(q, named)) G.over.add(_wgPair(q, r)); };
-const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(state)) : []);
+const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(_wgM.asMeasured(state))) : []);
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
 WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;

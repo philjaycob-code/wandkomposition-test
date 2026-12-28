@@ -75,9 +75,16 @@ const real = w => {
 if (other(w) == null) return w;
 const wide = { ...w, width: other(w) };
 const zones = (Array.isArray(w.zones) ? w.zones : []).map(z => {
-if (!z.from || z.from.right === undefined || _wmLedge(z) || WandMounting.fromLeft(z, { wall: w })) return z;
-const figures = WandZones.kept(z, w), there = { ...z };
-if (figures && figures.right !== undefined) WandZones.keep(there, figures, wide);
+if (!z.from || _wmLedge(z)) return z;
+const figures = WandZones.kept(z, w, WandMounting.fromLeft(z, { wall: w }) ? ['top'] : ['right', 'top']), there = { ...z };
+if (!figures) return z;
+WandZones.keep(there, figures, wide);
+if (figures.top !== undefined && w.slope) {
+const planned = { ...there, x: Math.max(0, Math.min(there.x, w.width - z.width)) };
+WandZones.keep(planned, { top: figures.top }, w);
+if (Math.abs(planned.y - there.y) > WandMounting.TOL_CM) there.orY = planned.y;
+}
+if (Math.abs(there.x - z.x) > 0.005 || Math.abs(there.y - z.y) > 0.005) there.moved = { x: z.x, y: z.y, to: wide.width };
 return there;
 });
 return { ...wide, plannedWidth: w.width, ...(w.zones ? { zones } : {}) };
@@ -170,6 +177,7 @@ m.hung[item.id] = { at: _wmNow(), ...(asPlanned ? _wmPlace(item, state) : { left
 });
 WandMounting.unhang = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { delete m.hung[id]; });
 WandMounting.hangsElsewhere = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { m.hung[id] = { ...m.hung[id], left: null, top: null }; });
+WandMounting.placeUnknown = (item, s = state) => { const h = WandMounting.get(s).hung[item.id]; return !!h && h.left == null; };
 WandMounting.KEY = 'wandkomposition.leveling';
 WandMounting.leveling = function () { try { const v = localStorage.getItem(WandMounting.KEY); return v === 'level' || v === 'laser' ? v : null; } catch { return null; } };
 WandMounting.setLeveling = function (v) { try { localStorage.setItem(WandMounting.KEY, v); } catch { /* private mode: asked again next time */ } };

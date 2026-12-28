@@ -4,7 +4,6 @@ await WandExport.ensurePdfLib();
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
 const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
-if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
 if (!rows.length && model.hung) throw new Error(`Für keine Karte ist noch ein Loch offen. ${WandExport.hungText(model)}`);
 if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);
@@ -29,7 +28,7 @@ if (r.noDrill) { kit.box(page, S.m, top + boxH + 8, boxW, 30, S.ink, 10); kit.te
 const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
 let ty = top + mh + 22;
 for (const [t, font] of r.gap ? [['Hier hängt es', 'bold'], [r.gap === 'size' ? 'Miss das Bild mit Rahmen und bestätige die Grösse in der App.' : r.edgeFloorMm == null ? 'Dieses Bild hat mehrere Aufhänger. Miss sie in der App, dann stehen hier die Nägel.' : `Der Aufhänger ist nicht gemessen. Unten steht, wie du die Höhe des Nagels ausrechnest.${WandExport.hookInSum(model, units)}`, 'text']] : [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(Math.abs(d.fromFrameTopMm))} ${d.fromFrameTopMm < -0.05 && !r.ledge ? 'über' : 'unter'} der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
-...(r.elsewhere ? [['Hängt schon, im Plan aber an einer anderen Stelle. Hier steht der neue Platz.', 'bold']] : []),
+...(r.elsewhere ? [[`${WandExport.ELSEWHERE}. Hier steht der neue Platz.`, 'bold']] : []),
 [r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text'],
 ...(!r.ledge && model.hookMm ? [[WandExport.hookText(model, units), 'bold']] : []), ...(f.sizeAssumed ? [['Grösse nicht gemessen, nur angenommen: zuerst das Bild mit Rahmen nachmessen.', 'text']] : []), ...[WandExport.overlapNote(model, f.id)].filter(Boolean).map(t => [t, 'text']), ...[WandExport.railText(model)].filter(Boolean).map(t => [t, 'text'])]) {
 for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
