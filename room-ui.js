@@ -227,9 +227,8 @@ if (!WandRoom.join(state, at, side, wall.id, 90)) { showRuleToast('Diese Wand l�
 WandRoomUI._done();
 WandRoomUI.open(wall.id);
 const letter = WandRoom.letter(state, wall.id);
-if (met) { _ruSaid(`Wand ${letter} angefügt${bare}. Die Wände davor treffen sich schon: „Rückgängig“ und dann „Raum schliessen“ passt hier meist besser.`); return wall.id; }
-const said = `Wand ${letter} angefügt${bare}. Breite angenommen, ${WandUnits.formatLength(w, 0)}.`;
-_ruSaid(`${said} ${inRoom && WandRoomPage.locked() ? 'Zum Ändern zuerst entsperren, dann „Grösse“ öffnen.' : inRoom ? 'Die Masse änderst du unter „Grösse“.' : 'Masse änderst du unter „Messen“.'}`);
+if (met) { _ruSaid(`Die Wände treffen sich schon. Besser „Raum schliessen“.`); return wall.id; }
+_ruSaid(`Wand ${letter} angefügt${bare}`);      // that its width is assumed stands on its tile; one short line, or it covers the walls it is about
 return wall.id;
 };
 const _ruSaid = text => { if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(text, () => undo(), 8000); };
@@ -890,13 +889,13 @@ if (!WandPlan.allow('walls') || !WandRoomPage.keep()) return;
 const to = WandRoomUI.offers(side).find(o => o.key === key || (o.key === 'free' && o.wallId === key));
 if (!to || !_ruJoin(side, to, key === 'close' ? WandRoom.closingAngle(state, state.activeWallId) : 90)) { showRuleToast('Diese Wand lässt sich hier nicht anfügen.'); return; }
 WandRoomUI._done();
-_ruSaid(key === 'close' ? _ruGap() || 'Der Raum ist geschlossen.' : `Wand ${WandRoom.letter(state, key === 'row' ? state.activeWallId : to.wallId)} angefügt.`);
+_ruSaid(key === 'close' ? _ruGap() || 'Der Raum ist geschlossen' : `Wand ${WandRoom.letter(state, key === 'row' ? state.activeWallId : to.wallId)} angefügt`);
 }
 WandRoomUI.openRow = function () {
 if (!WandPlan.allow('walls') || !WandRoomPage.keep() || !WandRoom.unclose(state, state.activeWallId)) return;
 WandRoomUI._done();
 document.querySelector('#room-pane-wand [data-room-add-side="right"]')?.focus({ preventScroll: true });
-_ruSaid('Der Raum ist offen. Mit dem Plus fügst du eine Wand an.');
+_ruSaid('Der Raum ist offen');
 };
 WandRoomUI.gapNews = function (before) {
 const gap = _ruHome() ? WandRoom.closingGap(state, state.activeWallId) : 0;
@@ -918,7 +917,7 @@ if (_ruHome() && WandRoomPage.locked()) { WandRoomPage.no(); return; }
 const letter = WandRoom.letter(state, id);
 if (!WandRoom.separate(state, id)) return;
 WandRoomUI._done();
-if (_ruHome()) _ruSaid(`Wand ${letter} ist abgetrennt und heisst jetzt „${WandHome.wallName(_ruWall(id))}“. Ihre Bilder bleiben. Mit dem Plus fügst du sie wieder an.`);
+if (_ruHome()) _ruSaid(`Wand ${letter} abgetrennt`);
 };
 let _ruTaps = [null, null];                 // the click before this one, and this one, wherever they were
 window.addEventListener('click', e => { _ruTaps = [_ruTaps[1], { at: performance.now(), x: e.clientX, y: e.clientY }]; }, true);

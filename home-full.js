@@ -20,21 +20,18 @@ if (side) return { top, bottom: 14 + task, left: 14, right: Math.round(Math.max(
 if (sheet && _wfRoomBeside()) return { top, bottom: Math.round(w.bottom - b.top) + 14 + task, left: 14, right: Math.round(w.right - Math.min(w.right, ...over.map(r => r.left))) + 14 };
 return { top, bottom: Math.round(w.bottom - Math.min(b.top, ...(sheet ? over.map(r => r.top) : []))) + 14 + task, left: 14, right: 14 };
 };
+WandFull.SHEET = 224;
 WandFull.fit = function (box) {
-const w = document.getElementById('svg-wrapper'), W = w.clientWidth, H = w.clientHeight, i = WandFull.insets(), side = WandFull.sideways() || _wfRoomBeside();
-let s = Math.min((W - i.left - i.right) / box.width, (H - i.top - i.bottom) / box.height), left = i.left, right = i.right, end = H - 8;
-const sheets = _wfSheets(), top = w.getBoundingClientRect().top;
-if (sheets.length) {
-const task = WandFull.taskRoom();
-const upFor = room => Math.min(end, ...sheets.map(r => r.top - top - 10 - (_wfBarAbove(r) ? room : 0)));
-const tight = upFor(task) - i.top, floats = !side && tight < WandFull.TASK_FLOAT && box.height * s > tight;      // only where the strip would make the wall smaller
-const up = floats ? upFor(0) : upFor(task), aside = Math.max(right, ...sheets.map(r => W - r.left + 10));
-const above = Math.min(s, Math.max(side ? 0 : 60, up - i.top) / box.height), beside = side ? Math.min(s, (W - left - aside) / box.width) : 0;
-if (beside > above) { right = aside; s = beside; } else { end = up; s = above; }
-}
+const el = document.getElementById('svg-wrapper'), w = el.getBoundingClientRect(), dock = document.getElementById('home-dock'), root = getComputedStyle(document.documentElement);
+const px = (name, or) => { const v = parseFloat(root.getPropertyValue(name)); return v >= 0 ? v : or; };
+const top = Math.max(0, Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom - w.top)) + 8, left = 14, bar = px('--bar-h', 62) + px('--edge-b', 0), low = dock.checkVisibility() && !WandFull.sideways() ? w.bottom - dock.getBoundingClientRect().top : WandFull.sideways() ? 0 : bar;
+const side = WandFull.sideways() || (window.WandRoomPage && WandRoomPage.column());
+const right = !side ? 14 : WandFull.wide() ? 14 : 14 + Math.min(320, innerWidth * 0.46) + (WandFull.sideways() ? px('--bar-w', 80) : 0) + px('--edge-r', 0);
+const end = side ? el.clientHeight - low - 14 : el.clientHeight - low - WandFull.SHEET - 10, W = el.clientWidth - left - right, H = Math.max(60, end - top);
+let s = Math.min(W / box.width, H / box.height);
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
-const roomH = H - i.top - i.bottom, y = i.top + Math.max(0, (roomH - box.height * s) / 2);
-return { pxPerCm: s, zoom: 1, panX: left + (W - left - right - box.width * s) / 2 - box.x * s, panY: Math.max(i.top, Math.min(y, end - box.height * s)) - box.y * s, userAdjusted: false };
+const free = H - box.height * s, y = top + (free > 64 ? (free - 64) / 2 : 0);
+return { pxPerCm: s, zoom: 1, panX: left + (W - box.width * s) / 2 - box.x * s, panY: y - box.y * s, userAdjusted: false };
 };
 const _wfSame = (a, b) => !!a && !!b && ['panX', 'panY'].every(k => Math.abs(a[k] - b[k]) < 0.5) && Math.abs(a.pxPerCm * a.zoom - b.pxPerCm * b.zoom) < 0.001;
 WandFull.where = function () {
@@ -372,7 +369,6 @@ if (!WandFull.wholeGroup) return;
 const f = WandCard.frame();
 if (f ? getGroupForFrame(f.id) : !WandFull.chosenGroup()) WandFull.wholeGroup = false;      // the choice itself: copies and the choosing rectangle leave selectedGroupId as it was
 };
-WandFull.TASK_FLOAT = 160;
 WandFull._taskAir = () => innerHeight <= 620 ? 10 : 16;
 WandFull._taskDue = () => !!(window.WandCard && (WandCard.frame() || WandFull.chosenGroup())) && !(window.WandSelect && WandSelect.on) && !(window.Wand3D && Wand3D.active) && !document.body.hasAttribute('data-look');
 WandFull.taskRoom = function () {

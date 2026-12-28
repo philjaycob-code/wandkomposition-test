@@ -66,7 +66,7 @@ return t ? `<g class="warn-sign" data-warn-for="${escHtml(f.id)}" pointer-events
 WandWarn.place = function () {
 const b = document.getElementById('home-warn');
 if (!b) return;
-const n = WandWarn.open_().length, done = !n && WandWarn._done, show = (n > 0 || done) && !WandWarn._away() && !(state.drag && state.drag.active) && !document.body.hasAttribute('data-look') && !(window.WandSelect && WandSelect.on);
+const n = WandWarn.open_().length, done = !n && WandWarn._done, show = (n > 0 || done) && !WandWarn._away() && !(state.drag && state.drag.active) && !document.body.hasAttribute('data-look') && !(window.WandSelect && WandSelect.on) && !state.selectedFrameIds.size && !state.ui.selectedZoneId;      // something is chosen: its own sheet says what is wrong with it
 b.hidden = !show;
 if (!show) return;
 if (b._n !== n) {

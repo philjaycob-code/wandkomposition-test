@@ -83,6 +83,8 @@ if (at === null || at >= WandFocus.OUT) return;
 WandFocus.on = false; WandFocus._key = '';
 render();
 };
+const _wfoPen = document.createElement('canvas').getContext('2d');
+function _wfoWide(text, size) { _wfoPen.font = `600 ${size}px ${getComputedStyle(document.getElementById('wall-svg')).fontFamily}`; return _wfoPen.measureText(text).width; }
 WandFocus.insets = function () {
 const i = (window.WandFull && WandFull.insets(true)) || { top: 4, bottom: WandHome.small() ? 60 : 72, left: 0, right: 0 };
 return WandFocus.on && window.WandRoomPage ? { ...i, top: i.top + WandRoomPage.walkRoom() } : i;
@@ -100,7 +102,7 @@ const hung = window.WandRoomPage && WandRoomPage.on ? [] : state.frames.filter(f
 const boxes = hung.concat([p]).map(q => ({ l: X(q.x), t: Y(q.y), r: X(q.x + q.width), b: Y(q.y + q.height) }));
 let lines = '', plates = '';
 const seg = (x0, y0, x1, y1) => { const a = `x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"`; lines += `<line ${a} stroke="#fff" stroke-width="4" opacity="0.7"/><line ${a} stroke="${ink}" stroke-width="1.5"/>`; };
-const wide = text => Math.round(Math.max(...text.split('\n').map(t => t.length)) * size * 0.56 + 14), h = size + 9, tall = text => h + (text.split('\n').length - 1) * (size + 2);      // a line break: the word over its figure
+const wide = text => Math.ceil(_wfoWide(text, size)) + 16, h = size + 9, tall = text => h + (text.split('\n').length - 1) * (size + 2);      // a line break: the word over its figure
 const plate = (dir, texts, spots, pair, as = 'data-focus-figure', strict = false) => {
 let w = 0, hh = h, best = null;
 const keep = ([x, y]) => [Math.max(room.left + w / 2 + 4, Math.min(VW - room.right - w / 2 - 4, x)), Math.max(room.top + hh / 2, Math.min(low - hh / 2 - 4, y))];
@@ -178,7 +180,7 @@ else { const e = P(d.from), y = a + s * h / 2; for (const x of [Math.max(X(p.x +
 if (hz && d.word === 'Wand' && (first ? b > room.left : b < max)) places.unshift([b + s * (w / 2 + 6), at]);      // beyond the edge of the wall, where that is in sight: at the end of its line
 const lo = Math.min(a, b), hi = Math.max(a, b);
 return { on, beside: places, own: hz && opening && d.word ? { at: [b + s * (w / 2 + 6), at], box: n } : null, name: d.box && d.word ? 90 : 0, far: ([x, y]) => { const [v, u] = hz ? [x, y] : [y, x]; return Math.hypot(Math.max(0, lo - v, v - hi), u - at); } }; };
-const texts = d.word ? [`${d.word} ${cm}`, ...(hz ? [`${d.word}\n${cm}`] : []), cm] : cm;
+const texts = d.word ? [`${d.word} ${cm}`, cm] : cm;
 if (!plate(d.dir, d.box && d.word ? texts.slice(0, -1) : texts, (w, tall) => ({ ...spots(w, tall), beside: [], own: null }), pair, undefined, true)) later.push(() => plate(d.dir, texts, spots, pair));
 }
 for (const fn of later) fn();

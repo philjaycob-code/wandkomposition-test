@@ -1187,7 +1187,7 @@ WandRoomPage._more();
 WandRoomPage.first = () => (WandWalls.list(state).length > 1 ? 'wand' : 'masse');
 WandRoomPage.enter = function (tab = 'ein', mark = null) {
 if (!window.WandHome || !WandHome.on() || !_rpEl('room-page')) return false;
-const first = !WandRoomPage.on;
+const first = !WandRoomPage.on, near = WandFull.where() === 'free';      // somebody went nearer: the room shows the same part of the wall
 if (first) {
 if (window.WandSelect && WandSelect.on) WandSelect.stop();
 if (window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');          // there is no 3D in the room, and none comes into it
@@ -1209,7 +1209,7 @@ WandHome.update();                                                         // th
 WandHome.stepMark();
 if (first) WandFull.enter(_rpEl('room-page'));
 WandRoomPage.show(WandRoomPage.tab);
-if (first) WandFull.glideTo(computeFitView()); else render();
+if (first && !near) WandFull.glideTo(computeFitView()); else render();
 const thing = tab === 'ein' && mark && WandZones.list(state).find(z => z.id === mark && WandZones.builtIn(z));
 if (thing) selectZone(thing.id);
 (thing ? _rpHead() : document.querySelector('#room-page .is-marked') || _rpBar(WandRoomPage.tab)).focus({ preventScroll: true });
@@ -1261,6 +1261,7 @@ return false;
 };
 WandRoomPage.leave = function (popped) {
 if (!WandRoomPage.on) return false;
+const near = WandFull.where() === 'free';
 WandRoomPage.take(); WandRoomPage.colourTake();
 if (!WandRoomPage.keep(popped)) return false;
 WandRoomUI.leavePage();
@@ -1275,7 +1276,7 @@ _rpChosen = _rpPicked = _rpSeek = WandRoomPage.page = null; WandRoomPage.part = 
 WandHome.update();
 WandHome.stepMark();
 WandReady.back();                                                          // the card "Bereit" may have come while the room was open
-WandFull.glideTo(computeFitView());
+if (near) render(); else WandFull.glideTo(computeFitView());
 _rpEl('btn-step-room').focus({ preventScroll: true });
 if (!popped) _rpTakeBack();
 return true;

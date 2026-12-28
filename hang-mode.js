@@ -289,9 +289,21 @@ if (!list.length) return (kind === 'figures' ? WandChecks.hungOverTexts(WandChec
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}${rim.map(t => ` ${t}`).join('')}`;
 };
+WandHangMode.START = ['fastener', 'hook', 'hookForm', 'leveling', 'nothing', 'missing', 'width', 'place'];
+function _hmPlace(root) {
+const svg = root.querySelector('.hm-svg'), side = WandFull.sideways(), still = !!svg && (side || WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen));
+if (still) root.dataset.still = side ? 'side' : 'up'; else delete root.dataset.still;
+if (!still) { if (svg) svg.removeAttribute('style'); return; }
+const v = computeFitView(), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();
+Object.assign(svg.style, { position: 'absolute', maxHeight: 'none', left: `${w.left + v.panX + vb.x * k - o.left}px`, top: `${w.top + v.panY + vb.y * k - o.top}px`, width: `${vb.width * k}px`, height: `${vb.height * k}px` });
+root.style.setProperty('--hm-under', `${Math.round(w.top + v.panY + state.wall.height * k - o.top + 14)}px`);
+root.style.setProperty('--hm-col', `${Math.round(innerWidth - w.left - v.panX - state.wall.width * k - 14)}px`);
+}
+const _hmPlaced = () => { const root = _hmRoot(); if (root) _hmPlace(root); };
 WandHangMode.render = function (focus) {
 const root = _hmRoot();
 if (!root) return;
+const before = root._key && root.querySelector('.hm-wall'), from = before && before.getBoundingClientRect();
 const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
 if (root._key && !same) WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;
 WandHangMode._screen = s; root._key = key; root.dataset.screen = s.kind;
@@ -313,7 +325,15 @@ const put = WandGuide.session().put, off = put.length ? `<p class="hm-say">Zieh 
 const top = same ? root.querySelector('.hm-body').scrollTop : 0;
 const plan = why || s.kind === 'end' ? '' : WandHangMode.planNotice(), notice = plan ? `<p class="hm-plan">${escHtml(plan)}</p>` : '', low = s.kind === 'figures';      // below the figures, never between them and the buttons
 const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one; the light end has only the second
-root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}</section>`;
+const waits = WandHangMode._waits, it = s.item;
+const go = waits && `<h1>${it ? `Weiter mit ${_hmName(it)}.` : 'Weiter, wo du warst.'}</h1>${_hmFoot(_hmBtn('go-on', 'Weiter', true))}`;
+root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${go || `${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}`}</section>`;
+_hmPlace(root);
+const svg = root.querySelector('.hm-svg');
+if (svg && from && from.width && WandFeel.gliding()) {      // from the plan's place to the one for the work, and back
+const now = svg.querySelector('.hm-wall').getBoundingClientRect(), o = svg.getBoundingClientRect(), z = from.width / now.width;
+if (Math.abs(z - 1) > 0.01 || Math.abs(from.top - now.top) > 1 || Math.abs(from.left - now.left) > 1) { svg.style.transformOrigin = '0 0'; svg.animate([{ transform: `translate(${from.left - o.left - z * (now.left - o.left)}px, ${from.top - o.top - z * (now.top - o.top)}px) scale(${z})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3, .7, .2, 1)' }); }
+}
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
 const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-foot').getBoundingClientRect().top;
@@ -333,7 +353,7 @@ WandHangMode._from = null;
 }
 function _hmZone(z) { if (!(WandZones.builtIn(z) && WandRoomPage.enter('ein', z.id))) selectZone(z.id); }
 const _hmDo = {
-nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
+'go-on': () => {}, nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
 'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) _hmZone(s.z); },
 'plan-item': s => { WandHangMode.close(); if (s.item.z) { _hmZone(s.item.z); return; } setEditMode('frames'); selectFrame(s.item.id); },
@@ -352,8 +372,9 @@ hung: s => WandGuide.hung(s.item.id), unhang: s => { WandGuide.cancel(); WandGui
 level: () => WandLevel.open(), close: _hmLeave,
 };
 function _hmAct(act, note) {
-const s = WandHangMode._screen;
-if (act === 'tab') { if (Number(note) === WandGuide.step()) return; WandGuide.toTab(Number(note)); }      // where one is already nothing begins anew
+const s = WandHangMode._screen, waited = WandHangMode._waits;
+WandHangMode._waits = false;
+if (act === 'tab') { if (Number(note) === WandGuide.step()) { if (waited) WandHangMode.render('.hm-steps [aria-current]'); return; } WandGuide.toTab(Number(note)); }      // where one is already nothing begins anew
 else if (act === 'note') WandGuide.reopen(note); else _hmDo[act](s);
 if (act !== 'checked') WandGuide.session().put = [];                      // said once, right after the check
 if (!WandHangMode.on() || act === 'level') return;
@@ -384,7 +405,7 @@ e.stopImmediatePropagation();
 const g = e.type === 'keydown' && e.target.closest && e.target.closest('g[data-hang-item]');
 if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!_hmHeld()) _hmPick(g.dataset.hangItem); }
 }
-function _hmPick(id) { if (WandGuide.pick(id)) { WandHangMode._row = null; WandHangMode.render('.is-main'); } }
+function _hmPick(id) { WandHangMode._waits = false; if (WandGuide.pick(id)) { WandHangMode._row = null; WandHangMode.render('.is-main'); } }
 async function _hmAwake() {
 try { if (WandHangMode.on() && document.visibilityState === 'visible' && navigator.wakeLock) WandHangMode._lock = await navigator.wakeLock.request('screen'); } catch { /* refused, or the battery is low: every step is saved anyway */ }
 }
@@ -452,13 +473,15 @@ if (g) _hmPick(g.dataset.hangItem);
 });
 root.addEventListener('submit', e => { e.preventDefault(); if (!e.isTrusted || !_hmHeld()) _hmSubmit(e.target); });      // the hold is for a double tap, not for what autosave.js takes over on leaving
 for (const t of ['keydown', 'keyup', 'keypress']) addEventListener(t, _hmKeys, true);
-document.addEventListener('visibilitychange', _hmAwake); addEventListener('resize', _hmMoreBelow);
+document.addEventListener('visibilitychange', _hmAwake); addEventListener('resize', _hmPlaced); addEventListener('resize', _hmMoreBelow);
 WandHangMode._until = 0; WandHangMode.conflict = false; WandHangMode._row = null; WandHangMode._screen = null;
 const id = state.project && state.project.currentProjectId, old = id && WandProjects.loadProject(id);
 WandHangMode._stamp = old ? old.updatedAt : null;
 WandGuide.start();
 if (!WandGuide.blocked()) WandHangMode.save();
 else WandAutosave.flush();                                                  // a change of the last second is not written by any step
+const first = WandGuide.blocked() ? null : WandGuide.screen();
+WandHangMode._waits = !!first && !WandFull.sideways() && !WandHangMode.START.includes(first.kind) && !_hmAll(first);      // back in the middle of the work: the wall stands still until "Weiter"
 WandHangMode.render('.is-main');
 _hmFade(root, true);
 _hmAwake();
@@ -472,7 +495,7 @@ _hmTint();
 document.documentElement.classList.remove('is-hanging');
 for (const el of WandHangMode._behind || []) el.inert = false;
 for (const t of ['keydown', 'keyup', 'keypress']) removeEventListener(t, _hmKeys, true);
-document.removeEventListener('visibilitychange', _hmAwake); removeEventListener('resize', _hmMoreBelow);
+document.removeEventListener('visibilitychange', _hmAwake); removeEventListener('resize', _hmPlaced); removeEventListener('resize', _hmMoreBelow);
 if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHangMode._lock = null; }
 WandHome.stepMark();
 refreshUI();

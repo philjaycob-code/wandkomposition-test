@@ -1567,6 +1567,15 @@ html[data-app="home"] #hang-mode .hm-cross path { stroke: var(--ink); }
   html[data-app="home"] #hang-mode .hm-fig span, html[data-app="home"] #hang-mode .hm-item span { font-size: 14px; }
   html[data-app="home"] #hang-mode p { font-size: 14px; margin: 2px 0; }
 }
+/* The wall at the place it has in the plan (hang-mode.js, _hmPlace): under it, or beside it, what is asked. */
+html[data-app="home"] #hang-mode[data-still="up"] { grid-template: "view" var(--hm-under) "top" auto "body" minmax(0, 1fr) / minmax(0, 1fr); }
+html[data-app="home"] #hang-mode[data-still="up"] .hm-body { padding-top: 0; }
+html[data-app="home"] #hang-mode[data-still="up"] h1 { margin: 6px 0 4px; font-size: 22px; }
+html[data-app="home"] #hang-mode[data-still="up"] .hm-body > p:not(.hm-caution, .hm-error, .hm-where) { margin: 2px 0; font-size: 15px; line-height: 1.35; }
+html[data-app="home"] #hang-mode[data-still="up"] .hm-choices { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 8px; margin-top: 10px; }
+html[data-app="home"] #hang-mode[data-still="up"] .hm-choices button { min-height: 60px; padding: 4px; font-size: 16px; white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 350px) { html[data-app="home"] #hang-mode[data-still="up"] h1 { font-size: 20px; } html[data-app="home"] #hang-mode[data-still="up"] .hm-choices button { font-size: 15px; } }
+@media (orientation: landscape) { html[data-app="home"] #hang-mode[data-still="side"] { grid-template-columns: minmax(0, 1fr) var(--hm-col); } }
 /* The end "Alles hängt" (data-done: everything hangs, nothing open, nothing put off): the wall in its real colour on the neutral board,
    below it a fir-green sheet. hang-mode.js renders no header here, so the row of the tabs is empty, and sets --hm-wall to the wall colour. */
 html[data-app="home"] #hang-mode[data-done] { background: var(--hm-board); }
@@ -1723,6 +1732,7 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
 /* An upright phone or iPad: one topic at a time. Head 48, content 160, edge 16: 224 px on every page, so the wall never moves between them. */
 @media not (((max-height: 500px) and (orientation: landscape) and (pointer: coarse)) or ((min-width: 761px) and (orientation: landscape))) {
   html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .app-body > .panel-right { padding-bottom: 0; max-height: min(420px, max(48dvh, 224px)); }
+  html[data-app="home"] body[data-home-bar="picture"][data-home-settings] #hc-notes:has(> #fe-warnings:not([style*="none"], :empty)) { padding-top: 12px; }      /* a note begins the sheet here: never at its edge */
   html[data-app="home"] body[data-home-bar="picture"][data-home-settings] .hc-head { display: none; }      /* the topic's own head takes its place; a second tap in the bar brings the name and "Fertig" back */
   /* Furniture: the same 224 px at "Grösse" and at "Lage", as at a picture. Its line stays on top, what is more than two rows of figures is pulled up under it (VA-4). */
   html[data-app="home"] body[data-home-bar="zone"][data-home-settings] .app-body > .panel-right:has(#inspector-empty-zone) { box-sizing: border-box; height: 224px; max-height: none; padding-bottom: 0; overflow: hidden; }
@@ -2095,6 +2105,8 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
 
   /* The header is the one of the wall: the steps lead out. No idea to choose, and no 3D (WandFull.lastPlace). */
   html[data-app="home"] body[data-room] #home-idea-pick { display: none !important; }
+  html[data-app="home"] body[data-room="plan"] .wand-pool-toast { background: #fff; color: #12306a; box-shadow: 0 6px 20px #06123a66; }      /* on the blue plan a message is paper, like the button that prints it */
+  html[data-app="home"] body[data-room="plan"] .wand-pool-toast-action { color: inherit; font-weight: 600; }
 
   /* "Fokus": the thing before and after, under the header over the wall's own area. A button at the end of the row is not there, its place is. */
   html[data-app="home"] #rp-walk { position: fixed; z-index: 73; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
