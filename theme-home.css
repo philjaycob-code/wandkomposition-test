@@ -766,8 +766,10 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] #home-dock button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; height: 100%; padding: 0; border: 0; border-radius: calc(10px * var(--ecke, 1)); background: none; color: var(--text-muted); font: 400 12.5px/1 var(--font-ui); letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #home-dock button svg { width: 24px; height: 24px; flex: none; }
   /* Six places: the air beside a word is wished for, not demanded, so the longest word gets its share first and larger type still fits. */
-  html[data-app="home"] body[data-home-bar="tools"] #home-dock > .home-tools { display: flex !important; gap: 0; }
-  html[data-app="home"] #home-dock .home-tools button { flex: 1 1 auto; padding: 0 8px; }
+  @media (orientation: portrait) {
+    html[data-app="home"] body[data-home-bar="tools"] #home-dock > .home-tools { display: flex !important; gap: 0; }
+    html[data-app="home"] #home-dock .home-tools button { flex: 1 1 auto; padding: 0 8px; }
+  }
   /* Its last place, after a fine line: the one button that says how to look (WandFull.lastPlace). Not for the tools, so it is there with every bar */
   html[data-app="home"] #home-dock > #view-switch { flex: none; position: relative; display: grid; margin-left: 4px; padding-left: 5px; }
   html[data-app="home"] #home-dock > #view-switch::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--border); }
