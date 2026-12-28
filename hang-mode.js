@@ -168,7 +168,7 @@ const taped = s.moved.filter(p => ['marked', 'checked'].includes(WandGuide.state
 const things = [ledges.length && _hmList(ledges, true), s.things.length && escHtml(WandZones.names(s.things))].filter(Boolean).join(' und ');
 const with_ = [n && `${things} ${n === 1 ? 'ist von rechts gemessen und rückt mit' : 'sind von rechts gemessen und rücken mit'}.`, s.on.length && `${_hmList(s.on, true)} ${s.on.length === 1 ? 'steht' : 'stehen'} auf ${ledges.length > 1 ? 'den Leisten' : ledges[0].alone ? 'der Leiste' : _hmName(ledges[0])} und ${s.on.length === 1 ? 'geht' : 'gehen'} mit.`,
 ruled.length && `${_hmList(ruled, true)} ${ruled.length === 1 ? 'rückt' : 'rücken'} dabei mit${{ fixed: ', so verlangt es eine feste Regel', soft: ', so verlangt es eine Regel' }[s.rule] || ''}.`,
-all < state.frames.length && `${all ? 'Alle anderen' : 'Alle'} Bilder behalten ihren Abstand von links.`,
+all < WandGuide.items().all.filter(p => p.f).length && `${all ? 'Alle anderen' : 'Alle'} Bilder behalten ihren Abstand von links.`,
 taped.length && `${taped.length === 1 ? 'Dieses Kreuz zeichnest' : 'Diese Kreuze zeichnest'} du danach neu an: ${_hmList(taped)}.`, hung.length && `${_hmList(hung, true)} ${hung.length === 1 ? 'hängt' : 'hängen'} schon, im Plan danach aber anders.`].filter(Boolean).join(' ');
 const say = [WandChecks.outsideText(open, _hmLen, _hmCall(s.out)), WandChecks.hungOutsideText(up, _hmLen, _hmCall(s.out))].filter(Boolean);
 return `<h1>Die Wand ist ${_hmLen(Math.abs(s.by))} ${s.by > 0 ? 'breiter' : 'schmaler'} als im Plan.</h1><p>Soll der Plan ${_hmLen(s.measured)} übernehmen? ${with_}</p>${say.length ? `<p class="hm-caution">Danach: ${say.map(escHtml).join(' ')}</p>` : ''}
@@ -248,7 +248,7 @@ const z = s.item.z, top = state.wall.height - z.y, high = _hmTop(top, s.ref, z.x
 return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} ${_hmFromLeft(top)}.</p>${_hmHold(z.x + 0.1, top - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p>${_hmLip(s.item)}</p><p>Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
 },
 end: s => {
-if (_hmAll(s)) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
+if (_hmAll(s)) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}${WandGuide.wall().frames.length < state.frames.length ? '<h1 class="hm-all">Fertig gebohrt.</h1><p>Was noch fehlt, kommt an die Galerieschiene.</p>' : '<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>'}${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
 const list = a => a.map(_hmName).join(', ');
 return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}${s.moved.length ? `<p>Plan seither anders: ${list(s.moved)}.</p><p>Tipp in der Zeichnung darauf, um neu anzuzeichnen.</p>` : ''}
       ${_hmFoot(_hmLevel(), s.open.length ? _hmBtn('all', 'Weiter anzeichnen') : '', _hmBtn('close', 'Fertig', true))}`;
@@ -270,14 +270,15 @@ return off[0] && off[1] ? `Wand ${wide} und ${high} als im Plan` : off[0] ? `Wan
 }
 WandHangMode.planNotice = function (kind = (WandHangMode._screen || {}).kind) {
 const here = ['danger', 'drill'].includes(kind) && (WandHangMode._screen || {}).item;
-if (!window.WandExport || state.frames.every(f => WandMounting.status(f).state === 'hung')) return '';      // no picture, or all of them hang
+const wall = WandGuide.wall(), left = q => WandMounting.status(q).state !== 'hung';
+if (!window.WandExport || !(wall.frames.some(left) || (wall !== state && WandLedge.list(state).some(z => WandLedge.screws(z).length && left(z))))) return '';      // no picture, or all of them hang; with a gallery rail the ledges count, too
 if (!WandExport.ready) {
 WandExport.load().then(() => { const root = document.getElementById('hang-mode'); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
 return '';
 }
-const check = WandExport.wallCheck(state), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
+const check = WandExport.wallCheck(wall), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
 const list = check.critical.filter(i => i.type !== 'drill-point-in-no-drill-zone' && !(['frame-above-slope', 'frame-outside-wall', 'drill-point-outside-wall'].includes(i.type) && here && i.frameId === here.id)).map(i => i.message);
-if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(state.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).concat(high).join(' ') : '';
+if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(wall.frames, WandZones.list(state), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).concat(high).join(' ') : '';
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}`;
 };
@@ -295,7 +296,7 @@ if (done) root.style.setProperty('--hm-wall', WandHome.wallFill()); else root.st
 root.toggleAttribute('data-wall-dark', done && WandHome.wallLum() < WandHome.WALL_DARK);      // a dark wall: light edges, or the pictures' edges and the focus mark are lost on it
 const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
 const steps = `<ol class="hm-steps">${['Anzeichnen', 'Kontrollieren', 'Bohren'].map((t, i) => `<li${i === step ? ' aria-current="step"' : ''}>${t}</li>`).join('')}</ol>`;
-const name = fastener && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fastener.hookCm)}` : WandMounting.FASTENERS[fastener.kind]);
+const name = fastener && (WandGuide.wall() === state || WandGuide.wall().frames.length) && (fastener.kind === 'hook' ? `Bilderhaken, ${_hmLen(fastener.hookCm)}` : WandMounting.FASTENERS[fastener.kind]);
 const inStep = ['figures', 'size', 'hanger', 'over', 'danger', 'check', 'drill', 'cross', 'hung', 'putOff', 'line', 'lineStill'].includes(s.kind), tool = { level: 'Wasserwaage', laser: 'Laser' }[WandGuide.leveling()];
 const link = (act, t) => (t ? `<button type="button" class="hm-link" data-hang="${act}">${t}</button>` : '');
 const row = (list, cls) => (inStep && list.length ? `<div class="hm-links ${cls}">${list.join('')}</div>` : '');

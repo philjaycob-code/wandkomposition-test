@@ -32,6 +32,11 @@ WandRail.kept = h => WandRail.sanitize(h, { height: 10000 });
 WandRail.isRail = function (s) {
 return WandRail.get(s).method === 'rail';
 };
+WandRail.toScrew = function (s) {
+if (!WandRail.isRail(s)) return s;
+if (!window.WandLedge || !WandLedge.list(s).length) return null;
+return Object.assign(Object.create(Object.getPrototypeOf(s)), s, { wall: { ...s.wall, hanging: { ...s.wall.hanging, method: 'drill' } }, frames: s.frames.filter(f => WandLedge.under(f, s)), allFrames: s.frames });      // a parked wall keeps its way to the project (room.js root)
+};
 WandRail.slope = function (s) {
 const wall = (s || window.state).wall, k = window.WandShape ? WandShape.slope(wall) : null;
 if (!k) return null;

@@ -2,8 +2,9 @@ window.WandList = window.WandList || {};
 const _wlPhone = matchMedia('(max-width: 760px)');
 WandList.on = () => !!window.WandHome && WandHome.on() && WandHome._figures && _wlPhone.matches && getEditMode() !== 'zones' && !(window.WandRoomPage && WandRoomPage.on);
 WandList.order = () => [...state.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y));
+const _wlHigh = f => (WandExport.hangs(f, state) ? '' : (WandHoles.slope(f, state) || {}).text || (WandNail.points(f).length ? WandShape.noHoles(f) : ''));
 WandList.marks = () => {
-const list = WandList.order(), at = f => (WandExport.hangs(f, state) || WandHoles.slope(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.nail); return [c.x, c.y]; }), all = list.map(f => ({ off: WandExport.noDrill(f, state), holes: at(f), half: 12, arm: 9 }));
+const list = WandList.order(), at = f => (_wlHigh(f) || WandExport.hangs(f, state) ? [] : WandNail.points(f)).map(n => { const c = toSvg(n.left, state.wall.height - n.nail); return [c.x, c.y]; }), all = list.map(f => ({ off: WandExport.noDrill(f, state), holes: at(f), half: 12, arm: 9 }));
 return list.map((f, i) => {
 const p = toSvg(f.x + f.width / 2, f.y + f.height), r = 11, y = p.y - Math.min(r + 4, scale(f.height) / 2);
 return all[i].holes.map(([x, y]) => `<g class="list-nail" pointer-events="none"><circle cx="${x}" cy="${y}" r="6"/><path d="M${x - 9} ${y}h18M${x} ${y - 9}v18"/></g>`).join('')
@@ -15,11 +16,11 @@ const _WL_NONE = { up: 'Hängt schon, kein Loch nötig.', rail: 'Hängt an der G
 const _wlRisks = f => (window.WandSafety ? [...new Set(WandSafety.check(state, [f], false).findings.map(q => q.text))] : []);
 WandList.html = function () {
 const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), items = WandList.order().map((f, i) => {
-const up = WandExport.hangs(f, state), high = !up && WandHoles.slope(f, state), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up || high ? [] : WandNail.points(f), size = `Bild ${v(f.width)} × ${v(f.height)} ${WandUnits.unitLabel()}`;
+const up = WandExport.hangs(f, state), high = _wlHigh(f), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up || high ? [] : WandNail.points(f), size = `Bild ${v(f.width)} × ${v(f.height)} ${WandUnits.unitLabel()}`;
 return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${i + 1}</span><span class="list-body">
       <span class="visually-hidden">Nummer ${i + 1}, ${escHtml(f.name)}. </span>
       ${WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : ''}
-      ${high ? `<span class="list-open list-risk">${escHtml(high.text)}</span>` : pts.length ? pts.map(WandNail.figures).join('') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
+      ${high ? `<span class="list-open list-risk">${escHtml(high)}</span>` : pts.length ? pts.map(WandNail.figures).join('') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
       <span class="list-size">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });
 return `<header><h2>Masse zum Aufhängen</h2><button type="button" class="home-link" data-home="figures">Schliessen</button></header>

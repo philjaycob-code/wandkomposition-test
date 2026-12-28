@@ -350,15 +350,17 @@ const frames = getSelectedFrames();
 if (!frames.length || !WandPlan.allow('export')) return;
 let text = '';
 for (const f of frames) {
-const mounts = getFrameMounts(f);
+const holes = getFrameHoles(f), mounts = holes.length ? holes : getFrameMounts(f);      // where to drill: a picture hook is counted in
 const e = frameEdges(f);
 text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
 if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
-const high = WandShape.insteadOfHoles(f, (mounts.length ? mounts : [{ x: e.drillX - f.x, y: state.wall.height - drillFromFloor(f) - f.y }]).map(m => ({ x: f.x + m.x, y: f.y + m.y })));      // above a sloped ceiling: no wall there, so no figures
+const high = WandShape.noHoles(f), unknown = WandNail.unknown(f);      // above a sloped ceiling: no wall there; not measured: nobody knows. Either way no figures
 if (WandExport.hangs(f, state)) {
 text += '  Hängt schon, kein Loch nötig\n';
 } else if (high) {
 text += `  ${high}\n`;
+} else if (unknown) {
+text += `  ${unknown === 'Noch nicht gemessen.' ? 'Aufhänger noch nicht gemessen.' : unknown}\n`;
 } else if (mounts.length > 0) {
 mounts.forEach((m, i) => {
 const fromLeft = WandUnits.formatLength(e.left + m.x);
@@ -368,7 +370,7 @@ text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 } else {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
-if (WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken: Der Nagel kommt ${WandUnits.formatLength(WandMounting.hookCm(state))} höher.\n`;
+if (!high && !unknown && WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken ${WandUnits.formatLength(WandMounting.hookCm(state))} eingerechnet.\n`;
 text += '\n';
 }
 if (navigator.clipboard && navigator.clipboard.writeText) {

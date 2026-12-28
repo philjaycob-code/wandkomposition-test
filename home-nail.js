@@ -4,7 +4,7 @@ WandNail._middle = null;       // id of the picture whose hanger was said to sit
 WandNail._typed = {};          // figures of a picture's points typed so far: { frameId: { "60 × 80": { "0.y": 8 } } }, by frame size
 const _NAIL_MARK = '<svg class="nail-mark" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></svg>';
 WandNail.kind = function (f, s = state) {
-if (window.WandRail && WandRail.isRail(s)) return 'rail';
+if (window.WandRail && WandRail.isRail(s)) return window.WandLedge && WandLedge.under(f, s) ? 'standing' : 'rail';      // it stands on a ledge there, as "Aufhängen" says
 const st = WandHardware.frameStatus(f, s);
 if (st === 'standing' || st === 'measured') return st;
 if (st === 'edge-only') return 'none';
@@ -73,8 +73,9 @@ if (kind === 'two') return `<div class="nail-box is-open"><div class="nail-say">
 if (kind === 'outside') return _nlAsk('Miss den Aufhänger neu', side ? 'Er liegt jetzt ausserhalb des Bildes. Miss neu, die Vorderseite nach oben: von oben und von links bis zum Aufhänger.' : `Er liegt nach der letzten Änderung ausserhalb des Bildes. ${how}`, null, side && { value: null });
 if (kind === 'wire') return _nlAsk('Wo kommt der Nagel hin?', 'Das Bild hängt an einem Draht. Zieh ihn nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht.', null);
 if (kind === 'ask') return _nlAsk('Wo kommt der Nagel hin?', side ? _nlSide : how, null, side && { value: null });
-const all = WandNail.points(f), off = WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : '';
+const all = WandNail.points(f), high = WandNail._edit === f.id ? '' : WandShape.noHoles(f), off = WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : '';
 if (WandNail._edit === f.id && all.length === 1) return _nlAsk('Aufhänger ändern', side ? _nlSide : how, all[0].drop, side && { value: getFrameMounts(f)[0].x });
+if (high) return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}${all.length > 1 ? `${all.length} Nägel` : 'Nagel'}${off}</h2><p>${escHtml(high)}</p></div><button type="button" class="home-link nail-more-link" data-nail="${all.length > 1 ? 'exact' : 'edit'}">Aufhänger ${all.length > 1 ? 'ändern' : `${WandUnits.screenLength(all[0].drop)} ab Oberkante`}</button></div>`;
 if (all.length > 1) return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}${all.length} Nägel${off}</h2>${all.map((p, i) => `<p class="nail-no">Nagel ${i + 1}</p>${WandNail.figures(p)}`).join('')}</div><button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger ändern</button></div>`;
 return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}Nagel${off}</h2>${WandNail.figures(all[0])}</div><button type="button" class="home-link nail-more-link" data-nail="edit">Aufhänger ${WandUnits.screenLength(all[0].drop)} ab Oberkante</button></div>`;
 };

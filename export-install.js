@@ -38,7 +38,7 @@ return window.WandHardware ? WandHardware.STATUS_LABELS[st] : st;
 }
 WandExport.buildDrillRows = function (model, opts = {}) {
 if (!model || !Array.isArray(model.frames)) return [];
-const wallW = model.wall.widthMm, wallH = model.wall.heightMm, hook = model.hookMm || 0;
+const wallW = model.wall.widthMm, wallH = model.wall.heightMm;
 const datums = Array.isArray(model.datums) ? model.datums : [];
 const fromDatums = (xMm, yMm) => datums.length
 ? { datumsMm: datums.map(d => WandDatums.measure(d.orientation, d.positionMm, xMm, yMm)) } : {};
@@ -65,18 +65,23 @@ if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, 
 step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, l.id) }));
-const all = WandExport.fillIn() ? WandExport.sourceOf(model).frames : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
+const all = WandExport.fillIn() ? (q => q.allFrames || q.frames)(WandExport.sourceOf(model)) : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
 const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
 if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
-if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, (x, y) => cable(x, y - hook)), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
+if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable, model.hookMm || 0), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (!dps.length && f.standsOn) {
 const y = f.yMm + f.heightMm;
 rows.push({ ...base, point: 'Ecke unten links', edgeOnly: true,
 fromLeftMm: f.xMm, fromRightMm: wallW - f.xMm, fromTopMm: y, fromFloorMm: wallH - y, ...fromDatums(f.xMm, y) });
+return;
+}
+if (!dps.length && (f.shape === 'circle' || f.shape === 'oval') && WandExport.slopeAt(model, f.xMm) - f.yMm > 0.5) {
+const x = f.xMm + f.widthMm / 2;
+rows.push({ ...base, point: 'Oberkante in der Mitte', edgeOnly: true, fromLeftMm: x, fromRightMm: wallW - x, fromTopMm: f.yMm, fromFloorMm: wallH - f.yMm, ...fromDatums(x, f.yMm) });
 return;
 }
 if (!dps.length) {
@@ -89,7 +94,7 @@ dps.forEach((dp, k) => {
 rows.push({ ...base, point: _ioPointLabel(dp, f, dps.length, k), edgeOnly: false,
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm,
 fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm - hook), ...(WandExport.fillIn() ? { dropMm: dp.fromFrameTopMm } : {}) });
+...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm), ...(WandExport.fillIn() ? { dropMm: WandExport.hangerMm(dp) } : {}) });
 });
 });
 for (const r of rows) {
@@ -103,12 +108,13 @@ WandExport.slopeAt = function (model, xMm) {
 const cm = window.WandShape ? WandShape.ceilingY(WandExport.sourceOf(model).wall, xMm / 10) : 0;
 return cm > 0.05 ? cm * 10 : 0;
 };
+WandExport.upSum = (r, model) => { const mm = WandExport.upTo(r).edgeMm, less = !!(model && model.hookMm) && mm < 0; return { mm: less ? -mm : mm, less }; };
 WandExport.upTo = r => (r.fromCeilingMm != null || r.edgeCeilingMm != null ? { word: 'Schräge', mm: r.fromCeilingMm ?? null, edgeMm: r.edgeCeilingMm ?? null } : { word: 'Decke', mm: r.fromTopMm, edgeMm: r.edgeTopMm });
 WandExport.anySlope = rows => rows.some(r => WandExport.upTo(r).word !== 'Decke');
-function _ioGap(f, dps, wallW, wallH, cable) {
+function _ioGap(f, dps, wallW, wallH, cable, hook = 0) {
 const gap = WandExport.nailGap(f), sum = gap === 'hanger' && dps.length === 1 && Math.abs(dps[0].xMm - f.widthMm / 2) < 0.5, x = f.xMm + f.widthMm / 2, wire = f.hardware && f.hardware.type === 'wire';
 return { gap, point: sum ? 'Mitte' : '', edgeOnly: false, fromLeftMm: sum ? x : null, fromRightMm: sum ? wallW - x : null, fromTopMm: null, fromFloorMm: null,
-edgeFloorMm: sum ? wallH - f.yMm : null, edgeTopMm: sum ? f.yMm : null, ...(sum ? _ioAssumed(cable(x, dps[0].absYMm), wire) : {}),
+edgeFloorMm: sum ? wallH - f.yMm + hook : null, edgeTopMm: sum ? f.yMm - hook : null, ...(sum ? _ioAssumed(cable(x, dps[0].absYMm), wire) : {}),
 gapText: gap === 'size' ? 'Grösse ist nur angenommen. Zuerst in der App bestätigen, dann neu drucken.'
 : !sum ? 'Die Aufhänger zuerst in der App messen, dann neu drucken.' : wire ? 'Draht messen und hier abziehen' : 'Aufhänger messen und hier abziehen' };
 }
@@ -129,12 +135,13 @@ const stops = [...new Set(rows.flatMap(said))].map(t => `! bei ${[...new Set(row
 return [...stops, ...(cables.length ? [`! = Hier könnte eine Leitung liegen (${cables.join(', ')}): vor dem Bohren mit dem Ortungsgerät prüfen.`] : []),
 ...flues.map(l => `! bei ${[...new Set(rows.filter(r => r.flue === l).map(r => r.frameName))].join(', ')}: ${WandZones.flueText(l)}`)];
 };
-WandExport.drawSum = function (kit, page, x, y, mm, units, { size = 12, color = WandExport.SHEET.ink, sign = '−', line = size * 2.9, max = Infinity } = {}) {
+WandExport.drawSum = function (kit, page, x, y, mm, units, { size = 12, color = WandExport.SHEET.ink, sign = '−', line = size * 2.9, max = Infinity, gapFirst = false } = {}) {
 const bold = { size, font: 'bold' }, all = kit.width(`${_ioLen(mm, units)} ${sign}`, bold) + kit.width('=', bold) + size * 1.05 + line * 2;
 if (all > max) { size *= max / all; line *= max / all; }
 const o = { size, color, font: 'bold' }, rule = at => kit.box(page, at, y + 2.5, line, Math.max(0.7, size / 18), color);
-let at = x + kit.text(page, `${_ioLen(mm, units)} ${sign}`, x, y, o) + size * 0.35;
-rule(at); at += line + size * 0.35;
+let at = x;
+if (gapFirst) { rule(at); at += line + size * 0.35; at += kit.text(page, `${sign} ${_ioLen(mm, units)}`, at, y, o) + size * 0.35; }
+else { at += kit.text(page, `${_ioLen(mm, units)} ${sign}`, x, y, o) + size * 0.35; rule(at); at += line + size * 0.35; }
 at += kit.text(page, '=', at, y, o) + size * 0.35;
 rule(at);
 return at + line - x;
@@ -149,7 +156,7 @@ WandExport.drillTableCsv = function (model, opts = {}) {
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';                         // a table file: plain numbers, the unit in the head
 const num = mm => _ioNum(mm, units).replace('.', ',');
-const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), hook = r => (r.ledge || (r.edgeOnly && !r.gap) || r.hangs ? '' : WandExport.hookText(model, units, true).replace('Kreuz', 'Mass')), warn = rows.some(r => WandExport.risky(r) || r.noDrill || hook(r)), sloped = WandExport.anySlope(rows);
+const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true }), hook = r => (r.ledge || (r.edgeOnly && !r.gap) || r.hangs ? '' : WandExport.hookText(model, units).replace(/\.$/, '')), warn = rows.some(r => WandExport.risky(r) || r.noDrill || hook(r)), sloped = WandExport.anySlope(rows);
 const head = ['Schritt', 'Bild', 'Punkt', `${WandExport.sides(model).leftHead}${u ? ` (${u})` : ''}`, `${WandExport.sides(model).rightHead}${u ? ` (${u})` : ''}`, `ab Decke${sloped ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}`,
 `ab Boden${u ? ` (${u})` : ''}`, 'Aufhängung', 'Status'];
 const datums = Array.isArray(model.datums) ? model.datums : [];
@@ -158,7 +165,7 @@ if (warn) head.push('Hinweis');
 const lines = [head.map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
 lines.push([r.step, r.frameName, r.point, num(r.fromLeftMm), num(r.fromRightMm), num(WandExport.upTo(r).mm),
-num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
+num(r.fromFloorMm), r.hardware, r.gap ? `${r.gapText}${r.edgeFloorMm == null ? '' : `: Oberkante${model.hookMm ? ' plus Bilderhaken' : ''} ${num(r.edgeFloorMm)} ab Boden`}` : r.status, ...(r.datumsMm || []).map(num),
 ...(warn ? [[WandExport.noDrillText(r), ...(r.no || []).map(t => (r.noFirst ? `Loch vielleicht ${t}` : `Loch ${t}`)), r.cable ? `Leitung möglich (${r.cable})` : '', r.flue ? `Kaminzug möglich (${r.flue}), vor dem Bohren klären` : '', hook(r)].filter(Boolean).join(', ')] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '﻿' + lines.join('\r\n') + '\r\n';
@@ -213,7 +220,7 @@ if (r.fromLeftMm != null) kit.text(page, _ioLen(r.fromLeftMm, units), S.m + at.l
 if (r.fromFloorMm != null) kit.text(page, _ioLen(r.fromFloorMm, units), S.m + at.floor, b + 2, big);
 else if (r.edgeFloorMm != null) WandExport.drawSum(kit, page, S.m + at.floor, b, r.edgeFloorMm, units, { size: 10.5, max: at.sum });
 const nx = S.m + (yellow ?? at.note) + 8, nw = S.w - S.m - nx - 4;
-const note = r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : 'Ohne Aufhänger: Ecke oben links') : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
+const note = r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : `Ohne Aufhänger: ${r.point}`) : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
 const whole = (t, ty, size, color) => kit.text(page, t, nx, ty, { size: Math.min(size, size * nw / kit.width(t, { size })), color });
 if (fix) {
 let fy = y + 13;
@@ -253,14 +260,15 @@ y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 const notes = window.WandLedge ? WandLedge.notes(model, mm => `${_ioWith(mm, units)}`).map(t => [t, S.ink, 'bold']) : [];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), WandExport.allFramed(model, Math.min((cw - 46) / model.wall.widthMm, 206 / model.wall.heightMm))); if (stop) notes.push([stop, S.ink, 'bold']);
-const hook = WandExport.hookText(model, units); if (hook) notes.push([hook, S.alarm, 'bold']);
+const hook = WandExport.hookText(model, units); if (hook) notes.push([hook, S.ink, 'bold']);
 const over = WandExport.overlapNote(model); if (over) notes.push([over, S.ink, 'bold']);
+const cords = WandExport.railText(model); if (cords) notes.push([cords, S.ink, 'text']);
 if (model.hung) notes.push([WandExport.hungText(model) + (model.frames.some(f => f.hangs) ? ' Bilder, die schon hängen, sind im Plan grau.' : ''), S.ink, 'text']);
 if (studs) notes.push([WandBrand.studio() ? 'Grüne Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.' : 'Blaue Streifen sind die Ständer hinter der Platte. Durchgezogen: an der Wand gefunden. Gestrichelt: nur berechnet, dort nicht ohne Nachsuchen bohren.', S.ink, 'text']);
 for (const t of WandExport.riskNotes(rows)) notes.push([t, S.alarm, 'bold']);
 const sums = rows.filter(r => r.gap && r.edgeFloorMm != null), wires = sums.filter(r => /^Draht/.test(r.gapText)), plain = sums.filter(r => !wires.includes(r)), list = q => q.map(r => r.frameName).join(', ');
-if (plain.length) notes.push([`${list(plain)}: Miss am Rahmen von der Oberkante bis zum Aufhänger. Schreib die Zahl hin und zieh sie ab${model.hookMm ? '. Das Ergebnis ist die Höhe, auf der das Bild hängt' : ', das Ergebnis ist die Höhe des Nagels'}.`, S.ink, 'text']);
-if (wires.length) notes.push([`${list(wires)}: Zieh den Draht nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht. Schreib die Zahl hin und zieh sie ab.`, S.ink, 'text']);
+if (plain.length) notes.push([`${list(plain)}: Miss am Rahmen von der Oberkante bis zum Aufhänger. Schreib die Zahl hin und zieh sie ab, das Ergebnis ist die Höhe des Nagels.${WandExport.hookInSum(model, units)}`, S.ink, 'text']);
+if (wires.length) notes.push([`${list(wires)}: Zieh den Draht nach oben, so wie er hängt, und miss von der Oberkante bis zum Draht. Schreib die Zahl hin und zieh sie ab.${WandExport.hookInSum(model, units)}`, S.ink, 'text']);
 if (!home && rows.some(r => r.statusId !== 'measured' && !r.edgeOnly)) notes.push(['~ = Aufhängung nicht gemessen oder geschätzt: vor dem Bohren am Rahmen nachmessen.', '#8a5a00', 'text']);
 const assumed = model.frames.filter(f => f.sizeAssumed);
 if (!home && assumed.length) notes.push([`Grösse nur angenommen, nicht bestätigt: ${assumed.map(f => f.name).join(', ')}. Vor dem Bohren mit Rahmen nachmessen.`, '#8a5a00', 'bold']);

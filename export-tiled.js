@@ -109,11 +109,14 @@ await WandExport.ensurePdfLib();
 const { mmToPt } = WandExport;
 const { paddingMm = 40, orientation = 'auto', marginMm = SAFE_MAR_MM, overlapMm = OVERLAP_MM, corrX = 1, corrY = 1, includeCalibration = true } = options;
 const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm';
-const model = (corrX !== 1 || corrY !== 1) ? WandExport.applyPrintCalibrationToGeometry(exportModel, corrX, corrY) : exportModel;
-const pb = WandExport.calculatePrintBounds(WandExport.printItems(model), { paddingMm, wallMm: model.wall || null });
+const lay = way => {
+const corr = WandExport.pageCorrection(corrX, corrY, way === 'landscape'), model = (corrX !== 1 || corrY !== 1) ? WandExport.applyPrintCalibrationToGeometry(exportModel, corr.x, corr.y) : exportModel;
+const pb = WandExport.calculatePrintBounds(WandExport.printBoxes(model), { paddingMm, wallMm: model.wall || null });
 if (!pb) throw new Error('Keine Bilder zu exportieren.');
 const bounds = { minX: pb.print.minX, minY: pb.print.minY, maxX: pb.print.maxX, maxY: pb.print.maxY, widthMm: pb.print.widthMm, heightMm: pb.print.heightMm };
-const grid = WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(WandExport.knownHoles), { orientation, marginMm, overlapMm }), marks = WandExport.tileMarks(grid, bounds, overlapMm);
+return { corr, model, bounds, grid: WandExport.generateTileGrid(bounds, WandExport.printItems(model).flatMap(WandExport.knownHoles), { orientation: way, marginMm, overlapMm }) };
+};
+const ways = (orientation === 'auto' ? ['portrait', 'landscape'] : [orientation]).map(lay), { corr, model, bounds, grid } = ways.length > 1 && ways[1].grid.totalPages < ways[0].grid.totalPages ? ways[1] : ways[0], marks = WandExport.tileMarks(grid, bounds, overlapMm);
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
 doc.setTitle('Schablone'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 if (includeCalibration) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
@@ -122,7 +125,7 @@ for (const r of rows) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
 const own = new Map(WandExport.printItems(exportModel).map(f => [f.id, f])), boards = (model.ledges || []).filter(l => l.drillPoints.length);
 {
 const page = await WandExport.sheetPage(doc, kit, 'Deine *Schablone*');
-kit.text(page, `${grid.totalPages} ${grid.totalPages === 1 ? 'Blatt' : 'Blätter'} A4 ${grid.orientation === 'portrait' ? 'hoch' : 'quer'}  ·  ${grid.cols} nebeneinander, ${grid.rows} übereinander  ·  zusammen ${_ioLen(bounds.widthMm / corrX, units)} × ${_ioWith(bounds.heightMm / corrY, units)}`, S.m, 116, { size: 10, color: S.quiet });
+kit.text(page, `${grid.totalPages} ${grid.totalPages === 1 ? 'Blatt' : 'Blätter'} A4 ${grid.orientation === 'portrait' ? 'hoch' : 'quer'}  ·  ${grid.cols} nebeneinander, ${grid.rows} übereinander  ·  zusammen ${_ioLen(bounds.widthMm / corr.x, units)} × ${_ioWith(bounds.heightMm / corr.y, units)}`, S.m, 116, { size: 10, color: S.quiet });
 const boxY = 132, boxH = 292, k = Math.min((cw - 40) / bounds.widthMm, (boxH - 40) / bounds.heightMm), ox = S.m + (cw - bounds.widthMm * k) / 2, oy = boxY + (boxH - bounds.heightMm * k) / 2;
 const px = mm => ox + (mm - bounds.minX) * k, py = mm => oy + (mm - bounds.minY) * k, sx = grid.safe.wMm - overlapMm, sy = grid.safe.hMm - overlapMm;
 kit.box(page, S.m, boxY, cw, boxH, S.pale, 16);
@@ -148,12 +151,12 @@ let y = boxY + boxH + 32;
 'Reihe für Reihe auslegen, wie oben gezeigt: A1, A2, A3, darunter B1, B2, B3.',
 WandBrand.studio() ? 'Das nächste Blatt so auflegen, dass die grünen Kreuze genau übereinander liegen. Dann festkleben.' : 'Das nächste Blatt so auflegen, dass die blauen Kreuze genau übereinander liegen. Dann festkleben.',
 'Schablone mit der Wasserwaage ausrichten und an die Wand kleben. Zwei Masse nachprüfen.',
-crosses ? `Wand mit dem Ortungsgerät prüfen. ${WandExport.hookDrill(model, units)}${halt.length ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.` : open.length || !model.hung ? 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Zu bohren ist nichts mehr.'].forEach((t, i) => {
+crosses ? `Wand mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${halt.length ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.` : open.length || !model.hung ? 'Diese Schablone zeigt nur, wo die Bilder hängen. Sie hat noch kein Bohrkreuz.' : 'Diese Schablone zeigt nur, wo die Bilder hängen. Zu bohren ist nichts mehr.'].forEach((t, i) => {
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set([WandExport.hookText(model, units), stop, WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
+const notes = [...new Set([WandExport.hookText(model, units), stop, WandExport.railText(exportModel), WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -206,11 +209,11 @@ kit.box(page, M, M, W - 2 * M, H - 2 * M, 'none', 0, `stroke="${S.line}" stroke-
 kit.box(page, M, M - 25, 34, 19, S.blue, 6); kit.text(page, t.label, M + 17, M - 11.5, { size: 11.5, font: 'bold', color: '#ffffff', align: 'center' });
 const beside = [t.col ? `links: ${WandExport.generatePageLabel(t.row, t.col - 1)}` : '', t.col < grid.cols - 1 ? `rechts: ${WandExport.generatePageLabel(t.row, t.col + 1)}` : '', t.row ? `oben: ${WandExport.generatePageLabel(t.row - 1, t.col)}` : '', t.row < grid.rows - 1 ? `unten: ${WandExport.generatePageLabel(t.row + 1, t.col)}` : ''].filter(Boolean).join('  ·  ');
 kit.text(page, beside, M + 44, M - 11.5, { size: 9, color: S.quiet });
-const scale = 'Massstab 1:1, nicht skalieren', high = holes.some(h => !h.ledge) ? WandExport.hookText(model, units, true) : '';
+const scale = 'Massstab 1:1, nicht skalieren', high = holes.some(h => !h.ledge) ? WandExport.hookText(model, units).replace(/\.$/, '') : '';
 kit.text(page, scale, W - M, M - 11.5, { size: 9, color: S.quiet, align: 'right' });
 if (high) {                                                           // beside the scale, never in its place; four neighbours leave little room
 const end = W - M - kit.width(scale, { size: 9 }) - 12, o = { size: 9, font: 'bold' }, room = end - (M + 44 + kit.width(beside, { size: 9 }) + 12);
-kit.text(page, high, end, M - 11.5, { ...o, size: Math.min(9, 9 * room / kit.width(high, o)), color: S.alarm, align: 'right' });
+kit.text(page, high, end, M - 11.5, { ...o, size: Math.min(9, 9 * room / kit.width(high, o)), align: 'right' });
 }
 if (exportModel.room) kit.text(page, WandExport.sides(exportModel).foot, W - M, H - M + 15, { size: 9, font: 'bold', align: 'right' });
 if (t.hasDrillPointNearEdge) kit.text(page, 'Ein Bohrloch liegt nah am Blattrand: auch auf dem Nachbarblatt prüfen.', M, H - M + 15, { size: 9, font: 'bold', color: S.alarm });

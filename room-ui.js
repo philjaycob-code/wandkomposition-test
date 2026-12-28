@@ -770,7 +770,8 @@ return [WandRoomPage.subs('wand') + (short && row.wallIds.length < WandRoom.MAX_
 `${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
 }
 function _ruOffer(what) {
-const list = WandRoomUI.offers(what.side), k = id => { const w = WandRoom.stateOf(state, id).wall; return Math.min(36 / w.height, 84 / w.width); };
+const row = WandRoom.row(state, state.activeWallId), first = !!row && row.wallIds.length > 3 && WandRoom.meets(state, state.activeWallId);      // four walls or more that meet already: closing comes first (owner, 27.12.2026)
+const all = WandRoomUI.offers(what.side), list = first ? [...all.filter(o => o.key === 'close'), ...all.filter(o => o.key !== 'close')] : all, k = id => { const w = WandRoom.stateOf(state, id).wall; return Math.min(36 / w.height, 84 / w.width); };
 const tile = o => {
 const w = o.wallId && _ruWall(o.wallId), [sign, word, more] = o.key === 'new' ? [_ruPlusSign(24), 'Neue Wand', 'So breit und so hoch wie diese Wand'] : o.key === 'close' ? [_rpLine('<path d="M4 5h16v14H4z"/>'), 'Raum schliessen', `Mit Wand ${WandRoom.letter(state, o.wallId)}`]
 : [_ruSmall(WandRoom.stateOf(state, o.wallId), k(o.wallId)), o.key === 'row' ? `An ${WandHome.wallName(w)}` : WandHome.wallName(w), ''];

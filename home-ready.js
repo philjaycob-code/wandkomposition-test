@@ -151,8 +151,9 @@ box.querySelector('.btn-primary').focus({ preventScroll: true });
 };
 WandReady._toOutside = function () {
 const [h] = WandReady.outside(); if (!h) return;
-if (h.i.kind) { selectZone(h.i.id); return; }
+if (h.i.kind) { selectZone(h.i.id); WandCard.toSlope('#inspector-empty-zone'); return; }
 setEditMode('frames'); selectFrame(h.i.id);
+if (h.by === 'slope' && WandCard.toSlope()) return;        // one press puts it right, as from the plan
 const at = document.getElementById('hc-left');
 if (at) { WandCard.reveal(at); document.getElementById('hc-tab-lage')?.focus({ preventScroll: true }); }
 if (h.whole) { state.view.userAdjusted = true; bringIntoView([h.i]); }      // "Ganz" shows the wall only
@@ -162,7 +163,7 @@ WandReady.close();
 const box = document.createElement('div'), w = state.wall.width;
 box.id = 'home-ready'; box.dataset.ask = 'width'; box._width = w; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
 box.innerHTML = `<form novalidate><h2 id="ready-title">Stimmt die Breite der Wand?</h2>
-    <p id="ready-how">Deine Bilder sind gemessen. Miss noch die Wand, von ganz links bis ganz rechts.</p>
+    <p id="ready-how">${window.WandRail && WandRail.isRail(state) ? 'Miss die Wand' : 'Deine Bilder sind gemessen. Miss noch die Wand'}, von ganz links bis ganz rechts.</p>
     <div class="ready-width"><label class="nail-field"><input ${WandUnits.figureAttrs(w)} id="ready-width" aria-label="Breite der Wand" aria-describedby="ready-how"><span>${WandUnits.fieldUnit()}</span></label></div>
     <div class="ready-acts"><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="submit" class="btn btn-primary" data-ready="width">Stimmt</button></div></form>`;
 document.body.append(box);

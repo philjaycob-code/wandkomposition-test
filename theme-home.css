@@ -301,7 +301,7 @@ html[data-app="home"] .ways-state { border-radius: 14px; padding: var(--s4); bac
 html[data-app="home"] .ways-state.is-open { background: #fff0c9; }
 html[data-app="home"] .ways-state p { margin: 0; }
 html[data-app="home"] .ways-title { font-weight: 500; font-size: 15px; }
-html[data-app="home"] .ways-state .btn { margin-top: var(--s3); }
+html[data-app="home"] .ways-state .btn { margin-top: var(--s3); min-height: 44px; }
 html[data-app="home"] .ways-warn { margin-top: var(--s2); border-radius: 14px; padding: var(--s3) var(--s4); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; line-height: 1.45; }      /* pictures on each other, near to the sofa: said, nothing is locked */
 html[data-app="home"] .ways-warn p { margin: 0; overflow-wrap: anywhere; }
 html[data-app="home"] .wand-ask-field { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
@@ -747,7 +747,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .app-body > .panel-right { padding: 0 16px 12px; }
   html[data-app="home"] body:is([data-home-bar="picture"], [data-home-bar="zone"]):not([data-home-settings]) .app-body > .panel-right { padding-bottom: 0; }
   html[data-app="home"] body[data-home-bar="picture"]:not([data-home-settings]) :is(#frame-editor > :not(#home-card), #home-card > :not(.hc-head, #hc-stairs, #hc-notes)) { display: none !important; }
-  html[data-app="home"] body[data-home-bar="zone"]:not([data-home-settings]) #inspector-empty-zone > :not(.iez-title, .hc-delete) { display: none !important; }
+  html[data-app="home"] body[data-home-bar="zone"]:not([data-home-settings]) #inspector-empty-zone > :not(.iez-title, .hc-delete, .iez-slope) { display: none !important; }
   html[data-app="home"] body[data-home-bar="zone"] .panel-right > .home-back { display: inline-flex; align-items: center; justify-content: center; position: absolute; z-index: 4; top: 4px; right: 12px; min-height: 44px; min-width: 44px; padding: 0 4px; font-weight: 600; }
   html[data-app="home"] body[data-home-bar="zone"] #frame-edit-hint { margin: 0; padding: 0; text-align: left; }
   html[data-app="home"] body[data-home-bar="zone"] .iez-title { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 10px; min-height: 52px; margin: 0; padding-right: 124px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em; }

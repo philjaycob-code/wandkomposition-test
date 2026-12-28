@@ -14,8 +14,8 @@ WandZones.builtIn = z => z.kind !== 'furniture' || !!(z.furniture && WandZones.B
 WandZones.BUILT_IN_MODELS = ['lavabo', 'heizkoerper', 'cheminee'];
 WandZones.isArea = z => z.kind === 'no-drill' || z.kind === 'custom';
 WandZones.sides = function (b, wall) {
-const cut = x => (window.WandShape ? WandShape.ceilingY(wall, x) : 0), up = Math.max(cut(b.x), cut(b.x + b.width));
-return { left: b.x, right: wall.width - b.x - b.width, top: b.y - up, bottom: wall.height - b.y - b.height, slope: up > 0.05 };
+const r = window.WandShape ? WandShape.reach(b, wall) : null, top = r ? Math.min(b.y, -r.cm) : b.y;
+return { left: b.x, right: wall.width - b.x - b.width, top, bottom: wall.height - b.y - b.height, slope: top < b.y - 0.05 };
 };
 WandZones.place = function (b, what, cm, wall) {
 const s = WandZones.sides(b, wall);

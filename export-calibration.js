@@ -50,6 +50,7 @@ isDistorted: diff > 0.005,
 differencePercent: (diff * 100).toFixed(2),
 };
 };
+WandExport.pageCorrection = (corrX, corrY, landscape) => (landscape ? { x: corrY, y: corrX } : { x: corrX, y: corrY });
 WandExport.applyPrintCalibrationToGeometry = function(exportModel, corrX, corrY) {
 const m = JSON.parse(JSON.stringify(exportModel));
 m.wall.widthMm  *= corrX;

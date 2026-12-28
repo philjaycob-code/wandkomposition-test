@@ -1,7 +1,7 @@
 window.WandExport = window.WandExport || {};
 WandExport.STRIP = { pageW: 297, pageH: 210, margin: 15, w: 267, h: 180, step: 255, side: 25, clear: 14, spread: 120, padTop: 14, padBottom: 22, markGap: 30 };
 WandExport.stripBlocked = function (model) {
-if (!model || !model.frames.length) return 'Zuerst ein Bild platzieren';
+if (!model || !WandExport.printItems(model).length) return 'Zuerst ein Bild platzieren';
 if (model.frames.some(WandExport.nailGap)) return 'Geht, sobald alles gemessen ist';
 if (!WandExport.printItems(model).some(f => f.drillPoints.length)) return 'Hier braucht kein Bild ein Bohrloch';
 return '';
@@ -114,7 +114,7 @@ WandExport.renderDrillStripPdf = async function (model, options = {}) {
 const blocked = WandExport.stripBlocked(model);
 if (blocked) throw new Error(`Noch kein Bohrstreifen möglich: ${blocked}.`);
 await WandExport.ensurePdfLib();
-const { mmToPt } = WandExport, T = WandExport.STRIP, S = WandExport.SHEET, { corrX = 1, corrY = 1 } = options;
+const { mmToPt } = WandExport, T = WandExport.STRIP, S = WandExport.SHEET, corr = WandExport.pageCorrection(options.corrX ?? 1, options.corrY ?? 1, T.pageW > T.pageH);      // the sheets lie across
 const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`, words = WandExport.sides(model);
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), cw = S.w - 2 * S.m;
 doc.setTitle('Bohrstreifen'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
@@ -151,17 +151,18 @@ const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. 
 ...(total > bands.length ? [WandBrand.studio() ? 'Ab Blatt 2 den linken Rand an der grünen Schnittlinie abschneiden. Diese Kante an die grüne Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.' : 'Ab Blatt 2 den linken Rand an der blauen Schnittlinie abschneiden. Diese Kante an die blaue Linie des vorigen Blatts legen, die schwarze Linie läuft gerade durch. Festkleben.'] : []),
 `An die Wand kleben, mit der Wasserwaage ausrichten. ${place}.${later ? ` Die Streifen liegen an der Wand teils übereinander: ${bands.map((b, i) => (b.after ? title(i) : '')).filter(Boolean).join(', ')} ${whenText}.` : ''}`,
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
-`Jede Stelle mit dem Ortungsgerät prüfen. ${WandExport.hookDrill(model, units)}${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
+`Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), framed); if (stop) steps.push(stop);
-const hook = WandExport.hookText(model, units), high = WandExport.hookText(model, units, true); if (hook) steps.push(hook);
+const hook = WandExport.hookText(model, units), high = WandExport.hookText(model, units).replace(/\.$/, ''); if (hook) steps.push(hook);
 const over = WandExport.overlapNote(model); if (over) steps.push(over);
+const cords = WandExport.railText(model); if (cords) steps.push(cords);
 if (model.hung) steps.push(WandExport.hungText(model).replace('Bohrloch', 'Kreuz'));
 const need = steps.reduce((n, t) => n + kit.wrap(t, cw - 28, { size: 10.5 }).length * 14 + 9, 30);
 if (y + need > S.h - 44) { page = await WandExport.sheetPage(doc, kit, 'Dein *Bohrstreifen*, weiter'); y = 116; }
 WandExport.sheetSteps(kit, page, y + 22, steps);
 const a4 = doc.getPages();                                   // numbered at the end: "1 / 30" counts the sheets too
 for (const [i, b] of bands.entries()) for (const [n, s] of b.sheets.entries()) {
-const PW = mmToPt(T.pageW), PH = mmToPt(T.pageH), M = mmToPt(T.margin), p = doc.addPage([PW, PH]), X = mm => M + mmToPt((mm - s.from) * corrX), Y = mm => M + mmToPt((mm - b.top) * corrY);
+const PW = mmToPt(T.pageW), PH = mmToPt(T.pageH), M = mmToPt(T.margin), p = doc.addPage([PW, PH]), X = mm => M + mmToPt((mm - s.from) * corr.x), Y = mm => M + mmToPt((mm - b.top) * corr.y);
 const line = (x1, y1, x2, y2, color, width, dash) => kit.svg(p, `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
 line(M, Y(b.lineMm), PW - M, Y(b.lineMm), S.ink, 0.8);
 kit.text(p, `Diese Linie: ${len(b.lineFloorMm)} über dem Boden`, X(s.label.mm), Y(b.lineMm) + (s.label.below ? 13 : -6), { size: 8.5 });

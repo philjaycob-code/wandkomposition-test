@@ -44,6 +44,10 @@ WandLedge.leaves = function (s) {
 const on = (s.ui && s.ui._ledge) || {};
 return s.frames.filter(f => { const m = f.locked && on[f.id], z = m && WandLedge.list(s).find(q => q.id === m.ledge); return z && (z.x !== m.zx || z.y !== m.zy); });
 };
+WandLedge.holds = function (f, s) {
+const m = !f.locked && s.ui && s.ui._ledge && s.ui._ledge[f.id];
+return (m && WandLedge.list(s).find(z => z.id === m.ledge)) || null;
+};
 WandLedge.follow = function (s) {
 const on = s.ui && s.ui._ledge;
 if (!on) return;

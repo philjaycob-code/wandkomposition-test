@@ -59,22 +59,23 @@ return controls.sort((a, b) => a.distanceMm - b.distanceMm).slice(0, 12);
 };
 const _npKnown = model => model.frames.filter(f => !WandExport.openFrames(model).includes(f));      // distances only between holes that are known
 const _npPoint = r => r.point + (!r.gap && r.statusId !== 'measured' && !r.edgeOnly ? ' ~' : '');
-function _npCells(r, len) {
+function _npCells(r, len, model) {
 const line = '<span class="fill"></span>';
 if (r.hangs) return '<td colspan="4">Hängt schon, kein Loch nötig</td>';
 if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(r.gapText)}</td>`;
-return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${len(WandExport.upTo(r).edgeMm)} + ${line} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
+const up = r.gap ? WandExport.upSum(r, model) : null;
+return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.gap ? `${up.less ? `${line} − ${len(up.mm)}` : `${len(up.mm)} + ${line}`} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
-const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`, by = WandExport.hookBy(model, units);
-const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
+const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
+const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.sourceOf(model)?.allFrames ? null : WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
-WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.',
+...(compX == null ? [] : [WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.']),      // with a gallery rail only a part of the pictures is here
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
-...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.hookText(model, units), WandExport.overlapNote(model)].filter(Boolean),
-...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? [`Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. ${WandExport.sumText(model)}`] : []),
-!by ? 'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.' : `Jede Stelle nach der Tabelle messen und mit Malerklebeband markieren. ${WandExport.hookBesideLedge(model) ? 'Bei den Bildern kommt das Loch' : 'Das Loch kommt'} ${by} höher. Noch nicht bohren.`,
+...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.hookText(model, units), WandExport.railText(model), WandExport.overlapNote(model)].filter(Boolean),
+...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? [`Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.${WandExport.hookInSum(model, units)}`] : []),
+'Jedes Loch nach der Tabelle messen und mit Malerklebeband markieren. Noch nicht bohren.',
 'Mindestens zwei Kontrollmasse zwischen den Löchern nachmessen, waagrecht mit der Wasserwaage.',
 'Wand mit dem Ortungsgerät prüfen. Erst dann bohren.'] };
 }
@@ -107,7 +108,7 @@ ${open ? `<div class="note"><b>${_esc(model.plan.title)}.</b> Aufhängung: ${_es
 <ol>${steps.map(t => `<li>${_esc(t)}</li>`).join('')}</ol>
 <h3>Loch für Loch</h3>
 <table><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th><th>Ab links${u ? ` (${u})` : ''}</th><th>Ab Boden${u ? ` (${u})` : ''}</th><th>Ab rechts${u ? ` (${u})` : ''}</th><th>Ab Decke${WandExport.anySlope(rows) ? ' oder Schräge' : ''}${u ? ` (${u})` : ''}</th></tr></thead><tbody>
-${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${WandExport.risky(r) ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len)}</tr>`).join('\n')}
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${WandExport.risky(r) ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len, model)}</tr>`).join('\n')}
 </tbody></table>
 ${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
@@ -128,7 +129,7 @@ let page = await WandExport.sheetPage(doc, kit, 'Messen *ohne* Drucker'), y = 12
 for (const t of ['Massband', 'Bleistift', 'Wasserwaage oder Laser', 'Malerklebeband']) { const w = kit.width(t, { size: 10 }) + 22; kit.box(page, x, y - 14, w, 22, S.pale, 11); kit.text(page, t, x + 11, y + 0.5, { size: 10 }); x += w + 7; }
 y += 24;
 kit.box(page, S.m, y, cw, 276, S.pale, 16);
-const pw = cw - 46, maxH = 214, k = Math.min(pw / model.wall.widthMm, maxH / model.wall.heightMm), px = S.m + 23 + (pw - model.wall.widthMm * k) / 2, known = !WandExport.openFrames(model).some(f => f.sizeAssumed), apart = known && Math.abs(wallX - compX) > 5;
+const pw = cw - 46, maxH = 214, k = Math.min(pw / model.wall.widthMm, maxH / model.wall.heightMm), px = S.m + 23 + (pw - model.wall.widthMm * k) / 2, known = compX != null && !WandExport.openFrames(model).some(f => f.sizeAssumed), apart = known && Math.abs(wallX - compX) > 5;
 WandExport.drawWallPlan(kit, page, model, S.m + 23, y + 34, pw, maxH, { rows, units, guides: apart ? [{ mm: wallX, color: S.ink, dash: WandBrand.studio() ? '1.5 3' : null }, { mm: compX, color: S.blue }] : [{ mm: wallX, color: S.blue }] });
 const mid = (mm, label, color, side) => { const lx = px + mm * k; kit.text(page, label, lx + (side < 0 ? -5 : side > 0 ? 5 : 0), y + 22, { size: 8.5, font: 'bold', color, align: side < 0 ? 'right' : side > 0 ? 'left' : 'center' }); };
 if (apart) { const s = compX > wallX ? -1 : 1; mid(wallX, 'Wandmitte', S.ink, s); mid(compX, 'Mitte der Bilder', S.blue, -s); } else mid(wallX, known ? 'Mitte von Wand und Bildern' : 'Wandmitte', S.blue, 0);

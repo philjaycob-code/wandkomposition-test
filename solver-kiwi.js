@@ -188,12 +188,13 @@ if (opts.side && pp !== opts.toward[p.id] && ovX <= 0 && ovY <= 0) {      // it 
 const to = opts.toward[p.id], dx = pp.x < r.x ? to.x + p.width - r.x : r.x + r.width - to.x, dy = pp.y < r.y ? to.y + p.height - r.y : r.y + r.height - to.y;
 if (opts.corner ? opts.corner === 'x' : dx <= dy) ovY = 1; else ovX = 1;
 }
+const wide = grown(p.id) && ((k, size) => (pp[k] < r[k] ? r[k] - p[size] < Math.min(0, p[k]) - 0.005 : r[k] + r[size] > Math.max(s.wall[size] - p[size], p[k]) + 0.005));
 let e = null;                                      // by a hair over the edge is still beside it: the next arrow key must not go in
 if (ovY > 0 && ovX <= 1e-6) e = pp.x < r.x ? new K.Expression([-1, v[p.id].x], r.x - p.width)
 : new K.Expression(v[p.id].x, -(r.x + r.width));
 else if (ovX > 0 && ovY <= 1e-6) e = pp.y < r.y ? new K.Expression([-1, v[p.id].y], r.y - p.height)
 : new K.Expression(v[p.id].y, -(r.y + r.height));
-if (e) solver.addConstraint(new K.Constraint(e, Op.Ge, 0, ORDER));
+if (e && !(wide && wide(...(ovY > 0 && ovX <= 1e-6 ? ['x', 'width'] : ['y', 'height'])))) solver.addConstraint(new K.Constraint(e, Op.Ge, 0, ORDER));
 }
 }
 }

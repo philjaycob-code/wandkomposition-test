@@ -65,6 +65,7 @@ text.hidden = true;
 box.hidden = false;
 const home = !!(window.WandHome && WandHome.on());
 box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span><span class="iez-name">${escHtml(z.label)}</span>${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
+    ${home ? _ledgeSlope(z) : ''}
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
       <dt>Art</dt><dd>${escHtml(k.label)}</dd>
       <dt>Breite × Höhe</dt><dd>${f(z.width)} × ${f(z.height)}</dd>
@@ -129,10 +130,14 @@ return select('Modell', 'look:design', o.designs, look.design)
 + (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
 + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
+function _ledgeSlope(z) {
+const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z) : { cm: 0 };
+return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die Leiste nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
+}
 function _ledgeText(z) {
 const on = WandLedge.standing(z, state.frames), n = on.length, go = on.filter(f => !f.locked).length;
 const stand = `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf`, come = m => `${m === 1 ? 'kommt' : 'kommen'} beim Verschieben mit`;
-return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
+return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandShape.noHoles(z) ? (window.WandHome && WandHome.on() && _ledgeSlope(z) ? '' : escHtml(WandShape.noHoles(z))) : WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
 function setZoneBoards(z, n) {
 const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
@@ -245,7 +250,7 @@ if (seen(z)) out += `<g class="zone-look" pointer-events="none">${z.kind === 'ni
 if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;      // no ring: it glows (home-glow.js)
 else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;
 if (!seen(z)) top += `<text x="${p.x + 4}" y="${h >= 19 ? p.y + 14 : p.y - 4}" font-size="11" font-family="system-ui" fill="${k.color}" font-weight="600" pointer-events="none">${escHtml(z.label)}</text>`;
-if (state.showDrillPoints && screwsShown(z)) for (const s of WandLedge.screws(z)) {
+if (state.showDrillPoints && screwsShown(z)) for (const s of _noHoles(z) ? [] : WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
 top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
 }
@@ -286,7 +291,7 @@ const inside = h >= fs + 8 && w >= Math.min(140, z.label.length * fs * 0.6 + 8);
 const ty = inside ? p.y + fs + 3 : p.y - 4;
 out += `<text x="${p.x + 4}" y="${ty}" font-size="${fs}" font-family="system-ui" fill="${k.color}" ` +
 `font-weight="${sel ? 700 : 600}" pointer-events="none">${escHtml(z.label)}</text>`;
-if (state.showDrillPoints) for (const s of WandLedge.screws(z)) {
+if (state.showDrillPoints) for (const s of _noHoles(z) ? [] : WandLedge.screws(z)) {
 const q = toSvg(s.x, s.y);
 out += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
 }
@@ -912,6 +917,7 @@ sel.innerHTML = _zoneKindOptions('furniture');
 btn.addEventListener('click', () => addZone(sel.value));
 const box = document.getElementById('inspector-empty-zone');
 box?.addEventListener('click', e => {
+if (e.target.closest('[data-slope-under]')) { const z = WandZones.list(state).find(q => q.id === (state.ui || {}).selectedZoneId); if (z) { WandShape.under(z); _commitZones(); } return; }
 const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
 if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
 _commitZones();

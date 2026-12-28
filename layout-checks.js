@@ -280,7 +280,7 @@ pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
 if (window.WandShape && WandShape.slope(s.wall)) {
 const out2 = [];
 const hung = f => WandChecks.onlyWarns() && !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s));      // it hangs: only said, as on an opening
-for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungOutsideText([{ i: f, by: 'slope', over: o.cm }]) : `„${f.name}“ ragt über die Schräge: die Ecke ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
+for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungOutsideText([{ i: f, by: 'slope', over: o.cm }]) : `„${f.name}“ ragt über die Schräge: ${f.shape === 'circle' || f.shape === 'oval' ? 'der Rand' : 'die Ecke'} ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
 for (const z of window.WandLedge ? WandLedge.list(s) : []) { const m = WandShape.misfit(z, s.wall, WandLedge.screws(z)); if (m) out2.push({ frameIds: [], severity: hung(z) ? 'warning' : 'error', message: WandShape.misfitText(m, `„${z.label}“`, true), residual: m.cm || 0 }); }
 const fails = out2.some(q => q.severity === 'error');
 out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });

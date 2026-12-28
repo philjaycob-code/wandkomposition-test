@@ -216,7 +216,7 @@ tx += w + 18;
 }
 let ty = y + 10;
 for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${options.model && WandExport.slopeAt(options.model, p.originXcm * 10) ? `${num(options.model.wall.heightMm / 10 - p.originYcm)} vom Boden` : `${num(p.originYcm)} von der Decke`}.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
-strips ? (WandBrand.studio() ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die grünen Kreuze genau übereinander liegen.' : 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.') : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : '', WandExport.hookText(options.model, options.units), options.model ? WandExport.overlapNote(options.model) : ''].filter(Boolean)) {
+strips ? (WandBrand.studio() ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die grünen Kreuze genau übereinander liegen.' : 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.') : '', options.strategyLabel && !strips ? `Empfohlenes Format: ${options.strategyLabel}.` : '', WandExport.hookText(options.model, options.units), ...(options.model ? [WandExport.overlapNote(options.model), WandExport.railText(options.model)] : [])].filter(Boolean)) {
 for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
 }
 y = Math.max(y + h, ty) + 24;
@@ -299,7 +299,7 @@ const t = `${_ioLen(d.fromLeftWallMm, units)} ${WandExport.sides(model).left}`, 
 const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`), red = { size: 9, color: S.alarm };
 holes.push({ x, y, side: right ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, labels: [WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, ...red, font: 'bold' }] : []), { t, ...red }, { t: t2, ...red }], 11, [tx, y + 14, al], true), ...(risk ? [WandExport.holeLabel(kit, page, [{ t: WandExport.riskLabel(risk), ...red, font: 'bold' }], 11, [x, y + 42, 'center'], true)] : [])] });
 }
-const area = { top: Y(b.minY), bottom: Y(b.maxY) };
+const all = WandExport.getCompositionBounds(WandExport.printBoxes(model)), area = { top: Y(all.minY), bottom: Y(all.maxY) };      // the crosses, too: one can lie above its picture
 busy.push(WandExport.templateFootBox(page, area));
 WandExport.drawHoles(kit, page, holes, busy, [6, 6, W - 6, H - 6], 12);
 return area;
@@ -313,7 +313,7 @@ if (model.room) kit.text(page, `Wand ${model.room.letter}`, Math.min(W - 24, 560
 kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
 WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
 kit.text(page, 'Mit 100 % drucken, nicht skalieren  ·  Print at actual size', x, y + 90, { size: 9 });
-if (model.frames.some(f => WandExport.knownHoles(f).length)) kit.text(page, WandExport.hookText(model, units, true), Math.min(W - 24, 560), y + 90, { size: 9, font: 'bold', color: S.alarm, align: 'right' });
+if (model.frames.some(f => WandExport.knownHoles(f).length)) kit.text(page, WandExport.hookText(model, units), Math.min(W - 24, 560), y + 90, { size: 9, font: 'bold', align: 'right' });
 };
 WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
 await WandExport.ensurePdfLib();
@@ -329,10 +329,10 @@ if (formatId === 'ROLL_CUSTOM' && !WandExport.isValidCustomRollWidthMm(customRol
 throw new Error(`Ungültige Rollenbreite. Bitte Wert zwischen ${WandExport.ROLL_CUSTOM_MIN_MM} und ${WandExport.ROLL_CUSTOM_MAX_MM} mm eingeben.`);
 }
 const model = exportModel;      // see the head of this file: no printer correction here
-if (!model.frames || model.frames.length === 0) {
+if (!model.frames || !WandExport.printItems(model).length) {
 throw new Error('Keine Bilder zu exportieren.');
 }
-const _sharedPb = WandExport.calculatePrintBounds(WandExport.printItems(model), {
+const _sharedPb = WandExport.calculatePrintBounds(WandExport.printBoxes(model), {
 paddingMm,
 wallMm: model.wall ? { widthMm: model.wall.widthMm, heightMm: model.wall.heightMm } : null,
 });
@@ -411,7 +411,7 @@ const page = pdfDoc.addPage([mmToPt(strip.widthMm), mmToPt(strip.heightMm)]), W 
 const area = WandExport.drawTemplateSheet(kit, page, model, rows, strip.minX, strip.minY, units);
 for (const x of [strip.overlapLeftMm ? strip.overlapLeftMm : 0, strip.overlapRightMm ? strip.widthMm - strip.overlapRightMm : 0].filter(Boolean)) kit.svg(page, `<path d="M${mmToPt(x)} 0L${mmToPt(x)} ${H}" fill="none" stroke="${S.blue}" stroke-width="0.7" stroke-dasharray="6 4"/>`);
 for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) kit.svg(page, `<circle cx="${mmToPt(x - strip.minX)}" cy="${H * t}" r="${mmToPt(1.2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${mmToPt(x - strip.minX - 2.3)} ${H * t}L${mmToPt(x - strip.minX + 2.3)} ${H * t}M${mmToPt(x - strip.minX)} ${H * t - mmToPt(6)}L${mmToPt(x - strip.minX)} ${H * t + mmToPt(6)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
-await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}`, `Beginnt ${_ioWith(strip.minX, units)} ${WandExport.sides(model).left}  ·  ${info}`, units);
+await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}, 1:1  ·  Beginnt ${_ioWith(strip.minX, units)} ${WandExport.sides(model).left}  ·  ${info}`, units);
 }
 foot(); kit.finish();
 return await pdfDoc.save();
