@@ -16,6 +16,7 @@ measured:   'gemessen',
 estimated:  'geschätzt',
 unmeasured: 'nicht gemessen',
 'edge-only': 'nur Rahmenkante',
+glued:      'geklebt',                     // a poster (kind.js): nothing is missing there
 standing:   'steht auf der Leiste',
 invalid:    'ungültig',
 hung:       'hängt schon',                 // only in the plan's model (export-model.js), never of a frame
@@ -68,7 +69,7 @@ WandHardware.frameStatus = function (f, s) {          // s: the wall's state, wh
 if (f && window.WandLedge && WandLedge.under(f, s)) return 'standing';
 const hw = f && f.hardware;
 if (!hw) return 'unmeasured';
-if (hw.type === 'edge-only') return 'edge-only';
+if (hw.type === 'edge-only') return window.WandKind && WandKind.glued(f) ? 'glued' : 'edge-only';
 const mounts = (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
 if (!mounts.every(m => WandHardware.inside(f, m, 'x') && WandHardware.inside(f, m, 'y', hw.type))) return 'invalid';
 if (!WandHardware.isMeasured(f)) return 'unmeasured';
@@ -98,10 +99,10 @@ const problems = [];
 for (const f of frames || []) {
 const st = WandHardware.frameStatus(f, s);
 counts[st] = (counts[st] || 0) + 1;
-if (st !== 'measured' && st !== 'standing') problems.push({ frameId: f.id, name: f.name || f.id, status: st });
+if (st !== 'measured' && st !== 'standing' && st !== 'glued') problems.push({ frameId: f.id, name: f.name || f.id, status: st });
 }
 const total = (frames || []).length;
-const valid = counts.measured + counts.estimated + (counts.standing || 0);
+const valid = counts.measured + counts.estimated + (counts.standing || 0) + (counts.glued || 0);
 return { kind: total > 0 && valid === total ? 'drill' : 'frame-edge', counts, total, problems };
 };
 WandHardware.planTitle = function (kind) {
@@ -109,7 +110,7 @@ return kind === 'drill' ? 'Bohrplan' : 'Rahmenkanten-Plan';
 };
 WandHardware.summaryText = function (summary) {
 const parts = [];
-for (const k of ['measured', 'estimated', 'unmeasured', 'edge-only', 'standing', 'invalid']) {
+for (const k of ['measured', 'estimated', 'unmeasured', 'edge-only', 'glued', 'standing', 'invalid']) {
 if (summary.counts[k]) parts.push(`${summary.counts[k]} ${WandHardware.STATUS_LABELS[k]}`);
 }
 return parts.join(' · ') || 'keine Bilder';

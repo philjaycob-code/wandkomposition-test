@@ -646,6 +646,14 @@ pic.position.z = depth + 0.05;
 g.add(body, pic);
 return g;
 }
+if (f.bare) {
+const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(f.width, f.height, depth), mat(f.bare === 'canvas' ? '#ece7dc' : '#ffffff', { roughness: 0.95 })));
+body.position.z = depth / 2;
+const pic = new THREE.Mesh(new THREE.PlaneGeometry(f.width, f.height), this._imageMaterial(f, f.width, f.height));
+pic.position.z = depth + 0.05; pic.receiveShadow = true; pic.name = 'picture';
+g.add(body, pic);
+return g;
+}
 const bars = [
 [f.width, bar, 0, f.height / 2 - bar / 2],
 [f.width, bar, 0, -f.height / 2 + bar / 2],

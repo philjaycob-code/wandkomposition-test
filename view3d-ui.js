@@ -34,7 +34,8 @@ imageUrl: (state.showImages !== false && typeof getFrameImageUrl === 'function')
 sizeLabel: WandUnits.formatDimensions(f.width, f.height),
 ledgeDepth: (l => l ? l.furniture.depthCm : null)(window.WandLedge ? WandLedge.under(f, d) : null),
 back: (n => (n ? n.niche.depthCm : 0))(window.WandShape ? WandShape.nicheOf(f, d.wall) : null),          // hangs at the back of a niche (W2)
-depth: (ft && ft.depthCm) || D.frameDepthCm,
+...(WandKind.bare(f) ? { bare: WandKind.of(f) } : {}),                  // no moulding (kind.js)
+depth: WandKind.DEPTH_CM[WandKind.of(f)] || (ft && ft.depthCm) || D.frameDepthCm,
 profile: f.look ? f.look.barCm : (ft && ft.profileCm) || D.frameProfileCm,          // F3: this picture's own moulding
 ...(f.look ? (p => ({ imageWidth: p.width, imageHeight: p.height }))({ width: f.width - 2 * (f.look.barCm + f.look.matCm), height: f.height - 2 * (f.look.barCm + f.look.matCm) }) : {}),
 profileColor: (window.WandCard && WandCard.moulding(f)) || (ft && ft.colorHex) || D.frameProfileColor,

@@ -127,6 +127,17 @@ html[data-app="home"] .panel-right #home-card .hc-step .hc-value input:focus { c
 html[data-app="home"] #home-card .hc-step .hc-value:has(input:enabled) { position: relative; }
 html[data-app="home"] #home-card .hc-step .hc-value:has(input:enabled)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px 6px); background-position-x: var(--pulled, 0); opacity: 0.7; pointer-events: none; }      /* as in "Dein Raum": this figure can be pulled */
 html[data-app="home"] #home-card[data-pull] { cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+/* Job 30: posters and canvases. */
+html[data-app="home"] .hs-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 8px; padding: 4px; border-radius: 14px; background: var(--quiet); }
+html[data-app="home"] .hs-seg button { min-width: 0; min-height: 44px; margin: 0; padding: 0 4px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 400 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .hs-seg[hidden] { display: none; }
+@media (max-width: 340px) { html[data-app="home"] .hs-seg button { font-size: 12px; letter-spacing: -0.03em; } }
+html[data-app="home"] .hs-seg button[aria-pressed="true"] { background: var(--card); color: var(--blue); font-weight: 500; }
+html[data-app="home"] #hc-look[hidden], html[data-app="home"] #home-card [data-sub][hidden], html[data-app="home"] #home-card .hc-tile[hidden], html[data-app="home"] #home-card .hc-forall[hidden] { display: none; }
+html[data-app="home"] #home-card[data-kind="poster"] #hc-exact { display: none; }      /* frame type, hangers: nothing there is about paper on the wall */
+html[data-app="home"] :is(.hc-kind-frame, .hc-kind-poster, .hc-kind-canvas) { display: block; box-sizing: border-box; width: 18px; height: 22px; border: 3px solid currentColor; }
+html[data-app="home"] .hc-kind-poster { border: 1.25px dashed currentColor; }
+html[data-app="home"] .hc-kind-canvas { border: 1.25px solid currentColor; border-right-width: 4px; border-bottom-width: 4px; }
 /* What is left of the old panel (job 35): one part of it alone, opened from its place. */
 html[data-app="home"] body[data-home-view="settings"] .panel-left :is(#lt-tabs, #lt-search-wrap), html[data-app="home"] body[data-home-part="types"] .panel-left .panel-section:not(#section-types), html[data-app="home"] body[data-home-part="insight"] .panel-left .panel-section:not(:has(#insight-switch)) { display: none !important; }
 html[data-app="home"] #section-types #btn-ikea-catalog { display: none; }      /* it stands beside the way in here */

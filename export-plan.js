@@ -65,7 +65,7 @@ WandExport.drawFramed = async function (kit, page, f, x, y, k, src) {
 src = src || window.state;
 const live = src.frames.find(q => q.id === f.id) || {}, type = (live.frameTypeId && (src.frameTypes || []).find(t => t.id === live.frameTypeId)) || null;
 const round = f.shape === 'circle' || f.shape === 'oval', w = f.widthMm * k, h = f.heightMm * k;
-const bar = Math.min(((type && type.profileCm) || 2) * 10 * k, w / 4, h / 4), wood = (window.WandCard && WandCard.moulding(live)) || '#2b2b2e';
+const bare = WandKind.bare(live), bar = bare ? 0.6 : Math.min(((type && type.profileCm) || 2) * 10 * k, w / 4, h / 4), wood = (window.WandCard && WandCard.moulding(live)) || '#2b2b2e';
 const shape = (d, dx, dy, fill, extra = '') => kit.svg(page, round ? `<ellipse cx="${x + w / 2 + dx}" cy="${y + h / 2 + dy}" rx="${w / 2 - d}" ry="${h / 2 - d}" fill="${fill}" ${extra}/>` : `<rect x="${x + d + dx}" y="${y + d + dy}" width="${w - 2 * d}" height="${h - 2 * d}" fill="${fill}" ${extra}/>`);
 shape(0, 0.8, 1.4, '#000000', 'opacity="0.16"'); shape(0, 0, 0, wood); shape(bar, 0, 0, '#ffffff');
 const url = typeof getFrameImageUrl === 'function' ? getFrameImageUrl(live) : null;

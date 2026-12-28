@@ -203,6 +203,7 @@ return WandFrameTypes.findFrameType(id, state);
 return null;
 }
 function applyTypeToFrame(frame, typeId, orientation) {
+if (typeId) delete frame.kind;                             // a frame type makes it a framed picture (kind.js)
 frame.frameTypeId = typeId || null;
 if (orientation) frame.orientation = orientation;
 const ft = typeId ? getFrameType(typeId) : null;
@@ -2087,8 +2088,9 @@ const w = scale(f.width), h = scale(f.height);
 const isSel = state.selectedFrameIds.has(f.id);
 const marked = isSel && !(window.WandGlow && WandGlow.on());
 const asSeen = !!window.WandHome && WandHome.calm() && frameHasImage(f);
-const stroke = asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : marked ? '#4361ee' : escHtml(f.color);
-const sw = !asSeen && marked ? 2.5 : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
+const bare = WandKind.bare(f);                              // a poster, a canvas: it ends where the picture ends
+const stroke = bare && !marked ? (asSeen ? '#b9b4aa' : '#8d887e') : asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : marked ? '#4361ee' : escHtml(f.color);
+const sw = !asSeen && marked ? 2.5 : bare ? (WandKind.of(f) === 'canvas' ? 1.5 : 1) : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
@@ -2101,14 +2103,15 @@ const look = f.look && window.WandCard ? WandCard.look(f) : null, corner = look 
 const inset = look ? scale(look.bar + look.mat) : 0;
 const open = window.WandHome && WandHome.on() ? Math.max(0, corner - inset) : 0;      // very narrow all around: a square opening would stick out of the round corner
 const imageUrl = getFrameImageUrl(f);
-const bar = !(imageUrl && state.showImages) && window.WandHome && WandHome.on() && window.WandCard ? WandCard.moulding(f) : null, barW = Math.max(2, scale(1.4));
+const bar = !(imageUrl && state.showImages) && window.WandHome && WandHome.on() && window.WandCard && !bare ? WandCard.moulding(f) : null, barW = Math.max(2, scale(1.4));
 if (bar) html = html.replace('style="', `style="--moulding:${bar};--moulding-w:${barW};`);
+else if (bare) html = html.replace('style="', `style="--moulding:#8d887e;--moulding-w:${sw};`);      // an empty poster or canvas: its thin edge
 const outlineSvg = (fillAttr, opts = {}) => {
 const filter = opts.filter || '';
 if (isCirc) {
 return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 }
-return `<rect x="${x}" y="${y}" width="${w}" height="${h}"${corner ? ` rx="${corner}"` : ''} ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
+return `<rect x="${x}" y="${y}" width="${w}" height="${h}"${corner ? ` rx="${corner}"` : ''} ${fillAttr} stroke="${stroke}" stroke-width="${sw}"${bare && WandKind.of(f) === 'poster' && !(imageUrl && state.showImages) ? ' stroke-dasharray="5 4"' : ''} ${filter}/>`;
 };
 const selRing = () => {
 if (!marked) return '';
@@ -6127,6 +6130,7 @@ mountOffset: src.mountOffset,
 mounts:      src.mounts ? JSON.parse(JSON.stringify(src.mounts)) : null,
 hardware:    _asksForNail() ? WandHardware.copied(src.hardware) : src.hardware ? { ...src.hardware } : null,
 ...(src.look ? { look: { ...src.look } } : {}),
+...(src.kind ? { kind: src.kind } : {}),
 shape:       src.shape,
 ...(src.assumedSize ? { assumedSize: { ...src.assumedSize } } : {}),
 weightKg:    src.weightKg != null ? src.weightKg : null,

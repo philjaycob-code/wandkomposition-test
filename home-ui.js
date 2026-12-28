@@ -104,21 +104,22 @@ WandHome._big = false;        // the sheet pulled up
 WandHome.phone = () => matchMedia('(max-width: 760px)').matches;          // upright
 WandHome.small = () => WandHome.on();
 WandHome.SIZES = [[13, 18], [21, 30], [30, 40], [40, 50], [50, 70], [70, 100], [21, 29.7, 'A4']];
-WandHome.addFrame = function (w, h, type) {
-const pw = w, ph = h, edge = type ? 0 : 2 * WandCard.look({}).bar;                // a size means the picture, the moulding goes around it (job 33); a kind of frame says its outside itself
+WandHome.addFrame = function (w, h, type, kind = 'frame') {
+const pw = w, ph = h, edge = type || kind !== 'frame' ? 0 : 2 * WandCard.look({}).bar;                // a size means the picture, the moulding goes around it (job 33); a kind of frame says its outside itself
 w += edge; h += edge;
 if (!WandPlan.allowFrames(1)) return null;
 const at = WandHang.spot(w, h);
-if (!at) { WandImagePool._toast('An der Wand ist kein Platz mehr für diesen Rahmen.'); return null; }
+if (!at) { WandImagePool._toast('An der Wand ist kein Platz mehr für diese Grösse.'); return null; }
 if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
-const f = createFrame({ name: `Rahmen ${state.frames.length + 1}`, x: at.x, y: at.y, width: w, height: h,
+const f = createFrame({ name: `${WandKind.WORD[kind]} ${state.frames.length + 1}`, x: at.x, y: at.y, width: w, height: h,
 orientation: w > h ? 'landscape' : 'portrait', shape: w === h ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(h / 4)) });
 state.frames.push(f);
 if (type) applyTypeToFrame(f, type.id, f.orientation);
+if (kind !== 'frame') WandKind.dress(f, kind);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-WandImagePool.showUndoToast(type ? `Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : `Rahmen für ${WandUnits.formatDimensions(pw, ph)} ist an der Wand. Aussen misst er ${WandUnits.formatDimensions(w, h)}.`, () => undo(), 6000);
+WandImagePool.showUndoToast(kind !== 'frame' ? `${WandKind.WORD[kind]} ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : type ? `Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : `Rahmen für ${WandUnits.formatDimensions(pw, ph)} ist an der Wand. Aussen misst er ${WandUnits.formatDimensions(w, h)}.`, () => undo(), 6000);
 return f;
 };
 WandHome._emptyChosen = function () {
@@ -175,15 +176,27 @@ const text = `Bild antippen, es kommt in „${f.name}“.`;
 if (note.textContent !== text) note.textContent = text;
 };
 const _whTypes = () => { const g = WandFrameTypes.findFrameTypesGroupedBySource(state); return [...(g.project || []), ...(g.user || [])]; };
+const _whSeg = (act, now, list, label) => `<div class="hs-seg" role="group" aria-label="${label}">${list.map(([id, t]) => `<button type="button" data-home="${act}:${id}" aria-pressed="${id === now}">${t}</button>`).join('')}</div>`;
+const _whOwn = what => `<form class="hs-own" id="hs-own" novalidate><label>${what}breite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
+        <label>${what}höhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>`;
+WandHome._bare = 'poster';          // what the sheet "Poster" makes: 'poster' | 'canvas'
+WandHome._as = 'frame';             // what a new picture of the pool comes in, when no empty one waits
 function _whSheet(kind) {
+if (kind === 'poster') {
+const k = WandHome._bare, own = WandHome._ownSize, sizes = WandUnits.isImperial() ? WandCard.FORMATS_INCH.map(([a, b]) => [a * 2.54, b * 2.54, `${a}×${b}`]) : WandKind.SIZES[k];
+return `${_whSeg('bare', k, [['poster', 'Poster'], ['canvas', 'Leinwand']], 'Art')}
+      <div class="hs-sizes" role="group" aria-label="Grösse">${sizes.map(([w, h, name]) => `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${WandKind.WORD[k]} ${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
+        <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
+      ${own ? _whOwn(k === 'poster' ? 'Poster' : 'Bild') : ''}
+      <p class="hs-note">${k === 'poster' ? 'Ein Poster wird geklebt und braucht kein Loch. Das Bild kommt später hinein.' : 'Eine Leinwand hat keinen Rahmen und braucht einen Aufhänger. Das Bild kommt später hinein.'}</p>`;
+}
 if (kind === 'frames') {
 const own = WandHome._ownSize;
 return `<p class="hs-label" id="hs-sizes-label">Bildgrösse antippen, der Rahmen kommt an die Wand</p>
       <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
 `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
-      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Bildbreite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
-        <label>Bildhöhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
+      ${own ? _whOwn('Bild') : ''}
       <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>
       ${_whTypes().length ? `<div class="hs-types" role="group" aria-label="Eigene Rahmen">${_whTypes().map(t => `<button type="button" class="hs-size" data-home="type:${escHtml(t.id)}" title="${escHtml(t.name)}" aria-label="${escHtml(`${t.name}, ${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)}`)}"><span>${escHtml(t.name)}</span></button>`).join('')}</div>` : ''}
       <div class="hs-kinds"><button type="button" class="btn btn-secondary" data-home="click:btn-ikea-catalog">IKEA-Rahmen</button><button type="button" class="btn btn-secondary" data-home="part:types">Eigene Rahmen</button></div>`;
@@ -191,12 +204,12 @@ return `<p class="hs-label" id="hs-sizes-label">Bildgrösse antippen, der Rahmen
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
 return `<div class="hs-acts"><button type="button" class="btn btn-secondary" data-home="motifs">Werke aus Museen</button>
-      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div><div class="hs-pool" id="hs-pool"></div>`;
+      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div>${_whSeg('as', WandHome._as, [['frame', 'Im Rahmen'], ['poster', 'Als Poster'], ['canvas', 'Auf Leinwand']], 'So kommen neue Bilder an die Wand')}<div class="hs-pool" id="hs-pool"></div>`;
 }
 if (kind === 'ideas') return WandIdeas.html();
 return `<div class="hs-menu" id="hs-menu"></div>`;
 }
-const _WH_TITLE = { frames: 'Rahmen', pictures: 'Deine Bilder', menu: 'Mehr', ideas: 'Ideen' };
+const _WH_TITLE = { frames: 'Rahmen', poster: 'Poster', pictures: 'Deine Bilder', menu: 'Mehr', ideas: 'Ideen' };
 WandHome.tool = function (kind, quiet) {
 if (kind === 'templates') { WandIdeas.show('vorlagen'); return; }
 if (kind === 'furniture') { WandHome.tool(null); WandFurnitureUI.open(); return; }
@@ -401,9 +414,9 @@ pick.title = v ? v.name : 'Deine Wand';
 }
 const grab = document.querySelector('.home-sheet-grab');
 if (grab) grab.setAttribute('aria-label', WandHome._big ? 'Blatt kleiner' : 'Blatt grösser');
-if (WandHome._sheet === 'frames') {
+if (WandHome._sheet === 'frames' || WandHome._sheet === 'poster') {
 const own = document.querySelector('[data-home="own-size"]');
-if (own && own.getAttribute('aria-expanded') !== String(!!WandHome._ownSize)) document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('frames');
+if (own && own.getAttribute('aria-expanded') !== String(!!WandHome._ownSize)) document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet(WandHome._sheet);
 }
 for (const [id, html] of [['home-start', _whStart()], ['home-ask', _whAsk()]]) {
 const el = document.getElementById(id);
@@ -418,6 +431,7 @@ if (window.WandCard) WandCard.update();
 if (window.WandList && document.getElementById('home-list')) WandList.update();
 if (window.WandFull) WandFull.bar();
 if (window.WandRoomPage) WandRoomPage.draw();
+for (const b of document.querySelectorAll('#home-sheet .hs-seg')) if (b.querySelector('[data-home^="as:"]')) b.hidden = WandMotifs.emptyFrames().length > 0;      // an empty one is filled first, as what it is
 if (WandHome._sheet === 'pictures') {                 // the pictures stay in view on a computer: what hangs, and what waits, is said anew
 const key = [state.imageAssets.length, ...state.frames.map(f => f.imageAssetId || '').sort()].join('|');
 if (WandHome._poolKey !== key) { WandHome._poolKey = key; WandImagePool.renderStrip(); }
@@ -433,7 +447,9 @@ else if (what.startsWith('tool:')) WandHome.tool(WandHome._sheet !== what.slice(
 else if (what === 'sheet-close') WandHome.tool(null);
 else if (what === 'sheet-size') { WandHome._big = !WandHome._big; WandHome.update(); }
 else if (what.startsWith('type:')) { const t = _whTypes().find(q => q.id === what.slice(5)); if (t) WandHome.addFrame(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide, t); }
-else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h); }
+else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h, null, WandHome._sheet === 'poster' ? WandHome._bare : 'frame'); }
+else if (what.startsWith('bare:')) { WandHome._bare = what.slice(5); document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('poster'); document.querySelector(`[data-home="${what}"]`).focus({ preventScroll: true }); }
+else if (what.startsWith('as:')) { WandHome._as = what.slice(3); for (const b of document.querySelectorAll('[data-home^="as:"]')) b.setAttribute('aria-pressed', String(b.dataset.home === what)); }
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); if (WandHome._sheet === 'menu' && id !== 'btn-redo') WandHome.tool(null); document.getElementById(id)?.click(); }
 else if (what === 'motifs') WandMotifs.open();
@@ -549,7 +565,7 @@ if (b) WandHome.act(b.dataset.home);
 });
 const dock = document.createElement('nav');
 dock.id = 'home-dock'; dock.className = 'home-dock'; dock.setAttribute('aria-label', 'Werkzeuge');
-dock.innerHTML = '<div class="home-tools">' + [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['furniture', 'furniture', 'Möbel'], ['ideas', 'ideas', 'Ideen']]
+dock.innerHTML = '<div class="home-tools">' + [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['poster', 'poster', 'Poster'], ['furniture', 'furniture', 'Möbel'], ['ideas', 'ideas', 'Ideen']]
 .map(([k, i, t]) => `<button type="button" class="home-tool" data-home="tool:${k}">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('') + '</div>'
 + '<div class="zone-tabs" role="group" aria-label="Möbel einstellen">' + [['size', 'ruler', 'Grösse'], ['place', 'move', 'Lage']]
 .map(([k, i, t]) => `<button type="button" data-zone-tab="${k}" data-home="zone-tab:${k}" aria-pressed="false">${WandIcons.svg(i, 24)}<span>${t}</span></button>`).join('')
@@ -615,7 +631,7 @@ e.preventDefault();
 const wI = document.getElementById('hs-own-w'), hI = document.getElementById('hs-own-h');
 const w = WandUnits.getInputValue(wI), h = WandUnits.getInputValue(hI);
 for (const [i, v] of [[wI, w], [hI, h]]) if (!(v >= 5 && v <= 300)) { WandHome.fieldError(i, `Zwischen ${WandUnits.formatLength(5, 0)} und ${WandUnits.formatLength(300, 0)}.`, 'label'); i.select(); return; }
-if (WandHome.addFrame(w, h)) { WandHome._ownSize = false; WandHome.update(); }
+if (WandHome.addFrame(w, h, null, WandHome._sheet === 'poster' ? WandHome._bare : 'frame')) { WandHome._ownSize = false; WandHome.update(); }
 });
 sheet.addEventListener('keydown', e => { if (e.key === 'Escape' && WandHome._sheet) { e.stopPropagation(); WandHome.tool(null); } });
 document.getElementById('btn-header-more')?.addEventListener('click', e => {

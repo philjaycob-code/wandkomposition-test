@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 24;
+const SCHEMA_VERSION = 25;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -616,6 +616,11 @@ to: 24,
 name: 'measured-from',
 up() {},
 });
+SCHEMA_MIGRATIONS.push({
+to: 25,
+name: 'picture-kind',
+up() {},
+});
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';
 if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -806,6 +811,7 @@ const lk = f.look;
 if (lk && typeof lk === 'object' && Number(lk.barCm) >= 0.5 && Number(lk.barCm) <= 20 && Number(lk.matCm) >= 0 && Number(lk.matCm) <= 30) f.look = { barCm: Number(lk.barCm), matCm: Number(lk.matCm), round: !!lk.round }; else delete f.look;
 const as = f.assumedSize;
 if (as && as.width > 0 && as.width <= 500 && as.height > 0 && as.height <= 500) f.assumedSize = { width: Number(as.width), height: Number(as.height) }; else delete f.assumedSize;
+if (window.WandKind) WandKind.sanitize(f);              // poster, canvas; absent = framed (kind.js)
 if (!f.orientation || !['portrait','landscape'].includes(f.orientation)) {
 f.orientation = 'portrait';
 }

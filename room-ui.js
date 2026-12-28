@@ -42,7 +42,7 @@ const shape = a => round ? `<ellipse cx="${_ruNum(f.x + f.width / 2)}" cy="${_ru
 : `<rect x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}" ${a}/>`;
 if (mat) out += `${shape(`fill="${mat.colour}"`)}<image href="${escHtml(url)}" x="${_ruNum(f.x + mat.inset)}" y="${_ruNum(f.y + mat.inset)}" width="${_ruNum(f.width - 2 * mat.inset)}" height="${_ruNum(f.height - 2 * mat.inset)}" preserveAspectRatio="xMidYMid slice"/>`;
 else out += url ? `<clipPath id="${id}">${shape('')}</clipPath><image href="${escHtml(url)}" x="${_ruNum(f.x)}" y="${_ruNum(f.y)}" width="${_ruNum(f.width)}" height="${_ruNum(f.height)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>` : shape('fill="#fff"');
-out += shape('fill="none" stroke="#2b2b2b" stroke-width="1.4"');
+out += shape(WandKind.bare(f) ? 'fill="none" stroke="#b9b4aa" stroke-width="0.6"' : 'fill="none" stroke="#2b2b2b" stroke-width="1.4"');
 });
 return out + `<rect class="room-veil" width="${u.width}" height="${u.height}"/>`;
 }

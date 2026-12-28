@@ -270,7 +270,7 @@ else if (url) {
 out += `<clipPath id="${id}">${shape('')}</clipPath>`
 + `<image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`;
 } else out += shape('fill="#fff"');
-out += shape(`fill="none" stroke="#2b2b2b" stroke-width="${line * 1.6}"`);
+out += shape(WandKind.bare(f) ? `fill="none" stroke="#b9b4aa" stroke-width="${line * 0.8}"` : `fill="none" stroke="#2b2b2b" stroke-width="${line * 1.6}"`);
 });
 return out + '</svg>';
 }

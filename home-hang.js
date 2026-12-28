@@ -69,6 +69,7 @@ const m = asset.motifId && window.WandMotifs ? WandMotifs.find(asset.motifId) : 
 const f = createFrame({ name: m ? m.title : `Bild ${state.frames.length + 1}`, x: cm(x), y: cm(y), ...size,
 orientation: size.width > size.height ? 'landscape' : 'portrait', shape: size.width === size.height ? 'square' : 'rectangle',
 mountOffset: Math.min(10, Math.round(size.height / 4)) });
+if (WandHome._as !== 'frame') WandKind.dress(f, WandHome._as);      // chosen in "Deine Bilder": as a poster, on canvas (kind.js)
 f.assumedSize = { ...size };                            // nobody measured it yet: WandHang.assumed
 state.frames.push(f);
 WandImagePool.applyAssetToFrame(asset.id, f.id, { commitHistory: false, silent: true });

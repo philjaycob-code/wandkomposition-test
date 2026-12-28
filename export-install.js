@@ -29,6 +29,7 @@ return `Punkt ${idx + 1}`;
 }
 function _ioHardwareLabel(f) {
 const t = f.hardware && f.hardware.type;
+if (f.hardware && f.hardware.status === 'glued') return 'geklebt';
 if (!t) return 'Standardwert';
 return window.WandHardware ? WandHardware.SHORT_LABELS[t] : t;
 }
@@ -83,6 +84,10 @@ return;
 if (!dps.length && (f.shape === 'circle' || f.shape === 'oval') && WandExport.slopeAt(model, f.xMm) - f.yMm > 0.5) {
 const x = f.xMm + f.widthMm / 2;
 rows.push({ ...base, point: 'Oberkante in der Mitte', edgeOnly: true, fromLeftMm: x, fromRightMm: wallW - x, fromTopMm: f.yMm, fromFloorMm: wallH - f.yMm, ...fromDatums(x, f.yMm) });
+return;
+}
+if (base.statusId === 'glued') {
+for (const [point, x] of [['Ecke oben links', f.xMm], ['Ecke oben rechts', f.xMm + f.widthMm]]) rows.push({ ...base, point, edgeOnly: true, fromLeftMm: x, fromRightMm: wallW - x, fromTopMm: f.yMm, fromFloorMm: wallH - f.yMm, ...fromDatums(x, f.yMm) });
 return;
 }
 if (!dps.length) {

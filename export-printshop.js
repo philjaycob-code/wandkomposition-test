@@ -416,7 +416,7 @@ await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
 { units, order: options.installOrder, country: options.country, kit });
 }
 const a4 = pdfDoc.getPages(), foot = () => WandExport.sheetFooters(kit, a4, model, units, pdfDoc.getPageCount());       // numbered once the large sheets are there too
-const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) - (plan.counts.hung || 0) - (plan.counts['edge-only'] || 0) : 0, short = open > 0 ? `${open} ${open === 1 ? 'Aufhängung' : 'Aufhängungen'} nicht gemessen` : '';      // a picture on a ledge needs none, nor does one that hangs
+const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) - (plan.counts.glued || 0) - (plan.counts.hung || 0) - (plan.counts['edge-only'] || 0) : 0, short = open > 0 ? `${open} ${open === 1 ? 'Aufhängung' : 'Aufhängungen'} nicht gemessen` : '';      // a picture on a ledge needs none, nor does one that hangs
 const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
 const info = [model.wall.plannedMm ? `Wand mit ${_ioWith(model.wall.widthMm, units)} gemessen` : '', name && name !== 'Unbenanntes Projekt' ? name : '', model.variant ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 const sheets = [], S = WandExport.SHEET, sheet = (wMm, hMm, minX, minY) => {

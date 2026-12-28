@@ -34,8 +34,9 @@ return WandRail.get(s).method === 'rail';
 };
 WandRail.toScrew = function (s) {
 if (!WandRail.isRail(s)) return s;
-if (!window.WandLedge || !WandLedge.list(s).length) return null;
-return Object.assign(Object.create(Object.getPrototypeOf(s)), s, { wall: { ...s.wall, hanging: { ...s.wall.hanging, method: 'drill' } }, frames: s.frames.filter(f => WandLedge.under(f, s)), allFrames: s.frames });      // a parked wall keeps its way to the project (room.js root)
+const glued = f => !!window.WandKind && WandKind.glued(f);      // a poster is glued beside the cords
+if (!(window.WandLedge && WandLedge.list(s).length) && !s.frames.some(glued)) return null;
+return Object.assign(Object.create(Object.getPrototypeOf(s)), s, { wall: { ...s.wall, hanging: { ...s.wall.hanging, method: 'drill' } }, frames: s.frames.filter(f => glued(f) || WandLedge.under(f, s)), allFrames: s.frames });      // a parked wall keeps its way to the project (room.js root)
 };
 WandRail.slope = function (s) {
 const wall = (s || window.state).wall, k = window.WandShape ? WandShape.slope(wall) : null;
@@ -97,7 +98,7 @@ message: `Die Schiene trägt ${fmt(railKgPerM)} kg pro Meter (${fmt(totalKg)} kg
 `erlaubt sind ${fmt(h.railMaxKgPerM)} kg pro Meter.` });
 }
 return { cordMaxKg: h.cordMaxKg, railMaxKgPerM: h.railMaxKgPerM, totalKg, railKgPerM,
-unknownFrames: frames.filter(f => WandRail.frameWeightKg(f, s) == null).map(f => f.name), overloads };
+unknownFrames: frames.filter(f => !(window.WandKind && WandKind.glued(f)) && WandRail.frameWeightKg(f, s) == null).map(f => f.name), overloads };
 };
 const _wrBeside = (slope, xCm, tol = 0) => { const by = slope ? Math.max(slope.from - xCm, xCm - slope.to) : 0; return by > Math.max(tol, 0.05) ? by : 0; };
 WandRail.noRail = function (s, tol = 0) {

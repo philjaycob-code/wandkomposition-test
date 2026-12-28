@@ -6,6 +6,7 @@ WandCard.SEEN_KEY = 'wandkomposition.ui.measureSeen';
 WandCard._exact = false;
 WandCard.frame = () => (state.selectedFrameIds.size === 1 && getFrame([...state.selectedFrameIds][0])) || null;
 WandCard.moulding = function (f) {
+if (WandKind.bare(f)) return '#cfc9bd';                    // no moulding: the quiet edge of paper or canvas
 const ok = c => /^#[0-9a-fA-F]{6}$/.test(c || '');
 const t = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 return ok(f.mouldingHex) ? f.mouldingHex : (t && ok(t.colorHex)) ? t.colorHex : null;
@@ -22,6 +23,7 @@ WandCard.MIN_PICTURE_CM = 5;
 WandCard.FORMATS = [[30, 40], [50, 70], [61, 91.5], [70, 100]];
 WandCard.FORMATS_INCH = [[12, 16], [16, 20], [18, 24], [24, 36]];
 WandCard.look = function (f) {
+if (WandKind.bare(f)) return { bar: 0, mat: 0, round: false };
 const t = f.frameTypeId && typeof getFrameType === 'function' ? getFrameType(f.frameTypeId) : null, own = f.look || {};
 const bar = Number.isFinite(own.barCm) ? own.barCm : (t && t.profileCm) || (window.Wand3D ? Wand3D.DEFAULTS.frameProfileCm : 2);
 let mat = Number.isFinite(own.matCm) ? own.matCm : 0;
@@ -54,7 +56,7 @@ if (!f) return false;
 if ('bar' in change && !(change.bar >= 0.5 && change.bar <= 20)) return false;
 if ('mat' in change && !(change.mat >= 0 && change.mat <= 30)) return false;
 const sized = 'bar' in change || 'mat' in change;
-const frames = (all ? state.frames : [f]).filter(x => !x.locked), back = _noteFrames();
+const frames = (all ? state.frames : [f]).filter(x => !x.locked && !WandKind.bare(x)), back = _noteFrames();
 const at = new Map(state.frames.map(x => [x, { x: x.x, y: x.y, width: x.width, height: x.height }]));
 let went = [];                                             // who went back onto the wall
 const put = some => { went = []; for (const x of some) {
@@ -131,7 +133,7 @@ return `<i class="hc-prev" aria-hidden="true" style="--col:${colour};--paper:${m
 };
 WandCard.SUBS = {
 bild: [['museum', 'Museum'], ['fotos', 'Deine Fotos']],
-rahmen: [['leiste', 'Leiste'], ['mat', 'Passepartout'], ['groesse', 'Grösse'], ['form', 'Form']],
+rahmen: [['leiste', 'Leiste'], ['mat', 'Passepartout'], ['groesse', 'Grösse'], ['form', 'Art']],
 lage: [['abstand', 'Abstände'], ['mitte', 'Mitte'], ['ausrichten', 'Ausrichten'], ['linien', 'Linien'], ['fest', 'Fest']],
 };
 WandCard.sub = { bild: 'museum', rahmen: 'leiste', lage: 'abstand' };
@@ -139,7 +141,9 @@ WandCard.showSub = function (tab, id) {
 const list = WandCard.SUBS[tab], pane = document.getElementById(`hc-pane-${tab}`);
 if (!list || !pane) return;
 if (id && list.some(([s]) => s === id)) { WandCard.sub[tab] = id; WandCard.closeOwn(); }
-const now = WandCard.sub[tab];
+const bare = tab === 'rahmen' && WandKind.bare(WandCard.frame()), gone = s => bare && (s === 'leiste' || s === 'mat');      // no moulding, no passepartout
+const now = gone(WandCard.sub[tab]) ? 'groesse' : WandCard.sub[tab];
+if (tab === 'rahmen') for (const b of pane.querySelectorAll('[data-sub]')) b.hidden = gone(b.dataset.sub);
 for (const b of pane.querySelectorAll('[data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === now));
 if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldError(i, null, '.hc-figures');
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', s.dataset.sec !== now);
@@ -176,6 +180,7 @@ return `<section class="hc-sec" data-sec="leiste">${head('id="hc-all"', 'Leiste'
 WandCard._forAll = (id, part, what) => `<button type="button" class="hc-forall" ${id} data-key="all-${part}" data-all="${part}" aria-description="Alle Bilder bekommen ${what}">${WandIcons.svg('for-all', 20)}<span>Für alle</span></button>`;
 WandCard._sum = function (f) {
 const p = WandCard.picture(f), dim = (w, h) => WandUnits.formatDimensions(w, h).replace(/ /g, '\u00a0');
+if (WandKind.bare(f)) return `<b>${WandKind.WORD[WandKind.of(f)]} ${dim(f.width, f.height)}</b><span>Das Bild geht bis zum Rand.</span>`;
 return p.width >= 1 && p.height >= 1
 ? `<b>Bild ${dim(p.width, p.height)} · aussen\u00a0${dim(f.width, f.height)}</b><span>Der Plan rechnet mit der Aussengrösse.</span>`
 : `<b>Aussen ${dim(f.width, f.height)}</b><span>Leiste und Passepartout sind zusammen breiter als der Rahmen. Wähle unter Grösse ein grösseres Mass.</span>`;
@@ -396,7 +401,7 @@ return true;
 WandCard.setColor = function (hex, all) {
 const f = WandCard.frame();
 if (!f || !/^#[0-9a-fA-F]{6}$/.test(hex || '')) return false;
-for (const x of all ? state.frames : [f]) x.mouldingHex = hex.toLowerCase();
+for (const x of all ? state.frames : [f]) if (!WandKind.bare(x)) x.mouldingHex = hex.toLowerCase();
 saveToHistory();
 refreshUI();
 return true;
@@ -608,6 +613,14 @@ const key = formats.contains(document.activeElement) ? document.activeElement.da
 formats.innerHTML = formats._html = formatsHtml;
 if (key) formats.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
 }
+const kind = WandKind.of(f), bare = kind !== 'frame';
+card.dataset.kind = kind;
+look.hidden = bare;
+for (const b of card.querySelectorAll('[data-kind]')) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); b.disabled = !!f.locked; }
+for (const b of card.querySelectorAll('#hc-pane-rahmen button[data-look="round"], #hc-all-form')) b.hidden = bare;
+for (const id of ['hc-width', 'hc-height']) document.getElementById(id).closest('label').querySelector('span').textContent = bare ? WandCard.FIELDS[id].label : WandCard.FIELDS[id].say;
+document.querySelector('#hc-tab-rahmen span').textContent = WandKind.WORD[kind];
+for (const el of document.querySelectorAll('#hc-tab-haengen span, #hc-pane-haengen > .hc-subs, #hc-pane-haengen .hc-sec > h2 > span')) el.textContent = kind === 'poster' ? 'Kleben' : 'Aufhänger';
 const round = WandCard.look(f).round;
 for (const b of document.querySelectorAll('#hc-pane-rahmen [data-look="round"]')) b.setAttribute('aria-pressed', String((b.dataset.value === 'true') === round));
 document.querySelector('.hc-look-sum').innerHTML = WandCard._sum(f);
@@ -619,7 +632,7 @@ ledge.querySelector('span').textContent = on ? `Steht auf „${on.label}“, kei
 document.getElementById('hc-stand').hidden = !!on;
 const size = document.getElementById('hc-size'), open = window.WandHang && WandHang.assumed(f) ? WandHang.open().length : 0;
 const ask = !open ? '' : `<div class="nail-box is-open"><h2>Grösse angenommen: ${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.formatDimensions(f.width, f.height) : `${WandUnits.formatValue(f.width, 0)} × ${WandUnits.formatValue(f.height, 0)} ${WandUnits.unitLabel()}`}. Stimmt das?</h2>
-    <p>Miss das Bild mit Rahmen. Stimmt es nicht, ändere oben Breite oder Höhe.</p><p class="is-short">Angenommen. Miss dein Bild, wie es hängt.</p>
+    <p>${WandKind.bare(f) ? 'Miss das Bild.' : 'Miss das Bild mit Rahmen.'} Stimmt es nicht, ändere oben Breite oder Höhe.</p><p class="is-short">Angenommen. Miss dein Bild, wie es hängt.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-size="one">Ja, stimmt</button>${open > 1 ? `<button type="button" class="btn btn-secondary" data-size="all">Stimmt für alle ${open}</button>` : ''}</div></div>`;
 if (size._html !== ask) size.innerHTML = size._html = ask;
 const low = window.WandStairs && WandStairs.on() && typeof getFrameStaircaseViolation === 'function' ? getFrameStaircaseViolation(f) : null, up = low ? Math.max(1, Math.ceil(-getDeltaToMoveFrameToStaircaseSafetyLine(f))) : 0;
@@ -667,7 +680,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       ${subs('rahmen')}
       <div id="hc-look"></div>
       ${sec('groesse', 'Grösse', `<div class="hc-grid">${fields(['hc-width', 'hc-height']).replace('hc-figures', 'hc-figures is-pair')}<div id="hc-size"></div><div class="hc-field hc-formats" role="group" aria-label="Übliche Grössen des Bildes"><span>Bild</span><div class="hc-tiles is-4" id="hc-formats"></div></div></div>`)}
-      ${sec('form', 'Form', `<div class="hc-grid"><div class="hc-tiles is-3" role="group" aria-label="Ecken und Richtung">${[[false, 'Eckig', ''], [true, 'Rund', ' is-round']].map(([v, t, c]) => `<button type="button" class="hc-tile" data-look="round" data-value="${v}" aria-pressed="false"><i class="hc-shape${c}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}<button type="button" class="hc-tile" id="hc-turn"><i class="hc-shape" aria-hidden="true"></i><span>Drehen</span></button></div><p class="hc-look-sum"></p></div>`, WandCard._forAll('id="hc-all-form"', 'round', 'diese Form'))}
+      ${sec('form', 'Art', `<div class="hc-grid"><div class="hc-tiles is-3" id="hc-kind" role="group" aria-label="Art">${WandKind.ALL.map(k => _hcTile(`kind-${k}`, `data-kind="${k}"`, false, `<i class="hc-kind-${k}" aria-hidden="true"></i><span>${WandKind.WORD[k]}</span>`)).join('')}</div><div class="hc-tiles is-3" role="group" aria-label="Ecken und Richtung">${[[false, 'Eckig', ''], [true, 'Rund', ' is-round']].map(([v, t, c]) => `<button type="button" class="hc-tile" data-look="round" data-value="${v}" aria-pressed="false"><i class="hc-shape${c}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}<button type="button" class="hc-tile" id="hc-turn"><i class="hc-shape" aria-hidden="true"></i><span>Drehen</span></button></div><p class="hc-look-sum"></p></div>`, WandCard._forAll('id="hc-all-form"', 'round', 'diese Form'))}
       <section class="hc-sec" id="hc-own-page" hidden></section>
     </div>
     <div class="hc-pane" id="hc-pane-haengen" role="tabpanel" aria-labelledby="hc-tab-haengen">
@@ -760,6 +773,8 @@ const own = e.target.closest('[data-own]'), dir = e.target.closest('[data-own-st
 if (own) { WandCard.openOwn(own.dataset.own); document.querySelector('#hc-own-page .hc-back')?.focus(); }
 if (e.target.closest('[data-own-back]')) WandCard.closeOwn(true);
 if (dir) WandCard.stepOwn(Number(dir.dataset.ownStep));
+const kind = e.target.closest('[data-kind]');
+if (kind) { WandKind.change(WandCard.frame(), kind.dataset.kind); return; }
 if (format) WandCard.setFormat(...format.dataset.format.split('x').map(Number));
 if (look) WandCard.setLook(look.dataset.look, look.dataset.look === 'round' ? look.dataset.value === 'true' : Number(look.dataset.value));
 if (colour) WandCard.setColor(colour.dataset.color);

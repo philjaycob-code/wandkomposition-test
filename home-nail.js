@@ -4,6 +4,7 @@ WandNail._middle = null;       // id of the picture whose hanger was said to sit
 WandNail._typed = {};          // figures of a picture's points typed so far: { frameId: { "60 × 80": { "0.y": 8 } } }, by frame size
 const _NAIL_MARK = '<svg class="nail-mark" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v22M1 12h22"/></g></svg>';
 WandNail.kind = function (f, s = state) {
+if (WandKind.glued(f) && !(window.WandLedge && WandLedge.under(f, s))) return 'none';      // on a wall with a rail, too: nobody hangs paper on a cord
 if (window.WandRail && WandRail.isRail(s)) return window.WandLedge && WandLedge.under(f, s) ? 'standing' : 'rail';      // it stands on a ledge there, as "Aufhängen" says
 const st = WandHardware.frameStatus(f, s);
 if (st === 'standing' || st === 'measured') return st;
@@ -41,7 +42,7 @@ WandNail.question = function (f, show = WandUnits.screenLength) {
 const len = cm => show(cm).replace(' ', '\u00a0'), drop = len(getFrameMounts(f)[0].y), side = WandNail.side(f), many = WandNail.said(f).length, copy = WandNail.kind(f) === 'copy';
 const title = many ? (copy ? 'Sitzen die Aufhänger hier am gleichen Ort?' : 'Sitzen die Aufhänger noch am gleichen Ort?')
 : side != null ? `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante und ${len(side)} von der linken Kante?` : `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante?`;
-return { title, text: copy ? 'Das Mass stammt vom kopierten Bild.' : 'Der Rahmen ist jetzt anders gross als beim Messen.', yes: copy ? 'Stimmt auch hier' : 'Ja, stimmt' };
+return { title, text: copy ? 'Das Mass stammt vom kopierten Bild.' : WandKind.bare(f) ? 'Das Bild ist jetzt anders gross als beim Messen.' : 'Der Rahmen ist jetzt anders gross als beim Messen.', yes: copy ? 'Stimmt auch hier' : 'Ja, stimmt' };
 };
 const _nlBig = (cm, what) => `<div><span class="nail-figure">${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.formatValue(cm, 1)} <small>${WandUnits.unitLabel()}</small>`}</span><span class="nail-what">${what}</span></div>`;
 WandNail.figures = p => `<div class="nail-figures">${_nlBig(p.left, 'von der linken Wand')}${_nlBig(p.nail, 'ab Boden')}</div>${p.nail - p.floor > 0.001 ? `<p class="nail-hook">Bilderhaken ${WandUnits.screenLength(p.nail - p.floor)} eingerechnet.</p>` : ''}`;
@@ -58,10 +59,11 @@ return `<div class="nail-box is-open is-ask"><div class="nail-say"><h2>${_NAIL_M
     <button type="button" class="home-link nail-more-link" data-nail="exact">Zwei Aufhänger oder keiner?</button></div>`;
 }
 WandNail.html = function (f) {
-const kind = WandNail.kind(f), how = 'Miss am Rahmen von der Oberkante bis zum Aufhänger.';
+const kind = WandNail.kind(f), how = WandKind.bare(f) ? 'Miss hinten von der Oberkante bis zum Aufhänger.' : 'Miss am Rahmen von der Oberkante bis zum Aufhänger.';
 const went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : '';      // whatever is measured: the figures are those of a second hole (SW-1, HM-3)
 if (kind === 'standing' || WandNail.later(f)) return went && `<div class="nail-box is-line"><div class="nail-say">${went}</div></div>`;      // the ledge line or the size question above says the rest
 if (kind === 'rail') return '<div class="nail-box"><p>Das Bild hängt an der Galerieschiene und braucht keinen eigenen Nagel.</p></div>';
+if (kind === 'none' && WandKind.glued(f)) return `<div class="nail-box"><div class="nail-say"><h2>Geklebt</h2><p>Kein Loch nötig. Wähl die Klebestreifen nach der Packung und teste sie zuerst an einer versteckten Stelle.</p></div></div>`;
 if (kind === 'none') return `<div class="nail-box"><div class="nail-say">${went}<p>Ohne Aufhänger geplant: Es zählt nur die Bildkante.</p></div><button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger angeben</button></div>`;
 const side = WandNail.side(f) != null && WandNail._middle !== f.id, one = getFrameMounts(f).length === 1;
 if (WandExport.hangs(f, state) && WandNail._edit !== f.id) return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}${one ? 'Nagel' : 'Nägel'}</h2><p>Hängt schon, kein Loch nötig.</p></div><button type="button" class="home-link nail-more-link" data-nail="${one ? 'edit' : 'exact'}">${kind !== 'measured' ? 'Aufhänger messen' : one ? `Aufhänger ${WandUnits.screenLength(getFrameMounts(f)[0].y)} ab Oberkante` : 'Aufhänger ändern'}</button></div>`;
@@ -83,7 +85,7 @@ return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}Nagel${off}
 };
 WandNail.unknown = function (f) {
 if (WandNail.later(f)) return 'Zuerst die Grösse bestätigen.';
-return { measured: null, rail: 'Galerieschiene, kein eigener Nagel.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, kein Nagel.' }[WandNail.kind(f)] ?? (WandNail.kind(f) === 'measured' ? null : 'Noch nicht gemessen.');
+return { measured: null, rail: 'Galerieschiene, kein eigener Nagel.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: WandKind.glued(f) ? 'Wird geklebt, kein Nagel.' : 'Ohne Aufhänger geplant, kein Nagel.' }[WandNail.kind(f)] ?? (WandNail.kind(f) === 'measured' ? null : 'Noch nicht gemessen.');
 };
 function _nlTyped(f, fresh) {
 const all = WandNail._typed[f.id] = WandNail._typed[f.id] || {}, size = `${f.width} × ${f.height}`;
