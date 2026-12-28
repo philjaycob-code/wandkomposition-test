@@ -113,6 +113,20 @@ html[data-app="home"] .header-secondary { border: 0; border-radius: 14px; paddin
 html[data-app="home"] .app-body { gap: 12px; padding: 0 16px 12px; }
 html[data-app="home"] .panel { border: 0; border-radius: 22px; }
 @media (max-width: 359px) { html[data-app="home"] #room-page .rp-own-size#room-join-detail { display: none; } }      /* it is in the menu of the three dots there */
+/* Job 33: the corners of the chosen picture and what its picture measures while one is pulled. */
+html[data-app="home"] .size-corner { fill: var(--card); stroke: var(--blue); stroke-width: 1.5; pointer-events: none; }
+html[data-app="home"] :is(.size-grip, .size-grip *) { fill: transparent; }
+html[data-app="home"] #wall-svg [data-corner="nw"], html[data-app="home"] #wall-svg [data-corner="se"] { cursor: nwse-resize; }
+html[data-app="home"] #wall-svg [data-corner="ne"], html[data-app="home"] #wall-svg [data-corner="sw"] { cursor: nesw-resize; }
+html[data-app="home"] .size-plate { fill: var(--ink); pointer-events: none; }
+html[data-app="home"] .size-plate.is-usual { fill: var(--fill); }
+html[data-app="home"] .size-plate.is-usual + .size-word { fill: var(--on-fill); }
+html[data-app="home"] .size-word { fill: var(--card); font: 600 14px/1 var(--font-ui); font-variant-numeric: tabular-nums; pointer-events: none; }
+html[data-app="home"] .panel-right #home-card .hc-step .hc-value input { touch-action: pan-y; cursor: ew-resize; }
+html[data-app="home"] .panel-right #home-card .hc-step .hc-value input:focus { cursor: text; }
+html[data-app="home"] #home-card .hc-step .hc-value:has(input:enabled) { position: relative; }
+html[data-app="home"] #home-card .hc-step .hc-value:has(input:enabled)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px 6px); background-position-x: var(--pulled, 0); opacity: 0.7; pointer-events: none; }      /* as in "Dein Raum": this figure can be pulled */
+html[data-app="home"] #home-card[data-pull] { cursor: ew-resize; -webkit-user-select: none; user-select: none; }
 /* What is left of the old panel (job 35): one part of it alone, opened from its place. */
 html[data-app="home"] body[data-home-view="settings"] .panel-left :is(#lt-tabs, #lt-search-wrap), html[data-app="home"] body[data-home-part="types"] .panel-left .panel-section:not(#section-types), html[data-app="home"] body[data-home-part="insight"] .panel-left .panel-section:not(:has(#insight-switch)) { display: none !important; }
 html[data-app="home"] #section-types #btn-ikea-catalog { display: none; }      /* it stands beside the way in here */

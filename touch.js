@@ -5,7 +5,7 @@ WandTouch.LONG_MS = 500;
 (function initTouch() {
 const plan = document.getElementById('wall-svg');
 if (!plan) return;
-const OBJECT = '[data-frame-id], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip]';
+const OBJECT = '[data-frame-id], [data-corner], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip]';
 const ROOM = '[data-room-add], [data-room-seam], [data-room-strip]', inRoom = () => !!window.WandRoomPage && WandRoomPage.on;      // "Dein Raum": pictures and furniture do not react, the chosen built-in thing does
 const inPlan = ROOM + ', [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'

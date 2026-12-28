@@ -2014,6 +2014,7 @@ const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum
 for (const f of drawn) html += blue ? WandRoomPage.frameSvg(f, toSvg(f.x, f.y).x, toSvg(f.x, f.y).y, scale(f.width), scale(f.height)) : renderFrame(f);
 if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: no picture is there to be drilled for
 if (window.WandWarn && !blue) html += WandWarn.signs(drawn);
+if (window.WandCorners && !blue) html += WandCorners.svg();        // the chosen picture's four corners, to pull (home-corners.js)
 if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
@@ -3165,7 +3166,7 @@ return `
 let html = '';
 html += renderGroup('Projekt',       grouped.project, '#4361ee');
 html += renderGroup('Meine Library', grouped.user,    '#9b5de5');
-html += renderGroup('System',        grouped.system,  '#6c757d');
+if (!(window.WandHome && WandHome.on())) html += renderGroup('System',        grouped.system,  '#6c757d');      // there "50 × 70" is the picture and stands as a tile (job 33), here it is the outside
 if (!html) html = '<span class="text-muted">Keine Rahmentypen verfügbar</span>';
 list.innerHTML = html;
 }

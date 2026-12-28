@@ -105,6 +105,8 @@ WandHome.phone = () => matchMedia('(max-width: 760px)').matches;          // upr
 WandHome.small = () => WandHome.on();
 WandHome.SIZES = [[13, 18], [21, 30], [30, 40], [40, 50], [50, 70], [70, 100], [21, 29.7, 'A4']];
 WandHome.addFrame = function (w, h, type) {
+const pw = w, ph = h, edge = type ? 0 : 2 * WandCard.look({}).bar;                // a size means the picture, the moulding goes around it (job 33); a kind of frame says its outside itself
+w += edge; h += edge;
 if (!WandPlan.allowFrames(1)) return null;
 const at = WandHang.spot(w, h);
 if (!at) { WandImagePool._toast('An der Wand ist kein Platz mehr für diesen Rahmen.'); return null; }
@@ -116,7 +118,7 @@ if (type) applyTypeToFrame(f, type.id, f.orientation);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-WandImagePool.showUndoToast(`Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.`, () => undo(), 6000);
+WandImagePool.showUndoToast(type ? `Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : `Rahmen für ${WandUnits.formatDimensions(pw, ph)} ist an der Wand. Aussen misst er ${WandUnits.formatDimensions(w, h)}.`, () => undo(), 6000);
 return f;
 };
 WandHome._emptyChosen = function () {
@@ -176,12 +178,12 @@ const _whTypes = () => { const g = WandFrameTypes.findFrameTypesGroupedBySource(
 function _whSheet(kind) {
 if (kind === 'frames') {
 const own = WandHome._ownSize;
-return `<p class="hs-label" id="hs-sizes-label">Grösse antippen, der Rahmen kommt an die Wand</p>
+return `<p class="hs-label" id="hs-sizes-label">Bildgrösse antippen, der Rahmen kommt an die Wand</p>
       <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
 `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
         <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
-      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Breite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
-        <label>Höhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
+      ${own ? `<form class="hs-own" id="hs-own" novalidate><label>Bildbreite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
+        <label>Bildhöhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>` : ''}
       <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>
       ${_whTypes().length ? `<div class="hs-types" role="group" aria-label="Eigene Rahmen">${_whTypes().map(t => `<button type="button" class="hs-size" data-home="type:${escHtml(t.id)}" title="${escHtml(t.name)}" aria-label="${escHtml(`${t.name}, ${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)}`)}"><span>${escHtml(t.name)}</span></button>`).join('')}</div>` : ''}
       <div class="hs-kinds"><button type="button" class="btn btn-secondary" data-home="click:btn-ikea-catalog">IKEA-Rahmen</button><button type="button" class="btn btn-secondary" data-home="part:types">Eigene Rahmen</button></div>`;

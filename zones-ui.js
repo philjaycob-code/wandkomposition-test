@@ -541,6 +541,7 @@ function cancelZoneDrag() {
 const d = state.zoneDrag, z = d && WandZones.list(state).find(x => x.id === d.id);
 if (state.zonePress && state.zonePress.seek) state.zonePress = null;        // a second finger: no tap
 if (!d) return;
+if (d.corner) { WandCorners.cancel(); return; }
 if (d.pull) { WandPull.cancel(); return; }
 if (d.seek) WandRoomPage.seekBack(d);
 if (d.rail) state.wall.hanging = { ...WandRail.get(state), railYCm: d.orig };
