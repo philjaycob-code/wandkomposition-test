@@ -137,7 +137,8 @@ WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
 WandExport.railText = model => { const s = WandExport.sourceOf(model); return s && s.allFrames && s.allFrames.length > s.frames.length ? 'Bilder an der Galerieschiene brauchen kein Loch und sind hier nicht gezeichnet.' : ''; };
 WandExport.hungElsewhere = (item, s) => !!window.WandMounting && !!WandMounting.get(s).hung[item.id] && !(window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) && WandMounting.status(item, s).changed === 'plan';
-WandExport.elsewhereText = names => (names.length ? `Hängt schon, im Plan aber an einer anderen Stelle: ${names.join(', ')}. Hier steht der neue Platz.` : '');
+WandExport.ELSEWHERE = 'Hängt schon, im Plan aber an einer anderen Stelle';
+WandExport.elsewhereText = names => (names.length ? `${WandExport.ELSEWHERE}: ${names.join(', ')}. Hier steht der neue Platz.` : '');
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
 WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${String(+(model.hookMm / 10).toFixed(2)).replace('.', ',')} cm`) : '');
 WandExport.hookText = (model, units) => (model && model.hookMm ? `Bilderhaken ${WandExport.hookLen(model, units)} eingerechnet.` : '');
@@ -299,7 +300,7 @@ heightMm: cmToMm(wallH),
 zones: (window.WandZones ? WandZones.list(appState) : []).map(z => ({
 id: z.id, kind: z.kind, label: z.label,
 blocks: WandZones.kindOf(z).blocks,
-xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
+xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height), ...(z.orY === undefined ? {} : { orYMm: cmToMm(z.orY) }),      // orY: another height it may have (WandZones.places)
 clearanceMm: cmToMm(z.clearanceCm || 0),
 ...(WandZones.kindOf(z).cables ? { cables: WandZones.cablesOf(z) } : {}),
 ...(z.furniture ? { furniture: z.furniture } : {}),

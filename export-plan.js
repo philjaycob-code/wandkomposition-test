@@ -180,6 +180,7 @@ if (ground) kit.box(page, (align === 'center' ? lx - lw / 2 : right ? lx - lw : 
 kit.text(page, l.t, lx, ly, { ...l, align: al });
 }) };
 };
+WandExport.elsewhereLines = (q, o) => (q.elsewhere ? WandExport.ELSEWHERE.split(/(?<=,) /).map(t => ({ ...o, t, font: 'bold' })) : []);
 WandExport.textBox = function (kit, t, x, y, o) {
 const w = kit.width(t, o), left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
 return [left, y - o.size * 0.8, left + w, y + o.size * 0.28];

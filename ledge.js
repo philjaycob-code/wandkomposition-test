@@ -87,5 +87,5 @@ const W = model.wall.widthMm, H = model.wall.heightMm;
 return (model.ledges || []).map(l => l.noDrill ? `„${l.label}“ noch nicht montieren: zuerst in der App verschieben, dann neu drucken.` : (l.drillPoints || []).length
 ? `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links. Ihre ${l.drillPoints.length} Löcher stehen in der Tabelle (L).`
 : `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links, rechtes Ende ${len(W - l.xMm - l.widthMm)} von rechts. `
-+ 'Löcher nach der Anleitung der Leiste, auch dort vorher mit dem Ortungsgerät prüfen.');
++ 'Löcher nach der Anleitung der Leiste, auch dort vorher mit dem Ortungsgerät prüfen.' + (l.elsewhere ? ` ${WandExport.ELSEWHERE}.` : ''));      // with screws its rows say it (riskNotes)
 };

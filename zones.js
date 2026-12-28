@@ -132,7 +132,7 @@ WandZones.FLUE_COLOR = '#a4572a';                                    // brick, s
 WandZones.FLUES = { vertical: 'bis zur Decke', none: 'kein Kaminzug hier' };
 WandZones.flueLane = function (z, wall) {
 if (!wall || !WandZones.isFlue(z) || WandZones.cablesOf(z) === 'none') return null;
-return WandZones.clipToWall({ x: z.x, y: 0, width: z.width, height: z.y + z.height }, wall);
+return WandZones.clipToWall({ x: z.x, y: 0, width: z.width, height: Math.max(...WandZones.places(z).map(q => q.y)) + z.height }, wall);
 };
 WandZones.nearFlue = (zones, wall, x, y, tol = 0) => (zones || []).find(z => { const l = WandZones.flueLane(z, wall); return !!l && _wzInsideDepth(x, y, l) > tol; }) || null;
 WandZones.flueText = label => `Hier kann der Kaminzug über „${label}“ liegen. Klär vor dem Bohren, wo er verläuft.`;
@@ -142,7 +142,7 @@ const mode = WandZones.cablesOf(z);
 if (mode === 'none') return [];
 const w = Math.max(WandZones.CABLE_LANE_CM, z.width), h = Math.max(WandZones.CABLE_LANE_CM, z.height);
 const lanes = [{ dir: 'senkrecht', x: z.x + z.width / 2 - w / 2, y: 0, width: w, height: wall.height }];
-if (mode === 'both') lanes.push({ dir: 'waagrecht', x: 0, y: z.y + z.height / 2 - h / 2, width: wall.width, height: h });
+if (mode === 'both') for (const q of WandZones.places(z)) lanes.push({ dir: 'waagrecht', x: 0, y: q.y + z.height / 2 - h / 2, width: wall.width, height: h });
 return lanes.map(l => ({ dir: l.dir, ...WandZones.clipToWall(l, wall) })).filter(l => l.width > 0);
 };
 WandZones.nearCable = function (zones, wall, x, y, tol = 0) {
@@ -253,28 +253,31 @@ if (r.round) { const a = r.width / 2, b = r.height / 2; return Math.max(0, 1 - M
 const d = Math.min(px - r.x, r.x + r.width - px, py - r.y, r.y + r.height - py);
 return d > 0 ? d : 0;
 }
-WandZones.noHole = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : k.blocks && z.kind !== 'furniture' ? [z] : []; };
+WandZones.places = z => (z.orY === undefined ? [z] : [z, { ...z, y: z.orY, orY: undefined }]);
+const _wzNoHoleAt = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : k.blocks && z.kind !== 'furniture' ? [z] : []; };
+WandZones.noHole = z => WandZones.places(z).flatMap(_wzNoHoleAt);
 const _wzWithin = (f, z, tol = 0.05) => f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
-const _wzInNiche = (f, z) => !f.ledge && WandZones.kindOf(z).blocks === 'edge' && _wzWithin(f, z);
-const _wzLedgeIn = (f, z) => !!f.ledge && (z.kind === 'niche' || z.kind === 'custom') && _wzWithin({ ...f, ...f.ledge }, z);
+const _wzInNiche = (f, z, tol) => (f.ledge || WandZones.kindOf(z).blocks !== 'edge' ? [] : WandZones.places(z).filter(q => _wzWithin(f, tol === undefined ? q : WandZones.expanded(q), tol)));
+const _wzLedgeIn = (f, z) => !!f.ledge && (z.kind === 'niche' || z.kind === 'custom') && WandZones.places(z).some(q => _wzWithin({ ...f, ...f.ledge }, q));
 WandZones.guessed = (f, s) => !!(window.WandHang && WandHang.assumed(f)) || !!(window.WandHardware && ['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
-WandZones.holeAt = (at, label) => (at === 'in' ? `in „${label}“` : at === 'off' ? `nicht in „${label}“, das Bild schon` : `zu nah an „${label}“`);
+WandZones.holeAt = (at, label) => (at === 'in' ? `in „${label}“` : at === 'off' ? `nicht in „${label}“, das Bild schon` : at === 'maybe' ? `vielleicht zu nah an „${label}“` : `zu nah an „${label}“`);
 const _wzHoleDepth = (parts, p) => Math.max(0, ...parts.map(r => _wzInsideDepth(p.x, p.y, r)));
-const _wzNoHole = (f, z) => { const parts = f.id === z.id || _wzLedgeIn(f, z) ? [] : WandZones.noHole(z), own = f.id !== z.id && _wzInNiche(f, z), tol = WandZones.HOLE_TOL_CM;
-return p => (own ? !f.guess && !(p.x > z.x - tol && p.x < z.x + z.width + tol && p.y > z.y - tol && p.y < z.y + z.height + tol) : _wzHoleDepth(parts, p) > tol); };
+const _wzNoHole = (f, z) => { const parts = f.id === z.id || _wzLedgeIn(f, z) ? [] : WandZones.noHole(z), own = f.id === z.id ? [] : _wzInNiche(f, z), tol = WandZones.HOLE_TOL_CM;
+return p => (own.length ? !f.guess && own.some(q => !(p.x > q.x - tol && p.x < q.x + q.width + tol && p.y > q.y - tol && p.y < q.y + q.height + tol)) : _wzHoleDepth(parts, p) > tol); };
 const _wzLen = cm => `${cm.toFixed(1)} cm`;
 function _wzClearanceNote(z, len = _wzLen) {
 return z.clearanceCm > 0 ? ` (inkl. ${len(Number(z.clearanceCm))} Abstand)` : '';
 }
 WandZones.findIssues = function (input, tol = 0) {
-const frameHits = [], drillHits = [], cableHits = [], len = input.len || _wzLen, holeTol = WandZones.HOLE_TOL_CM;
+const frameHits = [], drillHits = [], cableHits = [], rimHits = [], len = input.len || _wzLen, holeTol = WandZones.HOLE_TOL_CM;
 for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z);
 const r = WandZones.expanded(z);
 for (const f of (kind.blocks ? input.frames || [] : [])) {             // a plant or a floor lamp blocks nothing
 if (kind.blocks === 'edge') {                                           // a niche that takes pictures: inside or outside, not across
-const d = _wzOverlapDepth(f, r), inside = f.x >= r.x - tol && f.y >= r.y - tol && f.x + f.width <= r.x + r.width + tol && f.y + f.height <= r.y + r.height + tol;
-if (d > tol && !inside) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: `${f.name} hängt über den Rand von „${z.label}“.` });
+const d = _wzOverlapDepth(f, r), across = d > tol && !_wzWithin(f, r, tol);
+if (across && _wzInNiche(f, z, tol).length) rimHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: `${f.name} hängt vielleicht über den Rand von „${z.label}“. Miss nach, wie hoch „${z.label}“ liegt.` });
+else if (across) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: `${f.name} hängt über den Rand von „${z.label}“.` });
 } else if (kind.blocks === 'frame') {
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
@@ -282,12 +285,12 @@ message: `${f.name} ragt ${len(d)} in „${z.label}“${_wzClearanceNote(z, len)
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
-const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > holeTol);
-if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, at: 'near',
-message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.` });
+const deep = (f.drillPoints || []).map(p => _wzHoleDepth(WandZones.noHole(z), p)).filter(d => d > holeTol), sure = (f.drillPoints || []).some(p => _wzInsideDepth(p.x, p.y, r) > holeTol);
+if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, at: sure ? 'near' : 'maybe',
+message: sure ? `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.` : `Bohrpunkt von ${f.name} liegt ${WandZones.holeAt('maybe', z.label)}.` });
 }
 if (kind.blocks !== 'drill') {                                          // in the thing itself; a sofa stands in front and has no body in the wall
-const bad = (f.drillPoints || []).filter(_wzNoHole(f, z)), at = _wzInNiche(f, z) ? 'off' : 'in';
+const bad = (f.drillPoints || []).filter(_wzNoHole(f, z)), at = _wzInNiche(f, z).length ? 'off' : bad.some(p => _wzHoleDepth(_wzNoHoleAt(z), p) > holeTol) ? 'in' : 'maybe';
 const said = !input.holes && !kind.body && frameHits.some(h => h.zoneId === z.id && h.frameIds[0] === f.id);
 if (bad.length && !said) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, at, message: `Bohrpunkt von ${f.name} liegt ${WandZones.holeAt(at, z.label)}.` });
 }
@@ -304,7 +307,7 @@ message: kind.lanes === 'pipes'                                      // basin, r
 : `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${z.label}“ liegen (${c.dir}).` });
 }
 }
-return { frameHits, drillHits, cableHits };
+return { frameHits, drillHits, cableHits, rimHits };
 };
 WandZones.flueHits = function (input) {
 return (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {

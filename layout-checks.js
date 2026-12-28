@@ -104,26 +104,29 @@ return out;
 WandChecks.outside = function (items, wall, but = [], tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 const out = [];
 for (const i of items) {
-const slope = (!i.kind || (window.WandLedge && WandLedge.is(i))) && window.WandShape ? WandShape.over(i, wall).cm : 0;
-const by = [['right', i.x + i.width - wall.width], ['left', -i.x], ['top', -i.y], ['slope', slope], ['bottom', i.y + i.height - wall.height]].filter(([side]) => !but.includes(side)).sort((a, b) => b[1] - a[1])[0];
-if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width || i.y >= wall.height || i.x + i.width <= 0 || i.y + i.height <= 0 });
+const slope = (!i.kind || (window.WandLedge && WandLedge.is(i))) && window.WandShape ? WandShape.over(i, wall) : { cm: 0 };
+const by = [['right', i.x + i.width - wall.width], ['left', -i.x], ['top', -i.y], ['slope', slope.cm], ['bottom', i.y + i.height - wall.height]].filter(([side]) => !but.includes(side)).sort((a, b) => b[1] - a[1])[0];
+if (by[1] > tol) out.push({ i, by: by[0], over: by[1], whole: i.x >= wall.width || i.y >= wall.height || i.x + i.width <= 0 || i.y + i.height <= 0, ...(by[0] === 'slope' && slope.measured ? { measured: slope.measured } : {}) });
 }
 return out;
 };
 const _WC_OVER = { right: 'über den rechten Rand der Wand hinaus', left: 'über den linken Rand der Wand hinaus', top: 'über die Decke hinaus', slope: 'über die Schräge hinaus', bottom: 'unter den Boden' };
+const _wcFar = (h, len) => len(h.by === 'slope' ? Math.ceil(h.over - 1e-6) : h.over);
 WandChecks.outsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} liegen nicht ganz auf der Wand.`;
 const [h] = hits;
-return h.whole ? `${name(h.i)} liegt ganz ausserhalb der Wand.` : `${name(h.i)} ragt ${len(h.over)} ${_WC_OVER[h.by]}.`;
+return h.whole ? `${name(h.i)} liegt ganz ausserhalb der Wand.` : `${name(h.i)} ragt ${_wcFar(h, len)} ${_WC_OVER[h.by]}.${h.measured ? WandShape.widthWhy(h) : ''}`;
 };
 WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
-const again = 'Miss die Wand nochmals.';
+const again = 'Miss die Wand nochmals.', lost = hits.filter(h => h.unknown);
 if (!hits.length) return '';
+if (lost.length) return [WandChecks.hungOutsideText(hits.filter(h => !h.unknown), len, name), `${_wcAnd(_wcSort(lost.map(h => name(h.i))), 4)} ${lost.length === 1 ? 'hängt' : 'hängen'} schon, aber nicht an der Stelle im Plan.`].filter(Boolean).join(' ');
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hängen schon, liegen im Plan aber nicht ganz auf der Wand. ${again}`;
 const [h] = hits;
-return `${name(h.i)} hängt schon, ${h.whole ? 'liegt im Plan aber ganz ausserhalb der Wand' : `ragt im Plan aber ${len(h.over)} ${_WC_OVER[h.by]}`}. ${again}`;
+return `${name(h.i)} hängt schon, ${h.whole ? 'liegt im Plan aber ganz ausserhalb der Wand' : `ragt ${h.measured ? `bei ${len(h.measured)} Breite` : 'im Plan'} aber ${_wcFar(h, len)} ${_WC_OVER[h.by]}`}. ${again}`;
 };
+WandChecks.hungSlopeText = (i, m, s = state) => (m.cm ? WandChecks.hungOutsideText([{ i, by: 'slope', over: m.cm, measured: m.measured, unknown: WandMounting.placeUnknown(i, s) }]) : '');
 WandChecks.hungOver = function (frames, zones, hangs, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 if (!WandChecks.onlyWarns() || !window.WandZones) return [];
 const up = frames.filter(hangs).map(f => ({ ...f, drillPoints: [] })), of = id => zones.find(z => z.id === id);
@@ -279,9 +282,9 @@ pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
 }
 if (window.WandShape && WandShape.slope(s.wall)) {
 const out2 = [];
-const hung = f => WandChecks.onlyWarns() && !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s));      // it hangs: only said, as on an opening
-for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungOutsideText([{ i: f, by: 'slope', over: o.cm }]) : `„${f.name}“ ragt über die Schräge: ${f.shape === 'circle' || f.shape === 'oval' ? 'der Rand' : 'die Ecke'} ${o.corner} um ${Math.ceil(o.cm)} cm.`, residual: o.cm }); }
-for (const z of window.WandLedge ? WandLedge.list(s) : []) { const m = WandShape.misfit(z, s.wall, WandLedge.screws(z)); if (m) out2.push({ frameIds: [], severity: hung(z) ? 'warning' : 'error', message: WandShape.misfitText(m, `„${z.label}“`, true), residual: m.cm || 0 }); }
+const hung = f => !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s));      // it hangs: only said, in every app, as before the sheets (export-preflight.js)
+for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungSlopeText(f, o, s) : `„${f.name}“ ragt über die Schräge: ${f.shape === 'circle' || f.shape === 'oval' ? 'der Rand' : 'die Ecke'} ${o.corner} um ${Math.ceil(o.cm)} cm.${WandShape.widthWhy(o)}`, residual: o.cm }); }
+for (const z of window.WandLedge ? WandLedge.list(s) : []) { const up = hung(z), m = WandShape.misfit(z, s.wall, up ? [] : WandLedge.screws(z)); if (m) out2.push({ frameIds: [], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungSlopeText(z, m, s) : WandShape.misfitText(m, `„${z.label}“`, true), residual: m.cm || 0 }); }
 const fails = out2.some(q => q.severity === 'error');
 out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });
 }

@@ -156,7 +156,7 @@ kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5,
 for (const l of kit.wrap(t, cw - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
 y += 9;
 });
-const notes = [...new Set([WandExport.hookText(model, units), stop, WandExport.railText(exportModel), WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
+const notes = [...new Set([WandExport.elsewhereText(WandExport.printItems(model).filter(f => f.elsewhere).map(f => f.name)), WandExport.hookText(model, units), stop, WandExport.railText(exportModel), WandExport.overlapNote(exportModel)].filter(Boolean).concat(open.length ? [`Ohne Bohrkreuz: ${open.map(f => f.name).join(', ')}. Zuerst in der App die Grösse bestätigen und den Aufhänger messen, dann neu drucken.`] : [], model.hung ? [WandExport.hungText(model).replace('Bohrloch', 'Bohrkreuz')] : []).concat([...risky.values()].flatMap(r => WandExport.riskTexts(r).map(t => `${own.get(r.frameId).name}: ${t}`)).concat(grid.totalPages > 12 ? [`${grid.totalPages} Blätter: Das Zusammenkleben dauert. Schneller geht es mit den Bohrkarten.`] : [])))].slice(0, 6);
 if (notes.length) {
 const lines = notes.flatMap(t => kit.wrap(t, cw - 32, { size: 9.5 }));
 kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEach((l, i) => kit.text(page, l, S.m + 16, y + 14 + i * 13, { size: 9.5 })); y += lines.length * 13 + 30;
@@ -200,7 +200,7 @@ if (!meets(d.absXMm - 8, d.absYMm - 8, 16, 16)) return;
 const x = X(d.absXMm), y = Y(d.absYMm), real = own.get(f.id).drillPoints[i];
 const two = [`${_ioLen(real.fromLeftWallMm, units)} ${WandExport.sides(exportModel).left}`, `${_ioWith(real.fromFloorMm, units)} vom Boden`], label = two.join(', '), left = x + 26 + kit.width(label, { size: 8 }) > W - M;
 const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`);
-const measures = lines => WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, size: 8, font: 'bold', color: S.alarm }] : []), ...lines.map(t => ({ t, size: 8, color: S.alarm })), ...(risk ? [{ t: WandExport.riskLabel(risk), size: 8, font: 'bold', color: S.alarm }] : [])], 10, [left ? x - 26 : x + 26, y + 15, left ? 'right' : 'left'], true);
+const measures = lines => WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, size: 8, font: 'bold', color: S.alarm }] : []), ...lines.map(t => ({ t, size: 8, color: S.alarm })), ...WandExport.elsewhereLines(f, { size: 8, color: S.alarm }), ...(risk ? [{ t: WandExport.riskLabel(risk), size: 8, font: 'bold', color: S.alarm }] : [])], 10, [left ? x - 26 : x + 26, y + 15, left ? 'right' : 'left'], true);
 holes.push({ x, y, side: left ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, ledge: boards.some(l => l.id === f.id), labels: [Object.assign(measures([label]), { narrow: measures(two) })] });
 });
 WandExport.drawHoles(kit, page, holes, busy, [M + 2, M + 2, W - M - 2, H - M - 2]);

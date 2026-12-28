@@ -44,7 +44,7 @@ const fromDatums = (xMm, yMm) => datums.length
 ? { datumsMm: datums.map(d => WandDatums.measure(d.orientation, d.positionMm, xMm, yMm)) } : {};
 const wall = { width: wallW / 10, height: wallH / 10 };
 const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ id: z.id, kind: z.kind, label: z.label, clearanceCm: (z.clearanceMm || 0) / 10, cables: z.cables, furniture: z.furniture, niche: z.niche,
-x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 }));
+x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10, ...(z.orYMm === undefined ? {} : { orY: z.orYMm / 10 }) }));
 const flue = (xMm, yMm) => { const z = window.WandZones && WandZones.nearFlue(zones, wall, xMm / 10, yMm / 10, WandZones.HOLE_TOL_CM); return z ? { flue: z.label } : {}; };
 const no = (xMm, yMm, own, pic, guess) => {
 const p = { x: xMm / 10, y: yMm / 10 }, size = pic && { width: pic.widthMm / 10, height: pic.heightMm / 10 }, box = pic ? { x: pic.xMm / 10, y: pic.yMm / 10, ...(own ? { width: 0, height: 0, ledge: size } : size), guess } : { ...p, width: 0, height: 0 };
@@ -122,7 +122,7 @@ edgeFloorMm: sum ? wallH - f.yMm + hook : null, edgeTopMm: sum ? f.yMm - hook : 
 gapText: gap === 'size' ? 'Grösse ist nur angenommen. Zuerst in der App bestätigen, dann neu drucken.'
 : !sum ? 'Die Aufhänger zuerst in der App messen, dann neu drucken.' : wire ? 'Draht messen und hier abziehen' : 'Aufhänger messen und hier abziehen' };
 }
-const _ioAssumed = (marks, wire) => (marks.no ? { ...marks, noFirst: wire ? 'Zuerst den Draht messen.' : 'Zuerst den Aufhänger messen.' } : marks);
+const _ioAssumed = (marks, wire) => (marks.no ? { ...marks, no: marks.no.map(t => t.replace(/^vielleicht /, '')), noFirst: wire ? 'Zuerst den Draht messen.' : 'Zuerst den Aufhänger messen.' } : marks);
 WandExport.noText = (r, t, stop) => (r.noFirst ? `Das Loch könnte ${t} liegen. ${r.noFirst}` : `Das Loch liegt ${t}.${stop ? ' Dort nicht bohren.' : ''}`);
 WandExport.risky = r => !!(r.no || r.cable || r.flue);
 WandExport.riskLabel = r => (r.no ? r.noFirst || 'Hier darf kein Loch sein' : r.cable && r.flue ? 'Leitung und Kaminzug möglich: zuerst klären' : r.cable ? 'Leitung möglich: zuerst prüfen' : r.flue ? 'Kaminzug möglich: zuerst klären' : '');

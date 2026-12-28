@@ -19,7 +19,7 @@ const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), items = WandLi
 const up = WandExport.hangs(f, state), high = _wlHigh(f), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up || high ? [] : WandNail.points(f), size = `Bild ${v(f.width)} × ${v(f.height)} ${WandUnits.unitLabel()}`;
 return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${i + 1}</span><span class="list-body">
       <span class="visually-hidden">Nummer ${i + 1}, ${escHtml(f.name)}. </span>
-      ${WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : ''}
+      ${WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : ''}${WandExport.hungElsewhere(f, state) ? `<span class="list-open list-went">${WandExport.ELSEWHERE}.</span>` : ''}
       ${high ? `<span class="list-open list-risk">${escHtml(high)}</span>` : pts.length ? pts.map(WandNail.figures).join('') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
       <span class="list-size">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });

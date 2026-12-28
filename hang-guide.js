@@ -80,7 +80,7 @@ const rules = state.constraints.filter(c => c.enabled !== false && WandRules.ref
 return { moved, on, rule, things: WandZones.list(state).filter(z => !WandLedge.is(z) && goes(z)), out: _wgOut(all, p => ({ ..._wgOf(p), ...at.get(p.id) }), width), besides: WandReady.besidesAt(width, z => ({ ...z, ...at.get(z.id) })) };
 }
 function _wgOut(all, put, width) {
-const hits = all.flatMap(p => WandChecks.outside([put(p)], { ...state.wall, width }, ['slope']).map(h => ({ ...h, p, up: WandGuide.stateOf(p) === 'hung' })));
+const hits = all.flatMap(p => WandChecks.outside([put(p)], { ...state.wall, width }, ['slope']).map(h => ({ ...h, p, up: WandGuide.stateOf(p) === 'hung', unknown: _wgM.placeUnknown(p) })));
 return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 }
 WandGuide.widthOk = () => { setWallSize(state.wall.width, state.wall.height, true); G.sub = null; };

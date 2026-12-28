@@ -22,7 +22,7 @@ return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...
 };
 WandReady.outside = function (but) {
 const wall = WandMounting.asMeasured(state).wall, hits = [...WandChecks.outside(state.frames, wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], wall)]
-.map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)) }));
+.map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)), unknown: WandMounting.placeUnknown(h.i) }));
 return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 };
 WandReady.thingsText = (wall = WandMounting.asMeasured(state).wall, put) => WandChecks.outsideText(WandChecks.outside(WandZones.list(put ? state : WandMounting.asMeasured(state)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))).map(put || (z => z)), wall));

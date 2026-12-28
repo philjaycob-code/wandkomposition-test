@@ -131,13 +131,15 @@ return select('Modell', 'look:design', o.designs, look.design)
 + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
 function _ledgeSlope(z) {
-const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z, WandMounting.asMeasured(state).wall) : { cm: 0 };
+const out = WandLedge.is(z) ? WandShape.over(z, WandMounting.asMeasured(state).wall) : { cm: 0 };
+if (out.cm && WandExport.hangs(z, state)) return `<div class="nail-box" role="status"><p>${escHtml(WandChecks.hungSlopeText(z, out))}</p></div>`;
 return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die Leiste nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
 }
 function _ledgeText(z) {
 const on = WandLedge.standing(z, state.frames), n = on.length, go = on.filter(f => !f.locked).length;
 const stand = `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf`, come = m => `${m === 1 ? 'kommt' : 'kommen'} beim Verschieben mit`;
-return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'} ${WandShape.noHoles(z) ? (window.WandHome && WandHome.on() && _ledgeSlope(z) ? '' : escHtml(WandShape.noHoles(z))) : WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
+const up = WandExport.hangs(z, state), went = WandExport.hungElsewhere(z, state) ? ` ${WandExport.ELSEWHERE}.` : '';
+return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'}${went} ${up ? 'Hängt schon, kein Loch nötig.' : WandShape.noHoles(z) ? (window.WandHome && WandHome.on() && _ledgeSlope(z) ? '' : escHtml(WandShape.noHoles(z))) : WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
 function setZoneBoards(z, n) {
 const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;

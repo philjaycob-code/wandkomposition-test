@@ -74,7 +74,7 @@ return { mark, label: label || { mm: s.from + 4, below: true } };
 WandExport.stripLayout = function (model, rows) {
 const T = WandExport.STRIP, W = model.wall.widthMm, H = model.wall.heightMm, step = new Map(), risky = WandExport.risks(rows || []);
 for (const r of rows || []) { if (!step.has(r.frameId)) step.set(r.frameId, r.step); }
-const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, ...(f.noDrill ? { noDrill: true } : {}), ...((model.ledges || []).some(l => l.id === f.id) ? { ledge: true } : {}), ...(WandExport.inPile(model, f) ? { pile: true } : {}), cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
+const nails = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map((d, i) => ({ x: d.absXMm, y: d.absYMm, left: d.fromLeftWallMm, floor: d.fromFloorMm, no: step.get(f.id) ?? '', name: f.name, ...(f.noDrill ? { noDrill: true } : {}), ...(f.elsewhere ? { elsewhere: true } : {}), ...((model.ledges || []).some(l => l.id === f.id) ? { ledge: true } : {}), ...(WandExport.inPile(model, f) ? { pile: true } : {}), cable: risky.has(f.id) || risky.has(`${f.id}:${i}`), risk: risky.get(f.id) || risky.get(`${f.id}:${i}`) }))).sort((a, b) => a.y - b.y || a.x - b.x);
 return _stripRows(nails, T, H, W).map(r => {
 const band = r.nails.sort((a, b) => a.x - b.x), mid = (Math.min(...band.map(n => n.y)) + Math.max(...band.map(n => n.y))) / 2, floor = Math.round((H - mid) / 10) * 10, line = H - floor;
 const sheets = _stripSheets(band, T, W);
@@ -153,6 +153,7 @@ const steps = ['Alle Blätter mit 100 % drucken, nicht „An Seite anpassen“. 
 'Zwei Nägel mit dem Massband nachmessen. Die Zahlen stehen neben jedem Kreuz.',
 `Jede Stelle mit dem Ortungsgerät prüfen. Dann durch die roten Kreuze bohren${bands.some(b => b.nails.some(q => q.noDrill)) ? `, ausser dort, wo „${WandExport.noDrillText({ noDrill: true })}“ steht` : ''}.`];
 const stop = WandExport.noDrillNote(WandExport.noDrillNames(model), framed); if (stop) steps.push(stop);
+const moved = WandExport.elsewhereText([...new Set(bands.flatMap(b => b.nails.filter(q => q.elsewhere).map(q => q.name)))]); if (moved) steps.push(moved);
 const hook = WandExport.hookText(model, units), high = WandExport.hookText(model, units).replace(/\.$/, ''); if (hook) steps.push(hook);
 const over = WandExport.overlapNote(model); if (over) steps.push(over);
 const cords = WandExport.railText(model); if (cords) steps.push(cords);
@@ -178,7 +179,7 @@ const x = X(q.x), yy = Y(q.y), side = x > PW / 2 ? -1 : 1, tx = x + side * 28;
 const sh = WandExport.stripLabelShift(yy, L, q.cable), up = yy - sh.up, dn = yy + sh.down;
 const name = q.name && !/\d/.test(q.name) ? kit.fit(q.name, 150, { size: 9 }) : '', w = 18 + (name ? 5 + kit.width(name, { size: 9 }) : 0);
 const no = { w, h: 18, color: S.ink, first: [[side > 0 ? tx - 1 : tx + 1 - w, up - 23]], draw: (a, y0, right) => { dot(p, right ? a + w - 9 : a + 9, y0 + 9, 9, q.no); if (name) kit.text(p, name, right ? a + w - 23 : a + 23, y0 + 13, { size: 9, color: S.quiet, align: right ? 'right' : 'left' }); } };
-const measures = lines => WandExport.holeLabel(kit, p, [...lines.map(t => ({ t, size: 9, color: S.alarm })), ...(q.cable ? [{ t: WandExport.riskLabel(q.risk), size: 9, font: 'bold', color: S.alarm }] : [])], 13, [tx, dn + 14, side < 0 ? 'right' : 'left'], true);
+const measures = lines => WandExport.holeLabel(kit, p, [...lines.map(t => ({ t, size: 9, color: S.alarm })), ...WandExport.elsewhereLines(q, { size: 9, color: S.alarm }), ...(q.cable ? [{ t: WandExport.riskLabel(q.risk), size: 9, font: 'bold', color: S.alarm }] : [])], 13, [tx, dn + 14, side < 0 ? 'right' : 'left'], true);
 return { x, y: yy, side, no: q.no, pile: q.pile, noDrill: q.noDrill, labels: [no, Object.assign(measures([`${len(q.left)} ${words.left}, ${len(q.floor)} über dem Boden`]), { narrow: measures([`${len(q.left)} ${words.left}`, `${len(q.floor)} über dem Boden`]) })] };
 });
 WandExport.drawHoles(kit, p, holes, busy, [M + 2, M + 2, edge, PH - M - 2]);

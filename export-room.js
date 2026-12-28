@@ -107,6 +107,7 @@ const at = (opts.pages || []).find(q => q.wallId === w.wallId), n = w.model.fram
 put(`Wand ${w.letter}: ${n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'ohne Bilder'}${at ? `, Seite ${at.from}${at.to > at.from ? ` bis ${at.to}` : ''} dieser Datei` : n && opts.pages ? ', nicht in dieser Datei' : ''}`, { size: 9 });
 }
 for (const w of walls) { const t = WandExport.noDrillNote(WandExport.noDrillNames(w.model), WandExport.allFramed(w.model, fits.k / 10)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
+for (const w of walls) { const t = WandExport.elsewhereText([...(w.model.ledges || []).map(l => ({ ...l, name: l.label })), ...w.model.frames].filter(q => q.elsewhere).map(q => q.name)); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.hookText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.widthText(w.model, opts.units); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9, font: 'bold' }); }
 for (const w of walls) { const t = WandExport.overlapNote(w.model); if (t) put(`Wand ${w.letter}: ${t}`, { size: 9 }); }

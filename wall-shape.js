@@ -72,16 +72,18 @@ if (on && r.y < 0) {                                     // it reaches over the 
 const rx = f.width / 2, ry = f.height / 2, half = f.y + f.height <= 0 ? null : f.shape === 'circle' || f.shape === 'oval' ? rx * Math.sqrt(1 - ((f.y + ry) / ry) ** 2) : rx;
 on = half !== null && Math.max(WandShape.ceilingY(wall, f.x + rx - half), WandShape.ceilingY(wall, f.x + rx + half)) > 0.05;
 }
-return on ? { cm: r.cm, corner: r.x > f.x + f.width / 2 ? 'oben rechts' : 'oben links' } : { cm: 0, corner: null };
+return on ? { cm: r.cm, corner: r.x > f.x + f.width / 2 ? 'oben rechts' : 'oben links', ..._wsWide(wall, w => !WandShape.over(f, w).cm) } : { cm: 0, corner: null };
 };
-WandShape.overText = (f, o) => `${f.shape === 'circle' || f.shape === 'oval' ? 'Der Rand' : 'Die Ecke'} ${o.corner} ragt ${WandUnits.screenLength(Math.ceil(o.cm - 1e-6))} hinaus.`;
+const _wsWide = (wall, fits) => (wall.plannedWidth != null && wall.plannedWidth !== wall.width && fits({ ...wall, width: wall.plannedWidth, plannedWidth: undefined }) ? { measured: wall.width } : {});
+WandShape.widthWhy = m => (m && m.measured ? ` Grund ist die Breite: Die Wand ist mit ${WandUnits.screenLength(m.measured)} gemessen.` : '');
+WandShape.overText = (f, o) => `${f.shape === 'circle' || f.shape === 'oval' ? 'Der Rand' : 'Die Ecke'} ${o.corner} ragt ${WandUnits.screenLength(Math.ceil(o.cm - 1e-6))} hinaus.${WandShape.widthWhy(o)}`;
 WandShape.misfit = function (box, wall, holes = []) {
 if (!WandShape.slope(wall)) return null;
-const { cm } = WandShape.over(box, wall);
-return cm ? { cm } : holes.some(h => _wsAbove(wall, h.x, h.y)) ? { hole: true } : null;
+const { cm, measured } = WandShape.over(box, wall), up = w => holes.some(h => _wsAbove(w, h.x, h.y));
+return cm ? { cm, ...(measured ? { measured } : {}) } : up(wall) ? { hole: true, ..._wsWide(wall, w => !up(w)) } : null;
 };
-WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
-: `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus. Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
+WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand.${WandShape.widthWhy(m)} Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
+: `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus.${WandShape.widthWhy(m)} Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
 WandShape.onWall = (x, y, wall) => x > 0.05 && x < wall.width - 0.05 && y > 0.05 && y < wall.height - 0.05;
 WandShape.insteadOfHoles = function (item, holes) {
 if (WandExport.hangs(item, state)) return '';
@@ -135,9 +137,14 @@ const y0 = f.y, need = Math.ceil(WandShape.needY(f, wall) * 10) / 10;
 if (f.y < need) f.y = Math.min(wall.height - f.height, need);
 return f.y - y0;
 };
+function _wsHungGone() {
+const was = state.frames.filter(f => WandExport.hangs(f, state)).map(f => [f, f.x, f.y]);
+return () => { const n = was.filter(([f, x, y]) => state.frames.includes(f) && Math.hypot(f.x - x, f.y - y) > 0.05).map(([f]) => WandChecks.called(f.name)); return !n.length ? '' : n.length === 1 ? `${n[0]} hängt schon und ist im Plan mitgegangen.` : `${n.slice(0, -1).join(', ')} und ${n.at(-1)} hängen schon und sind im Plan mitgegangen.`; };
+}
 WandShape.tuck = function (f) {
 const who = WandChecks.called(f.name), x = f.x, y = f.y, W = _wsBoth(), tol = 0.05, above = q => WandShape.over(q, WandMounting.asMeasured(state).wall).cm;
 if (f.locked) { showRuleToast(`${who} ist gesperrt. Entsperre das Bild zuerst.`); return; }
+if (WandExport.hangs(f, state)) { showRuleToast(`${who} hängt schon. Das Bild bleibt, wo es ist.`); return; }
 const ledge = _standsOn(f), stairs = !!f.staircaseLineLocked && isStaircaseWall();
 if (ledge && above(ledge) && !WandExport.hangs(ledge, state)) { showRuleToast(`„${ledge.label}“ ragt selbst über die Schräge. Schieb zuerst die Leiste darunter, das Bild kommt mit.`); return; }
 const zones = WandZones.list(state).filter(z => z !== ledge && WandZones.kindOf(z).blocks === 'frame').map(WandZones.expanded), rest = state.frames.filter(q => q !== f);
@@ -159,6 +166,7 @@ return to;
 };
 const to = _wsOnBoth(look);
 if (!to) { showRuleToast(`${who} hat ${stairs ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen ${WandShape.nearest(f, 0, { wall: W }) ? 'freien ' : ''}Platz.`); return; }
+const gone = _wsHungGone();
 Object.assign(f, to);
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
 const there = !above(f), dx = f.x - x, aside = `weiter ${dx < 0 ? 'links' : 'rechts'}`, said = [], stands = !!ledge && WandLedge.under(f, state) === ledge;
@@ -166,9 +174,12 @@ if (stands) { if (there && Math.abs(dx) > tol) said.push(`${who} steht jetzt ${a
 else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`Auf „${ledge.label}“ hat ${who} unter der Schräge keinen freien Platz. Das Bild steht nicht mehr darauf.`);
 else if (there && Math.abs(dx) > tol) said.push(`${who} hängt jetzt ${aside}, dort ist unter der Schräge Platz.`);
 if (!there && !applyAndCommit.said) said.push(_inTheWay(f, stands ? 'h' : ''));      // on a ledge it went sideways: what it stands on is not in its way
-if (said.length) _sayWith(said.join(' '));
+said.push(gone());
+if (said.some(Boolean)) _sayWith(said.filter(Boolean).join(' '));
 };
 WandShape.tuckLedge = function (z) {
+if (WandExport.hangs(z, state)) return () => '';
+const gone = _wsHungGone();
 const both = _wsBoth(), by = q => WandShape.needY(q, both) - q.y, y = z.y, on = WandLedge.standing(z, state.frames).filter(f => !f.locked), own = by(z), all = Math.max(own, ...on.map(by)), room = state.wall.height - z.height - y;
 const tol = 0.05, zones = WandZones.list(state).filter(q => q !== z), solid = zones.filter(q => WandZones.kindOf(q).blocks === 'frame'), rest = state.frames.filter(f => !on.includes(f));
 const under = () => {
@@ -186,7 +197,7 @@ if (no) WandShape.under(z, both); else z.y += Math.max(0, Math.ceil(all * 10) / 
 return () => {
 const now = since(), who = [...new Set(now.map(({ w }) => (w === z ? `„${z.label}“` : WandChecks.called(w.name))))], what = [...new Set(now.map(({ q }) => WandChecks.called(q.label || q.name)))];
 const list = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a.at(-1)}` : a[0]);
-return now.length ? `${list(who)} ${who.length === 1 ? 'liegt' : 'liegen'} jetzt auf ${list(what)}.` : '';
+return [now.length ? `${list(who)} ${who.length === 1 ? 'liegt' : 'liegen'} jetzt auf ${list(what)}.` : '', gone()].filter(Boolean).join(' ');
 };
 };
 WandShape.snap = function (f, wall = state.wall) {

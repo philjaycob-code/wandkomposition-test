@@ -370,7 +370,7 @@ text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 } else {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
-if (!high && !unknown && WandExport.hungElsewhere(f, state)) text += '  Hängt schon, im Plan aber an einer anderen Stelle.\n';
+if (!high && !unknown && WandExport.hungElsewhere(f, state)) text += `  ${WandExport.ELSEWHERE}.\n`;
 if (holes.length && !high && !unknown && !WandExport.hangs(f, state) && WandMounting.hookCm(state) && WandHardware.hasDrillPoints(f, state)) text += `  Bilderhaken ${WandUnits.formatLength(WandMounting.hookCm(state))} eingerechnet.\n`;
 text += '\n';
 }

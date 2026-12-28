@@ -93,7 +93,7 @@ frameName: f.name,
 }
 }
 for (const l of model.ledges || []) {
-const d = l.drillPoints.find(p => p.absXMm < -0.5 || p.absXMm > wallW + 0.5 || p.absYMm < -0.5 || p.absYMm > wallH + 0.5);
+const d = l.drillPoints.find(p => !WandShape.onWall(p.absXMm / 10, p.absYMm / 10, { width: wallW / 10, height: wallH / 10 }));
 if (d) issues.push({ severity: 'critical', type: 'drill-point-outside-wall', ledge: true, frameId: l.id, frameName: l.label, actionLabel: 'Leiste verschieben',
 message: `„${l.label}“: Ein Loch liegt ausserhalb der Wand (${len(d.absXMm / 10)} / ${len(d.absYMm / 10)})${short(d.absXMm)}.` });
 }
@@ -105,8 +105,9 @@ const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width:
 for (const [q, ledge] of [...(model.ledges || []).map(l => [{ ...l, name: l.label }, true]), ...model.frames.map(f => [f, false])]) {      // the ledge first: what stands on it comes along (SG-3)
 const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
 if (!m) continue;
-if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: WandChecks.hungOutsideText([{ i: q, by: 'slope', over: m.cm }]), frameId: q.id, frameName: q.name });
-else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
+const said = q.hangs && WandChecks.hungSlopeText(q, m, WandExport.sourceOf(model));
+if (said) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: said, frameId: q.id, frameName: q.name });
+else if (!q.hangs) issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
 }
 }
 const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
@@ -140,7 +141,7 @@ actionLabel: 'Rahmen verschieben',
 if (window.WandZones && Array.isArray(model.zones) && model.zones.length) {
 const cm = mm => mm / 10;
 const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,
-x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables, furniture: z.furniture, niche: z.niche }));
+x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables, furniture: z.furniture, niche: z.niche, ...(z.orYMm === undefined ? {} : { orY: cm(z.orYMm) }) }));
 const rail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));      // then the pictures hang on cords: no holes of theirs
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
 x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm), guess: !!WandExport.nailGap(f),
@@ -151,7 +152,7 @@ frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width:
 byId.set(l.id, { id: l.id, name: l.label });
 }
 const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
-const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones, frames, wall, len }, OVERLAP_TOL_MM / 10);
+const { frameHits, drillHits, cableHits, rimHits } = WandZones.findIssues({ zones, frames, wall, len }, OVERLAP_TOL_MM / 10);
 if (soft) for (const message of WandChecks.nearTexts(WandChecks.nearFurniture(model.frames.map(inCm), zones))) issues.push({ severity: 'warning', type: 'frame-near-furniture', message, actionLabel: 'Rahmen verschieben' });
 const up = WandChecks.hungOver(model.frames.map(inCm), zones, f => !!byId.get(f.id).hangs, OVERLAP_TOL_MM / 10);
 for (const h of WandZones.once(soft ? frameHits.filter(q => zones.find(z => z.id === q.zoneId).kind !== 'furniture' && !up.some(u => u.z.id === q.zoneId && u.f.id === q.frameIds[0])) : frameHits)) {
@@ -159,6 +160,7 @@ const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.message,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
+for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
 for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', message, actionLabel: 'Rahmen verschieben' });
 for (const h of WandZones.once(drillHits)) {
 const f = byId.get(h.frameIds[0]);
