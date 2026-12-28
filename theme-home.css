@@ -2162,23 +2162,14 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] body[data-room] #home-dock .room-tabs button[aria-selected="true"] { color: var(--blue); font-weight: 500; }
 
   /* The sheet, upright: 224 px in every tab = head 48 + content 160 + edge 16. What is longer scrolls, and its lower edge fades. */
-  html[data-app="home"] body[data-room] #room-page { display: block; position: fixed; z-index: 75; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); --rp-end: max(8px, calc((100vw - 640px) / 2 - 8px)); --rp-lock: 120px; box-sizing: border-box; height: 224px; overflow: hidden; border-radius: calc(14px * var(--ecke, 1)) calc(14px * var(--ecke, 1)) 0 0; background: var(--desk); }
+  html[data-app="home"] body[data-room] #room-page { display: block; position: fixed; z-index: 75; left: 0; right: 0; bottom: calc(var(--bar-h) + var(--edge-b)); --rp-end: max(8px, calc((100vw - 640px) / 2 - 8px)); box-sizing: border-box; height: 224px; overflow: hidden; border-radius: calc(14px * var(--ecke, 1)) calc(14px * var(--ecke, 1)) 0 0; background: var(--desk); }
   html[data-app="home"] .rp-pane { --rp-side: max(16px, calc((100vw - 640px) / 2)); display: none; box-sizing: border-box; height: 224px; padding-bottom: 16px; }
   html[data-app="home"] .rp-pane[data-on] { display: block; }
-  html[data-app="home"] .rp-h { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; box-sizing: border-box; height: 48px; padding: 0 calc(var(--rp-end) + var(--rp-lock) + 4px) 0 var(--rp-side); }      /* its end is the lock's */
+  html[data-app="home"] .rp-h { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; box-sizing: border-box; height: 48px; padding: 0 var(--rp-end) 0 var(--rp-side); }
   html[data-app="home"] .rp-h h2 { min-width: 0; margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
-  /* The lock, top right: always in the same place. Its word goes where something is chosen; under the "Farbe" of the wall there is none. */
-  html[data-app="home"] body[data-room] #room-page[data-tight] { --rp-lock: 44px; }
-  html[data-app="home"] .rp-lock { position: absolute; z-index: 1; top: 2px; right: var(--rp-end); }
-  html[data-app="home"] .rp-lock > span { display: none; }
-  html[data-app="home"] body[data-tint] #room-page:not([data-tight]) .rp-lock { display: none; }
+  html[data-app="home"] .rp-top { display: none; }      /* only the column has a title */
   html[data-app="home"] #room-page #room-pane-farbe .rp-h { padding-right: var(--rp-side); }
-  html[data-app="home"] #btn-room-lock { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; color: var(--text-muted); font: 500 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  html[data-app="home"] body[data-room-lock="off"] #btn-room-lock { color: var(--ink); }
-  html[data-app="home"] body[data-room-lock="off"] #btn-room-lock svg { color: var(--room-pick); }
-  html[data-app="home"] #room-page[data-tight] #btn-room-lock > span { display: none; }
-  html[data-app="home"] #btn-room-lock:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-  /* Locked: the same figures in the same place, as text; what is pressed only answers. */
+  /* What is reckoned, not typed: a figure as text in the place of a field. */
   html[data-app="home"] #room-page .rp-fixed { display: block; box-sizing: border-box; min-width: 0; height: 44px; padding: 0 12px; overflow: hidden; border-radius: calc(12px * var(--ecke, 1)); box-shadow: inset 0 0 0 1px var(--room-line); color: var(--ink); font: 500 16px/44px var(--font-ui); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
   html[data-app="home"] #room-page .rp-fig-in:has(> .rp-fixed) { background: none; box-shadow: inset 0 0 0 1px var(--room-line); }
   html[data-app="home"] #room-page .rp-fig-in > .rp-fixed { flex: 1; height: auto; padding: 0 0 0 10px; border-radius: 0; box-shadow: none; line-height: 44px; }
@@ -2479,8 +2470,6 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] body[data-room="plan"] #wall-svg :is(.rail-cord, .rail-hook) { stroke: var(--room-soft); opacity: 0.6; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .wall-rail > rect { fill: var(--room-word); }
   html[data-app="home"] #wall-svg .rail-tap { cursor: pointer; }
-  html[data-app="home"] body[data-room-lock="off"] #wall-svg .rail-tap.is-picked { cursor: ns-resize; }
-  html[data-app="home"] body[data-room-lock="off"] #wall-svg .stairs-tap { cursor: ew-resize; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-niche > * { stroke-dasharray: 6 4; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built.is-area > * { fill: none; stroke-dasharray: 3 4; }
   html[data-app="home"] body[data-room="plan"] #wall-svg .rp-built > path { fill: none; stroke-width: 1.2px; }
@@ -2637,10 +2626,7 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] .rp-pane, html[data-app="home"] .rp-pane[data-on] { --rp-side: 16px; display: block; height: auto; padding: 4px 0 20px; border-top: 1px solid var(--border); }
   html[data-app="home"] .rp-pane[data-away], html[data-app="home"] .rp-pane[data-on][data-away] { display: none; }      /* "Anordnung" and "Farbe" have one place */
   html[data-app="home"] :is(#room-pane-wand, #room-pane-farbe) { box-sizing: border-box; min-height: calc(100% - 48px); }      /* so the column never gets too short for where it stands, and their tabs stay under the finger */
-  html[data-app="home"] .rp-lock { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--border); background: var(--desk); }
-  html[data-app="home"] body[data-tint] #room-page:not([data-tight]) .rp-lock { display: flex; }
-  html[data-app="home"] .rp-lock > span { display: block; color: var(--ink); font: 500 15px/20px var(--font-ui); }
-  html[data-app="home"] #room-page[data-tight] #btn-room-lock > span { display: inline; }
+  html[data-app="home"] .rp-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; box-sizing: border-box; height: 48px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--desk); color: var(--ink); font: 500 15px/20px var(--font-ui); }
   html[data-app="home"] #room-page { scroll-padding-top: 48px; }
   html[data-app="home"] #room-page #room-pane-masse { border-top: 0; }
   html[data-app="home"] #room-pane-ein:has(.rp-tiles) h2 { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; }

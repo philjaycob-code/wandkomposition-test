@@ -410,14 +410,12 @@ WandShape.nicheOf = (f, wall = state.wall) => WandShape.niches(wall).find(z => z
 f.x >= z.x - 0.05 && f.y >= z.y - 0.05 && f.x + f.width <= z.x + z.width + 0.05 && f.y + f.height <= z.y + z.height + 0.05) || null;
 WandShape.addNiche = () => addZone('niche');
 WandShape.flat = function () {
-if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return false; }
 if (!state.wall.slope) return false;
 WandShape.set(null);
 if (window.WandImagePool) WandImagePool.showUndoToast('Die Decke ist wieder gerade.', () => undo(), 7000);
 return true;
 };
 WandShape.straight = function () {
-if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 const n = WandShape.niches(state.wall).length, had = !!state.wall.slope;
 if (!n && !had) return;
 WandZones.underNewCeiling(state.wall, () => { state.wall.slope = null; });
@@ -456,7 +454,6 @@ WandShape._render();
 document.getElementById(changed)?.focus();
 };
 WandShape.open = function () {
-if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 if (window.WandRoomPage && window.WandHome && WandHome.on()) { WandRoomPage.enter('decke'); return; }
 if (!state.wall.slope) WandShape.set({ side: 'right', startCm: Math.round(state.wall.width / 2), lowCm: Math.round(state.wall.height * 0.6), gable: false, gapCm: WandShape.GAP_CM });
 WandShape._render();

@@ -12,7 +12,7 @@ WandFind.PLACES = {
 'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
 };
 WandFind.OFTEN = ['bild/rahmen:Farbe', 'wand/farbe:Wandfarbe', 'haengen/drucken:Plan mit allen Massen', 'bild/lage:Abstand halten', 'mehrere/ausrichten:In der Höhe', 'ort/waende:Wand'];
-WandFind.LATER = new Set(['bild/tauschen:Ausschnitt', 'bild/tauschen:Herausnehmen', 'mehrere/gruppe:Name der Gruppe', 'plus/bilder:Suchen', 'plus/bilder:Mehrere wählen', 'wand/boden:Boden', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste']);
+WandFind.LATER = new Set(['bild/tauschen:Ausschnitt', 'bild/tauschen:Herausnehmen', 'mehrere/gruppe:Name der Gruppe', 'plus/bilder:Suchen', 'plus/bilder:Mehrere wählen', 'wand/boden:Boden', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
 WandFind.PASS = new Set(['bild/tauschen:Neues Foto', 'bild/rueckseite:Bohrdaten kopieren', 'plus/bilder:Neue Fotos', 'messen/waende:Wand dazu']);
 (function () {
 if (!window.WandHome || !WandHome.on()) return;

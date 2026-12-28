@@ -164,7 +164,7 @@ WandStuds.svg = function () {
 if (!WandStuds.on()) return '';
 const studs = WandStuds.list(), unsure = new Set(WandStuds.unsure().map(t => t.c));
 if (!studs.length) return '';
-const top = toSvg(0, 0).y, h = scale(state.wall.height), apart = !!window.WandRoomPage && WandRoomPage.seeking() && !WandRoomPage.locked();      // then the signs come after the line that looks for a stud (`signs`)
+const top = toSvg(0, 0).y, h = scale(state.wall.height), apart = !!window.WandRoomPage && WandRoomPage.seeking();      // then the signs come after the line that looks for a stud (`signs`)
 return `<g class="studs-layer" pointer-events="none" aria-hidden="true">${studs.map(t => {
 const x = toSvg(t.c - t.w / 2, 0).x, w = Math.max(2, scale(t.w));
 const strip = t.found ? `<rect class="stud-found" x="${x}" y="${top}" width="${w}" height="${h}" style="fill:var(--blue)" fill-opacity="0.32"/>`

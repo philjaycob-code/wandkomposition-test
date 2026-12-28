@@ -223,7 +223,7 @@ const shine = coloured ? _zoneGlow(z, p, w, h, 'thing') : { svg: window.WandGlow
 if (shine.behind) out += shine.svg; else glow = shine.svg;
 if (zoneColourOf(z)) out += `<g class="rp-look zone-look" pointer-events="none">${WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
 if (r && !coloured) { const q = toSvg(r.x, r.y); top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke-width="1" stroke-dasharray="4 3"/>`; }
-top += (body ? `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" ${rect} fill="transparent"/>` : '') + _zoneKeySvg(z, p, w, h, true) + (body ? _zoneGripsSvg(z, p, w, h, !WandRoomPage.locked() && !coloured, true) : '');      // locked: a body for the finger, no corners
+top += (body ? `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" ${rect} fill="transparent"/>` : '') + _zoneKeySvg(z, p, w, h, true) + (body ? _zoneGripsSvg(z, p, w, h, !WandRoomPage.held(z.id, 'size') && !coloured, true) : '');      // measured: a body for the finger, no corners
 }
 return out + glow + top + '</g>';
 }
@@ -401,9 +401,9 @@ if (sel && z === sel && _inRoom() && WandRoomPage.coloured()) {            // at
 if (!WandRoomPage.column()) return false;
 WandRoomPage.showPart('mass', true);
 }
-if (sel && (grip || z === sel) && _inRoom() && WandRoomPage.locked()) {      // it stays; a pull says so (onZoneMouseMove)
+if (sel && (grip || z === sel) && _inRoom() && WandRoomPage.held(sel.id, grip ? 'size' : 'place')) {      // it is measured, so it stays; a pull says so (onZoneMouseMove)
 e.preventDefault();
-state.zonePress = { id: sel.id, x: e.clientX, y: e.clientY };
+state.zonePress = { id: sel.id, held: true, x: e.clientX, y: e.clientY };
 return true;
 }
 if (sel && (grip || z === sel)) {
@@ -438,8 +438,9 @@ return true;
 }
 function onZoneMouseMove(e) {
 if (state.zonePress && Math.hypot(e.clientX - state.zonePress.x, e.clientY - state.zonePress.y) >= 3) {
+const held = state.zonePress.held;
 state.zonePress = null;
-if (_inRoom() && WandRoomPage.locked()) WandRoomPage.no();                // a pull at a thing; a finger that moves the wall never comes here (touch.js)
+if (_inRoom() && held) WandRoomPage.no();                // a pull at a thing; a finger that moves the wall never comes here (touch.js)
 }
 const d = state.zoneDrag;
 if (!d) return false;
@@ -510,10 +511,9 @@ if (_zoneSaid && !WandZones.list(state).some(z => z.id === _zoneSaid)) WandImage
 }
 function onZoneMouseUp() {
 if (state.zonePress) {
-const { id, rail, seek, stairs } = state.zonePress;
+const { id, rail, stairs } = state.zonePress;
 state.zonePress = null; state.marquee = null;
 document.getElementById('svg-wrapper')?.classList.remove('is-marquee');
-if (seek) { WandRoomPage.no(); return true; }
 if (rail) { WandRoomPage.chooseRail(); return true; }
 if (stairs) { WandRoomPage.chooseStairs(); return true; }
 const z = WandZones.list(state).find(x => x.id === id);
@@ -596,11 +596,6 @@ cancelZoneDrag();
 return;
 }
 setEditMode('frames');
-return;
-}
-if (z && _inRoom() && WandRoomPage.locked() && (e.key.startsWith('Arrow') || del)) {
-e.preventDefault(); e.stopImmediatePropagation();
-WandRoomPage.no();
 return;
 }
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

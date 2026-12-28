@@ -826,13 +826,12 @@ return `<div class="rp-form">${one ? `${side}<input type="hidden" id="room-which
     ${_ruOther(null, true)}<p class="room-bad" id="room-bad" role="alert" hidden></p><button type="button" class="rp-go is-main" id="btn-room-apply">Anfügen</button></div>`;
 }
 function _ruTurn(what) {
-const c = _ruCorner(what.wallId), letter = id => WandRoom.letter(state, id), shut = WandRoomPage.locked(), off = shut ? ' aria-disabled="true"' : '', own = !_RU_CORNERS.some(q => q[0] === c.angle), g = WandRoomUI.cornerGaps(what.wallId), cm = v => WandUnits.formatLength(v, 1);
-const tiles = _ruCorners(what.other ? 0 : c.angle, (deg, html, on) => `<button type="button" class="rp-pick" data-room-angle="${deg}" aria-pressed="${on}"${off}${_ruCornerName(deg)}>${html}</button>`);
-const typed = shut ? (own ? `<div class="rp-fig"><span>Winkel</span><b class="rp-fixed" data-rp-no>${_ruNum(c.angle)}°</b></div>` : '')
-: own || what.other ? `${_ruOther(own ? c.angle : null, false)}<p class="room-bad" id="room-bad" role="alert" hidden></p><button type="button" class="rp-go is-main" id="btn-room-apply">Übernehmen</button>` : '';
+const c = _ruCorner(what.wallId), letter = id => WandRoom.letter(state, id), own = !_RU_CORNERS.some(q => q[0] === c.angle), g = WandRoomUI.cornerGaps(what.wallId), cm = v => WandUnits.formatLength(v, 1);
+const tiles = _ruCorners(what.other ? 0 : c.angle, (deg, html, on) => `<button type="button" class="rp-pick" data-room-angle="${deg}" aria-pressed="${on}"${_ruCornerName(deg)}>${html}</button>`);
+const typed = own || what.other ? `${_ruOther(own ? c.angle : null, false)}<p class="room-bad" id="room-bad" role="alert" hidden></p><button type="button" class="rp-go is-main" id="btn-room-apply">Übernehmen</button>` : '';
 const equal = g.left && g.right ? `<div class="room-equal"><p class="rp-say">Das nächste Bild bis zur Ecke: an Wand ${letter(what.wallId)} ${cm(g.left.gap)}, an Wand ${letter(c.other)} ${cm(g.right.gap)}.${Math.abs(g.left.gap - g.right.gap) < 0.05 ? ' Beide sind gleich weit weg.' : ''}</p>
     ${Math.abs(g.left.gap - g.right.gap) < 0.05 ? '' : `<div class="rp-row is-2">${[g.left.gap, g.right.gap].map(v => `<button type="button" class="rp-go" data-room-equal="${v}">Beide auf ${cm(v)}</button>`).join('')}</div>`}</div>` : '';
-return `<div class="rp-form">${tiles}${typed}${!c.off.length ? '' : `<div class="rp-row${c.off.length > 1 ? ' is-2' : ' is-1'}">${c.off.map(id => `<button type="button" class="rp-go" data-room-separate="${escHtml(id)}"${off}>Wand ${letter(id)} abtrennen</button>`).join('')}</div>`}
+return `<div class="rp-form">${tiles}${typed}${!c.off.length ? '' : `<div class="rp-row${c.off.length > 1 ? ' is-2' : ' is-1'}">${c.off.map(id => `<button type="button" class="rp-go" data-room-separate="${escHtml(id)}">Wand ${letter(id)} abtrennen</button>`).join('')}</div>`}
     <button type="button" class="rp-go" id="btn-room-band">Bilderreihe über die Ecke setzen</button>${equal}</div>`;
 }
 function _ruPage(what) {
@@ -873,7 +872,7 @@ if (b) strip.scrollLeft += (b.getBoundingClientRect().left + b.offsetWidth / 2) 
 WandRoomUI.half = () => !!WandRoomUI._sheet && [...document.querySelectorAll('#room-pane-wand :is(input[type="text"], input[type="radio"], input[type="checkbox"], option)')].some(i => (i.tagName === 'OPTION' ? i.index > 0 && i.selected !== i.defaultSelected : i.type === 'text' ? i.value !== i.defaultValue || 'set' in i.dataset : i.checked !== i.defaultChecked));
 WandRoomUI.takeAngle = function () {
 const what = WandRoomUI.page();
-if (!what || what.mode !== 'corner' || !_ruHome() || WandRoomPage.locked() || !WandRoomUI.half()) return null;
+if (!what || what.mode !== 'corner' || !_ruHome() || !WandRoomUI.half()) return null;
 const a = _ruAngle();
 return a != null && WandRoomUI.turn(a);
 };
@@ -904,7 +903,6 @@ return before <= WandRoom.MEET_CM && gap > WandRoom.MEET_CM ? `Der Raum geht jet
 WandRoomUI.turn = function (angle) {
 const what = WandRoomUI.page(), c = what && what.mode === 'corner' && _ruCorner(what.wallId);
 if (!c) return false;
-if (WandRoomPage.locked()) { WandRoomPage.no(); return false; }
 what.other = false;
 if (c.angle === angle) { WandRoomPage.draw(); return true; }
 WandRoom.setAngle(state, what.wallId, 'right', angle);
@@ -913,7 +911,6 @@ if (_ruGap()) showRuleToast(_ruGap());
 return true;
 };
 WandRoomUI.takeOff = function (id) {
-if (_ruHome() && WandRoomPage.locked()) { WandRoomPage.no(); return; }
 const letter = WandRoom.letter(state, id);
 if (!WandRoom.separate(state, id)) return;
 WandRoomUI._done();

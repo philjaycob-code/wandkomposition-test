@@ -323,7 +323,6 @@ if (WandFocus.on) WandFocus.stop();
 if (WandHome._settings) WandHome._settings = null;
 if (!WandRoomPage.on || WandRoomPage.tab !== 'ein') WandRoomPage.enter('ein', up ? null : z.id);
 if (up) WandRoomPage.chooseStairs(); else if (!inRoom() || inRoom().id !== z.id) selectZone(z.id);
-WandRoomPage.setOpen(true);
 if (WandRoomPage.own) WandRoomPage.showOwn(false);
 WandRoomPage.showPart(up ? stairs[0] : part);
 return shown(up ? `#room-pane-ein ${stairs[1]}` : sel.startsWith('#') ? sel : `#room-pane-ein ${sel}`);
@@ -629,11 +628,10 @@ if (WandFocus.on) WandFocus.stop();
 WandHome.step('design');
 return !WandRoomPage.on;
 }
-function room(tab, open) {
+function room(tab) {
 closeOver();
 if (WandHangMode.on()) WandHangMode.close();
 if (!WandRoomPage.enter(tab)) return false;
-if (open) WandRoomPage.setOpen(true);
 if (tab === 'masse' && WandRoomPage.page) WandRoomPage.showPage(null);
 return true;
 }
@@ -711,20 +709,20 @@ parts('Bilder', 'ausblenden', '#toggle-images');
 parts('Bohrpunkte', 'löcher', '#toggle-drills');
 parts('Hilfen beim Schieben', 'layout smart abstände magnet', '#toggle-smart-spacing');
 parts('Linien', 'hilfslinien', '#toggle-guides');
-add('messen', 'Schutz', 'sperre schloss entsperren festhalten', 'r2 r1', { value: () => (WandRoomPage.on && WandRoomPage.open ? 'Offen' : 'Gesperrt'), go: () => { if (!WandRoomPage.on && !room(WandRoomPage.first())) return null; closeOver(); return show('#btn-room-lock'); } });
-add('messen/groesse', 'Breite', 'wandbreite', 'r3 r4 w5 w37 w39 h34', { value: () => `${len(state.wall.width)}${WandReady.widthSure(state) ? '' : ', angenommen'}`, go: () => (room('masse', true) ? show('#room-wall-width') : null) });
-add('messen/groesse', 'Höhe', 'wandhöhe raumhöhe', 'r3 r4 w5 w37', { value: () => len(state.wall.height), go: () => (room('masse', true) ? show('#room-wall-height') : null) });
+add('messen', 'Schutz', 'sperre schloss entsperren festhalten', 'r2 r1', { value: () => 'Nur durch Tippen', when: () => false, go: () => null });      // a rule, no button: what is measured stays when a finger pulls
+add('messen/groesse', 'Breite', 'wandbreite', 'r3 r4 w5 w37 w39 h34', { value: () => `${len(state.wall.width)}${WandReady.widthSure(state) ? '' : ', angenommen'}`, go: () => (room('masse') ? show('#room-wall-width') : null) });
+add('messen/groesse', 'Höhe', 'wandhöhe raumhöhe', 'r3 r4 w5 w37', { value: () => len(state.wall.height), go: () => (room('masse') ? show('#room-wall-height') : null) });
 const slope = () => WandShape.slope(state.wall);
-add('messen/decke', 'Decke', 'dachschräge schräge', 'r28', { value: () => _RP_CEILINGS.find(c => c[0] === WandShape.kind(state.wall))[1], go: () => (room('decke', true) ? show('#room-pane-decke [data-room-shape][aria-pressed="true"]') : null) });
-add('messen/decke', 'Höhe am Ende', 'kniestock', 'r28', { when: slope, value: () => (slope() ? len(slope().low) : null), go: () => (slope() && room('decke', true) ? show('#room-pane-decke [data-ceil="low"]') : null) });
-add('messen/decke', 'Neigung', 'winkel grad', 'r28', { when: slope, value: () => (slope() ? `${_rpDegrees(slope().angle)}°` : null), go: () => (slope() && room('decke', true) ? show('#room-pane-decke [data-ceil="angle"]') : null) });
+add('messen/decke', 'Decke', 'dachschräge schräge', 'r28', { value: () => _RP_CEILINGS.find(c => c[0] === WandShape.kind(state.wall))[1], go: () => (room('decke') ? show('#room-pane-decke [data-room-shape][aria-pressed="true"]') : null) });
+add('messen/decke', 'Höhe am Ende', 'kniestock', 'r28', { when: slope, value: () => (slope() ? len(slope().low) : null), go: () => (slope() && room('decke') ? show('#room-pane-decke [data-ceil="low"]') : null) });
+add('messen/decke', 'Neigung', 'winkel grad', 'r28', { when: slope, value: () => (slope() ? `${_rpDegrees(slope().angle)}°` : null), go: () => (slope() && room('decke') ? show('#room-pane-decke [data-ceil="angle"]') : null) });
 const corners = () => {
 const near = WandRoom.neighbours(state, state.activeWallId), row = WandRoom.row(state, state.activeWallId);
 return [...new Set([near.right && state.activeWallId, near.left && near.left.wallId, ...(row ? row.wallIds : [])].filter(id => id && _ruCorner(id)))];
 };
 const uneven = () => corners().find(id => { const g = WandRoomUI.cornerGaps(id); return g.left && g.right && Math.abs(g.left.gap - g.right.gap) >= 0.05; });
 const ends = () => { const own = corners().find(id => _ruCorner(id).off.includes(state.activeWallId)); return own || corners().find(id => _ruCorner(id).off.length); };
-const corner = async (id, q) => { if (!id || !room('wand', true) || WandRoomUI.openSheet({ mode: 'corner', wallId: id }) === false) return null; return show(q); };
+const corner = async (id, q) => { if (!id || !room('wand') || WandRoomUI.openSheet({ mode: 'corner', wallId: id }) === false) return null; return show(q); };
 const canOpen = () => { const r = WandRoom.row(state, state.activeWallId); return !!r && r.closed && r.wallIds.length < WandRoom.MAX_WALLS && WandRoom.closingGap(state, state.activeWallId) > WandRoom.MEET_CM; };
 add('messen/waende', 'Von oben', 'plan grundriss zeichnen', 'r29', { value: () => { const n = Math.max(1, WandWalls.list(state).length); return n === 1 ? '1 Wand' : `${n} Wände`; }, go: () => (room('wand') ? show('#room-pane-wand .rp-walls .rp-wall[aria-pressed="true"]') : null) });
 add('messen/waende', 'Wand dazu', 'anfügen neue', 'r30 r31', { when: () => WandRoomUI.offers('right').length > 0, go: () => (WandRoomUI.offers('right').length && room('wand') ? show('#room-pane-wand [data-room-add-side="right"]') : null) });
@@ -740,9 +738,9 @@ add('messen/waende', 'Wand abtrennen', 'einzeln lösen', 'r33', { act: true, whe
 add('messen/waende', 'Abstand zur Ecke', 'angleichen beide seiten', 'r35', { act: true, when: uneven, value: () => { const id = uneven(), g = id && WandRoomUI.cornerGaps(id); return g ? `${len(g.left.gap)} und ${len(g.right.gap)}` : null; }, go: () => corner(uneven(), '#room-pane-wand [data-room-equal]') });
 const made = () => WandStuds.of() || WandStuds.blank(), board = () => made().material === 'drywall';
 const answer = () => $('#room-pane-masse [data-studs="material:drywall"]');
-const studs = async (page, q) => { if (made().material === 'solid' || !room('masse', true)) return null; if (!board()) return show(answer); WandRoomPage.showPage(page); return show(q); };
+const studs = async (page, q) => { if (made().material === 'solid' || !room('masse')) return null; if (!board()) return show(answer); WandRoomPage.showPage(page); return show(q); };
 const word = m => (m ? WandStuds.MATERIALS.find(q => q[0] === m)[1] : null), soft = () => made().material !== 'solid';
-add('messen/material', 'Woraus ist die Wand', 'beton ziegel klopfprobe trockenbau', 'r6 r4 w5', { value: () => { const m = word(made().material); return m && made().guess ? `${m}, wahrscheinlich` : m; }, go: () => (room('masse', true) ? show(() => $('#room-pane-masse [data-studs^="material:"][aria-pressed="true"]') || $('#room-pane-masse [data-studs^="material:"]')) : null) });
+add('messen/material', 'Woraus ist die Wand', 'beton ziegel klopfprobe trockenbau', 'r6 r4 w5', { value: () => { const m = word(made().material); return m && made().guess ? `${m}, wahrscheinlich` : m; }, go: () => (room('masse') ? show(() => $('#room-pane-masse [data-studs^="material:"][aria-pressed="true"]') || $('#room-pane-masse [data-studs^="material:"]')) : null) });
 add('messen/material', 'Ständer suchen', 'dübel hohl', 'r7 r8', { when: soft, value: () => (board() ? `${made().found.length} gefunden` : null), go: () => studs('suchen', '#room-pane-masse [data-seek-set]') });
 add('messen/material', 'Abstand der Ständer', 'raster', 'r9', { when: soft, value: () => { const v = board() && WandStuds.spacing(made()); return v ? WandStuds.short(v) : made().spacing === 0 ? 'Unklar' : null; }, go: () => studs('abstand', () => $('#room-stud-abstand-box [data-studs][aria-pressed="true"]') || $('#room-stud-abstand-box [data-studs]') || $('#room-stud-abstand-box .rp-fixed')) });
 add('messen/material', 'Art der Ständer', 'profil', 'r10', { when: soft, value: () => (board() ? { wood: 'Holz', metal: 'Metall', unknown: 'Unklar' }[made().kind] : null), go: () => studs('wand', () => $('#room-stud-wand-box [data-studs^="kind:"][aria-pressed="true"]') || $('#room-stud-wand-box [data-studs^="kind:"]')) });
@@ -1119,7 +1117,7 @@ go: () => {
 if (!WandPlan.isFree() && can()) return hang(() => show(() => WandGuide.reopen('width')), main);
 if (!toWall()) return null;
 if (rail() || WandReady.status().ask === 'width') { WandReady.ask(); return still(() => first('#home-ready .btn-primary')); }
-WandRoomPage.enter('masse'); WandRoomPage.setOpen(true);
+WandRoomPage.enter('masse');
 return still(() => first('#room-wall-width'));
 } });
 row('haengen/vorher:Sofa', 'möbel fehlt', ['h7', 'h8'], { locked: free('hang'), when: () => can() && (!!WandGuide.place().z || !['none'].includes(WandMounting.get(state).answers)) && WandGuide.wall().frames.length > 0,

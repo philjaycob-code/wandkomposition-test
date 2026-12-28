@@ -76,7 +76,6 @@ WandStairs.set({ right: true, left: Math.max(0, W - length - 20), length, rise, 
 }
 };
 WandStairs.add = function () {
-if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 WandStairs.fresh();
 WandStairs.open();
 };
@@ -118,7 +117,6 @@ WandStairs._render();
 document.getElementById(changed)?.focus();
 };
 WandStairs.open = function () {
-if (window.WandRoomPage && WandRoomPage.locked()) { WandRoomPage.no(); return; }      // "Dein Raum" is locked: whoever asks (room-page.js)
 if (window.WandRoomPage && WandRoomPage.on) { WandRoomPage.chooseStairs(); return; }   // in there they stand in its own sheet, so nothing lies over it
 WandStairs._render();
 document.getElementById('stairs-overlay').style.display = 'flex';
