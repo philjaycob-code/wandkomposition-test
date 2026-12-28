@@ -804,7 +804,7 @@ f.x           = _safeNum(f.x, -PLACE_CM, PLACE_CM, 20);
 f.y           = _safeNum(f.y, -PLACE_CM, PLACE_CM, 20);
 f.hardware    = (f.hardware != null && window.WandHardware) ? WandHardware.normalize(f.hardware) : (f.hardware || null);
 const rail = !!window.WandHardware && WandHardware.above(f);      // its nail is above the picture (hardware.js)
-if (rail) { f.mounts = null; f.mountOffset = _safeNum(f.mountOffset, -100, -0.1, -10); if (!(Number(f.mountOffset) < 0)) f.hardware.measured = false; }
+if (rail) { f.mounts = null; if (!(Number(f.mountOffset) < 0)) f.hardware.measured = false; f.mountOffset = _safeNum(f.mountOffset, -100, -0.1, -10); }
 else f.mountOffset = _safeNum(f.mountOffset, 0, 500, 10);
 if (window.WandHardware) WandHardware.stamp([f]);             // from before: measured at the size it has
 f.locked      = !!f.locked;

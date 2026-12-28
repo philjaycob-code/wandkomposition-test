@@ -44,21 +44,23 @@ const width = _wmNum(v.width, 1, 5000);
 if (width != null) { out.width = width; if (_wmAt(v.widthAt)) out.widthAt = v.widthAt; }
 const nos = Object.entries(_wmObj(v.numbers)).filter(([id, n]) => known.has(id) && Number.isInteger(n) && n > 0 && n < 10000);
 if (nos.length) out.numbers = Object.fromEntries(nos);
+const last = Math.max(0, ...[v.lastNumber, ...Object.values(_wmObj(v.numbers))].filter(n => Number.isInteger(n) && n > 0 && n < 10000));      // also of pictures that are gone
+if (last) out.lastNumber = last;
 return _wmIsEmpty(out) ? null : out;
 };
-function _wmIsEmpty(m) { return !m.fastener && !m.answers && !m.numbers && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
+function _wmIsEmpty(m) { return !m.fastener && !m.answers && !m.numbers && !m.lastNumber && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
 WandMounting.get = s => ({ ..._wmEmpty(), ...((s && s.wall && s.wall.mounting) || {}) });
 WandMounting.hookCm = s => (window.WandRail && WandRail.isRail(s) ? 0 : (WandMounting.get(s).fastener || {}).hookCm || 0);
 WandMounting.numbers = function (s = state) {
 const frames = s.allFrames || s.frames, fixed = WandMounting.get(s).numbers || {};
-let top = Math.max(0, ...frames.map(f => fixed[f.id] || 0));
+let top = Math.max(WandMounting.get(s).lastNumber || 0, ...Object.values(fixed));
 return new Map([...frames].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map(f => [f.id, fixed[f.id] || ++top]).sort((a, b) => a[1] - b[1]));
 };
 WandMounting.fixNumbers = function (all) {
 let any = false;
 for (const d of [state, ...(all && Array.isArray(state.walls) ? state.walls : []).filter(w => w.id !== state.activeWallId).map(w => w.data)]) if (d && d.wall && Array.isArray(d.frames)) {
 const was = WandMounting.get(d).numbers || {}, now = WandMounting.numbers({ wall: d.wall, frames: d.frames });
-if ([...now.keys()].some(id => !was[id])) { d.wall.mounting = { ...WandMounting.get(d), numbers: { ...was, ...Object.fromEntries(now) } }; any = true; }
+if ([...now.keys()].some(id => !was[id])) { d.wall.mounting = { ...WandMounting.get(d), numbers: { ...was, ...Object.fromEntries(now) }, lastNumber: Math.max(WandMounting.get(d).lastNumber || 0, ...Object.values(was), ...now.values()) }; any = true; }
 }
 if (any && window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
 };

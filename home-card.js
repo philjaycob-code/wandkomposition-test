@@ -445,7 +445,7 @@ document.getElementById('hc-hint')?.remove();
 WandCard._ties = function (f) {
 const group = getGroupForFrame(f.id), guide = l => (state.guides || []).find(g => g.id === l.guideId);
 return [
-{ do: 'lock', text: f.locked ? 'Gesperrt: Das Bild bleibt, wo es ist.' : 'Das Bild lässt sich verschieben.', way: f.locked ? 'Entsperren' : 'Sperren', icon: f.locked ? 'unlock' : 'lock' },
+{ do: 'lock', text: f.locked ? 'Gesperrt: Das Bild bleibt, wo es ist.' : (group && group.locked) || (f.staircaseLineLocked && isStaircaseWall()) ? 'Das Bild selbst ist nicht gesperrt.' : 'Das Bild lässt sich verschieben.', way: f.locked ? 'Entsperren' : 'Sperren', icon: f.locked ? 'unlock' : 'lock' },
 ...(group ? [{ do: 'group', id: group.id, text: `Gehört zur Gruppe „${group.name}“.`, way: 'Auflösen' }] : []),
 ...(group && group.locked ? [{ do: 'group-lock', id: group.id, text: `Die Gruppe „${group.name}“ ist gesperrt.`, way: 'Entsperren', icon: 'unlock' }] : []),
 ...(state.constraints || []).filter(c => c.enabled !== false && WandRules.referencesAny(c, new Set([f.id]))).map(c => ({ do: 'rule', id: c.id, text: `${_ruleInWords(c)}.`, way: 'Lösen' })),

@@ -10,7 +10,8 @@ WandArrange.pictures = function () {
 if (window.WandRail && WandRail.isRail(state)) return [];
 const last = WandArrange.fresh() ? WandArrange._last : null;
 if (last) return last.was.map(q => ({ ...getFrame(q.id), x: q.x, y: q.y }));
-const some = [...(state.selectedFrameIds || [])].filter(id => getFrame(id)), only = some.length > 1 ? new Set(some) : null;
+const some = (WandArrange._only || [...(state.selectedFrameIds || [])]).filter(id => getFrame(id)),      // _only: chosen when "Ideen" was opened, which takes the choice away
+only = some.length > 1 ? new Set(some) : null;
 return state.frames.filter(f => (!only || only.has(f.id)) && !f.locked && !WandExport.hangs(f, state) && !(window.WandLedge && WandLedge.under(f, state))
 && !((getGroupForFrame(f.id) || {}).locked)).sort((a, b) => a.x + a.width / 2 - b.x - b.width / 2 || a.y - b.y);
 };
@@ -80,7 +81,7 @@ for (const z of WandZones.list(state)) if (WandZones.kindOf(z).blocks === 'frame
 const step = 2;                                               // cm: slope and stairs as narrow strips, the worse end of each
 if (WandShape.slope(state.wall)) for (const wall of new Set([state.wall, WandMounting.asMeasured(state).wall])) for (let x = 0; x < W; x += step) {
 const low = Math.max(WandShape.ceilingY(wall, x), WandShape.ceilingY(wall, x + step));
-if (low > 0) out.push({ x, y: -H, w: step, h: H + low });
+if (low > 0) out.push({ x, y: -H, w: step, h: H + low + WandShape.slope(wall).gap });      // as far from the slope as is set for it
 }
 if (isStaircaseWall()) for (let x = 0; x < W; x += step) {
 const at = [x, x + step].filter(isXWithinStaircaseSegment).map(getYOnStaircaseSafetyLine);

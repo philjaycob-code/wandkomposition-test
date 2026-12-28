@@ -50,6 +50,8 @@ s.variants = [];
 const first = _wvNew(s, `${_wvWord()} 1`, null);
 s.variants.push(first);
 s.activeVariantId = first.id;
+const ok = s.wall && s.wall.accepted;
+if (ok) s.wall.accepted = Object.fromEntries(Object.entries(ok).map(([k, v]) => [k.replace(/^([^|]*)\|\|/, (all, type) => `${type}|${first.id}|`), v]));
 }
 if (s.variants.length >= WandVariants.MAX) return null;
 const prev = WandVariants.active(s);

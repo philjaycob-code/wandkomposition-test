@@ -220,6 +220,7 @@ const empty = WandHome._emptyChosen();
 if (kind !== 'pictures') WandHome._fillFor = null;
 else if (empty) WandHome._fillFor = empty.id;
 if (kind && window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (window.WandArrange && (kind !== 'ideas' || WandHome._sheet !== 'ideas')) WandArrange._only = kind === 'ideas' && state.selectedFrameIds.size > 1 ? [...state.selectedFrameIds] : null;
 if (kind && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);
 if (!kind && WandHome._sheet) WandFull.leave(sheet, WandFull._vel);
 if (kind && WandHome._settings) WandHome._settings = null;

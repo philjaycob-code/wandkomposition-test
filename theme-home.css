@@ -1826,7 +1826,8 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] #hc-hang .nail-box { display: flex; flex-direction: column; box-sizing: border-box; height: 160px; margin: 0; padding: 8px 12px; }
   html[data-app="home"] #home-card[data-kind="poster"] #hc-pane-haengen:has(.nail-fix) > .hc-subs { display: none; }      /* the choice stands where the title was */
   html[data-app="home"] #home-card[data-kind="poster"] #hc-pane-haengen:has(.nail-fix) > .hc-sec { height: 208px; }
-  html[data-app="home"] #hc-pane-haengen > .hc-sec:has(.nail-fix):has(> #hc-ledge > #hc-stand:not([hidden])) .nail-box { height: 108px; }      /* "Auf die Leiste stellen" below it */
+  html[data-app="home"] #hc-pane-haengen > .hc-sec:has(.nail-fix):has(> #hc-ledge:not([hidden]) > #hc-stand:not([hidden])) .nail-box { height: 108px; }      /* "Auf die Leiste stellen" below it */
+  html[data-app="home"] #hc-pane-haengen > .hc-sec:has(.nail-fix):has(> #hc-ledge:not([hidden]) > #hc-stand:not([hidden])) .nail-say h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   html[data-app="home"] #hc-hang .nail-fix { box-sizing: border-box; height: 44px; margin: 0 0 4px; padding: 0; } html[data-app="home"] #hc-hang .nail-fix button { border: 3px solid transparent; background-clip: padding-box; border-radius: calc(14px * var(--ecke, 1)); }
   html[data-app="home"] #hc-hang .nail-box.is-line { height: auto; margin-bottom: 8px; } html[data-app="home"] #hc-hang .is-line > .nail-say { flex: none; }
   html[data-app="home"] #hc-hang .nail-say { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
