@@ -353,7 +353,7 @@ WandHangMode._from = null;
 }
 function _hmZone(z) { if (!(WandZones.builtIn(z) && WandRoomPage.enter('ein', z.id))) selectZone(z.id); }
 const _hmDo = {
-'go-on': () => {}, nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
+nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
 'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) _hmZone(s.z); },
 'plan-item': s => { WandHangMode.close(); if (s.item.z) { _hmZone(s.item.z); return; } setEditMode('frames'); selectFrame(s.item.id); },
@@ -375,6 +375,7 @@ function _hmAct(act, note) {
 const s = WandHangMode._screen, waited = WandHangMode._waits;
 WandHangMode._waits = false;
 if (act === 'tab') { if (Number(note) === WandGuide.step()) { if (waited) WandHangMode.render('.hm-steps [aria-current]'); return; } WandGuide.toTab(Number(note)); }      // where one is already nothing begins anew
+else if (waited && act === 'go-on') { /* only on with the work: whether a changed plan counts is asked by its own button of that name */ }
 else if (act === 'note') WandGuide.reopen(note); else _hmDo[act](s);
 if (act !== 'checked') WandGuide.session().put = [];                      // said once, right after the check
 if (!WandHangMode.on() || act === 'level') return;
