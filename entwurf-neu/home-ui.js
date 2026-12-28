@@ -356,6 +356,7 @@ WandHome.fieldError(i, null, box);
 WandHome.update = function () {
 WandHome._fillNote();
 if (window.zoneSaidCheck) zoneSaidCheck();                   // the message about a window ends with the wall it is on (zones-ui.js)
+if (window.WandWarn) WandWarn.check();                       // job 38: signs, number and page
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 const view = WandHome.view();

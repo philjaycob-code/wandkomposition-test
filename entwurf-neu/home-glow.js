@@ -98,9 +98,9 @@ const s = { ...box, round: false, corner: 6 };
 const line = (width, opacity, more) => _wgShape(s, 0, ` fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"${more}`);
 return _wgWrap('group', [s], WandGlow._pictures(), 'chosen', ' group-context-outline', blur => (WandGlow.moving() ? line(12, 0.04, '') + line(7, 0.06, '') + line(3, 0.08, '') : line(8, 0.36, blur(4))));
 };
-WandGlow.tick = function (s, over = []) {
-const { x, y, w, h } = s, k = Math.min(1, Math.min(w, h) * 0.5 / 17), d = 11.5 * k, r = 8.6 * k, mx = x + w / 2, my = y + h / 2;
-const a = Math.max(0.1, w / 2 - d), b = Math.max(0.1, h / 2 - d), c = s.round ? Math.SQRT1_2 : 1, home = [mx - a * c, my + b * c];
+WandGlow.tick = function (s, over = [], warn = false) {
+const { x, y, w, h } = s, k = warn ? Math.min(0.7, Math.min(w, h) * 0.34 / 16) : Math.min(1, Math.min(w, h) * 0.5 / 17), d = (warn ? 11 : 11.5) * k, r = (warn ? 8 : 8.6) * k, mx = x + w / 2, my = y + h / 2;
+const a = Math.max(0.1, w / 2 - d), b = Math.max(0.1, h / 2 - d), c = s.round ? Math.SQRT1_2 : 1, home = [mx + (warn ? 1 : -1) * a * c, my + b * c];
 const near = over.filter(q => q.x < x + w && q.x + q.w > x && q.y < y + h && q.y + q.h > y);
 const free = ([px, py]) => !near.some(q => px + r > q.x && px - r < q.x + q.w && py + r > q.y && py - r < q.y + q.h);
 const inside = ([px, py]) => (s.round ? Math.hypot((px - mx) / a, (py - my) / b) : Math.max(Math.abs(px - mx) / a, Math.abs(py - my) / b)) <= 1.001;

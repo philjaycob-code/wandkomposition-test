@@ -51,6 +51,7 @@ html[data-app="home"] {
   --warn-bg: #fff0cc; --warn-ink: #7a4b00; /* something still open */
   --on-loud: #141a16;      /* text on the red and the yellow, the same in every tone */
   --ok: #1e6b32;           /* a check that passed */
+  --glow-warn: #f08a24; --warn-sign: #f3962b; --warn-sign-line: #402800;      /* something to look at before drilling (home-warn.js): the glow, the small sign and its line */
   --glow: #1f8a56; --glow-mid: #d9f5e4; --glow-dark: #9fe0bb;      /* the soft glow around what is chosen on a light, a middle and a dark wall (home-glow.js); the wall is the same in both tones */
 
   --bg: var(--shell);
@@ -668,7 +669,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] #wall-svg[data-beyond] { overflow: visible; }      /* only while it glides (home-full.js _beyond): its box is seen smaller than the screen then. .svg-wrapper and .canvas-area still end where the wall's area ends */
   html[data-app="home"] #wall-svg g[data-frame-id][data-passing]:not(.is-lifted) { filter: none; }      /* out of sight at the end of the glide (WandWallPhoto.pass) */
   html[data-app="home"] #wall-svg .wall-board[data-passing] { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)); }
-  html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
+  html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .warn-sign, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map) { display: none !important; }
   html[data-app="home"] :is(.app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
@@ -1208,6 +1209,44 @@ html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
   html[data-app="home"] .level-done { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }
+
+/* Job 38: warnings on the wall (home-warn.js): glow, small sign, the button with the number, the page with every reason */
+html[data-app="home"] #wall-svg .wall-glow.wall-glow.is-warn { color: var(--glow-warn); }
+html[data-app="home"] .warn-sign circle { fill: var(--warn-sign); stroke: var(--warn-sign-line); stroke-width: 1; }
+html[data-app="home"] .warn-sign path { fill: none; stroke: var(--warn-sign-line); stroke-width: 1.9; stroke-linecap: round; }
+html[data-app="home"] #home-warn { position: fixed; z-index: 77; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 60px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font: 500 15px/1 inherit; font-family: inherit; box-shadow: 0 2px 10px rgba(20, 26, 22, 0.18); cursor: pointer; }
+html[data-app="home"] #home-warn[hidden] { display: none; }
+html[data-app="home"] #home-warn svg { color: var(--glow-warn); flex: none; }
+html[data-app="home"] #home-warn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+html[data-app="home"]:is(.is-hanging) #home-warn { display: none; }
+html[data-app="home"] #warn-page { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 32px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); overflow: hidden; }
+html[data-app="home"] #warn-page[open] { display: flex; flex-direction: column; }
+html[data-app="home"] #warn-page::backdrop { background: rgba(20, 26, 22, 0.45); }
+html[data-app="home"] #warn-page header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px 20px; }
+html[data-app="home"] #warn-page h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; outline: none; }
+html[data-app="home"] #warn-page header .btn { min-height: 44px; white-space: nowrap; }
+html[data-app="home"] .warn-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+html[data-app="home"] .warn-body > svg { flex: none; overflow: visible; width: calc(100% - 40px); height: 26%; margin: 0 20px 8px; }
+html[data-app="home"] .wm-wall { fill: var(--prev-wall); }
+html[data-app="home"] .wm-thing { fill: var(--line-strong); opacity: 0.6; }
+html[data-app="home"] .wm-pic { fill: var(--raised); stroke: var(--secondary); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+html[data-app="home"] :is(.wm-pic, .wm-thing).is-on { fill: var(--glow-warn); opacity: 1; }
+html[data-app="home"] .warn-body text { fill: var(--on-loud); font-weight: 500; }
+html[data-app="home"] .warn-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+html[data-app="home"] .warn-list h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 500; color: var(--secondary); }
+html[data-app="home"] .warn-list ul { list-style: none; margin: 0; padding: 0; }
+html[data-app="home"] .warn-list li + li { border-top: 1px solid var(--hair); }
+html[data-app="home"] .warn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; }
+html[data-app="home"] button.warn-row { cursor: pointer; }
+html[data-app="home"] .warn-row span { min-width: 0; overflow-wrap: anywhere; }
+html[data-app="home"] .warn-row svg { flex: none; transform: rotate(-90deg); color: var(--secondary); }
+html[data-app="home"] :is(.warn-note, .warn-none) { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
+@media (max-width: 600px) { html[data-app="home"] #warn-page { width: 100vw; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } }
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-app="home"] #warn-page { width: min(860px, 100vw); height: 100dvh; border-radius: 0; }
+  html[data-app="home"] .warn-body { flex-direction: row; }
+  html[data-app="home"] .warn-body > svg { width: 38%; height: auto; margin: 0 0 16px 20px; }
+}
 
 /* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the bottom of the wall's area */
 html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it */

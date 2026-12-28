@@ -1993,10 +1993,12 @@ if (state.showConstraintLines && !calm) html += renderConstraintLines();
 const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
 const order = drawOrder(), drawn = dragIds ? [...order.filter(f => !dragIds.has(f.id)), ...order.filter(f => dragIds.has(f.id))] : order;
+if (window.WandWarn) html += WandWarn.glow();            // Zuhause: what something speaks against, softly in orange (home-warn.js)
 if (window.WandGlow) html += WandGlow.chosen();          // Zuhause: the soft glow around what is chosen, on the wall and under every picture
 const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum": pictures are pale outlines
 for (const f of drawn) html += blue ? WandRoomPage.frameSvg(f, toSvg(f.x, f.y).x, toSvg(f.x, f.y).y, scale(f.width), scale(f.height)) : renderFrame(f);
 if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: no picture is there to be drilled for
+if (window.WandWarn && !blue) html += WandWarn.signs(drawn);
 if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
