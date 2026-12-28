@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Entwurf: Ecken</title><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:'Instrument Sans';font-weight:400 700;src:url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2')}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:#efede7;color:#141a16;font-family:'Instrument Sans',system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}button:focus-visible{outline:2px solid #12472f;outline-offset:3px}
+main{max-width:560px;margin:0 auto;padding:28px 16px calc(120px + env(safe-area-inset-bottom))}h1{margin:0 0 6px;font-size:28px;line-height:34px;font-weight:500;letter-spacing:-.02em}h2{margin:32px 0 10px;font-size:17px;font-weight:500}p{margin:0;font-size:16px;line-height:23px;color:#4d5851}
+#sw{position:fixed;z-index:9;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;border-radius:29px;background:#141a16;color:#fff;box-shadow:0 8px 30px #0004}
+#sw button{height:48px;padding:0 15px;border-radius:24px;font-size:15px;white-space:nowrap}#sw button[aria-pressed=true]{background:#f3eee1;color:#141a16;font-weight:500}
+[data-r]{position:relative;isolation:isolate}[data-r]>svg.q{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none}
+.stage{background:#d7d6d2;padding:26px 0 0;overflow:hidden}.sheet{padding:16px}.h{display:flex;justify-content:space-between;height:32px;font-size:15px;font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tile{height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:500}.row{display:flex;gap:8px;margin-top:12px}.btn{flex:1;height:48px;display:grid;place-items:center;font-size:15px;font-weight:500}
+.zoom{display:block;width:100%;background:#fcfbf8;border-radius:16px}
+#go{width:100%;height:52px;margin-top:14px;font-size:16px;font-weight:500;color:#f3eee1;position:relative;isolation:isolate}
+#no{display:none;margin-top:12px;padding:14px 16px;border-radius:14px;background:#fff0cc;color:#7a4b00;font-size:15px;line-height:21px}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#efede7}
+body.app main{display:none}body:not(.app) iframe{display:none}body.app #sw{bottom:auto;top:calc(64px + env(safe-area-inset-top))}
+#zu{display:none}body.app #zu{display:grid;place-items:center;padding:0 12px}
+</style></head><body>
+<main><h1>Ecken wie bei Apple</h1><p>Unten umschalten und auf die Ecken schauen.</p>
+<h2>So sieht es am Blatt aus</h2><div class="stage" data-clip><div class="sheet" data-r="14" data-top data-c="#fcfbf8"><div class="h"><span>Leiste</span><span style="color:#12472f">Für alle</span></div><div class="tiles"><div class="tile" data-r="12" data-c="#e2eae3" data-s="#12472f">Schwarz</div><div class="tile" data-r="12" data-c="#f1efe9">Eiche</div><div class="tile" data-r="12" data-c="#f1efe9">Weiss</div><div class="tile" data-r="12" data-c="#f1efe9">Eigene</div></div><div class="row"><div class="btn" data-r="12" data-c="#f1efe9">Abbrechen</div><div class="btn" data-r="12" data-c="#12472f" style="color:#f3eee1">Übernehmen</div></div></div></div>
+<h2>Eine Knopfecke, stark vergrössert</h2><svg class="zoom" viewBox="0 0 520 300" id="z"></svg><p style="margin-top:8px;font-size:14px;line-height:20px" id="zt"></p>
+<h2>In der echten App</h2><p>Mit Beispielbildern, ohne etwas zu speichern.</p><button id="go">App öffnen</button><div id="no">Dieser Browser zeigt die weichen Ecken in der App noch nicht. Auf dem iPhone braucht es iOS 27.3. Die Bilder oben stimmen trotzdem.</div></main>
+<div id="sw" role="group" aria-label="Ecken"><button id="zu" aria-label="Zurück zum Vergleich"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button><button data-k="0">Heute</button><button data-k="1">Apple</button><button data-k="2">Weicher</button></div>
+<script>
+'use strict';
+// Stufe: Faktor auf den heutigen Radius und Form (k wie in CSS superellipse(k); 1 = Kreis). 1.25/1.4: beste Annäherung an die Ecke von iOS.
+const ST=[{f:1,k:1},{f:1.25,k:1.4},{f:1.7,k:1.7}];let cur=2;const $=s=>document.querySelector(s),ok=CSS.supports('corner-shape','superellipse(1.4)');
+function corner(R,k,n=24){const e=2**k,a=[];for(let i=0;i<=n;i++){const t=i/n*Math.PI/2,c=Math.cos(t)**(2/e),s=Math.sin(t)**(2/e);a.push([R-R*s,R-R*c])}return a}      // von (0|R... ) links oben: erst Oberkante, dann linke Kante
+function path(w,h,r,k,top){const R=Math.min(r,w/2,top?h:h/2),c=corner(R,k),rv=[...c].reverse(),P=[];rv.forEach(([x,y])=>P.push([y,x]));const tl=corner(R,k).map(([x,y])=>[x,y]);const T=q=>q.map(p=>p.map(v=>v.toFixed(2)).join(' ')).join('L');const A=tl.slice().sort((a,b)=>a[0]-b[0]||b[1]-a[1]),B=A.map(([x,y])=>[w-x,y]).reverse(),C=top?[[w,h]]:A.map(([x,y])=>[w-x,h-y]),D=top?[[0,h]]:A.map(([x,y])=>[x,h-y]).reverse();return'M'+T([...A,...B,...C,...D])+'Z'}
+function paint(){const s=ST[cur];document.querySelectorAll('[data-r]').forEach(e=>{let q=e.querySelector(':scope>svg.q');if(!q){q=document.createElementNS('http://www.w3.org/2000/svg','svg');q.setAttribute('class','q');e.prepend(q)}const w=e.offsetWidth,h=e.offsetHeight,d=e.dataset;q.innerHTML=`<path d="${path(w,h,d.r*s.f,s.k,'top'in d)}" fill="${d.c}" ${d.s?`stroke="${d.s}" stroke-width="1.5"`:''}/>`});
+ const m=15,O=30,z=(st,c,w,da='')=>{const R=12*st.f*m,p=corner(R,st.k,60).sort((a,b)=>a[0]-b[0]||b[1]-a[1]).map(([x,y])=>`${(x+O).toFixed(1)} ${(y+O).toFixed(1)}`);return[`M${O} 300L${p.join('L')}L520 ${O}`,c,w,da]};
+ const a=z(ST[0],'#aeaca3',2,'6 5'),b=z(s,'#12472f',3);$('#z').innerHTML=`<path d="${b[0]}L520 300Z" fill="#e2eae3"/><path d="${a[0]}" fill="none" stroke="${a[1]}" stroke-width="2" stroke-dasharray="6 5"/><path d="${b[0]}" fill="none" stroke="#12472f" stroke-width="3"/>`;
+ $('#zt').textContent=['Heute: ein Viertelkreis. Wo er in die Gerade übergeht, springt die Krümmung.','Die Kurve wie auf dem iPhone. Gestrichelt ist die heutige Ecke. Bei einem Knopf ist der Unterschied kleiner als ein Pixel.','Gleich fliessend, aber mit mehr Rundung. So sieht man es auch bei einem kleinen Knopf.'][cur];
+ document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===cur));app()}
+// ---- in der echten App: jede Regel mit Rundung wird umgestellt, Kreise und Pillen bleiben ----
+let rules=null,F=null;
+function read(doc){rules=[];const go=l=>{for(const r of l){if(r.cssRules&&r.cssRules.length)go(r.cssRules);const s=r.style;if(!s)continue;for(const p of['border-top-left-radius','border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius','border-radius','--radius']){const v=s.getPropertyValue(p);if(!v||/%/.test(v)||!/px|var/.test(v))continue;const n=Math.max(0,...(v.match(/[\d.]+(?=px)/g)||[]).map(Number)),one=!/\s/.test(v.trim());if((one&&n>=20)||n>=60){rules.push({s,p,v,round:true});continue}rules.push({s,p,v,i:s.getPropertyPriority(p)})}}};for(const sh of doc.styleSheets){try{go(sh.cssRules)}catch(e){}}}
+function app(){if(!F||!rules)return;const st=ST[cur];for(const r of rules){if(r.p!=='--radius')r.s.setProperty('corner-shape',r.round||!cur?'round':`superellipse(${st.k})`);if(!r.round)r.s.setProperty(r.p,r.v.replace(/([\d.]+)px/g,(m,x)=>+(x*st.f).toFixed(2)+'px'),r.i||'')}}
+async function open(){document.body.classList.add('app');if(F)return;F=document.createElement('iframe');F.title='Nokkou Zuhause';F.src='zuhause.html?test=1';document.body.append(F);await new Promise(r=>F.onload=r);const w=F.contentWindow;for(let i=0;i<60&&!(w.state&&w.createFrame);i++)await new Promise(r=>setTimeout(r,100));
+ try{w.state.wall={...w.state.wall,width:400,height:250};w.state.frames=[[90,60,50,70],[150,60,50,70],[210,60,70,50],[210,118,70,50]].map(([x,y,a,b],i)=>w.createFrame({name:['Abendsonne','Zweig','Küste','Hafen'][i],x,y,width:a,height:b}));w.applyAndCommit();w.saveToHistory();w.refreshUI();w.fitView();w.selectFrame(w.state.frames[0].id);w.refreshUI()}catch(e){console.error(e)}
+ read(F.contentDocument);app()}
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){cur=+b.dataset.k;paint()}if(b.id==='go')open();if(b.id==='zu')document.body.classList.remove('app')});
+$('#go').dataset.r=12;$('#go').dataset.c='#12472f';if(!ok)$('#no').style.display='block';
+addEventListener('resize',paint);document.fonts.ready.then(paint);const q=new URLSearchParams(location.search);if(q.has('k'))cur=+q.get('k');if(q.has('app'))open();
+</script></body></html>
