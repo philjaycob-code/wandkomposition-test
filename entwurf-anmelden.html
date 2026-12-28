@@ -1,0 +1,94 @@
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Anmelden · Entwurf</title><link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
+<style>
+@font-face{font-family:'Instrument Sans';font-weight:400 700;font-display:block;src:url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Newsreader';font-style:italic;font-weight:400;font-display:block;src:url(fonts/newsreader-latin-400-italic.woff2) format('woff2')}
+:root{color-scheme:light;--shell:#efede7;--card:#fcfbf8;--ink:#141a16;--soft:#4d5851;--quiet:#f1efe9;--line:#8a8f88;--hair:#e4e1d9;--fill:#12472f;--on:#f3eee1;--link:#12472f;--pick:#e2eae3;--bad:#b3261e;--raised:#fff;--apple:#000;--apple-on:#fff;--e:1}
+@supports (corner-shape:squircle){:root{--e:1.25}*{corner-shape:superellipse(1.4)}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--shell:#181c19;--card:#232925;--ink:#f3eee1;--soft:#b4bbb4;--quiet:#313732;--line:#7f8780;--hair:#3a413b;--fill:#f3eee1;--on:#12472f;--link:#a3ccb5;--pick:#2b4034;--bad:#ff9d86;--raised:#3a413b;--apple:#fff;--apple-on:#000}}
+*,*::before,*::after{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}body{font:400 16px/1.45 'Instrument Sans',system-ui,sans-serif;word-spacing:.07em;color:var(--ink);background:var(--card);min-height:100dvh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;word-spacing:inherit;color:inherit}button,a{touch-action:manipulation}
+.note{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--quiet);color:var(--soft);font-size:13px;padding:0 6px 0 max(16px,env(safe-area-inset-left));min-height:44px}
+.note button{border:0;background:none;min-height:44px;padding:0 12px;font-weight:500;color:var(--link);white-space:nowrap;cursor:pointer}
+.page{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
+main{width:100%;max-width:392px;margin:0 auto;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+.side{display:none}.sign{width:44px;height:44px;display:block;margin-bottom:16px}
+h1{font-weight:500;font-size:30px;line-height:1.1;letter-spacing:-.03em;margin-bottom:20px}h1:focus{outline:none}h2{font-weight:500;font-size:17px;letter-spacing:-.02em;margin:28px 0 4px}
+p.lead{color:var(--soft);margin:-10px 0 20px}
+.f{margin-bottom:14px}.f .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;margin-bottom:6px}
+.in{position:relative}.in input{width:100%;height:48px;border:1px solid var(--line);border-radius:calc(12px*var(--e));background:var(--raised);padding:0 14px;font-size:16px}
+.in.pw input{padding-right:56px}.eye{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--soft);cursor:pointer}
+.in input:focus{outline:2px solid var(--link);outline-offset:1px}.bad .in input{border-color:var(--bad)}
+.err{display:none;color:var(--bad);font-size:14px;margin-top:6px}.bad .err{display:block}.tip{color:var(--soft);font-size:14px;margin-top:6px}
+.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;border:0;border-radius:calc(12px*var(--e));padding:0 14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:transform .12s ease-out;text-decoration:none}
+.b:active{transform:scale(.98)}.b svg{width:20px;height:20px;flex:none}.b+.b{margin-top:10px}
+.go{background:var(--fill);color:var(--on)}.g{background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1px #747775}.a{background:var(--apple);color:var(--apple-on)}.k{background:var(--quiet);color:var(--ink)}
+:is(button,a):focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.or{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:14px;margin:18px 0}.or::before,.or::after{content:'';flex:1;height:1px;background:var(--hair)}
+.l{color:var(--link);font-weight:500;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px}
+.f .l{font-weight:400;padding:12px 0;margin:-12px 0}.foot{text-align:center;margin-top:18px;color:var(--soft)}.foot .l{display:inline-block;padding:12px 4px}
+.code input{letter-spacing:.35em;font-size:22px;font-variant-numeric:tabular-nums;text-align:center;padding-left:calc(14px + .35em)}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--hair);padding:8px 0}.row:first-of-type{border-top:0}.row>svg{width:22px;height:22px;flex:none}.row div{flex:1;min-width:0}.row b{font-weight:500;display:block}.row span{color:var(--soft);font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .b{width:auto;height:44px;font-size:15px;margin:0;background:var(--quiet);color:var(--ink)}
+.big{width:76px;height:76px;border-radius:calc(22px*var(--e));background:var(--pick);color:var(--link);display:grid;place-items:center;margin-bottom:18px}.big svg{width:40px;height:40px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#141a16;color:#fff;border-radius:calc(12px*var(--e));padding:12px 16px;transition:.22s;max-width:calc(100vw - 32px);width:max-content}.toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:calc(16px*var(--e));padding:12px;background:var(--card);color:var(--ink);width:min(340px,calc(100vw - 32px));margin:auto}dialog::backdrop{background:#0006}dialog button{display:block;width:100%;text-align:left;min-height:44px;border:0;background:none;padding:0 12px;border-radius:calc(10px*var(--e));cursor:pointer}dialog button:hover{background:var(--quiet)}
+@media (min-width:900px){.page{grid-template-columns:minmax(440px,1fr) minmax(0,1.15fr)}main{align-self:center;padding-block:40px}.side{display:block;background:#12472f;margin:16px 16px 16px 0;border-radius:calc(24px*var(--e));position:relative;overflow:hidden}.side svg{position:absolute;inset:0;width:100%;height:100%}}
+@media (max-width:899px) and (orientation:landscape){main{padding-top:16px}.note{min-height:44px}main:has(.duo){max-width:780px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:start}.duo .or{display:none}.duo .ways{padding-top:27px}.sign{float:left;width:36px;height:36px;margin:0 12px 0 0}h1{line-height:36px;font-size:26px;margin-bottom:12px;overflow:hidden}p.lead{margin-top:0;clear:both}.foot{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="note"><span>Entwurf: kein echtes Passwort</span><button data-menu>Ansichten</button></div>
+<div class="page"><main></main><div class="side" aria-hidden="true"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet"><g transform="translate(30 30) scale(.8)"><path fill="#f3eee1" d="M42 42h118v128H42z"/><path fill="#f25232" d="M180 42h78v78h-78z"/><path fill="#f08bb4" d="M42 190h118v68H42z"/><path fill="#f3eee1" d="M180 140h78v118h-78z"/></g></svg></div></div>
+<div class="toast" role="status"></div><dialog aria-label="Ansichten des Entwurfs"></dialog>
+<script>
+const $=(q,r=document)=>r.querySelector(q),main=$('main');
+const I={g:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+a:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
+k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.7"/><path d="M2.5 20c0-3.900 2.700-6.300 6.500-6.300 1.200 0 2.200.2 3.100.7"/><circle cx="17.500" cy="12.500" r="2.800"/><path d="M17.500 15.300V21.500M17.500 18.800h2.300"/></svg>',
+p:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></svg>',
+e:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>'};
+const sign='<img class="sign" src="brand/mark-small.svg" alt="Nokkou">',mail='anna@beispiel.ch';
+const fMail=(v='')=>`<div class="f"><label class="top" for="m">E-Mail</label><div class="in"><input id="m" type="email" inputmode="email" autocapitalize="none" autocomplete="off" value="${v}" aria-describedby="me"></div><p class="err" id="me"></p></div>`;
+const fPw=(l,neu,extra='')=>`<div class="f"><div class="top"><label for="p">${l}</label>${extra}</div><div class="in pw"><input id="p" type="password" autocomplete="off" aria-describedby="pe pt"><button type="button" class="eye" data-eye aria-label="Passwort zeigen" aria-pressed="false">${I.e}</button></div><p class="err" id="pe"></p>${neu?'<p class="tip" id="pt">Mindestens 10 Zeichen</p>':''}</div>`;
+const ways=w=>`<div class="ways"><div class="or">oder</div><button class="b g" data-go="google">${I.g}Mit Google ${w}</button><button class="b a" data-go="apple">${I.a}Mit Apple ${w}</button>${w==='anmelden'?`<button class="b k" data-pass>${I.k}Mit Passkey ${w}</button>`:''}</div>`;
+const S=JSON.parse(sessionStorage.entwurfAnmelden||'{"pw":1,"google":0,"apple":0,"keys":[]}');const keep=()=>sessionStorage.entwurfAnmelden=JSON.stringify(S);
+const V={
+anmelden:()=>`${sign}<h1 tabindex="-1">Anmelden</h1><div class="duo"><form novalidate data-f="an">${fMail(mail)}${fPw('Passwort',0,'<a class="l" href="#vergessen">Vergessen?</a>')}<button class="b go">Anmelden</button></form>${ways('anmelden')}</div><p class="foot">Neu hier? <a class="l" href="#neu">Konto erstellen</a></p>`,
+neu:()=>`${sign}<h1 tabindex="-1">Konto erstellen</h1><div class="duo"><form novalidate data-f="neu">${fMail()}${fPw('Passwort',1)}<button class="b go">Weiter</button></form>${ways('registrieren')}</div><p class="foot">Schon ein Konto? <a class="l" href="#anmelden">Anmelden</a></p>`,
+code:()=>`${sign}<h1 tabindex="-1">Schau in dein Postfach</h1><p class="lead">Wir haben einen Code an ${mail} geschickt.</p><form novalidate data-f="code"><div class="f code"><label class="top" for="c">Code aus der Mail</label><div class="in"><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="ce"></div><p class="err" id="ce"></p></div><button class="b go">Bestätigen</button></form><p class="foot"><button class="l" data-t="Der Code ist nochmals unterwegs.">Nochmals senden</button></p>`,
+vergessen:()=>`${sign}<h1 tabindex="-1">Passwort vergessen?</h1><p class="lead">Wir schicken dir einen Link für ein neues.</p><form novalidate data-f="ver">${fMail(mail)}<button class="b go">Link senden</button></form><p class="foot"><a class="l" href="#anmelden">Zurück</a></p>`,
+gesendet:()=>`${sign}<h1 tabindex="-1">Schau in dein Postfach</h1><p class="lead">Wenn es zu ${mail} ein Konto gibt, ist der Link unterwegs. Er gilt eine Stunde.</p><button class="b k" data-go="neuespasswort">Im Entwurf: Link öffnen</button><p class="foot"><a class="l" href="#anmelden">Zurück</a></p>`,
+neuespasswort:()=>`${sign}<h1 tabindex="-1">Neues Passwort</h1><form novalidate data-f="npw">${fPw('Passwort',1)}<button class="b go">Speichern</button></form>`,
+google:()=>an('Google','g'),apple:()=>an('Apple','a'),
+angebot:()=>`<div class="big">${I.k}</div><h1 tabindex="-1">Nächstes Mal ohne Passwort?</h1><p class="lead">Mit einem Passkey meldest du dich so an, wie du dein Gerät entsperrst.</p><button class="b go" data-key>Passkey einrichten</button><button class="b k" data-go="konto">Später</button>`,
+konto:()=>{const n=S.pw+S.google+S.apple+S.keys.length,x=(k,t)=>`<button class="b" data-off="${k}" data-n="${n}" aria-label="${t}">Entfernen</button>`;return `<h1 tabindex="-1">Anmeldung</h1><p class="lead">${mail}</p>
+<div class="row">${I.p}<div><b>Passwort</b><span>${S.pw?'Gesetzt':'Keines'}</span></div><button class="b" data-go="neuespasswort">${S.pw?'Ändern':'Setzen'}</button></div>
+<div class="row">${I.g}<div><b>Google</b><span>${S.google?'Verbunden':'Nicht verbunden'}</span></div>${S.google?x('google','Google entfernen'):'<button class="b" data-on="google" aria-label="Google verbinden">Verbinden</button>'}</div>
+<div class="row">${I.a}<div><b>Apple</b><span>${S.apple?'Verbunden':'Nicht verbunden'}</span></div>${S.apple?x('apple','Apple entfernen'):'<button class="b" data-on="apple" aria-label="Apple verbinden">Verbinden</button>'}</div>
+${S.keys.map((k,i)=>`<div class="row">${I.k}<div><b>Passkey</b><span>${k}</span></div>${x('key'+i,'Passkey entfernen')}</div>`).join('')}
+<div class="row">${S.keys.length?'':I.k}<div><b>${S.keys.length?'Weiterer Passkey':'Passkey'}</b><span>${S.keys.length?'Für ein anderes Gerät':'Noch keiner'}</span></div><button class="b" data-key="1" aria-label="Passkey einrichten">Einrichten</button></div>
+<button class="b k" style="margin-top:20px" data-go="anmelden">Abmelden</button>`}};
+const an=(n,i)=>`<div class="big" style="background:var(--quiet);color:var(--ink)">${I[i]}</div><h1 tabindex="-1">${n} übernimmt kurz</h1><p class="lead">Hier öffnet sich das Fenster von ${n}. Danach bist du angemeldet.</p><button class="b go" data-in="${n.toLowerCase()}">Im Entwurf: weiter</button><p class="foot"><a class="l" href="#anmelden" data-ab>Abbrechen</a></p>`;
+let tt;const toast=t=>{const e=$('.toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),4200)};
+const bad=(id,t)=>{const i=$('#'+id),f=i.closest('.f');f.classList.toggle('bad',!!t);$('.err',f).textContent=t||'';i.setAttribute('aria-invalid',!!t);if(t)i.focus();return !!t};
+const go=h=>{location.hash===('#'+h)?draw():location.hash=h};
+let first=true;function draw(){const k=location.hash.slice(1),[v,s]=k.split('/');main.innerHTML=(V[v]||V.anmelden)();scrollTo(0,0);if(!first)$('h1').focus({preventScroll:true});first=false;
+ if(s==='falsch'){$('#p').value='falschespasswort';bad('p','E-Mail oder Passwort stimmt nicht.')}if(s==='passkey')toast('Das hat nicht geklappt. Versuch es nochmals oder wähl einen anderen Weg.')}
+const mOk=()=>!bad('m',/^\S+@\S+\.\S+$/.test($('#m').value.trim())?'':'Diese Adresse sieht unvollständig aus.'),pOk=()=>!bad('p',$('#p').value.length>=10?'':'Nimm mindestens 10 Zeichen.');
+main.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
+ if(f==='an'){if(mOk()&&!bad('p',$('#p').value?'':'Gib dein Passwort ein.')){S.pw=1;keep();go(S.keys.length?'konto':'angebot')}}
+ if(f==='neu'){if(mOk()&&pOk()){S.pw=1;keep();go('code')}}if(f==='code'){if(!bad('c',/^\d{6}$/.test($('#c').value)?'':'Der Code hat 6 Ziffern.'))go('angebot')}
+ if(f==='ver'){if(mOk())go('gesendet')}if(f==='npw'){if(pOk()){S.pw=1;keep();go('konto');toast('Neues Passwort gespeichert.')}}});
+main.addEventListener('input',e=>{const f=e.target.closest('.f.bad');if(f)bad(e.target.id,'')});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('menu' in d)$('dialog').showModal();if(d.go){$('dialog').close();go(d.go)}if(d.t)toast(d.t);
+ if('eye' in d){const i=$('#p'),z=i.type==='password';i.type=z?'text':'password';b.setAttribute('aria-pressed',z);b.setAttribute('aria-label',z?'Passwort verbergen':'Passwort zeigen')}
+ if('pass' in d){if(S.keys.length){go('konto');toast('Angemeldet mit Passkey.')}else toast('Auf diesem Gerät ist noch kein Passkey. Melde dich zuerst anders an.')}
+ if('key' in d){S.keys.push('Dieses Gerät, 28.12.2026');keep();go('konto');toast('Passkey eingerichtet.')}
+ if(d.in){S[d.in]=1;keep();go('konto')}if(d.on){S[d.on]=1;keep();draw();toast('Verbunden.')}
+ if(d.off){if(+d.n<2)return toast('Das ist dein einziger Weg ins Konto. Richte zuerst einen anderen ein.');if(d.off.startsWith('key'))S.keys.splice(+d.off.slice(3),1);else S[d.off]=0;keep();draw();toast('Entfernt.')}});
+$('dialog').innerHTML=[['anmelden','Anmelden'],['anmelden/falsch','Falsches Passwort'],['anmelden/passkey','Passkey geht nicht'],['neu','Konto erstellen'],['code','Code aus der Mail'],['vergessen','Passwort vergessen'],['angebot','Passkey anbieten'],['konto','Im Konto: alle Wege']].map(([h,n])=>`<button data-go="${h}">${n}</button>`).join('');
+$('dialog').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+addEventListener('hashchange',draw);draw();
+</script></body></html>
