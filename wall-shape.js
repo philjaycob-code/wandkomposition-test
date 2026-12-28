@@ -95,6 +95,7 @@ return f.y - y0;
 WandShape.snap = function (f, wall = state.wall) {
 if (!WandShape.slope(wall)) return;
 const need = WandShape.needY(f, wall);
+if (need <= 0) return;                                   // the flat ceiling holds it, not the slope: that is the edge of the wall, as on a straight one
 if (f.y < need + WandShape.SNAP_CM) f.y = Math.min(wall.height - f.height, need);
 };
 WandShape.svg = function () {

@@ -354,7 +354,7 @@ const holes = getFrameHoles(f), mounts = holes.length ? holes : getFrameMounts(f
 const e = frameEdges(f);
 text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
 if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
-const high = WandShape.noHoles(f), unknown = WandNail.unknown(f);      // above a sloped ceiling: no wall there; not measured: nobody knows. Either way no figures
+const unknown = WandNail.unknown(f), high = unknown && _asksForNail() && WandHardware.frameStatus(f) !== 'invalid' && !WandShape.over(f).cm ? '' : WandShape.noHoles(f);
 if (WandExport.hangs(f, state)) {
 text += '  Hängt schon, kein Loch nötig\n';
 } else if (high) {

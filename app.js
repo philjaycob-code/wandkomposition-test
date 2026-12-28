@@ -1403,8 +1403,10 @@ return held && { ...held, after: () => (!at.length || at.some(([id, k]) => _atEd
 function _lowerThere(d) {
 const lead = getFrame(d.frameId);
 if (!lead || !window.WandShape || !WandShape.slope(state.wall)) return '';
-const ids = d.others.filter(o => { const f = getFrame(o.id); return f && (f.y - o.startY) - (lead.y - d.startFrameY) > 1 && f.y - WandShape.needY(f) < 0.1 && WandZones.sides(f, state.wall).slope; }).map(o => o.id);
-return ids.length ? `${_named(ids)} ${ids.length === 1 ? 'hängt' : 'hängen'} jetzt tiefer, weil dort die Schräge ist.` : '';
+const by = lead.y - d.startFrameY, held = d.others.map(o => ({ f: getFrame(o.id), was: o.startY })).filter(({ f, was }) => f && f.y - was - by > 1 && f.y - WandShape.needY(f) < 0.1 && WandZones.sides(f, state.wall).slope);
+const low = held.filter(({ f, was }) => f.y - was > 1).map(({ f }) => f.id), less = by < -1 ? held.map(({ f }) => f.id).filter(id => !low.includes(id)) : [];
+return [low.length && `${_named(low)} ${low.length === 1 ? 'hängt' : 'hängen'} jetzt tiefer, weil dort die Schräge ist.`,
+less.length && `${_named(less)} ${less.length === 1 ? 'geht' : 'gehen'} nicht so weit hinauf, weil dort die Schräge ist.`].filter(Boolean).join(' ');
 }
 const _atEdge = (f, k) => f[k] < _DROP_TOL || f[k] + (k === 'x' ? f.width - state.wall.width : f.height - state.wall.height) > -_DROP_TOL;
 function _rubberband(offset, dim = 80, k = 0.55) {
@@ -3395,7 +3397,7 @@ setVis(label, true);
 }
 const nails = getFrameHoles(f), mounts = nails.length ? nails : getFrameMounts(f), hook = nails.length ? WandMounting.hookCm(state) : 0;
 const unknown = window.WandNail ? WandNail.unknown(f) : null, high = WandShape.noHoles(f);
-const guess = !!unknown && !_asksForNail() && ['unmeasured', 'invalid'].includes(WandHardware.frameStatus(f));
+const guess = !!unknown && !_asksForNail() && WandNail.kind(f) !== 'rail' && ['unmeasured', 'invalid'].includes(WandHardware.frameStatus(f));
 const L = cm => (guess ? '~' : '') + WandUnits.formatLength(cm), n = mounts.length;
 const drillHtml = mounts.map((m, i) => {
 const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(state.wall, x) : 0, name = n > 1 ? `Nagel ${i + 1}` : 'Nagel';
@@ -5348,13 +5350,20 @@ function closeInlineEdit() {
 _inlineOverlay.style.display = 'none';
 _inlineCtx = null;
 }
-function _underSlopeTo(f, axis, by) {
-const at = t => ({ ...f, [axis]: f[axis] + by * t });
-if (!window.WandShape || !(WandShape.over(at(1)).cm > WandShape.over(f).cm + 0.05)) return null;
-const up = t => _aboveSlope(at(t)), now = Math.max(0, up(0));
-let lo = 0, hi = 1;
-for (let i = 0; i < 40; i++) { const t = (lo + hi) / 2; if (up(t) > now) hi = t; else lo = t; }
-return by * lo;
+function _underSlopeBy(f, axis, s, by, lo, hi, clear) {
+if (!window.WandShape || !WandShape.slope(state.wall)) return null;
+const at = g => ({ ...f, [axis]: f[axis] + g * s }), over = g => WandShape.over(at(g)).cm, now = over(0) ? 0 : Math.max(0, _aboveSlope(f));
+const fits = g => { const q = at(g); return !WandShape.over(q).cm && (q.y < 0 || _aboveSlope(q) <= now); };
+const between = (yes, no) => { for (let i = 0; i < 40; i++) { const m = (yes + no) / 2; if (fits(m)) yes = m; else no = m; } return yes; };
+if (!over(by)) return null;
+if (!clear && over(by) <= over(0) + 0.05) {              // it comes nearer to the wall: taken; a hair before the figure that was named: that one
+const near = by + Math.sign(by) * 0.2;
+return fits(near) ? between(near, by) : null;
+}
+if (!over(0)) return between(0, by);
+const way = by < 0 ? 1 : -1, end = way > 0 ? hi : lo;
+for (let g = by; (end - g) * way > 0;) { const next = way > 0 ? Math.min(end, g + 0.25) : Math.max(end, g - 0.25); if (fits(next)) return between(next, g); g = next; }
+return NaN;
 }
 function commitInlineGapEdit(leaving) {
 if (!_inlineCtx) return;
@@ -5373,28 +5382,21 @@ return;
 const room = dir === 'h' ? (!fB.locked ? state.wall.width - fB.x - fB.width : !fA.locked ? fA.x : Infinity)
 : (!fB.locked ? state.wall.height - fB.y - fB.height : !fA.locked ? fA.y : Infinity);
 const most = Math.max(0, oldVal + room);
-if (newVal > oldVal && newVal > most) {
-if (newVal > most + 0.2) {
-showRuleToast(`Zwischen „${fA.name}“ und „${fB.name}“ passen höchstens ${WandUnits.formatLength(most)}, sonst hängt ein Bild nicht mehr ganz an der Wand.`);
+const no = text => {
+showRuleToast(text);
 if (leaving) closeInlineEdit();
 else { _inlineInput.select(); _inlineInput.dispatchEvent(new Event('change', { bubbles: true })); }      // home-ui.js marks it as a fresh figure: the next click must not take the mark away
-return;
-}
-newVal = most;                                       // the figure named above is rounded: typed as it stands there it is taken
-}
-const last = _underSlopeTo(fB.locked ? fA : fB, dir === 'h' ? 'x' : 'y', (newVal - oldVal) * (fB.locked ? -1 : 1));
+};
+const far = newVal > oldVal && newVal > most + 0.2, mover = fB.locked ? fA : fB, pair = `Zwischen „${fA.name}“ und „${fB.name}“`;
+if (newVal > oldVal && newVal > most) newVal = most;     // the figure named below is rounded: typed as it stands there it is taken
+const last = _underSlopeBy(mover, dir === 'h' ? 'x' : 'y', fB.locked ? -1 : 1, newVal - oldVal, -Math.max(0, oldVal), most - oldVal, far);
+if (Number.isNaN(last)) return no(`„${mover.name}“ ragt schon über die Schräge. Schieb es zuerst darunter.`);
 if (last !== null) {
-const fits = Math.max(0, oldVal + last * (fB.locked ? -1 : 1));
-if (Math.abs(newVal - fits) > 0.2) {
-showRuleToast(newVal > fits ? `Zwischen „${fA.name}“ und „${fB.name}“ passen höchstens ${WandUnits.formatLength(fits)}, sonst ragt „${(fB.locked ? fA : fB).name}“ über die Schräge.`
-: `Zwischen „${fA.name}“ und „${fB.name}“ müssen mindestens ${WandUnits.formatLength(fits)} bleiben, sonst ragt „${(fB.locked ? fA : fB).name}“ über die Schräge.`);
-if (leaving) closeInlineEdit();
-else { _inlineInput.select(); _inlineInput.dispatchEvent(new Event('change', { bubbles: true })); }
-return;
-}
+const fits = Math.max(0, oldVal + last), asked = far ? Infinity : newVal;
+if (Math.abs(asked - fits) > 0.2) return no(`${pair} ${asked > fits ? `passen höchstens ${WandUnits.formatLength(fits)}` : `müssen mindestens ${WandUnits.formatLength(fits)} bleiben`}, sonst ragt „${mover.name}“ über die Schräge.`);
 newVal = fits;
 if (Math.abs(newVal - oldVal) < 0.01) { closeInlineEdit(); return; }
-}
+} else if (far) return no(`${pair} passen höchstens ${WandUnits.formatLength(most)}, sonst hängt ein Bild nicht mehr ganz an der Wand.`);
 const diff = newVal - oldVal, back = _noteFrames();
 if (dir === 'h') {
 if (!fB.locked) fB.x += diff;
