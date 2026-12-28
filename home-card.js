@@ -639,6 +639,7 @@ if (!f) return;
 if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
 });
+on('fe-warnings', 'click', e => { if (e.target.closest('[data-ask-width]')) WandReady.ask(); });      // something is in the way only on the wall as it was measured (RS-1)
 on('hc-stairs', 'click', e => {
 if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) WandShape.tuck(f); return; }
 if (!e.target.closest('[data-stairs-up]')) return;

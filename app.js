@@ -3926,6 +3926,19 @@ chips.push(`<div class="inspector-chip inspector-chip-locked"><span>Gesperrt</sp
 el.innerHTML = chips.join('');
 el.style.display = chips.length ? '' : 'none';
 }
+function _onlyMeasured(f, own) {
+const real = WandMounting.asMeasured(state), out = { warnings: [], zones: [] };
+if (real.wall === state.wall) return out;
+const zones = WandZones.list(real), tol = WandChecks.getToleranceCm(state), soft = WandChecks.onlyWarns(), of = h => zones.find(z => z.id === h.zoneId), only = h => h.measured && !h.also, say = (severity, text) => out.warnings.push({ severity, text, width: true });
+const { frameHits, drillHits } = WandZones.findIssues({ zones, frames: [own], wall: real.wall }, tol), hangs = q => !!(window.WandExport && WandExport.hangs && WandExport.hangs(q, state)), up = WandChecks.hungOver([f], zones, hangs, tol), past = WandChecks.outside([f], real.wall, ['slope'], tol).filter(only);      // above the slope: the card has that with its button
+if (past.length) say(hangs(f) ? 'warning' : 'error', hangs(f) ? WandChecks.hungOutsideText(past) : WandChecks.outsideText(past));
+for (const text of WandChecks.hungOverTexts(up.filter(u => u.measured), () => 'Das Bild')) say('warning', text);
+if (soft) for (const n of WandChecks.nearFurniture([f], zones, tol)) if (n.measured && !WandChecks.nearFurniture([f], [WandZones.inPlan(n.z)], tol).length) say('warning', `Zu nah an „${n.z.label}“.${WandShape.widthWhy(n)}`);
+for (const h of frameHits.filter(only)) if (!up.some(u => u.z.id === h.zoneId) && (!soft || of(h).kind !== 'furniture')) say('error', `${WandZones.kindOf(of(h)).reach ? `Das Bild verdeckt „${of(h).label}“.` : `Zu nah an „${of(h).label}“.`}${WandShape.widthWhy(h)}`);
+for (const h of drillHits.filter(only)) say('error', `Das Bohrloch liegt ${WandZones.holeAt(h.at, of(h).label)}.${WandShape.widthWhy(h)}`);
+out.zones = [...drillHits, ...frameHits].filter(only).map(h => h.zoneId);
+return out;
+}
 function _renderSingleWarnings(f) {
 const el = document.getElementById('fe-warnings');
 if (!el) return;
@@ -3949,9 +3962,9 @@ text: v.severity === 'error'
 });
 }
 if (window.WandShape && !(window.WandHome && WandHome.on()) && WandShape.over(f).cm) warnings.push({ severity: 'error', text: 'Rahmen ragt über die Schräge.' });
-const blockedAt = new Set(), cableAt = new Set();
-if (window.WandZones && WandZones.list(state).length) {
-const [own] = WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]);
+const blockedAt = new Set(), cableAt = new Set(), [own] = window.WandZones ? WandZones.framesForCheck([{ ...f, name: 'diesem Bild' }]) : [];
+if (own) { const byWidth = _onlyMeasured(f, own); warnings.push(...byWidth.warnings); for (const id of byWidth.zones) blockedAt.add(id); }
+if (own && WandZones.list(state).length) {
 const { frameHits, drillHits, cableHits } = WandZones.findIssues({ zones: WandZones.list(state), frames: [own], wall: state.wall }, WandChecks.getToleranceCm(state));
 const label = h => WandZones.list(state).find(z => z.id === h.zoneId).label;
 const covers = h => WandZones.kindOf(WandZones.list(state).find(z => z.id === h.zoneId)).reach;
@@ -3968,15 +3981,16 @@ for (const h of cableHits) cableAt.add(h.zoneId);
 if (window.WandSafety) {
 for (const s of WandSafety.check(state, [f], false).findings) {
 if (s.slope) continue;                               // the picture itself is said to stick out
-if (s.flue) { warnings.push({ severity: 'warning', text: s.text }); continue; }      // the flue above a fireplace: its own words, no detector
+if (s.flue) { warnings.push({ severity: 'warning', width: !!s.measured && !s.also, text: WandSafety.said([s])[0] }); continue; }      // the flue above a fireplace: its own words, no detector
 if (s.zoneId && !s.wallId && (cableAt.has(s.zoneId) || (s.level === 'danger' && blockedAt.has(s.zoneId)))) continue;
-warnings.push({ severity: 'warning', text: `${s.text} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
+warnings.push({ severity: 'warning', width: !!s.measured && !s.also, text: `${WandSafety.said([s])[0]} Vor dem Bohren mit einem Ortungsgerät prüfen.` });
 }
 }
+const toWidth = window.WandHome && WandHome.on() && WandMounting.otherWidth(state) != null && warnings.some(q => q.width);      // the way to the width (home-card.js)
 const html = warnings.filter((w, i) => warnings.findIndex(q => q.text === w.text) === i).map(w => {      // two things of one name: one sentence
 const cls = 'inspector-warning-chip' + (w.severity === 'error' ? ' warn-error' : '');
 return `<div class="${cls}">${escHtml(w.text)}</div>`;
-}).join('');
+}).join('') + (toWidth ? '<button type="button" class="btn btn-secondary fe-to-width" data-ask-width>Breite wählen</button>' : '');
 if (el._html !== html) el.innerHTML = el._html = html;                      // read aloud in Zuhause: only when it says something else
 el.style.display = warnings.length ? '' : 'none';
 }
@@ -4507,13 +4521,13 @@ const shown = names.slice(0, 3), rest = names.length - shown.length;
 return rest ? `${shown.join(', ')} und ${rest} weitere hängen zu hoch und ragen über die Decke. Häng sie tiefer.`
 : `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]} hängen zu hoch und ragen über die Decke. Häng sie tiefer.`;
 }
-function setWallSize(width, height, sure = width !== state.wall.width) {
+function setWallSize(width, height, sure = width !== state.wall.width, step = false) {
 const bad = wallSizeProblem(width, height);
 if (bad) { showRuleToast(bad.text); return false; }
 const same = width === state.wall.width && height === state.wall.height;
 if (!same && !WandPlan.allowWallSize(width, height)) return false;
 const newWidth = width !== state.wall.width, fromLeft = newWidth ? WandZones.list(state).filter(z => WandMounting.fromLeft(z)) : [];
-const told = sure && WandMounting.widthTold(width);                   // the answer to another width that was measured in "Aufhängen"
+const told = sure && !step && WandMounting.widthTold(width);                   // the answer to another width that was measured in "Aufhängen"
 if (same && !told && (!sure || state.wall.widthConfirmed === width)) return true;      // `told`: a new answer is a step of its own, also when that width had been confirmed before
 for (const z of fromLeft) if (z.from && z.from.right !== undefined) { const { right, ...rest } = z.from; if (Object.keys(rest).length) z.from = rest; else delete z.from; }      // measured from the left at the wall: that figure from the right was of a wall that is not so wide (KW-4)
 const was = state.wall.height, before = state.wall.width, kept = same ? [] : WandZones.list(state).map(z => [z, WandZones.kept(z, state.wall)]).filter(q => q[1]).map(([z, k]) => [z, k, WandZones.unmet(z, k, state.wall), WandZones.sides(z, state.wall).top]), went = [], atEdge = [], inWay = [], inSlope = [];
@@ -4549,9 +4563,12 @@ if (text) showRuleToast(text, went.length || atEdge.length ? Math.min(12000, 300
 return true;
 }
 ['wall-width','wall-height'].forEach(id => {
+document.getElementById(id).addEventListener('input', e => { if (e.inputType) e.target.dataset.typed = '1'; else delete e.target.dataset.typed; });
+document.getElementById(id).addEventListener('blur', e => { delete e.target.dataset.typed; });      // after `change`
 document.getElementById(id).addEventListener('change', () => {
 const at = (el, now) => { const t = document.getElementById(el); return t.value.trim() === '' ? NaN : WandUnits.getInputValueOr(t, now); };
-setWallSize(at('wall-width', state.wall.width), at('wall-height', state.wall.height));
+const w = at('wall-width', state.wall.width), field = document.getElementById('wall-width'), typed = field.dataset.typed; delete field.dataset.typed;
+setWallSize(w, at('wall-height', state.wall.height), w !== state.wall.width, !typed);
 updateWallDimInputs();                               // what counts stands in the field, also after a refusal
 });
 });

@@ -75,7 +75,7 @@ on = half !== null && Math.max(WandShape.ceilingY(wall, f.x + rx - half), WandSh
 return on ? { cm: r.cm, corner: r.x > f.x + f.width / 2 ? 'oben rechts' : 'oben links', ..._wsWide(wall, w => !WandShape.over(f, w).cm) } : { cm: 0, corner: null };
 };
 const _wsWide = (wall, fits) => (wall.plannedWidth != null && wall.plannedWidth !== wall.width && fits({ ...wall, width: wall.plannedWidth, plannedWidth: undefined }) ? { measured: wall.width } : {});
-WandShape.widthWhy = m => (m && m.measured ? ` Grund ist die Breite: Die Wand ist mit ${WandUnits.screenLength(m.measured)} gemessen.` : '');
+WandShape.widthWhy = m => (m && m.measured ? ` ${m.also ? '' : 'Grund ist die Breite: '}Die Wand ist mit ${WandUnits.screenLength(m.measured)} gemessen.` : '');
 WandShape.overText = (f, o) => `${f.shape === 'circle' || f.shape === 'oval' ? 'Der Rand' : 'Die Ecke'} ${o.corner} ragt ${WandUnits.screenLength(Math.ceil(o.cm - 1e-6))} hinaus.${WandShape.widthWhy(o)}`;
 WandShape.misfit = function (box, wall, holes = []) {
 if (!WandShape.slope(wall)) return null;

@@ -301,7 +301,8 @@ html[data-app="home"] .ways-state { border-radius: 14px; padding: var(--s4); bac
 html[data-app="home"] .ways-state.is-open { background: #fff0c9; }
 html[data-app="home"] .ways-state p { margin: 0; }
 html[data-app="home"] .ways-title { font-weight: 500; font-size: 15px; }
-html[data-app="home"] .ways-state .btn { margin-top: var(--s3); min-height: 44px; }
+html[data-app="home"] :is(.ways-state, .ways-warn) .btn { margin-top: var(--s3); min-height: 44px; }
+html[data-app="home"] :is(.ways-state.is-ready, .ways-warn) .btn-secondary { background: var(--raised); }
 html[data-app="home"] .ways-warn { margin-top: var(--s2); border-radius: 14px; padding: var(--s3) var(--s4); background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; line-height: 1.45; }      /* pictures on each other, near to the sofa: said, nothing is locked */
 html[data-app="home"] .ways-warn p { margin: 0; overflow-wrap: anywhere; }
 html[data-app="home"] .wand-ask-field { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
@@ -411,6 +412,7 @@ html[data-app="home"] .home-sizes { background: var(--warn-bg); border-radius: 1
 html[data-app="home"] .home-sizes h3 { margin: 0 0 var(--s1); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; } html[data-app="home"] .home-sizes p { margin: 0; font-size: 13px; line-height: 1.4; }
 html[data-app="home"] .home-sizes-row { display: flex; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .home-sizes .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 42px; font-size: 16px; -moz-appearance: textfield; }
 html[data-app="home"] .nail-box > .is-short { display: none; }
+html[data-app="home"] .fe-to-width { margin: 2px 0; min-height: 44px; }      /* with the gap of the list 8 px */
 html[data-app="home"] .hc-size-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); } html[data-app="home"] .hc-size-acts .btn { flex: 1 1 auto; } html[data-app="home"] .hc-size-acts .btn-secondary { background: var(--raised); }
 html[data-app="home"] .home-wall.is-open { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
 html[data-app="home"] .home-wall label { display: grid; gap: var(--s1); font-size: 13px; font-weight: 400; color: var(--text-muted); }

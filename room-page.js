@@ -812,11 +812,11 @@ _rpTyped = { size: el.id.replace('room-wall-', '') };
 if (!_rpHeld) _rpSoon();
 }
 let _rpSetting = false;                      // a size is being set: what is typed in the other field stays (`_rpPut`)
-function _rpSetSize(k, cm) {
+function _rpSetSize(k, cm, step = false) {
 const i = _rpEl(`room-wall-${k}`);
 if (i) { WandHome.fieldError(i, null, '.rp-size'); i.value = i.defaultValue; delete i.dataset.typed; }      // what counts stands in the field, also after a no
 _rpSetting = true;
-try { return k === 'width' ? setWallSize(cm, state.wall.height, true) : setWallSize(state.wall.width, cm); } finally { _rpSetting = false; }
+try { return k === 'width' ? setWallSize(cm, state.wall.height, true, step) : setWallSize(state.wall.width, cm); } finally { _rpSetting = false; }
 }
 function _rpTakeSize(k) {
 const i = WandRoomPage.on && _rpEl(`room-wall-${k}`);
@@ -838,7 +838,7 @@ next: (cm, dir, by) => { const [lo, hi] = WALL_SIZE_CM[k], to = Math.max(lo, Mat
 more: (cm, dir) => dir > 0 && bound(),                                    // + does not lead further, but it answers
 end: dir => { if (dir > 0 && bound()) { WandPlan.refuse('wall'); return; } const no = WALL_SIZE_CM[k][dir > 0 ? 1 : 0] + dir; showRuleToast((k === 'width' ? wallSizeProblem(no, state.wall.height) : wallSizeProblem(state.wall.width, no)).text); },
 show: cm => { const i = _rpEl(`room-wall-${k}`); WandHome.fieldError(i, null, '.rp-size'); delete i.dataset.typed; i.value = WandUnits.formatInputValue(cm); },
-done: cm => _rpSetSize(k, cm),
+done: cm => _rpSetSize(k, cm, true),
 };
 };
 const _RP_PM = {

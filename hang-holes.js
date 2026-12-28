@@ -31,14 +31,15 @@ return m ? { level: 'danger', reason: 'slope', zoneId: null, text: WandShape.mis
 };
 WandHoles.outside = function (item, s, width = WandMounting.asMeasured(s).wall.width) {
 const [h] = WandChecks.outside([item], { ...s.wall, width }, ['slope']), who = window.WandLedge && WandLedge.is(item) ? 'Die Leiste' : 'Das Bild';
-return h ? { level: h.whole ? 'danger' : 'warn', reason: h.whole ? 'off-wall' : 'outside', zoneId: null, text: WandChecks.outsideText([h], cm => WandUnits.screenLength(cm).replace('.', ','), () => who) } : null;
+return h ? { level: h.whole ? 'danger' : 'warn', reason: h.whole ? 'off-wall' : 'outside', zoneId: null, ...(h.measured ? { measured: h.measured, ...(h.also ? { also: true } : {}) } : {}), text: WandChecks.outsideText([{ ...h, measured: undefined }], cm => WandUnits.screenLength(cm).replace('.', ','), () => who) } : null;
 };
 WandHoles._onWall = function (out, item, s, width) {
 const q = out.holes.length && WandHoles.slope(item, s), o = out.holes.length && WandHoles.outside(item, s, width);
+const off = (h, w) => !WandShape.onWall(h.left, s.wall.height - h.floor, { width: w, height: s.wall.height }), plan = s.wall.plannedWidth;
 for (const h of out.holes) {
 if (q) h.findings.unshift(q);
 if (o) h.findings.unshift(o);
-if (!WandShape.onWall(h.left, s.wall.height - h.floor, { width, height: s.wall.height })) h.findings.unshift({ level: 'danger', reason: 'off-wall', zoneId: null, text: 'Das Loch liegt ausserhalb der Wand.' });
+if (off(h, width)) h.findings.unshift({ level: 'danger', reason: 'off-wall', zoneId: null, ...(plan != null && plan !== width && !off(h, plan) ? { measured: width } : {}), text: 'Das Loch liegt ausserhalb der Wand.' });
 }
 return out;
 };

@@ -84,6 +84,7 @@ const planned = { ...there, x: Math.max(0, Math.min(there.x, w.width - z.width))
 WandZones.keep(planned, { top: figures.top }, w);
 if (Math.abs(planned.y - there.y) > WandMounting.TOL_CM) there.orY = planned.y;
 }
+if (Math.abs(there.x - z.x) > 0.005 || Math.abs(there.y - z.y) > 0.005) there.moved = { x: z.x, y: z.y, to: wide.width };
 return there;
 });
 return { ...wide, plannedWidth: w.width, ...(w.zones ? { zones } : {}) };

@@ -300,7 +300,7 @@ heightMm: cmToMm(wallH),
 zones: (window.WandZones ? WandZones.list(appState) : []).map(z => ({
 id: z.id, kind: z.kind, label: z.label,
 blocks: WandZones.kindOf(z).blocks,
-xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height), ...(z.orY === undefined ? {} : { orYMm: cmToMm(z.orY) }),      // orY: another height it may have (WandZones.places)
+xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height), ...(z.orY === undefined ? {} : { orYMm: cmToMm(z.orY) }), ...(z.moved ? { moved: { xMm: cmToMm(z.moved.x), yMm: cmToMm(z.moved.y), toMm: cmToMm(z.moved.to) } } : {}),      // orY: another height it may have (WandZones.places); moved: where the plan has it (WandZones.inPlan)
 clearanceMm: cmToMm(z.clearanceCm || 0),
 ...(WandZones.kindOf(z).cables ? { cables: WandZones.cablesOf(z) } : {}),
 ...(z.furniture ? { furniture: z.furniture } : {}),

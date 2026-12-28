@@ -254,6 +254,17 @@ const d = Math.min(px - r.x, r.x + r.width - px, py - r.y, r.y + r.height - py);
 return d > 0 ? d : 0;
 }
 WandZones.places = z => (z.orY === undefined ? [z] : [z, { ...z, y: z.orY, orY: undefined }]);
+WandZones.inPlan = z => (z.moved ? { ...z, x: z.moved.x, y: z.moved.y, orY: undefined, moved: undefined } : z);
+function _wzWhy(hits, zones, inPlan) {
+const of = new Map(zones.filter(z => z.moved).map(z => [z.id, z]));
+if (of.size) for (const [k, list] of Object.entries(hits)) for (const h of list) {
+const z = of.get(h.zoneId), p = z && inPlan()[k].find(q => q.zoneId === h.zoneId && q.frameIds[0] === h.frameIds[0]);
+if (!z || (p && (k !== 'frameHits' || p.message === h.message))) continue;
+Object.assign(h, { measured: z.moved.to }, p ? { also: true } : {});
+h.message += WandShape.widthWhy(h);
+}
+return hits;
+}
 const _wzNoHoleAt = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : k.blocks && z.kind !== 'furniture' ? [z] : []; };
 WandZones.noHole = z => WandZones.places(z).flatMap(_wzNoHoleAt);
 const _wzWithin = (f, z, tol = 0.05) => f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
@@ -307,13 +318,15 @@ message: kind.lanes === 'pipes'                                      // basin, r
 : `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${z.label}“ liegen (${c.dir}).` });
 }
 }
-return { frameHits, drillHits, cableHits, rimHits };
+let plan = null;
+return { rimHits, ..._wzWhy({ frameHits, drillHits, cableHits }, input.zones || [], () => (plan ??= WandZones.findIssues({ ...input, zones: input.zones.map(WandZones.inPlan) }, tol))) };      // rimHits: their sentence says already what to measure
 };
 WandZones.flueHits = function (input) {
-return (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {
+const flueHits = (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {
 const l = WandZones.flueLane(z, input.wall), bad = _wzNoHole(f, z), deep = l ? (f.drillPoints || []).filter(p => !bad(p)).map(p => _wzInsideDepth(p.x, p.y, l)).filter(d => d > WandZones.HOLE_TOL_CM) : [];
 return deep.length ? [{ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, message: `Bohrpunkt von ${f.name}: ${WandZones.flueText(z.label)}` }] : [];
 }));
+return _wzWhy({ flueHits }, input.zones || [], () => ({ flueHits: WandZones.flueHits({ ...input, zones: input.zones.map(WandZones.inPlan) }) })).flueHits;
 };
 WandZones.once = function (hits) {
 const said = new Set(), key = h => JSON.stringify([h.frameIds, h.message]);

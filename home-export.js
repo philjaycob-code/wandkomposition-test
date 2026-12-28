@@ -43,7 +43,7 @@ const rail = !!(window.WandRail && WandRail.isRail(state)), all = WandExport._al
 const check = all ? WandExport.roomPreflight(WandExport.roomWalls(state), m => WandExport._preflightOf(m, 'plan', 'auto', NaN)) : WandExport._preflightOf(list[0] || null, 'plan', 'auto', NaN);
 const issues = check.issues.filter(i => !SAID.includes(i.type)), stop = issues.filter(i => i.severity === 'critical'), notes = issues.filter(i => i.severity !== 'critical' && !SOFT.includes(i.type)), soft = [...new Set(issues.filter(i => SOFT.includes(i.type)).map(i => i.message))];
 const walls = all ? WandExport.holeWalls(state).walls : null, open_ = s => { const t = WandExport.toDrill(s); return WandSafety.check(s, t.frames, t.ledges).findings; };
-for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) if (!f.slope) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', message: `${q.pre}${f.name}: ${f.text}` });
+for (const q of walls ? walls.map(w => ({ s: w.src, pre: `Wand ${w.letter}, ` })) : [{ s: state, pre: '' }]) for (const f of open_(q.s)) if (!f.slope) notes.push({ severity: f.level === 'danger' ? 'danger' : 'warning', ...(f.measured ? { measured: f.measured, also: f.also, wallId: WandRoom.idOf(q.s) } : {}), message: `${q.pre}${f.name}: ${WandSafety.said([f])[0]}` });
 const both = rail && !!WandExport.screwWall(state), drilled = both ? models('plan') : list, sd = both ? WandWays.status(drilled) : st, dw = both && all ? WandExport.roomWalls(state, 'plan') : null;
 const railWalls = both && all ? WandExport.roomWalls(state).walls.map(w => w.wallId) : [];
 const own = !both ? [] : (dw ? WandExport.roomPreflight(dw, m => WandExport._preflightOf(m, 'plan', 'auto', NaN)) : WandExport._preflightOf(drilled[0] || null, 'plan', 'auto', NaN)).issues.filter(i => !SAID.includes(i.type)), stopD = both ? own.filter(i => i.severity === 'critical') : stop;
@@ -78,8 +78,9 @@ const ways = [...(rail ? [{ id: 'rail', icon: 'plan', title: 'Plan für die Gale
 { id: 'strip', icon: 'strip', title: 'Bohrstreifen', text: noStrip || blocked || `${n(sheets, 'Blatt', 'Blätter')} A4 in Originalgrösse${files}. Ankleben und durch die Kreuze bohren${left}`, go: 'PDF laden', off: !!(noStrip || blocked), hide: !!(noStrip || blocked) },
 { id: 'screen', icon: 'screen', title: 'Ohne Drucker', text: noD || (phone.matches && !both ? 'Die Masse am Handy, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!noD },
 ])];
-const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : 'is-open'}" role="status">${state_}</div>
-      ${soft.length ? `<div class="ways-warn" role="note">${soft.map(t => `<p>${esc(t)}</p>`).join('')}${stop.length ? '' : '<p>Der Plan geht trotzdem.</p>'}</div>` : ''}
+const helps = i => i.measured && !i.also, byWidth = state_.includes('id="ways-width"') ? null : (stop.length || stopD.length ? [...stop, ...stopD] : [...issues, ...own, ...notes]).find(helps), toWidth = byWidth ? widthButton.replace('<button ', `<button data-wall="${esc(byWidth.wallId || '')}" `).replace('Breite bestätigen', 'Breite wählen') : '', inSoft = !!byWidth && soft.includes(byWidth.message);
+const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : 'is-open'}" role="status">${state_}${inSoft ? '' : toWidth}</div>
+      ${soft.length ? `<div class="ways-warn" role="note">${soft.map(t => `<p>${esc(t)}</p>`).join('')}${stop.length ? '' : '<p>Der Plan geht trotzdem.</p>'}${inSoft ? toWidth : ''}</div>` : ''}
       ${text.length ? `<details class="ways-notes"${notes.some(i => i.severity === 'danger') ? ' open' : ''}><summary>${n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       <ul class="ways-list">${ways.map(w => `<li class="way">${icon(w.icon)}<div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
         ${w.hide ? '' : `<button type="button" class="btn ${w.main ? 'btn-primary' : 'btn-secondary'}" data-way="${w.id}" aria-label="${w.title}: ${w.go}" aria-describedby="way-${w.id}-text"${w.off ? ' disabled' : ''}>${w.go}</button>`}</li>`).join('')}</ul>
@@ -116,9 +117,9 @@ selectFrame(open.id);
 const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : document.getElementById('hc-drop') || document.querySelector('#hc-nail [data-nail]');
 if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 };
-WandWays.width = function () {
+WandWays.width = function (wallId = null) {
 if (!WandWays.toWall()) return;
-const all = WandExport._allWalls(), away = all ? WandWays.widthOpen(WandExport.roomWalls(state, 'plan').walls)[0] : null;
+const all = WandExport._allWalls(), away = all && wallId ? { wallId } : all ? WandWays.widthOpen(WandExport.roomWalls(state, 'plan').walls)[0] : null;
 if (all ? !away : WandReady.widthSure(state)) return;                     // a width typed in the room counts on the way out: that was the answer
 if (away && away.wallId !== state.activeWallId) WandRoomUI.open(away.wallId);
 WandReady.ask();
@@ -138,7 +139,7 @@ box.addEventListener('click', async e => {
 const b = e.target.closest('button');
 if (!b) return;
 if (b.id === 'ways-measure') WandWays.measure();
-else if (b.id === 'ways-width') WandWays.width();
+else if (b.id === 'ways-width') WandWays.width(b.dataset.wall || null);
 else if (b.id === 'ways-slope') WandWays.slope();
 else if (b.id === 'ways-more') { WandWays.show('more'); back.focus(); }
 else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls() && !(window.WandRail && WandRail.isRail(state))) { const ok = WandWays.overlapOk('Trotzdem öffnen'); if (ok !== true && !(await ok)) return; if (!WandWays.toWall()) return; selectFrame(null); if (getEditMode() === 'zones') setEditMode('frames'); WandHome._figures = true; WandHome.update(); render(); }
