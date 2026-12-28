@@ -121,11 +121,11 @@ WandExport.upTo = r => (r.noUp ? { word: 'Schräge', mm: null, edgeMm: null } : 
 const _ioUp = (r, units) => (r.noUp ? '' : `, ${WandExport.upTo(r).word} ${_ioLen(WandExport.upTo(r).mm, units)}`);
 WandExport.anySlope = rows => rows.some(r => WandExport.upTo(r).word !== 'Decke');
 function _ioGap(f, dps, wallW, wallH, cable, hook = 0) {
-const gap = WandExport.nailGap(f), sum = gap === 'hanger' && dps.length === 1 && Math.abs(dps[0].xMm - f.widthMm / 2) < 0.5, x = f.xMm + f.widthMm / 2, wire = f.hardware && f.hardware.type === 'wire';
+const gap = WandExport.nailGap(f), rail = f.hardware && f.hardware.type === 'poster-rail', sum = gap === 'hanger' && !rail && dps.length === 1 && Math.abs(dps[0].xMm - f.widthMm / 2) < 0.5, x = f.xMm + f.widthMm / 2, wire = f.hardware && f.hardware.type === 'wire';
 return { gap, point: sum ? 'Mitte' : '', edgeOnly: false, fromLeftMm: sum ? x : null, fromRightMm: sum ? wallW - x : null, fromTopMm: null, fromFloorMm: null,
 edgeFloorMm: sum ? wallH - f.yMm + hook : null, edgeTopMm: sum ? f.yMm - hook : null, ...(sum ? _ioAssumed(cable(x, dps[0].absYMm), wire) : {}),
 gapText: gap === 'size' ? 'Grösse ist nur angenommen. Zuerst in der App bestätigen, dann neu drucken.'
-: !sum ? 'Die Aufhänger zuerst in der App messen, dann neu drucken.' : wire ? 'Draht messen und hier abziehen' : 'Aufhänger messen und hier abziehen' };
+: rail ? 'Die Schnur zuerst in der App messen, dann neu drucken.' : !sum ? 'Die Aufhänger zuerst in der App messen, dann neu drucken.' : wire ? 'Draht messen und hier abziehen' : 'Aufhänger messen und hier abziehen' };
 }
 const _ioAssumed = (marks, wire) => (marks.no ? { ...marks, no: marks.no.map(t => t.replace(/^vielleicht /, '')), noFirst: wire ? 'Zuerst den Draht messen.' : 'Zuerst den Aufhänger messen.' } : marks);
 WandExport.noText = (r, t, stop) => (r.noFirst ? `Das Loch könnte ${t} liegen. ${r.noFirst}` : `Das Loch liegt ${t}.${stop ? ' Dort nicht bohren.' : ''}`);
@@ -230,7 +230,7 @@ if (r.fromLeftMm != null) kit.text(page, _ioLen(r.fromLeftMm, units), S.m + at.l
 if (r.fromFloorMm != null) kit.text(page, _ioLen(r.fromFloorMm, units), S.m + at.floor, b + 2, big);
 else if (r.edgeFloorMm != null) WandExport.drawSum(kit, page, S.m + at.floor, b, r.edgeFloorMm, units, { size: 10.5, max: at.sum });
 const nx = S.m + (yellow ?? at.note) + 8, nw = S.w - S.m - nx - 4;
-const note = r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : `Ohne Aufhänger: ${r.point}`) : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
+const note = r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap ? r.gapText : r.ledge ? 'Schraube der Leiste' : r.edgeOnly ? (r.statusId === 'standing' ? 'Steht auf der Leiste: Ecke unten links' : `Ohne Aufhänger: ${r.point}`) : r.dropMm < 0 ? `Schnur ${_ioLen(-r.dropMm, units).replace(/\.0$/, '')} ${u} über der Oberkante` : `Aufhänger ${_ioLen(r.dropMm, units).replace(/\.0$/, '')} ${u} unter der Oberkante`;
 const whole = (t, ty, size, color) => kit.text(page, t, nx, ty, { size: Math.min(size, size * nw / kit.width(t, { size })), color });
 if (fix) {
 let fy = y + 13;

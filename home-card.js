@@ -620,7 +620,7 @@ for (const b of card.querySelectorAll('[data-kind]')) { b.setAttribute('aria-pre
 for (const b of card.querySelectorAll('#hc-pane-rahmen button[data-look="round"], #hc-all-form')) b.hidden = bare;
 for (const id of ['hc-width', 'hc-height']) document.getElementById(id).closest('label').querySelector('span').textContent = bare ? WandCard.FIELDS[id].label : WandCard.FIELDS[id].say;
 document.querySelector('#hc-tab-rahmen span').textContent = WandKind.WORD[kind];
-for (const el of document.querySelectorAll('#hc-tab-haengen span, #hc-pane-haengen > .hc-subs, #hc-pane-haengen .hc-sec > h2 > span')) el.textContent = kind === 'poster' ? 'Kleben' : 'Aufhänger';
+for (const el of document.querySelectorAll('#hc-tab-haengen span, #hc-pane-haengen > .hc-subs, #hc-pane-haengen .hc-sec > h2 > span')) el.textContent = kind === 'poster' ? 'Befestigen' : 'Aufhänger';
 const round = WandCard.look(f).round;
 for (const b of document.querySelectorAll('#hc-pane-rahmen [data-look="round"]')) b.setAttribute('aria-pressed', String((b.dataset.value === 'true') === round));
 document.querySelector('.hc-look-sum').innerHTML = WandCard._sum(f);

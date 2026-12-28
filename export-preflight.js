@@ -144,6 +144,8 @@ actionLabel: 'Rahmen verschieben',
 }
 }
 }
+for (const f of model.frames) if (f.hardware && f.hardware.type === 'poster-rail' && !WandExport.nailGap(f)) for (const d of f.drillPoints) for (const q of model.frames) if (q.id !== f.id && d.absXMm > q.xMm && d.absXMm < q.xMm + q.widthMm && d.absYMm > q.yMm && d.absYMm < q.yMm + q.heightMm)
+issues.push({ severity: 'warning', type: 'drill-behind-picture', message: `Das Loch von „${f.name}“ liegt hinter „${q.name}“.`, ids: [f.id, q.id], frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 if (window.WandZones && Array.isArray(model.zones) && model.zones.length) {
 const cm = mm => mm / 10;
 const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,

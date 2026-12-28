@@ -2049,7 +2049,7 @@ if (window.WandFocus) WandFocus.sync();
 function noDrillFramesSvg(items) {
 return WandExport.noDrillBoxes(items).map(b => [['#ffffff', 4], ['#0c0c0f', 2]].map(([c, w]) => `<rect class="no-drill-ring" x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="none" stroke="${c}" stroke-width="${w}" pointer-events="none"/>`).join('')).join('');
 }
-const _noHoles = q => !!(window.WandShape && window.WandExport && WandExport.hangs && window.WandMounting && WandShape.noHoles(q));
+const _noHoles = q => (WandHardware.above(q) && WandHardware.frameStatus(q) !== 'measured') || !!(window.WandShape && window.WandExport && WandExport.hangs && window.WandMounting && WandShape.noHoles(q));
 function _drawnHoles() {
 if (!state.showDrillPoints || (window.WandList && WandList.on())) return [];      // the list draws its own (WandList.marks)
 const arm = Math.max(3, scale(0.8)) * 1.5, at = (x, y) => { const p = toSvg(x, y); return [p.x, p.y]; };

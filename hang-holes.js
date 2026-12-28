@@ -22,6 +22,7 @@ if (WandNail.later(f, s)) return { ...out, open: 'size' };
 if (_WH_OPEN.includes(kind)) return { ...out, open: kind };
 const ground = _whGround(s, width), points = WandNail.points(f, s).sort((a, b) => a.left - b.left || b.floor - a.floor);      // hole 1: the left one, the upper of two above each other
 out.holes = points.map((p, i) => _whHole(ground, p.left, s.wall.height - p.floor - hookCm, f.id, { no: i + 1, count: points.length, drop: p.drop }));
+if (WandHardware.above(f)) for (const h of out.holes) for (const q of WandHardware.covers(f, h.left, s.wall.height - h.floor, s.frames)) h.findings.push({ level: 'warn', reason: 'behind', zoneId: null, text: 'Das Loch liegt hinter einem anderen Bild.' });
 return WandHoles._onWall(out, f, s, width);
 };
 WandHoles.slope = function (item, s) {

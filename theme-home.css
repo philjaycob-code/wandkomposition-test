@@ -133,6 +133,7 @@ html[data-app="home"] .hs-seg button { min-width: 0; min-height: 44px; margin: 0
 html[data-app="home"] .hs-seg[hidden] { display: none; }
 @media (max-width: 340px) { html[data-app="home"] .hs-seg button { font-size: 12px; letter-spacing: -0.03em; } }
 html[data-app="home"] .hs-seg button[aria-pressed="true"] { background: var(--card); color: var(--blue); font-weight: 500; }
+html[data-app="home"] .hs-seg.nail-fix { margin-bottom: 12px; }
 html[data-app="home"] #hc-look[hidden], html[data-app="home"] #home-card [data-sub][hidden], html[data-app="home"] #home-card .hc-tile[hidden], html[data-app="home"] #home-card .hc-forall[hidden] { display: none; }
 html[data-app="home"] #home-card[data-kind="poster"] #hc-exact { display: none; }      /* frame type, hangers: nothing there is about paper on the wall */
 html[data-app="home"] :is(.hc-kind-frame, .hc-kind-poster, .hc-kind-canvas) { display: block; box-sizing: border-box; width: 18px; height: 22px; border: 3px solid currentColor; }
@@ -1781,6 +1782,9 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] #hc-size .hc-size-acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; white-space: nowrap; }
   /* The hanger: the field and the buttons always stand in view, only the words above them may scroll. The title is the topic's name. */
   html[data-app="home"] #hc-hang .nail-box { display: flex; flex-direction: column; box-sizing: border-box; height: 160px; margin: 0; padding: 8px 12px; }
+  html[data-app="home"] #home-card[data-kind="poster"] #hc-pane-haengen:has(.nail-fix) > .hc-subs.is-title { display: none; }      /* the choice stands where the title was */
+  html[data-app="home"] #home-card[data-kind="poster"] #hc-pane-haengen:has(.nail-fix) > .hc-sec { height: 208px; }
+  html[data-app="home"] #hc-hang .nail-fix { box-sizing: border-box; height: 44px; margin: 0 0 4px; padding: 0; } html[data-app="home"] #hc-hang .nail-fix button { border: 3px solid transparent; background-clip: padding-box; border-radius: 14px; }
   html[data-app="home"] #hc-hang .nail-box.is-line { height: auto; margin-bottom: 8px; } html[data-app="home"] #hc-hang .is-line > .nail-say { flex: none; }
   html[data-app="home"] #hc-hang .nail-say { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   html[data-app="home"] #hc-hang .nail-say h2 { font-size: 14px; line-height: 17px; }

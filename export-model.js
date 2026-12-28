@@ -188,6 +188,7 @@ if (f.hangs) return 'Hängt schon, darum kein Bohrkreuz.';
 const gap = WandExport.nailGap(f);
 if (!gap) return '';
 if (gap === 'size') return 'Grösse nur angenommen, darum kein Bohrkreuz.';
+if (f.hardware && f.hardware.type === 'poster-rail') return 'Schnur nicht gemessen, darum kein Bohrkreuz.';
 return f.hardware && f.hardware.status === 'estimated' ? 'Draht nicht unter Last gemessen, darum kein Bohrkreuz.' : 'Aufhänger nicht gemessen, darum kein Bohrkreuz.';
 };
 WandExport.knownHoles = f => (WandExport.nailGap(f) ? [] : f.drillPoints || []);
@@ -257,7 +258,7 @@ onWarn(`"${f.name}" liegt teilweise ausserhalb der Wand.`);
 }
 const mounts = (window.WandHardware && !WandHardware.hasDrillPoints(f, appState)) ? []
 : (f.mounts && f.mounts.length > 0) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
-for (const m of mounts) {
+for (const m of window.WandHardware && WandHardware.above(f) ? [] : mounts) {
 if (m.x < 0 || m.x > f.width || m.y < 0 || m.y > f.height) {
 onWarn(`"${f.name}": Halterung liegt ausserhalb des Rahmens.`);
 break;

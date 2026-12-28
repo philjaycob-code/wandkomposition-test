@@ -1,15 +1,16 @@
 window.WandHardware = window.WandHardware || {};
-WandHardware.TYPES = ['sawtooth', 'wire', 'd-ring-pair', 'edge-only', 'custom-points'];
+WandHardware.TYPES = ['sawtooth', 'wire', 'd-ring-pair', 'edge-only', 'poster-rail', 'custom-points'];
 WandHardware.LABELS = {
 'sawtooth':      'Zackenaufhänger',
 'wire':          'Draht / Schnur',
 'd-ring-pair':   'D-Ringe (Paar)',
 'edge-only':     'Ohne Aufhängung (nur Rahmenkante)',
+'poster-rail':   'Posterleiste mit Schnur',
 'custom-points': 'Freie Bohrpunkte',
 };
 WandHardware.SHORT_LABELS = {
 'sawtooth': 'Zacken', 'wire': 'Draht', 'd-ring-pair': 'D-Ringe',
-'edge-only': 'Rahmenkante', 'custom-points': 'Freie Punkte',
+'edge-only': 'Rahmenkante', 'poster-rail': 'Posterleiste', 'custom-points': 'Freie Punkte',
 };
 WandHardware.STATUS_LABELS = {
 measured:   'gemessen',
@@ -43,7 +44,11 @@ const hw = f && f.hardware;
 if (!hw || !hw.measured) return false;
 return !hw.at || (hw.at !== 'copy' && Math.abs(hw.at.w - f.width) < 0.05 && Math.abs(hw.at.h - f.height) < 0.05);
 };
+WandHardware.above = f => !!(f && f.hardware && f.hardware.type === 'poster-rail');
+WandHardware.CORD_CM = 100;
+WandHardware.covers = (f, x, y, all) => all.filter(q => q.id !== f.id && x > q.x && x < q.x + q.width && y > q.y && y < q.y + q.height);
 WandHardware.inside = (f, m, field, type) => (field === 'x' ? m.x > 0 && m.x < f.width
+: WandHardware.above(f) ? m.y < 0 && m.y > -WandHardware.CORD_CM
 : m.y < f.height && (m.y > 0 || (m.y === 0 && type === 'custom-points' && !(window.WandHome && WandHome.on()))));
 WandHardware.stamp = function (frames) {
 for (const f of frames) if (f.hardware && f.hardware.measured && !f.hardware.at && f.hardware.type !== 'edge-only') f.hardware = { ...f.hardware, at: { w: f.width, h: f.height } };
@@ -52,6 +57,7 @@ WandHardware.copied = hw => (hw && hw.measured && hw.type !== 'edge-only' ? { ..
 WandHardware.validate = function (hw, w, h) {
 const errors = [];
 if (!hw || hw.type === 'edge-only' || hw.type === 'custom-points') return errors;
+if (hw.type === 'poster-rail') return hw.dropCm > 0 && hw.dropCm < WandHardware.CORD_CM ? errors : ['Die Schnur misst zwischen 0 und 100 cm.'];
 if (!(hw.dropCm > 0 && hw.dropCm < h)) errors.push(`Abstand von oben muss zwischen 0 und ${Number(h).toFixed(1)} cm liegen.`);
 if (hw.type === 'd-ring-pair' && !(hw.insetCm > 0 && hw.insetCm < w / 2)) {
 errors.push(`Abstand vom Rand muss zwischen 0 und ${(w / 2).toFixed(1)} cm liegen.`);
@@ -61,7 +67,7 @@ return errors;
 WandHardware.mountsFor = function (hw, w, h) {
 if (!hw || hw.type === 'custom-points') return null;
 if (hw.type === 'edge-only') return [];
-const drop = hw.dropCm;
+const drop = hw.type === 'poster-rail' ? -hw.dropCm : hw.dropCm;
 if (hw.type === 'd-ring-pair') return [{ x: hw.insetCm, y: drop }, { x: w - hw.insetCm, y: drop }];
 return [{ x: w / 2, y: drop }];
 };
@@ -78,7 +84,7 @@ return 'measured';
 };
 WandHardware.turned = function (f, w0) {
 const was = !!(f.hardware && f.hardware.measured && f.hardware.at !== 'copy' && f.hardware.type !== 'edge-only');
-const y = v => (v > 0 && v < f.height ? v : Math.min(10, Math.round(f.height / 4)));
+const y = v => WandHardware.above(f) ? v : (v > 0 && v < f.height ? v : Math.min(10, Math.round(f.height / 4)));
 if (f.mounts && f.mounts.length) f.mounts = f.mounts.map(m => ({ x: m.x / w0 * f.width, y: y(m.y) }));
 f.mountOffset = y(f.mountOffset);
 if (f.hardware && f.hardware.type !== 'edge-only') f.hardware = { type: f.hardware.type, dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };

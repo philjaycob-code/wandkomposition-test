@@ -248,6 +248,7 @@ WandGuide.goOn = () => { G.sub = null; G.returned = false; };
 WandGuide.leaveForPlace = () => { WandGuide._back = state.activeWallId || ''; };
 WandGuide.sizeOk = f => WandHang.confirm([f]);
 WandGuide.hangers = function (f, pts) {
+if (WandHardware.above(f)) return WandNail.measure(f, pts[0].y);
 if (!pts.every(p => p.y > 0 && p.y < f.height && (p.x == null || (p.x > 0 && p.x < f.width)))) return false;
 if (pts.length === 1) return WandNail.measure(f, pts[0].y, pts[0].x);
 f.mounts = pts.map(p => ({ x: p.x, y: p.y }));

@@ -20,14 +20,28 @@ f.shape = Math.abs(f.width - f.height) < 0.01 ? 'square' : 'rectangle';
 }
 return f;
 };
+WandKind.fix = function (f, rail) {
+if (!f || f.locked || WandKind.of(f) !== 'poster' || rail === WandHardware.above(f)) return false;
+if (WandKind._done(f)) return false;
+f.mounts = null; f.mountOffset = rail ? -10 : Math.min(10, Math.round(f.height / 4));
+f.hardware = { type: rail ? 'poster-rail' : 'edge-only', dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
+saveToHistory(); refreshUI();
+return true;
+};
+WandKind._done = function (f) {
+if (!WandExport.hangs(f, state) && !(window.WandMounting && WandMounting.get(state).marks[f.id])) return false;
+showRuleToast(`${WandChecks.called(f.name)} ist schon angezeichnet oder hängt. Nimm es zuerst unter „Hängen“ zurück.`);
+return true;
+};
 WandKind.sanitize = function (f) {
 if (!WandKind.bare(f)) { delete f.kind; return; }
 delete f.look; delete f.matHex; delete f.mouldingHex; f.frameTypeId = null;
-if (f.kind === 'poster' && !f.hardware) WandKind.dress(f, 'poster');
+if (f.kind === 'poster' && !(f.hardware && ['edge-only', 'poster-rail'].includes(f.hardware.type))) WandKind.dress(f, 'poster');
+if (f.kind === 'canvas' && WandHardware.above(f)) f.hardware = null;
 };
 WandKind.change = function (f, kind) {
 if (!f || f.locked || !WandKind.ALL.includes(kind) || WandKind.of(f) === kind) return false;
-if (WandExport.hangs(f, state) || (window.WandMounting && WandMounting.get(state).marks[f.id])) { showRuleToast(`${WandChecks.called(f.name)} ist schon angezeichnet oder hängt. Nimm es zuerst unter „Hängen“ zurück.`); return false; }
+if (WandKind._done(f)) return false;
 const back = _noteFrames(), p = WandCard.picture(f), size = p.width >= 1 && p.height >= 1 ? p : { width: f.width, height: f.height }, open = !!window.WandHang && WandHang.assumed(f), cx = f.x + f.width / 2, cy = f.y + f.height / 2;
 WandKind.dress(f, kind);
 const edge = 2 * WandCard.look(f).bar;
