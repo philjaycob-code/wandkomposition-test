@@ -43,6 +43,8 @@ Andere Wand ; b52 ; c:Hier*,Wand B ; umziehen
 Auf die Bilderleiste ; b63 ; a ; leiste stellen
 Unter die Schräge ; b64 ; a ; dachschräge treppe zurück
 Regeln lösen ; b55 ; a ; bindung auflösen`],
+'bild/regeln': ['Bild', 'Zwei Regeln', `
+Welche Regel gilt ; b55 b57 ; k:konflikt ; widerspruch passt nicht zusammen`],
 'bild/rueckseite': ['Bild', 'Rückseite', `
 Aufhänger ; b43 ; c:Einer*,Zwei,Draht,Nichts ; haken öse
 Von oben ; b44 ; n:6 cm ; aufhänger messen
@@ -134,7 +136,19 @@ Leere Rahmen füllen ; b16 ; a ; alle`],
 'plus/rahmen': ['Plus', 'Rahmen', `
 Leerer Rahmen ; b17 b18 ; k:rahmen ; neu grösse eigene
 IKEA-Rahmen ; b19 ; a ; ribba knoppäng serie
-Deine Rahmentypen ; b20 ; a ; eigene typ anlegen`],
+Neuer Rahmentyp ; b20 ; a ; eigene typ anlegen`],
+'plus/typ': ['Plus', 'Rahmentyp', `
+Name des Typs ; b20 ; t:Eiche schmal ; bezeichnung
+Form des Typs ; b20 ; c:Rechteck*,Quadrat,Kreis,Oval ; rund
+Aussen breit ; b20 ; n:34 cm ; aussenmass
+Aussen hoch ; b20 ; n:44 cm ; aussenmass
+Bild breit ; b20 ; n:30 cm ; bildmass
+Bild hoch ; b20 ; n:40 cm ; bildmass
+Aufhänger des Typs ; b20 ; c:Einer*,Zwei,Draht,Nichts ; haken
+Gewicht des Typs ; b20 ; n:1.5 kg ; schwer
+Am Rahmen gemessen ; b20 ; s:0 ; geprüft
+Gilt für ; b20 ; c:Dieses Projekt*,Alle Projekte ; bibliothek
+Typ sichern ; b20 ; a ; speichern`],
 'plus/poster': ['Plus', 'Poster', `
 Poster ; b21 ; k:poster ; plakat ohne rahmen`],
 'plus/leinwand': ['Plus', 'Leinwand', `
@@ -164,7 +178,7 @@ Wandfarbe ; r40 r41 ; k:wandfarbe ; streichen anstrich
 Farbcode ; r41 ; a ; hex rgb hsl hlc eigene
 Für ; r40 ; c:Diese Wand*,Alle Wände ; überall`],
 'wand/boden': ['Wand', 'Boden', `
-Boden ; neu ; c:Parkett*,Fischgrat,Fliesen,Teppich,Beton ; holz fussboden`],
+Boden ; neu ; k:boden ; holz fussboden parkett fliesen teppich beton`],
 'wand/linien': ['Wand', 'Linien', `
 Augenhöhe ; b50 b53 ; n:150 cm ; bildmitte höhe
 Linie zeigen ; b53 ; c:Augenhöhe,Mitte,Rand,Keine* ; hilfslinie
@@ -176,7 +190,7 @@ Bohrpunkte ; b81 w28 ; s:0 ; löcher
 Hilfen beim Schieben ; b81 w28 ; s:1 ; layout smart abstände magnet
 Linien ; b81 w28 ; s:1 ; hilfslinien`],
 'messen': ['Messen', 'Direkt', `
-Sperre ; r2 r1 ; s:1 ; schloss entsperren festhalten`],
+Schutz ; r2 r1 ; i:Nur durch Tippen ; sperre schloss entsperren festhalten`],
 'messen/groesse': ['Messen', 'Grösse', `
 Breite ; r3 r4 w5 w37 w39 h34 ; n:400 cm ; wandbreite
 Höhe ; r3 r4 w5 w37 ; n:250 cm ; wandhöhe raumhöhe`],
@@ -237,7 +251,7 @@ Ausprobieren ; w7 ; a ; tour anleitung
 Tasten ; w44 b14 b85 r52 ; a ; tastatur kürzel
 Startseite ; w46 ; a ; preise fragen`],
 'ort/pass': ['Wo du bist', 'Pass', `
-Was dabei ist ; w36 ; a ; gratis sperre preis`],
+Der Pass ; w36 ; k:pass ; gratis sperre preis kosten`],
 'kopf': ['Immer da', 'Oben und unten', `
 Rückgängig ; b82 w2 w41 ; a ; zurück
 Wiederholen ; b83 w3 ; a ; nochmals vor

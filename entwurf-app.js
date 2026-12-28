@@ -62,7 +62,7 @@ const strich = (x, y, w, h) => `<span class="strich" style="left:${x * u}px;top:
 function masse() {
   let h = '';
   const o = sel(), zeig = o && !S.d3 && !S.viele.length && S.modus !== 'haengen';
-  if (S.modus === 'messen' && !S.d3) h += zahl(B / 2, 14, '400 cm') + zahl(42, H / 2, '250 cm', 'offen');
+  if (S.modus === 'messen' && !S.d3) h += zahl(B / 2, 14, '400 cm', S.neu ? 'offen' : '') + zahl(42, H / 2, '250 cm', 'offen');
   if (zeig && o.art !== 'moebel') {
     const mx = o.x + o.w / 2, my = o.y + o.h / 2, unten = o.y + o.h;
     const re = o.x + o.w, rechts = B - re < o.x; h += (rechts ? strich(re, my, B - re, 0) + zahl(Math.min(B - 8, (B + re) / 2), my, rund(B - re)) : strich(0, my, o.x, 0) + zahl(Math.max(16, o.x / 2), my, rund(o.x))) + strich(mx, unten, 0, H - unten) + zahl(mx, (unten + H) / 2, rund(H - unten));
@@ -71,8 +71,10 @@ function masse() {
   $('#masse').innerHTML = h;
 }
 function stapel() {
-  const k = S.pool.join();
+  const nackt = !S.objs.some(o => o.art !== 'einbau') && !S.pool.length; $('#stapel').classList.toggle('anfang', nackt);
+  const k = nackt ? 'anfang' : S.pool.join();
   if ($('#stapel').dataset.k === k) return; $('#stapel').dataset.k = k;
+  if (nackt) { $('#stapel').innerHTML = '<p>Womit fängst du <em>an?</em></p>' + [['Bilder', 'photo', 'plus/bilder'], ['Rahmen', 'niche', 'plus/rahmen'], ['Vorlage', 'template', 'plus/vorlagen'], ['Möbel', 'furniture', 'plus/moebel']].map(([t, i, z]) => `<button class="kachel" data-go="${z}">${ic(i, 24)}${t}</button>`).join(''); return; }
   $('#stapel').innerHTML = S.pool.map(p => `<button data-haeng="${p}" aria-label="Aufhängen"><img src="${th(p)}" alt=""></button>`).join('');
 }
 function kopf() { $('#undo').disabled = !weg.length; $('#redo').disabled = !vor.length; $('#wo').innerHTML = `Wand A${ic('down', 16)}`; }
@@ -133,7 +135,7 @@ function lage(gleiten) {
   blatt.style.transform = breit ? 'none' : auf ? `translateY(${voll ? 0 : fh - sh}px)` : '';
   seiten.style.flex = 'none'; seiten.style.height = (voll || breit ? fh : sh) - $('#griff').offsetHeight + 'px';
   ruhe.toggleAttribute('data-weg', S.d3 || S.modus !== 'gestalten' || auf && breit); ruhe.inert = auf || S.d3;
-  $('#nachbar').style.visibility = S.modus === 'haengen' ? 'hidden' : '';
+  $('#nachbar').style.visibility = S.modus === 'haengen' || S.einzeln ? 'hidden' : '';
   if (!gleiten) { blatt.offsetHeight; blatt.classList.remove('zieht'); }
 }
 function leiste() {
@@ -153,10 +155,13 @@ const K = {
   einbau: [['Grösse', 'ruler', 'groesse'], ['Lage', 'spacing'], ['Form', 'window'], ['Farbe', 'roller'], ['Fokus', 'focus', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
   wand: [['Farbe', 'roller'], ['Boden', 'grid'], ['Linien', 'align-middle'], ['Ansicht', 'layers'], ['Masse', 'tape', '?Masse zeigen'], ['Mehrere', 'cursor', '!Mehrere wählen'], ['Ganz', 'fit', '!Ganze Wand zeigen'], ['Leeren', 'trash', '!Wand leeren']],
   plus: [['Bilder', 'photo'], ['Rahmen', 'frame-add'], ['Möbel', 'furniture', 'moebel'], ['Einbauen', 'door'], ['Vorlagen', 'template'], ['Poster', 'poster'], ['Leinwand', 'flat'], ['Museum', 'motif']],
-  messen: [['Grösse', 'ruler', 'groesse'], ['Einbauen', 'door', '>plus/einbauen'], ['Decke', 'ceiling'], ['Wände', 'walls', 'waende'], ['Material', 'layers'], ['Einheit', 'tape'], ['Ständer', 'spacing', '>messen/material:Ständer suchen'], ['Sperre', 'lock', '?Sperre']],
+  messen: [['Grösse', 'ruler', 'groesse'], ['Einbauen', 'door', '>plus/einbauen'], ['Decke', 'ceiling'], ['Wände', 'walls', 'waende'], ['Material', 'layers'], ['Einheit', 'tape'], ['Ständer', 'spacing', '>messen/material:Ständer suchen'], ['Ecke', 'room', '>messen/waende:Ecke']],
   ort: [['Wände', 'walls', 'waende'], ['Ideen', 'ideas'], ['Projekte', 'projects'], ['Raum', 'room', '!Ganzer Raum'], ['Sichern', 'backup'], ['Einstellen', 'settings', 'einstellungen'], ['Hilfe', 'try'], ['Pass', 'unlock']],
   haengen: [['Drucken', 'print'], ['Masse', 'table'], ['Womit', 'switch'], ['Höhe', 'align-middle', 'hoehe'], ['Prüfen', 'check', 'vorher'], ['Ablauf', 'list', 'reihenfolge'], ['Offen', 'warning'], ['Gerade?', 'minus', '!Gerade?']]
 };
+let gratis = false;
+const GESPERRT = /^(plus\/bilder:Neue Fotos|bild\/tauschen:Neues Foto|messen\/waende:Wand dazu|ort\/ideen:Vergleichen|ort\/projekte:(Neues Projekt|Kopie|Als Kopie)|ort\/waende:Neuer Raum|haengen:Loslegen|haengen\/drucken:.*|plus\/typ:Typ sichern|plus\/vorlagen:Über die Ecke)/;
+const zuGratis = k => gratis && GESPERRT.test(k);
 const eintrag = k => FUNKTIONEN.find(f => f.key === k);
 function wert(k) {
   const o = sel(), b = o && k.startsWith('bild/');
@@ -205,19 +210,22 @@ function heute(f) {
   if (f.spec[0] === 'n') return `${rund(v)} ${einheit(f)}`.trim();
   if (f.spec[0] === 'c') return v || '';
   if (f.spec[0] === 'i') return f.spec.slice(2);
+  if (f.spec[0] === 't') return f.spec.slice(2);
+  if (f.key === 'wand/boden:Boden') return S.boden;
   if (f.key === 'wand/farbe:Wandfarbe') return (WANDF.find(w => w[0] === S.wf) || ['', 'Leinen'])[1];
-  if (f.key === 'haengen/offen:Offene Punkte') return '2';
+  if (f.key === 'haengen/offen:Offene Punkte') return '3';
   return '';
 }
-const doppelt = f => f.name === f.seite || ['Deine Bilder', 'Werke', 'Wandfarbe', 'Leerer Rahmen', 'Übliche Grössen', 'Woraus ist die Wand', 'Alle Masse', 'Offene Punkte', 'Wand', 'Idee', 'Projekt', 'Von oben', 'Höhe mit', 'Befestigung', 'Reihenfolge'].includes(f.name);
+const doppelt = f => f.name === f.seite || ['Deine Bilder', 'Werke', 'Wandfarbe', 'Leerer Rahmen', 'Übliche Grössen', 'Woraus ist die Wand', 'Alle Masse', 'Offene Punkte', 'Wand', 'Idee', 'Projekt', 'Von oben', 'Höhe mit', 'Befestigung', 'Reihenfolge', 'Der Pass', 'Welche Regel gilt'].includes(f.name);
 function zeile(f) {
   const [art] = f.spec, k = esc(f.key), t = esc(f.name), titel = doppelt(f) ? '' : `<b>${t}</b>`;
   if (art === 'k') return `<div class="z" data-k="${k}">${titel}${KK[f.spec.slice(2)](f)}</div>`;
   if (art === 'c') return `<div class="z" data-k="${k}" role="group" aria-label="${t}">${titel}<div class="quer">${f.spec.slice(2).split(',').map(x => x.replace('*', '')).map(x => `<button class="w" data-c="${k}" data-v="${x}" aria-pressed="${wert(f.key) === x}">${FARBE[x] && /arbe|Passepartout/.test(f.name) ? `<em style="background:${FARBE[x]}"></em>` : ''}${x}</button>`).join('')}</div></div>`;
-  if (art === 'n') { const offen = f.key === 'messen/groesse:Höhe'; return `<div class="zeile" data-k="${k}"><span>${t}</span><div class="zahlfeld${offen ? ' offen' : ''}"><button data-n="${k}" data-d="-1" aria-label="${t}, weniger">${ic('minus', 20)}</button><output>${heute(f)}</output><button data-n="${k}" data-d="1" aria-label="${t}, mehr">${ic('plus', 20)}</button></div></div>`; }
+  if (art === 'n') { const offen = f.key === 'messen/groesse:Höhe' || S.neu && f.key === 'messen/groesse:Breite'; return `<div class="zeile" data-k="${k}"><span>${t}</span><div class="zahlfeld${offen ? ' offen' : ''}"><button data-n="${k}" data-d="-1" aria-label="${t}, weniger">${ic('minus', 20)}</button><input inputmode="decimal" data-zahl="${k}" value="${heute(f)}" aria-label="${t}"><button data-n="${k}" data-d="1" aria-label="${t}, mehr">${ic('plus', 20)}</button></div></div>`; }
   if (art === 's') return `<button class="zeile" role="switch" data-k="${k}" data-s="${k}" aria-checked="${!!wert(f.key)}"><span>${t}</span><span class="schalter"></span></button>`;
+  if (art === 't') return `<div class="zeile" data-k="${k}"><span>${t}</span><input class="wortfeld" value="${esc(f.spec.slice(2))}" aria-label="${t}"></div>`;
   if (art === 'i') return `<div class="zeile info" data-k="${k}"><span>${t}</span><small>${esc(f.spec.slice(2))}</small></div>`;
-  return `<button class="zeile" data-k="${k}" data-a="${k}"><span>${t}</span></button>`;
+  return `<button class="zeile" data-k="${k}" data-a="${k}"><span>${t}</span>${zuGratis(f.key) ? ic('lock', 18) : ''}</button>`;
 }
 const fk = (attr, innen, t) => `<button class="fk" ${attr}>${innen}<span>${t}</span></button>`, quer = h => `<div class="quer">${h}</div>`;
 const maske = (w, h) => { const f = 60 / Math.max(w, h); return `<span class="form" style="background:none"><span class="leer" style="width:${w * f}px;height:${h * f}px"></span></span>`; };
@@ -238,7 +246,10 @@ const KK = {
   ideen: () => quer(['Idee A', 'Idee B'].map((w, i) => fk(`data-tut="${w}"`, `<span class="form" style="width:104px${i ? '' : ';background:var(--on)'}">${ic('template', 26)}</span>`, w)).join('') + fk('data-tut="Neue Idee"', `<span class="form" style="width:104px">${ic('plus')}</span>`, 'Neue Idee')),
   projekte: () => quer(['Wohnzimmer', 'Flur', 'Kinderzimmer'].map((w, i) => fk(`data-projekt="${w}"`, `<span class="form" style="width:112px;background:${['var(--wf)', '#a6b199', '#debeb1'][i]}">${ic('motif', 26)}</span>`, w)).join('')),
   masse: () => bilder().map((b, i) => `<div class="zeile info" style="min-height:48px"><span>${i + 1}  ${b.name}</span><small>${rund(b.x + b.w / 2)} von links, ${rund(H - b.y - 6)} vom Boden</small></div>`).join(''),
-  offen: () => [['Höhe der Wand messen', '>messen/groesse:Höhe'], ['Aufhänger von Shono messen', '>bild/rueckseite:Von oben@4']].map(([t, z]) => `<button class="zeile" data-ziel="${z.slice(1)}"><span>${t}</span></button>`).join('')
+  boden: () => quer([['Parkett', 'repeating-linear-gradient(90deg,#b98f62 0 13px,#a97f52 13px 26px)'], ['Fischgrat', 'repeating-linear-gradient(45deg,#b98f62 0 9px,#a27648 9px 18px)'], ['Fliesen', 'repeating-linear-gradient(90deg,#0000 0 31px,#b9b6ae 31px 32px),repeating-linear-gradient(#dbd8d0 0 31px,#b9b6ae 31px 32px)'], ['Teppich', '#a7a294'], ['Beton', '#b5b4b0']].map(([n, b]) => `<button class="fk" data-boden="${n}" aria-pressed="${S.boden === n}" style="height:150px"><span class="form" style="width:104px;height:120px;background:${b}"></span><span>${n}</span></button>`).join('')),
+  pass: () => `<div class="dauer">${[['1 Monat', 9, '#f08bb4', '#141a16'], ['2 Monate', 15, '#f25232', '#141a16'], ['3 Monate', 19, '#12472f', '#f3eee1']].map(([t, p, b, f]) => `<div style="background:${b};color:${f}"><span>${t}</span><b>CHF ${p}</b></div>`).join('')}</div><p class="satz">Eigene Fotos, mehrere Wände, der Plan und Schritt für Schritt. Kein Abo. Bald erhältlich.</p>`,
+  konflikt: () => `<p class="satz" style="margin-top:0">${sel()?.name} soll 40 cm unter der Decke hängen und mit der Mitte auf 150 cm. Beides zusammen geht nicht.</p><div class="paar" style="grid-template-columns:1fr 1fr"><button class="w" data-regel="Decke" aria-pressed="${sel()?.y === 40}">Decke</button><button class="w" data-regel="Augenhöhe" aria-pressed="${sel() && Math.abs(H - sel().y - sel().h / 2 - 150) < .6}">Augenhöhe</button></div><button class="haupt" data-regelok>So lassen</button>`,
+  offen: () => [['Höhe der Wand messen', '>messen/groesse:Höhe'], ['Aufhänger von Shono messen', '>bild/rueckseite:Von oben@4'], ['Zwei Regeln passen nicht', '>bild/regeln:Welche Regel gilt@1']].map(([t, z]) => `<button class="zeile" data-ziel="${z.slice(1)}"><span>${t}</span></button>`).join('')
 };
 const einb = ([n, i]) => fk(`data-einbau="${n}"`, `<span class="form">${ic(i, 26)}</span>`, n);
 const kachel = d => ([t, i, z]) => {
@@ -248,12 +259,13 @@ const kachel = d => ([t, i, z]) => {
 function inhalt(r) {
   const d = wurzel(r);
   if (r === 'haengen/los') return schritte();
+  if (r === 'messen/start') return ['messen/groesse:Breite', 'messen/groesse:Höhe', 'messen/material:Woraus ist die Wand'].map(k => zeile(eintrag(k))).join('').replace(/ aria-pressed="true"/g, ' aria-pressed="false"') + '<div class="unten"><button class="haupt" data-los>Weiter</button></div>';
   if (r.endsWith('/alles')) {
     let s = '', h = '';
     for (const f of FUNKTIONEN.filter(f => wurzel(f.ort) === d)) { if (f.seite !== s) { s = f.seite; if (s !== 'Direkt') h += `<h3>${s}</h3>`; } h += `<button class="zeile" data-liste="${esc(f.key)}"><span>${esc(f.name)}</span><small>${esc(heute(f))}</small></button>`; }
     return h;
   }
-  if (!r.includes('/')) return `<div class="kacheln" style="${K[d].length === 6 ? 'grid-template-columns:repeat(3,1fr)' : ''}${d === 'haengen' ? ';height:calc(100% - 60px)' : ''}">${K[d].map(kachel(d)).join('')}</div>${d === 'haengen' ? '<button class="haupt" data-a="haengen:Loslegen">Loslegen</button>' : ''}`;
+  if (!r.includes('/')) return `<div class="kacheln" style="${K[d].length === 6 ? 'grid-template-columns:repeat(3,1fr)' : ''}${d === 'haengen' ? ';height:calc(100% - 60px)' : ''}">${K[d].map(kachel(d)).join('')}</div>${d === 'haengen' ? '<button class="haupt" data-a="haengen:Loslegen">' + (gratis ? ic('lock', 18) : '') + 'Loslegen</button>' : ''}`;
   return FUNKTIONEN.filter(f => f.ort === r).map(zeile).join('');
 }
 function seite(richtung = 0, licht, stehend) {
@@ -262,10 +274,10 @@ function seite(richtung = 0, licht, stehend) {
   const n = document.createElement('div'); n.className = 's'; n.dataset.r = r; n.innerHTML = inhalt(r);
   alt?.remove(); seiten.append(n); n.scrollTop = rollt; if (alt && alt.dataset.r === r) n.querySelectorAll('.quer').forEach((q, i) => q.scrollLeft = qs[i] || 0);
   const tief = r.includes('/'), d = wurzel(r);
-  $('#zurueck').hidden = !tief; $('#griff h2').textContent = tief ? (r.endsWith('/alles') ? TITEL[d]() : r === 'haengen/los' ? ['Anzeichnen', 'Kontrollieren', 'Bohren'][S.schritt] && titelSchritt() : (FUNKTIONEN.find(f => f.ort === r) || {}).seite) : TITEL[d]();
+  $('#zurueck').hidden = !tief || r === 'messen/start'; $('#griff h2').textContent = r === 'messen/start' ? 'Wie gross ist deine Wand?' : tief ? (r.endsWith('/alles') ? TITEL[d]() : r === 'haengen/los' ? ['Anzeichnen', 'Kontrollieren', 'Bohren'][S.schritt] && titelSchritt() : (FUNKTIONEN.find(f => f.ort === r) || {}).seite) : TITEL[d]();
   $('#alles').hidden = tief; blatt.setAttribute('aria-label', $('#griff h2').textContent);
   if (stehend && !(alt && alt.dataset.r === r)) n.animate(ruhig.matches || !richtung ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${richtung * 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: OUT });
-  if (licht) { const z = n.querySelector(`[data-k="${CSS.escape(licht)}"]`); if (z) { n.scrollTop += z.getBoundingClientRect().top - n.getBoundingClientRect().top - Math.max(0, (n.clientHeight - z.offsetHeight) / 2); z.classList.add('leuchtet'); } }
+  if (licht && n.children.length > 1) { const z = n.querySelector(`[data-k="${CSS.escape(licht)}"]`); if (z) { n.scrollTop += z.getBoundingClientRect().top - n.getBoundingClientRect().top - Math.max(0, (n.clientHeight - z.offsetHeight) / 2); z.classList.add('leuchtet'); } }
 }
 
 /* ---------- Hängen, Schritt für Schritt ---------- */
@@ -328,9 +340,10 @@ const TUT = {
   'wand:Mehrere wählen': () => nav('mehrere', { viele: bilder().slice(0, 1).map(o => o.id) }), 'wand:Wand leeren': () => { merken(); S.objs = S.objs.filter(o => o.art === 'einbau'); nav(''); melde('Die Wand ist leer.', true); },
   'wand:Ganze Wand zeigen': () => nav(''), 'haengen:Loslegen': () => { S.schritt = 0; S.nr = 0; S.fertig = []; nav('haengen/los'); },
   'haengen/drucken:Plan mit allen Massen': () => warte(2600, () => melde('Das PDF ist bereit.')), 'kopf:Rückgängig': () => zurueck(weg, vor), 'kopf:Wiederholen': () => zurueck(vor, weg),
+  'plus/rahmen:Neuer Rahmentyp': () => nav('plus/typ'), 'plus/typ:Typ sichern': () => { nav('plus/rahmen'); melde('Typ gesichert.'); },
   '3d:3D': () => drei(true), '3d:Umschauen': () => drei(true), '3d:Von vorn': () => { drei(true); S.dreh = 0; dreh(); melde('Von vorn.'); }
 };
-const tu = k => TUT[k] ? TUT[k]() : melde(`${k.split(':').pop()}: im Entwurf nur der Platz.`);
+const tu = k => zuGratis(k) ? nav('ort/pass', { modus: S.modus }) : TUT[k] ? TUT[k]() : melde(`${k.split(':').pop()}: im Entwurf nur der Platz.`);
 function geh(k) {                                                                    // von der Suche oder einer offenen Stelle direkt hin
   let [key, id] = k.split('@'); const f = eintrag(key), d = wurzel(f.ort), o = { licht: key };
   if (d === 'kopf' || d === '3d') return f.spec[0] === 'a' ? tu(key) : melde(f.spec.slice(2));
@@ -365,6 +378,9 @@ app.addEventListener('click', e => {
   if (d.tun === '3d') return drei(true); if (d.tun === '2d') return drei(false); if (d.tun === 'umschauen') return melde('Dreh dich mit dem Handy oder zieh.');
   if (d.haeng) return haenge(d.haeng, b.getBoundingClientRect());
   if (d.bild) { if (S.route === 'bild/tauschen') { merken(); const o = sel(), alt = o.img; o.img = d.bild; o.name = (WERKE.find(w => w[0] === d.bild) || [0, o.name])[1]; S.pool = S.pool.filter(p => p !== d.bild); if (alt && !S.pool.includes(alt)) S.pool.unshift(alt); zeichne(); return seite(0); } return haenge(d.bild, b.firstElementChild.getBoundingClientRect()); }
+  if ('los' in d) { S.neu = false; return nav('', { modus: 'gestalten' }); }
+  if (d.boden) { setze('wand/boden:Boden', d.boden); return seite(0); }
+  if (d.regel) { merken(); const o = sel(); o.y = d.regel === 'Decke' ? 40 : H - 150 - o.h / 2; zeichne(); return seite(0); } if ('regelok' in d) return nav('haengen/offen', { modus: 'haengen' });
   if (d.neu) { const [art, w, h] = d.neu.split(','); return haenge(null, null, { art, w: +w, h: +h }); }
   if (d.moebel) { const f = WandFurniture.MODELS[d.moebel], haengt = /^(tv|wandregal|spiegel|wandlampe|garderobe)$/.test(d.moebel), w = f.w, hh = f.h; merken(); let x = 0, best = 1e9; for (let i = 0; i <= B - w; i += 5) { const n = S.objs.filter(o => o.art === 'moebel' && i < o.x + o.w && i + w > o.x).length * 1e4 + Math.abs(i + w / 2 - B / 2); if (n < best) { best = n; x = i; } } const o = { id: ++nid, art: 'moebel', name: f.label, m: d.moebel, x, y: haengt ? 90 : H - hh, w, h: hh, v: {} }; S.objs.push(o); zeichne(); herein(o); return melde(`${f.label} steht.`, true); }
   if (d.einbau) return melde(`${d.einbau}: im Entwurf nur der Platz.`);
@@ -401,7 +417,7 @@ $('#buehne').addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dy = e.clientY - p.y;
   if (S.d3) { S.dreh = Math.max(-46, Math.min(4, p.d + dx * .22)); raum.style.transition = 'none'; dreh(); return; }
-  if (!p.o || p.halt || p.o.art === 'einbau' || S.modus !== 'gestalten' || S.viele.length) return;
+  if (!p.o || p.halt || p.o.art === 'einbau' && (Math.hypot(dx, dy) > 24 && !p.sagt && (p.sagt = 1, melde('Tipp auf die Zahl. Gemessenes bleibt beim Ziehen, wo es ist.')), 1) || S.modus !== 'gestalten' || S.viele.length) return;
   if (!p.zog && Math.hypot(dx, dy) < 6) return;
   if (!p.zog) { p.zog = 1; clearTimeout(p.t); merken(); if (S.sel !== p.o.id && S.route) nav(p.o.art, { sel: p.o.id }); else { S.sel = p.o.id; } }
   const o = p.o; let nx = p.ox + dx / u, ny = o.art === 'moebel' ? H - o.h : p.oy + dy / u; const andere = S.objs.filter(q => q !== o && q.art === 'bild'), rast = 5 / u;
@@ -430,6 +446,19 @@ $('#griff').addEventListener('pointermove', e => { if (!g) return; const dt = e.
 const lass = () => { if (!g) return; const jetzt = g.p ?? g.m, ziel = jetzt + g.v * 160, halb = fh - sh, r = S.route, unten = r.endsWith('/alles') ? wurzel(r) : r; blatt.classList.remove('zieht'); blatt.offsetHeight; g = null; if (ziel < halb / 2 && r !== 'haengen/los') r.endsWith('/alles') ? lage(true) : nav(wurzel(r) + '/alles'); else if ((r.endsWith('/alles') ? jetzt : ziel) > halb + sh * .4) nav(''); else unten !== r ? nav(unten) : lage(true); };
 $('#griff').addEventListener('pointerup', lass); $('#griff').addEventListener('pointercancel', lass);
 $('#feld input').addEventListener('input', treffer);
+/* Zahl tippen: das Blatt wird so klein wie das Feld, die Wand bleibt sichtbar */
+let tippt = null;
+function tastatur(kb) {
+  const auf = tippt && kb > 80; app.classList.toggle('tippt', !!auf); if (!auf) { if (S.route) platz(); return; }
+  const kopfH = $('#griff').offsetHeight, zh = tippt.closest('.zeile').offsetHeight + 14; blatt.classList.add('zieht'); blatt.style.bottom = kb + 'px';
+  if (!breit) { blatt.style.height = kopfH + zh + 'px'; blatt.style.transform = 'none'; } seiten.style.height = (breit ? app.clientHeight - kb - $('#kopf').offsetHeight - kopfH : zh) + 'px';
+  const n = seiten.firstChild; n.scrollTop += tippt.closest('.zeile').getBoundingClientRect().top - n.getBoundingClientRect().top - 6;
+}
+const kb = () => visualViewport ? Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) : 0;
+visualViewport?.addEventListener('resize', () => tippt && tastatur(kb()));
+seiten.addEventListener('focusin', e => { const i = e.target; if (!i.dataset.zahl) return; tippt = i; i.value = rund(wert(i.dataset.zahl)); i.select(); });
+seiten.addEventListener('focusout', e => { const i = e.target; if (!i.dataset.zahl) return; const v = parseFloat(i.value.replace(',', '.')); tippt = null; if (isFinite(v) && rund(v) !== rund(wert(i.dataset.zahl))) setze(i.dataset.zahl, v); i.value = heute(eintrag(i.dataset.zahl)); if (app.classList.contains('tippt')) tastatur(0); });
+seiten.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.zahl) e.target.blur(); });
 
 /* ---------- Los ---------- */
 $('#undo').innerHTML = ic('undo', 22); $('#redo').innerHTML = ic('redo', 22); $('#lupe').innerHTML = $('.lp').innerHTML = ic('search', 22); $('#zurueck').innerHTML = `<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M15 4.500 7.500 12l7.500 7.500"/></svg>`; $('#zu').innerHTML = ic('close', 20);
@@ -437,5 +466,7 @@ $('#nachbar').innerHTML = 'Wand B'; $('#kante').children[0].innerHTML = ic('roll
 $('#zeichen').innerHTML = TEILE.map(([x, y, w, h, c]) => `<i style="left:${x * .28}px;top:${y * .28}px;width:${w * .28}px;height:${h * .28}px;background:${c}"></i>`).join('');
 $('#finden').inert = true; history.replaceState({ r: '', modus: 'gestalten' }, ''); leiste(); platz(); addEventListener('resize', platz);
 window.NEU = { S, nav, geh, drei, finden, tu, weiter, eintrag, treffer };
-const h = decodeURIComponent(location.hash.slice(1)); if (h) h === '3d' ? drei(true) : geh(h);
+const anfang = () => { S.objs = []; S.pool = []; S.wf = '#f8f5ee'; S.neu = S.einzeln = true; zeichne(); lage(false); };
+Object.assign(window.NEU, { anfang, tastatur, gratis: () => { gratis = true; } });
+const h = decodeURIComponent(location.hash.slice(1)); if (h === 'anfang') { anfang(); nav('messen/start', { modus: 'messen' }); } else if (h === 'gratis') { gratis = true; } else if (h === '3d') drei(true); else if (h) geh(h);
 })();

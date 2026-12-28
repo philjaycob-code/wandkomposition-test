@@ -118,11 +118,19 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .zeile.info{min-height:44px}.zeile.info>small{white-space:normal;text-align:right}
 .zahlfeld{display:flex;align-items:center;background:var(--chip);border-radius:13px;corner-shape:superellipse(1.6);height:44px}
 .zahlfeld button{width:44px;height:44px;display:grid;place-items:center;color:var(--pick)}
-.zahlfeld output{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
-.zahlfeld.offen output{color:var(--soft);border-bottom:1.5px dashed var(--soft)}
+.zahlfeld input{width:76px;height:44px;border:0;background:none;outline-offset:-3px;border-radius:10px;padding:0;text-align:center;font-variant-numeric:tabular-nums}
+.zahlfeld.offen input{border-radius:0;height:30px;color:var(--soft);border-bottom:1.5px dashed var(--soft)}
 .schalter{flex:none;width:50px;height:30px;border-radius:15px;background:var(--rule);position:relative;transition:background-color 200ms ease;box-shadow:inset 0 0 0 1px #0000001f}
 .schalter::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform 220ms var(--out)}
 [aria-checked=true]>.schalter{background:#2c7a54}[aria-checked=true]>.schalter::after{transform:translateX(20px)}
+.wortfeld{width:52%;height:44px;border:0;background:var(--chip);border-radius:13px;corner-shape:superellipse(1.6);padding:0 14px}
+.haupt{display:flex;align-items:center;justify-content:center;gap:8px}
+.dauer{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dauer div{height:124px;padding:14px 12px;display:flex;flex-direction:column;justify-content:space-between;border-radius:16px;corner-shape:superellipse(1.6);font-size:14px}.dauer b{white-space:nowrap;font-size:clamp(17px,5.4vw,22px);font-weight:500;letter-spacing:-.02em}
+.unten{position:sticky;bottom:-18px;margin:0 -16px;padding:6px 16px 14px;background:var(--desk)}.unten .haupt{margin:0}
+.satz{margin:14px 0;font-size:16px;line-height:1.4}
+#stapel.anfang{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 14px}#stapel.anfang p{grid-column:1/-1;margin:0 0 8px;font-size:24px;letter-spacing:-.02em}#stapel.anfang em{font:italic 400 1.1em/1 Newsreader}#stapel.anfang .kachel{height:min(92px,var(--sth));rotate:none;box-shadow:none;background:var(--desk);padding:0}
+.fk[aria-pressed=true] .form{box-shadow:0 0 14px 5px color-mix(in srgb,var(--pick) 40%,#0000)}
+.tippt #leiste,.tippt #griff .k{visibility:hidden}
 h3{margin:18px 0 0;font-size:14px;font-weight:600;color:var(--pick)}.s>h3:first-child{margin-top:2px}
 .fk{flex:none;min-width:48px;height:92px;display:grid;justify-items:center;align-content:end;gap:6px;font-size:13px}
 .fk img,.fk .form{height:66px;width:auto;display:block;box-shadow:0 2px 5px -1px #0006}
