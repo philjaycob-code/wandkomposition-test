@@ -2,6 +2,20 @@ window.WandWarn = window.WandWarn || {};
 WandWarn.OPEN = ['size-assumed', 'hardware-not-measured', 'hardware-estimated', 'hardware-edge-only', 'hardware-standing', 'hardware-invalid', 'no-frames', 'room-skipped', 'no-drill-said'];
 WandWarn._list = null;            // the points of the open wall; null: not checked (the plan's scripts are on their way, or could not be loaded)
 WandWarn._loading = false;
+WandWarn._cm = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 ? Math.min(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)) : 0;
+WandWarn.mark = function (s, i) {
+const ids = [...(i.ids || (i.frameId ? [i.frameId] : []))].sort(), of = id => s.frames.find(f => f.id === id) || WandZones.list(s).find(z => z.id === id), q = ids.map(of).filter(Boolean);
+const text = i.message.replace(/"?Nummer \d+"?/g, ''), key = [i.type, s.activeVariantId || '', ids.join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
+if (i.type === 'frames-overlap') return { key, now: +Math.max(0, ...q.flatMap((a, n) => q.slice(n + 1).map(b => WandWarn._cm(a, b)))).toFixed(2) };
+return { key, now: (i.at || `${text}@${q.map(b => [b.x, b.y, b.width, b.height].map(v => (+v).toFixed(1))).join(';')}`).slice(0, 2000) };
+};
+WandWarn.accepted = function (s, i) {
+const all = s && s.wall && s.wall.accepted;
+if (!all) return false;
+const { key, now } = WandWarn.mark(s, i), was = Object.prototype.hasOwnProperty.call(all, key) ? all[key] : null;
+return was !== null && (typeof now === 'number' ? typeof was === 'number' && now <= was + 0.5 : was === now);
+};
+WandWarn.open_ = () => (WandWarn._list || []).filter(p => !p.ok);
 WandWarn.on = () => !!window.WandHome && WandHome.on();
 WandWarn._away = () => !!(window.Wand3D && Wand3D.active) || !!(window.WandRoomPage && WandRoomPage.on) || !!(window.WandHangMode && WandHangMode.on());
 WandWarn.read = function () {
@@ -18,8 +32,9 @@ const list = [], at = new Map();
 for (const i of WandExport.wallCheck(state).issues) {
 if (WandWarn.OPEN.includes(i.type)) continue;
 const ids = i.ids || (i.frameId ? [i.frameId] : []), was = at.get(i.message);
-if (was) { was.ids = [...new Set([...was.ids, ...ids])]; was.stop = was.stop || i.severity === 'critical'; continue; }
-const p = { text: i.message.replace(/"(Nummer \d+)"/g, '$1'), ids, stop: i.severity === 'critical' };
+const ok = WandWarn.accepted(state, i), mark = WandWarn.mark(state, i);
+if (was) { was.ids = [...new Set([...was.ids, ...ids])]; was.stop = was.stop || i.severity === 'critical'; was.ok = was.ok && ok; was.marks.push(mark); continue; }
+const p = { text: i.message.replace(/"(Nummer \d+)"/g, '$1'), ids, stop: i.severity === 'critical', ok, hole: i.type === 'drill-point-in-no-drill-zone', marks: [mark] };
 at.set(i.message, p); list.push(p);
 }
 return list.sort((a, b) => b.stop - a.stop);
@@ -28,13 +43,14 @@ WandWarn.check = function () {
 if (!WandWarn.on()) return;
 const was = JSON.stringify(WandWarn._list);
 WandWarn._list = state.frames.length ? WandWarn.read() : [];
+WandWarn._done = !!WandWarn._list && !WandWarn.open_().length && WandReady.status().ready === true;
 if (JSON.stringify(WandWarn._list) !== was) { render(); if (WandWarn._page()) WandWarn._fill(); }
 WandWarn.place();
 };
 WandWarn._marked = function () {
 if (!WandWarn.on() || !WandWarn._list || WandWarn._away() || (state.drag && state.drag.active) || (state.selectedFrameIds && state.selectedFrameIds.size > 1)
 || (window.WandSelect && WandSelect.on) || (window.WandList && WandList.on())) return [];
-const ids = new Set(WandWarn._list.flatMap(p => p.ids));
+const ids = new Set(WandWarn.open_().flatMap(p => p.ids));
 return state.frames.filter(f => ids.has(f.id));
 };
 WandWarn.glow = () => (state.selectedFrameIds.size || state.ui.selectedZoneId ? '' : WandGlow.around('warn', WandWarn._marked().map(f => ({ ...WandGlow.shapeOf(f), id: f.id })), 'warn'));
@@ -50,10 +66,14 @@ return t ? `<g class="warn-sign" data-warn-for="${escHtml(f.id)}" pointer-events
 WandWarn.place = function () {
 const b = document.getElementById('home-warn');
 if (!b) return;
-const n = (WandWarn._list || []).length, show = n > 0 && !WandWarn._away() && !(state.drag && state.drag.active) && !document.body.hasAttribute('data-look') && !(window.WandSelect && WandSelect.on);
+const n = WandWarn.open_().length, done = !n && WandWarn._done, show = (n > 0 || done) && !WandWarn._away() && !(state.drag && state.drag.active) && !document.body.hasAttribute('data-look') && !(window.WandSelect && WandSelect.on);
 b.hidden = !show;
 if (!show) return;
-if (b._n !== n) { b._n = n; b.querySelector('span').textContent = n; b.setAttribute('aria-label', n === 1 ? 'Einen Punkt vor dem Bohren ansehen' : `${n} Punkte vor dem Bohren ansehen`); }
+if (b._n !== n) {
+b._n = n; b.toggleAttribute('data-done', done);
+b.querySelector('span').textContent = done ? 'Plan abschliessen' : n;
+if (done) b.removeAttribute('aria-label'); else b.setAttribute('aria-label', n === 1 ? 'Einen Punkt vor dem Bohren ansehen' : `${n} Punkte vor dem Bohren ansehen`);
+}
 let bottom = innerHeight, right = innerWidth;
 for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-ready, #home-dock, #view-float')) {
 if (!e.checkVisibility() || 'leaving' in e.dataset) continue;
@@ -69,34 +89,69 @@ b.style.left = `${x}px`; b.style.top = `${y}px`;
 };
 WandWarn._page = () => document.getElementById('warn-page');
 WandWarn._mini = function () {
-const w = state.wall, on = new Set(WandWarn._list.flatMap(p => p.ids)), z = WandZones.list(state), box = (q, c) => `<rect class="${c}" x="${+q.x}" y="${+q.y}" width="${+q.width}" height="${+q.height}"/>`;
+const w = state.wall, on = new Set(WandWarn.open_().flatMap(p => p.ids)), z = WandZones.list(state), box = (q, c) => `<rect class="${c}" x="${+q.x}" y="${+q.y}" width="${+q.width}" height="${+q.height}"/>`;
 const nos = WandList.order().map((f, i) => (on.has(f.id) ? `<text x="${f.x + f.width / 2}" y="${f.y + f.height / 2}" font-size="${+w.height * 0.085}" text-anchor="middle" dominant-baseline="central">${i + 1}</text>` : '')).join('');
 return `<svg viewBox="0 0 ${+w.width} ${+w.height}" role="img" aria-label="Deine Wand, die betroffenen Bilder sind orange">${box({ x: 0, y: 0, width: w.width, height: w.height }, 'wm-wall')}${z.map(q => box(q, `wm-thing${on.has(q.id) ? ' is-on' : ''}`)).join('')}${state.frames.map(f => box(f, `wm-pic${on.has(f.id) ? ' is-on' : ''}`)).join('')}${nos}</svg>`;
 };
 WandWarn._fill = function () {
-const page = WandWarn._page(), list = WandWarn._list || [], row = p => {
-const go = p.ids.find(id => getFrame(id) || WandZones.list(state).some(z => z.id === id));
-return go ? `<li><button type="button" class="warn-row" data-warn-go="${escHtml(go)}"><span>${escHtml(p.text)}</span>${WandIcons.svg('down', 14)}</button></li>` : `<li><p class="warn-row"><span>${escHtml(p.text)}</span></p></li>`;
+const page = WandWarn._page(), list = WandWarn._list || [], open = WandWarn.open_(), n = (page._then ? open.filter(p => !p.stop) : open).length, find = p => p.ids.find(id => getFrame(id) || WandZones.list(state).some(z => z.id === id));
+const row = p => {
+const at = list.indexOf(p), go = find(p), text = `<span>${escHtml(p.text)}</span>`;
+if (page._sure === p.text) return `<li class="warn-sure"><p><b>Trotzdem hier bohren?</b> Hinter Schaltern und Steckdosen liegen Stromkabel. Sitzt das Ding im Plan am falschen Ort, verschieb es besser in „Dein Raum“.</p><div><button type="button" class="btn btn-secondary" data-warn-no>Abbrechen</button><button type="button" class="btn btn-danger" data-warn-ok="${at}">Trotzdem bohren</button></div></li>`;
+const act = p.ok ? `<button type="button" class="home-link" data-warn-back="${at}">Rückgängig</button>` : p.hole ? `<button type="button" class="home-link" data-warn-ask="${at}">So lassen</button>` : p.stop ? '' : `<button type="button" class="home-link" data-warn-ok="${at}">So lassen</button>`;
+return `<li>${go ? `<button type="button" class="warn-row" data-warn-go="${escHtml(go)}">${text}${WandIcons.svg('down', 14)}</button>` : `<p class="warn-row">${text}</p>`}${act}</li>`;
 };
-const part = (title, some) => (some.length ? `<h3>${title}</h3><ul>${some.map(row).join('')}</ul>` : '');
-page.querySelector('.warn-body').innerHTML = `${WandWarn._mini()}<div class="warn-list">${list.length ? part('So geht der Plan noch nicht', list.filter(p => p.stop)) + part('Ist das so gewollt?', list.filter(p => !p.stop)) : '<p class="warn-none">Hier ist nichts mehr offen.</p>'}
+const part = (title, some) => (some.length ? `<h3>${title}</h3><ul>${some.map(row).join('')}</ul>` : ''), box = page.querySelector('.warn-list'), top = box ? box.scrollTop : 0;
+const st = n ? {} : WandReady.status(), ready = st.ready === true, stay = page._then && open.length, lead = stay && !n ? 'Offenes zeigt dir „Aufhängen“ nochmals.' : n === 1 ? 'Noch 1 Punkt offen' : n ? `Noch ${n} Punkte offen` : ready ? `Alles gemessen: ${st.holes === 1 ? '1 Loch' : `${st.holes} Löcher`}.` : page._then ? 'Alles geklärt' : 'Alles geklärt. Jetzt fehlen noch Masse.';
+const hang = WandPlan.canHang() ? '<button type="button" class="btn btn-secondary" data-warn-print>Plan drucken</button><button type="button" class="btn btn-primary" data-warn-hang>Jetzt aufhängen</button>' : '<button type="button" class="btn btn-primary" data-warn-print>Plan drucken</button>';
+page.querySelector('.warn-body').innerHTML = `${WandWarn._mini()}<div class="warn-list">${part('So geht der Plan noch nicht', open.filter(p => p.stop)) + part('Ist das so gewollt?', open.filter(p => !p.stop)) + part('So gelassen', list.filter(p => p.ok))}
     <p class="warn-note">Geprüft ist nur, was du eingetragen hast. Vor dem Bohren hilft ein Ortungsgerät.</p></div>`;
+page.querySelector('footer').innerHTML = `<p role="status">${lead}</p>${n ? '' : page._then ? '<button type="button" class="btn btn-primary" data-warn-then>Weiter</button>' : ready ? hang : ''}`;
+page.querySelector('.warn-list').scrollTop = top;
 };
-WandWarn.open = function () {
-if (WandWarn._page() || !WandWarn._list) return;
+WandWarn.accept = function (p, yes) {
+const all = { ...state.wall.accepted }, own = `|${state.activeVariantId || ''}|`, now = new Set((WandWarn._list || []).flatMap(q => q.marks.map(m => m.key)));
+for (const k of Object.keys(all)) if (!now.has(k) && k.slice(k.indexOf('|')).startsWith(own)) delete all[k];      // what is no longer there in this idea is forgotten
+for (const m of p.marks) if (yes) all[m.key] = m.now; else delete all[m.key];
+if (Object.keys(all).length) state.wall.accepted = all; else delete state.wall.accepted;
+saveToHistory();
+refreshUI();
+};
+WandWarn.open = function (then) {
+if (WandWarn._page() || !WandWarn._list) return false;
 const page = document.createElement('dialog');
-page.id = 'warn-page'; page.setAttribute('aria-labelledby', 'warn-title');
-page.innerHTML = `<header><h2 id="warn-title" tabindex="-1">Vor dem Bohren klären</h2><button type="button" class="btn btn-secondary" data-warn-close>Schliessen</button></header><div class="warn-body"></div>`;
+page.id = 'warn-page'; page.setAttribute('aria-labelledby', 'warn-title'); page._then = typeof then === 'function' ? then : null;
+page.innerHTML = `<header><h2 id="warn-title" tabindex="-1">${WandWarn.open_().length ? 'Vor dem Bohren klären' : 'Plan abschliessen'}</h2><button type="button" class="btn btn-secondary" data-warn-close>Schliessen</button></header><div class="warn-body"></div><footer></footer>`;
 document.body.append(page);
 WandWarn._fill();
-page.addEventListener('close', () => { page.remove(); if (!page._went) document.getElementById('home-warn')?.focus({ preventScroll: true }); });
+let on = false;
+page.addEventListener('close', () => { page.remove(); if (page._then) page._then(on); if (!page._went) document.getElementById('home-warn')?.focus({ preventScroll: true }); });
+const leave = next => { page._went = true; page.close(); next(); };
 page.addEventListener('click', e => {
-const go = e.target.closest('[data-warn-go]');
-if (go) { page._went = true; page.close(); WandWarn.go(go.dataset.warnGo); } else if (e.target === page || e.target.closest('[data-warn-close]')) page.close();
+const b = e.target.closest('button'), d = b ? b.dataset : {}, list = WandWarn._list || [];
+if (e.target === page || 'warnClose' in d) { page.close(); return; }
+if (d.warnGo) { const wait = page._then; leave(() => { if (wait && document.getElementById('export-modal-overlay')?.style.display !== 'none') WandExport.closeExportModal(); WandWarn.go(d.warnGo); }); return; }
+if ('warnThen' in d) { on = true; page._went = true; page.close(); return; }
+if ('warnHang' in d) { leave(() => WandHangMode.enter(null)); return; }
+if ('warnPrint' in d) { leave(() => WandExport.openExportModal()); return; }
+if (d.warnAsk) { page._sure = list[d.warnAsk].text; WandWarn._fill(); page.querySelector('[data-warn-no]').focus({ preventScroll: true }); page.querySelector('.warn-sure').scrollIntoView({ block: 'nearest' }); return; }
+if ('warnNo' in d || d.warnOk || d.warnBack) {
+page._sure = null;
+if (d.warnOk || d.warnBack) WandWarn.accept(list[d.warnOk || d.warnBack], !!d.warnOk);
+WandWarn._fill();
+(page.querySelector('footer .btn-primary') || page.querySelector('.warn-list button') || page.querySelector('#warn-title')).focus({ preventScroll: true });
+}
 });
 page.addEventListener('keydown', e => e.stopPropagation());      // nothing pressed in here is a shortcut of the app; Escape closes the dialog by itself
 page.showModal();
 page.querySelector('#warn-title').focus({ preventScroll: true });
+return true;
+};
+WandWarn.gate = function () {
+if (!WandWarn.on() || (window.WandRoomPage && WandRoomPage.on)) return true;
+WandWarn.check();
+if (!WandWarn._list || !WandWarn.open_().some(p => !p.stop)) return true;
+return new Promise(done => { if (!WandWarn.open(done)) done(true); });
 };
 WandWarn.go = function (id) {
 const f = getFrame(id);
@@ -112,7 +167,7 @@ if (!WandWarn.on()) return;
 const b = document.createElement('button');
 b.type = 'button'; b.id = 'home-warn'; b.hidden = true; b.setAttribute('aria-haspopup', 'dialog');
 b.innerHTML = `${WandIcons.svg('warning', 20)}<span></span>`;
-b.addEventListener('click', WandWarn.open);
+b.addEventListener('click', () => WandWarn.open());
 document.body.append(b);
 addEventListener('resize', () => requestAnimationFrame(WandWarn.place));
 WandWarn.check();

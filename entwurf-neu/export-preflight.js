@@ -119,8 +119,12 @@ const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width
 if (soft) {
 const hangs = new Set(fr.filter(f => f.hangs).map(f => f.id));
 const src = WandExport.sourceOf(model), where = `${(window.WandRoom && WandRoom.idOf(src)) || ''}|${src.activeVariantId || ''}`;
-for (const p of WandChecks.overlapPiles(WandChecks.overlapPairs(fr.map(inCm)))) issues.push({ severity: 'warning', type: 'frames-overlap', message: WandChecks.overlapTexts(p.pairs)[0], ids: [...p.frames].map(f => f.id),
-pairs: p.pairs.filter(q => !q.every(i => hangs.has(i.id))).map(([a, b]) => `${where}|${[a.id, b.id].sort().join('|')}`), actionLabel: 'Rahmen verschieben' });
+for (const p of WandChecks.overlapPiles(WandChecks.overlapPairs(fr.map(inCm)))) {
+const issue = { severity: 'warning', type: 'frames-overlap', message: WandChecks.overlapTexts(p.pairs)[0], ids: [...p.frames].map(f => f.id),
+pairs: p.pairs.filter(q => !q.every(i => hangs.has(i.id))).map(([a, b]) => `${where}|${[a.id, b.id].sort().join('|')}`), actionLabel: 'Rahmen verschieben' };
+if (window.WandWarn && WandWarn.accepted(src, issue)) issue.pairs = [];      // "So lassen": nothing left to decide
+issues.push(issue);
+}
 }
 for (let i = 0; i < (soft ? 0 : fr.length); i++) {
 for (let j = i + 1; j < fr.length; j++) {
@@ -167,19 +171,23 @@ frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
 for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
 for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ids: about(up, h => h.by, WandChecks.hungOverTexts, message), ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
+const spot = (h, hits) => { const t = v => v.toFixed(1), f = frames.find(q => q.id === h.frameIds[0]), same = new Set(hits.filter(q => q.frameIds[0] === h.frameIds[0] && q.message === h.message).map(q => q.zoneId));
+return [...f.drillPoints.map(p => `${t(p.x)},${t(p.y)}`), ...zones.filter(z => same.has(z.id)).map(z => `${z.id}:${[z.x, z.y, z.width, z.height, z.clearanceCm].map(t)}`)].join(';'); };
 for (const h of WandZones.once(drillHits)) {
-const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h),
-frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
+const f = byId.get(h.frameIds[0]), issue = { severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h), at: spot(h, drillHits),
+frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' };
+if (soft && window.WandWarn && WandWarn.accepted(WandExport.sourceOf(model), issue)) issue.severity = 'warning';
+issues.push(issue);
 }
 for (const h of WandZones.once(cableHits)) {
 const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'warning', type: 'drill-point-near-cable', ...byWidth(h), message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
+issues.push({ severity: 'warning', type: 'drill-point-near-cable', ...byWidth(h), at: spot(h, cableHits), message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of WandZones.once(WandZones.flueHits({ zones, frames, wall }))) {
+const flues = WandZones.flueHits({ zones, frames, wall });
+for (const h of WandZones.once(flues)) {
 const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'warning', type: 'drill-point-near-flue', ...byWidth(h), message: h.message, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
+issues.push({ severity: 'warning', type: 'drill-point-near-flue', ...byWidth(h), at: spot(h, flues), message: h.message, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
 }
 const assumed = model.frames.filter(f => f.sizeAssumed);

@@ -1241,6 +1241,16 @@ html[data-app="home"] button.warn-row { cursor: pointer; }
 html[data-app="home"] .warn-row span { min-width: 0; overflow-wrap: anywhere; }
 html[data-app="home"] .warn-row svg { flex: none; transform: rotate(-90deg); color: var(--secondary); }
 html[data-app="home"] :is(.warn-note, .warn-none) { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
+html[data-app="home"] #home-warn[data-done] { background: var(--fill); color: var(--on-fill); padding: 0 16px; white-space: nowrap; }
+html[data-app="home"] #home-warn[data-done] svg { display: none; }
+html[data-app="home"] .warn-list li:not(.warn-sure) { display: flex; align-items: center; gap: 12px; }
+html[data-app="home"] .warn-list li > .warn-row { flex: 1; min-width: 0; }
+html[data-app="home"] .warn-list li > .home-link { flex: none; min-height: 44px; padding: 8px; white-space: nowrap; }
+html[data-app="home"] .warn-sure { padding: 12px 0; } html[data-app="home"] .warn-sure p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+html[data-app="home"] .warn-sure p b { display: block; font-weight: 500; } html[data-app="home"] .warn-sure div { display: flex; justify-content: flex-end; gap: 8px; } html[data-app="home"] .warn-sure .btn { min-height: 44px; white-space: nowrap; }
+html[data-app="home"] #warn-page footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hair); }
+html[data-app="home"] #warn-page footer p { flex: 1 1 auto; margin: 0; font-size: 15px; } html[data-app="home"] #warn-page footer .btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 600px) { html[data-app="home"] #warn-page footer p { flex-basis: 100%; } html[data-app="home"] #warn-page footer .btn { flex: 1 1 0; } }
 @media (max-width: 600px) { html[data-app="home"] #warn-page { width: 100vw; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } }
 @media (max-height: 500px) and (orientation: landscape) {
   html[data-app="home"] #warn-page { width: min(860px, 100vw); height: 100dvh; border-radius: 0; }

@@ -27,6 +27,7 @@ const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wa
 const _yes = new Set();             // confirmed in this visit: every two pictures, by wall and idea (`pairs`, export-preflight.js)
 WandWays.forget = () => _yes.clear();
 WandWays.overlapOk = function (go = 'Trotzdem drucken', workflow) {
+if (!WandExport._allWalls()) { const ok = WandWarn.gate(); if (ok !== true) return ok; }      // the open wall: every point that is still open, on one page (home-warn.js)
 const pf = WandExport._runPreflightForModal(window.WandRail && WandRail.isRail(state) ? workflow : undefined);      // with a rail the chosen format can be another wall's half
 const open_ = (pf ? pf.issues : []).filter(i => i.type === 'frames-overlap' && i.pairs.some(p => !_yes.has(p)));
 if (!open_.length) return true;
