@@ -112,7 +112,7 @@ if (away) { WandRoomUI.open(away.wallId); return; }
 if (!open) return;
 if (getEditMode() === 'zones') setEditMode('frames');
 selectFrame(open.id);
-const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : document.getElementById('hc-drop') || document.querySelector('#hc-nail [data-nail]');
+const at = WandHang.assumed(open) ? document.querySelector('#hc-size button') : document.getElementById('hc-drop') || document.querySelector('#hc-nail .hb-f:not([data-known]) input') || document.querySelector('#hc-nail [data-nail]');
 if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
 };
 WandWays.width = function (wallId = null) {

@@ -208,6 +208,7 @@ frame.frameTypeId = typeId || null;
 if (orientation) frame.orientation = orientation;
 const ft = typeId ? getFrameType(typeId) : null;
 if (!ft) return;
+delete frame.depthCm;                                      // this frame has its own depth
 const portrait = frame.orientation !== 'landscape';
 frame.width       = portrait ? ft.shortSide  : ft.longSide;
 frame.height      = portrait ? ft.longSide   : ft.shortSide;
@@ -1724,7 +1725,7 @@ for (let i = at; i < h.length; i++) h[i] = add(h[i]);
 return h[at];
 }
 function restoreSnapshot(snap) {
-const d = JSON.parse(snap), wall = state.activeWallId;
+const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : null;
 if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
 state.frames      = d.frames;
 state.constraints = d.constraints;
@@ -1757,8 +1758,8 @@ state.groups           = d.groups || [];
 state.nextGroupId      = d.nextGroupId || 1;
 state.projectSettings  = d.projectSettings || { unitSystem: 'metric' };
 state.imageAssets      = Array.isArray(d.imageAssets) ? d.imageAssets : [];
-state.selectedFrameId  = null;
-state.selectedFrameIds = new Set();
+state.selectedFrameId  = back && state.frames.some(f => f.id === back) ? back : null;      // its back is open (home-back.js): a step back or forth stays with it
+state.selectedFrameIds = new Set(state.selectedFrameId ? [state.selectedFrameId] : []);
 state.selectedGuideId  = null;
 state.selectedGroupId  = null;
 state.drag    = null;

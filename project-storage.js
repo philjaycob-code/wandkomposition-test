@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 25;
+const SCHEMA_VERSION = 26;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -619,6 +619,11 @@ up() {},
 SCHEMA_MIGRATIONS.push({
 to: 25,
 name: 'picture-kind',
+up() {},
+});
+SCHEMA_MIGRATIONS.push({
+to: 26,
+name: 'picture-depth',
 up() {},
 });
 function _wallFields(wall) {

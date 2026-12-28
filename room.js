@@ -181,7 +181,7 @@ WandRoom.items = function (s, wallId) {
 const d = WandRoom.stateOf(s, wallId), H = d.wall.height, out = [];
 for (const f of d.frames || []) {
 const t = f.frameTypeId && (d.frameTypes || []).find(q => q.id === f.frameTypeId);
-out.push({ id: f.id, name: f.name || f.id, kind: 'picture', x: f.x, width: f.width, depth: (t && t.depthCm) || WandRoom.PICTURE_DEPTH_CM, depthKnown: !!(t && t.depthCm), from: H - f.y - f.height, to: H - f.y });
+out.push({ id: f.id, name: f.name || f.id, kind: 'picture', x: f.x, width: f.width, depth: WandKind.depth(f, d.frameTypes), depthKnown: !!(f.depthCm || (t && t.depthCm)), from: H - f.y - f.height, to: H - f.y });
 }
 for (const z of (window.WandZones ? WandZones.list(d) : [])) {
 if (z.kind !== 'furniture') continue;

@@ -2,6 +2,10 @@ window.WandKind = window.WandKind || {};
 WandKind.ALL = ['frame', 'poster', 'canvas'];
 WandKind.WORD = { frame: 'Rahmen', poster: 'Poster', canvas: 'Leinwand' };
 WandKind.DEPTH_CM = { poster: 0.3, canvas: 2 };
+WandKind.depth = function (f, types) {
+const kind = WandKind.of(f), t = f.frameTypeId ? (types || []).find(q => q.id === f.frameTypeId) || (typeof getFrameType === 'function' ? getFrameType(f.frameTypeId) : null) : null;
+return kind === 'poster' ? WandKind.DEPTH_CM.poster : f.depthCm || WandKind.DEPTH_CM[kind] || (t && t.depthCm) || 2;
+};
 WandKind.SIZES = {
 poster: [[21, 29.7, 'A4'], [29.7, 42, 'A3'], [30, 40], [40, 50], [50, 70], [61, 91.5], [70, 100]],
 canvas: [[20, 30], [30, 30], [30, 40], [40, 60], [50, 70], [60, 80], [80, 120]],
@@ -11,7 +15,7 @@ WandKind.bare = f => WandKind.of(f) !== 'frame';
 WandKind.glued = f => WandKind.of(f) === 'poster' && !!f.hardware && f.hardware.type === 'edge-only';
 WandKind.dress = function (f, kind) {
 if (kind === 'frame') delete f.kind; else f.kind = kind;
-f.frameTypeId = null; f.mounts = null;
+f.frameTypeId = null; f.mounts = null; delete f.depthCm;
 f.mountOffset = Math.min(10, Math.round(f.height / 4));
 f.hardware = kind === 'poster' ? { type: 'edge-only', dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false } : null;
 if (kind !== 'frame') {
@@ -34,6 +38,7 @@ showRuleToast(`${WandChecks.called(f)} ist schon angezeichnet oder hängt. Nimm 
 return true;
 };
 WandKind.sanitize = function (f) {
+if (WandKind.of(f) === 'poster' || !(Number(f.depthCm) > 0 && Number(f.depthCm) <= 20)) delete f.depthCm; else f.depthCm = Number(f.depthCm);
 if (!WandKind.bare(f)) { delete f.kind; return; }
 delete f.look; delete f.matHex; delete f.mouldingHex; f.frameTypeId = null;
 if (f.kind === 'poster' && !(f.hardware && ['edge-only', 'poster-rail'].includes(f.hardware.type))) WandKind.dress(f, 'poster');

@@ -191,7 +191,7 @@ if (s.ask) {
 const q = WandNail.question(s.item.f, _hmLen);
 return `${_hmHead(s.item)}<h1>${q.title}</h1><p>${q.text}</p>${WandNail.said(s.item.f, _hmLen).map(t => `<p>${t}</p>`).join('')}${_hmAlready(s)}${_hmFoot(_hmBtn('hanger-new', 'Nein, neu messen'), _hmBtn('later', 'Später'), _hmBtn('hanger-still', q.yes, true))}`;
 }
-const f = s.item.f, two = s.points > 1, cord = WandHardware.above(f), how = cord ? WandNail.CORD : s.how === 'wire' ? 'Zieh den Draht nach oben, so wie das Bild hängt, und miss von der Oberkante bis zum Draht.' : s.how === 'outside' ? 'Der Aufhänger liegt nach der letzten Änderung ausserhalb des Bildes. Miss ihn neu.' : two ? 'Leg das Bild vor dich, die Vorderseite nach oben. Miss jeden Aufhänger von links und von oben.' : s.side ? 'Leg das Bild vor dich, die Vorderseite nach oben. Miss von der linken Kante und von der Oberkante bis zum Aufhänger.' : 'Er sitzt in der Mitte des Bildes. Miss von der Oberkante bis zum Aufhänger.';
+const f = s.item.f, two = s.points > 1, cord = WandHardware.above(f), how = cord ? WandNail.CORD : s.how === 'wire' ? 'Zieh den Draht nach oben, so wie das Bild hängt, und miss von der Oberkante bis zum Draht.' : s.how === 'outside' ? 'Der Aufhänger liegt nach der letzten Änderung ausserhalb des Bildes. Miss ihn neu.' : two ? 'Dreh das Bild um. Miss auf der Rückseite jeden Aufhänger von links und von oben.' : s.side ? 'Dreh das Bild um. Miss auf der Rückseite von links und von oben bis zum Aufhänger.' : 'Er sitzt in der Mitte des Bildes. Miss von der Oberkante bis zum Aufhänger.';
 const fields = two ? Array.from({ length: s.points }, (_, i) => _hmField(`x${i}`, `Aufhänger ${i + 1}: von der linken Kante`) + _hmField(`y${i}`, `Aufhänger ${i + 1}: von der Oberkante`)).join('') : (s.side ? _hmField('x0', 'Von der linken Kante') : '') + _hmField('y0', 'Von der Oberkante') + (s.side ? '<p><button type="button" class="hm-link" data-hang="hanger-middle">Genau in der Mitte</button></p>' : '');
 return `${_hmHead(s.item)}<h1>${two ? `Miss die ${s.points} Aufhänger.` : cord ? 'Miss die Schnur.' : 'Miss den Aufhänger.'}</h1>${_hmForm('hanger', `<p>${how}</p>${fields}${_hmAlready(s)}`, 'Loch zeigen').replace('<div class="hm-foot">', `<div class="hm-foot">${_hmBtn('plan-item', 'Im Plan ändern')}${_hmBtn('later', 'Später')}`)}`;
 },
@@ -374,7 +374,7 @@ if (act === 'hook') WandGuide.fastener('hook', val.hook);
 if (act === 'place') { if (val.right <= val.left) return wrong(form.querySelector('[data-hang-field="right"]'), 'Das rechte Ende liegt weiter weg als das linke.'); WandGuide.placeMeasured(val.left, val.right); }
 if (act === 'width') { const bad = wallSizeProblem(val.width, state.wall.height); if (bad) return wrong(form.querySelector('input'), bad.text); WandGuide.widthMeasured(val.width); }
 if (act === 'cross') WandGuide.crossMeasured(val.right, val.ceiling);
-if (act === 'hanger') WandGuide.hangers(f, Object.keys(val).filter(k => k[0] === 'y').map(k => ({ x: val['x' + k.slice(1)] ?? null, y: val[k] })));
+if (act === 'hanger') WandGuide.hangers(f, Object.keys(val).filter(k => k[0] === 'y').map(k => ({ x: val['x' + k.slice(1)] == null ? null : WandBack.seen(f, val['x' + k.slice(1)]), y: val[k] })));
 WandHangMode.save(); WandHangMode.render('.is-main');
 }
 function _hmKeys(e) {
