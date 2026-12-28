@@ -167,7 +167,7 @@ const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.message, ...byWidth(h),
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
+for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs || (!soft && !h.own)) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
 for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
 for (const h of WandZones.once(drillHits)) {
 const f = byId.get(h.frameIds[0]);

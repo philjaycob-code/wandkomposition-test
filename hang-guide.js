@@ -206,7 +206,7 @@ return item.holes.none ? { kind: 'plain', item, near: _wgNear(item), how: item.h
 }
 const off = it.pics.filter(p => WandGuide.stateOf(p) === 'putOff'), open = it.all.filter(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)));
 const moved = it.all.filter(p => WandGuide.stateOf(p) === 'hung' && _wgM.status(_wgOf(p)).changed);      // it hangs, but the plan has it elsewhere since
-return { kind: 'end', open, off, moved, hung };
+return { kind: 'end', open, off, moved, hung, crosses: moved.every(_wgCross) };      // crosses: something to mark again for each of them
 };
 function _wgRows(it) {
 const r = WandGuide.reference(), m = _wgM.get(state), first = r && r.kind === 'cross' ? [r.item] : [];
@@ -313,7 +313,7 @@ if (G.view === 'drill' || G.view === 'end') { _wgView('check'); G.sel = null; }
 WandGuide.hungYes = () => _wgSettle(G.sub.rest);
 WandGuide.hungNo = function () { _wgM.hangsElsewhere(G.sub.item.id); _wgM.check(Object.keys(_wgM.get(state).marks), false); G.sub = null; G.bad.clear(); G.later.check.clear(); _wgView('check'); G.sel = null; };
 WandGuide.hangOn = function () { const p = _wgToHang(WandGuide.items()); G.sub = null; if (p) { _wgView('drill'); G.sel = p.id; } else _wgGo(); };
-WandGuide.hung = function (id) { const p = _wgItem(id); _wgM.hang(_wgOf(p), _wgCross(p)); WandGuide.hangOn(); };
+WandGuide.hung = function (id) { const p = _wgItem(id); _wgM.hang(_wgOf(p), _wgCross(p) || 'edge'); WandGuide.hangOn(); };
 WandGuide.askAlready = id => { G.sub = { kind: 'already', item: _wgItem(id) }; };
 WandGuide.already = function (asPlanned) { const { item } = G.sub; G.sub = null; _wgM.unmark(item.id); _wgM.hang(_wgOf(item), asPlanned); _wgGo(); };
 WandGuide.unhang = function (id) { _wgM.unhang(id); WandGuide.pick(id); };

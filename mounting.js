@@ -36,7 +36,8 @@ out.fastener = _wmFastener(v.fastener);
 out.marks = each(v.marks, e => { const holes = _wmHoles(e.holes); return holes && { at: _wmAt(e.at), holes, hookCm: _wmNum(e.hookCm, 0, WandMounting.MAX_HOOK_CM) || 0, crossChecked: _wmCross(e.crossChecked), checked: e.checked === true }; });
 out.putOff = each(v.putOff, e => { const holes = _wmHoles(e.holes); return holes && { at: _wmAt(e.at), holes }; });
 for (const id of Object.keys(out.putOff)) delete out.marks[id];
-out.hung = each(v.hung, e => { const left = _wmNum(e.left), top = _wmNum(e.top), both = left != null && top != null; return { at: _wmAt(e.at), left: both ? left : null, top: both ? top : null }; });
+out.hung = each(v.hung, e => { const left = _wmNum(e.left), top = _wmNum(e.top), both = left != null && top != null, p = _wmObj(e.plan), from = { left: _wmNum(p.left), top: _wmNum(p.top) }, plan = !both && from.left != null && from.top != null;
+return { at: _wmAt(e.at), left: both ? left : null, top: both ? top : null, ...(plan ? { plan: from, ...(e.elsewhere === true ? { elsewhere: true } : {}) } : {}) }; });
 const a = v.answers, m = _wmObj(_wmObj(a).measured), left = _wmNum(m.left), right = _wmNum(m.right);
 out.answers = a === 'none' || a === 'other' ? a : left != null && right != null && zones.some(z => z.id === a.zoneId) ? { zoneId: a.zoneId, measured: { left, right } } : null;
 const width = _wmNum(v.width, 1, 5000);
@@ -122,9 +123,10 @@ const h = _wmPlanned(item, s);
 return h && h.map(q => ({ left: q.left, floor: q.floor }));
 };
 const _wmPlace = (item, s) => ({ left: item.x, top: s.wall.height - item.y });
+const _wmThere = (at, item, s) => { const p = _wmPlace(item, s); return _wmNear(at.left, p.left) && _wmNear(at.top, p.top); };
 WandMounting.status = function (item, s = state) {
 const m = WandMounting.get(s), hung = m.hung[item.id], put = m.putOff[item.id], mark = m.marks[item.id];
-if (hung) { const p = _wmPlace(item, s); return { state: 'hung', changed: hung.left != null && !(_wmNear(hung.left, p.left) && _wmNear(hung.top, p.top)) ? 'plan' : false }; }
+if (hung) { const at = hung.left != null ? hung : hung.elsewhere ? null : hung.plan; return { state: 'hung', changed: at && !_wmThere(at, item, s) ? 'plan' : false }; }
 if (!put && !mark) return { state: 'open', changed: false };
 if (!window.WandHoles) return { state: put ? 'putOff' : mark.checked ? 'checked' : 'marked', changed: false };
 const now = _wmPlanned(item, s);
@@ -173,11 +175,14 @@ return !!holes && _wmChange(m => { delete m.marks[item.id]; m.putOff[item.id] = 
 WandMounting.takeBack = id => !!WandMounting.get(state).putOff[id] && _wmChange(m => { delete m.putOff[id]; });
 WandMounting.hang = (item, asPlanned) => _wmChange(m => {
 delete m.hung[item.id]; delete m.putOff[item.id];
-m.hung[item.id] = { at: _wmNow(), ...(asPlanned ? _wmPlace(item, state) : { left: null, top: null }) };
+m.hung[item.id] = { at: _wmNow(), ...(asPlanned === 'edge' || !asPlanned ? { left: null, top: null, plan: _wmPlace(item, state), ...(asPlanned ? {} : { elsewhere: true }) } : _wmPlace(item, state)) };
 });
 WandMounting.unhang = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { delete m.hung[id]; });
-WandMounting.hangsElsewhere = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { m.hung[id] = { ...m.hung[id], left: null, top: null }; });
-WandMounting.placeUnknown = (item, s = state) => { const h = WandMounting.get(s).hung[item.id]; return !!h && h.left == null; };
+WandMounting.hangsElsewhere = id => !!WandMounting.get(state).hung[id] && _wmChange(m => { const { at, left, top, plan = left == null ? null : { left, top } } = m.hung[id]; m.hung[id] = { at, left: null, top: null, ...(plan ? { plan, elsewhere: true } : {}) }; });
+WandMounting.placeUnknown = function ({ id }, s = state) {      // by its id: who asks may have it in millimetres, or only its name in the guide
+const h = WandMounting.get(s).hung[id], item = h && h.elsewhere && _wmItems(s).find(i => i.id === id);
+return !h || h.left != null || (h.plan && !h.elsewhere) ? false : item && _wmThere(h.plan, item, s) ? true : 'maybe';
+};
 WandMounting.KEY = 'wandkomposition.leveling';
 WandMounting.leveling = function () { try { const v = localStorage.getItem(WandMounting.KEY); return v === 'level' || v === 'laser' ? v : null; } catch { return null; } };
 WandMounting.setLeveling = function (v) { try { localStorage.setItem(WandMounting.KEY, v); } catch { /* private mode: asked again next time */ } };

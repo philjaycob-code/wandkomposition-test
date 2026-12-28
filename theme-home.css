@@ -515,6 +515,7 @@ html[data-app="home"] .hc-row[hidden] { display: none; }      /* a row with noth
 /* The nail (home-nail.js): yellow while it is not measured, then large. */
 html[data-app="home"] .nail-box { margin-top: var(--s3); padding: var(--s4); border-radius: 14px; background: var(--quiet); }
 html[data-app="home"] .nail-box.is-open { background: var(--warn-bg); }
+html[data-app="home"] .nail-box.is-line { margin-bottom: var(--s3); }      /* one sentence above the line about the ledge */
 html[data-app="home"] .nail-box h2 { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s1); font-size: 16px; font-weight: 500; letter-spacing: -0.02em; }
 html[data-app="home"] .nail-mark { flex: none; color: #d6321f; }
 html[data-app="home"] .nail-box p { margin: 0; line-height: 1.4; }
@@ -1662,9 +1663,10 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] #hc-size .hc-size-acts .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; white-space: nowrap; }
   /* The hanger: the field and the buttons always stand in view, only the words above them may scroll. The title is the topic's name. */
   html[data-app="home"] #hc-hang .nail-box { display: flex; flex-direction: column; box-sizing: border-box; height: 160px; margin: 0; padding: 8px 12px; }
+  html[data-app="home"] #hc-hang .nail-box.is-line { height: auto; margin-bottom: 8px; } html[data-app="home"] #hc-hang .is-line > .nail-say { flex: none; }
   html[data-app="home"] #hc-hang .nail-say { display: block; flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   html[data-app="home"] #hc-hang .nail-say h2 { font-size: 14px; line-height: 17px; }
-  html[data-app="home"] #hc-hang .is-ask .nail-say h2, html[data-app="home"] #hc-hang .nail-say:has(.nail-said) > p:not(.nail-said) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] #hc-hang .is-ask .nail-say h2, html[data-app="home"] #hc-hang .nail-say:has(.nail-said) > p:not(.nail-said, .nail-went) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   html[data-app="home"] #hc-hang .nail-say p { font-size: 13px; line-height: 17px; }
   html[data-app="home"] #hc-hang .nail-box:has(> .field-error) > .nail-say { display: none; }
   html[data-app="home"] #hc-hang .nail-box > .field-error { order: -1; flex: 1 1 0; margin: 0; line-height: 17px; }      /* what is wrong stands where the words were */

@@ -122,9 +122,9 @@ const [h] = hits;
 return `${name(h.i)} ${h.whole ? 'liegt ganz ausserhalb der Wand' : `ragt ${_wcFar(h, len)} ${_WC_OVER[h.by]}`}.${WandShape.widthWhy(h)}`;
 };
 WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
-const again = 'Miss die Wand nochmals.', lost = hits.filter(h => h.unknown);
+const again = hits.some(h => h.unknown) ? 'Miss nochmals nach.' : 'Miss die Wand nochmals.', lost = hits.filter(h => h.unknown === true);
 if (!hits.length) return '';
-if (lost.length) return [WandChecks.hungOutsideText(hits.filter(h => !h.unknown), len, name), `${_wcAnd(_wcSort(lost.map(h => name(h.i))), 4)} ${lost.length === 1 ? 'hängt' : 'hängen'} schon, aber nicht an der Stelle im Plan.`].filter(Boolean).join(' ');
+if (lost.length) return [WandChecks.hungOutsideText(hits.filter(h => h.unknown !== true), len, name), `${_wcAnd(_wcSort(lost.map(h => name(h.i))), 4)} ${lost.length === 1 ? 'hängt' : 'hängen'} schon, aber nicht an der Stelle im Plan.`].filter(Boolean).join(' ');
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} hängen schon, liegen ${WandChecks.whereText(hits)} aber nicht ganz auf der Wand. ${again}`;
 const [h] = hits;
 return `${name(h.i)} hängt schon, ${h.whole ? `liegt ${WandChecks.whereText(hits)} aber ganz ausserhalb der Wand` : `ragt ${h.measured ? `bei ${len(h.measured)} Breite` : 'im Plan'} aber ${_wcFar(h, len)} ${_WC_OVER[h.by]}`}. ${again}`;
@@ -133,18 +133,34 @@ WandChecks.hungSlopeText = (i, m, s = state) => (m.cm ? WandChecks.hungOutsideTe
 WandChecks.hungOver = function (frames, zones, hangs, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 if (!WandChecks.onlyWarns() || !window.WandZones) return [];
 const up = frames.filter(hangs).map(f => ({ ...f, drillPoints: [] })), of = id => zones.find(z => z.id === id);
-return !up.length ? [] : WandZones.findIssues({ zones, frames: up }, tol).frameHits.filter(h => of(h.zoneId).kind !== 'furniture').map(h => {
-const z = of(h.zoneId), f = frames.find(q => q.id === h.frameIds[0]), by = q => (WandZones.kindOf(q).blocks === 'edge' ? 'edge' : _overlapDepth(f, q) > tol ? 'over' : 'near');
-return { f, z, by: by(z), ...((h.measured && !h.also) || by(z) !== by(WandZones.inPlan(z)) ? { measured: z.moved.to } : {}) };
+if (!up.length) return [];
+const { frameHits, rimHits } = WandZones.findIssues({ zones, frames: up }, tol);
+return [...frameHits, ...rimHits.filter(h => !h.own)].filter(h => of(h.zoneId).kind !== 'furniture').map(h => {
+const z = of(h.zoneId), f = frames.find(q => q.id === h.frameIds[0]), edge = WandZones.kindOf(z).blocks === 'edge';
+const at = q => (edge ? (WandZones.across(f, q, tol) ? 'edge' : '') : _overlapDepth(f, q) > tol ? 'over' : _overlapDepth(f, WandZones.expanded(q)) > tol ? 'near' : '');
+const all = WandZones.places(z).map(at), by = ['edge', 'over', 'near'].find(k => all.includes(k)), measured = !!z.moved && at(WandZones.inPlan(z)) !== by, part = all.some(k => k !== by);
+return { f, z, by, ...(measured ? { measured: z.moved.to } : {}), ...(part ? { [measured ? 'maybe' : 'plan']: true } : {}) };
 });
 };
 WandChecks.hungOverTexts = function (hits, name = f => WandChecks.called(f.name)) {
 const out = [], where = { over: 'über', near: 'zu nah an', edge: 'über dem Rand von' };
 for (const z of new Set(hits.map(h => h.z))) for (const by of Object.keys(where)) {
-const list = hits.filter(h => h.z === z && h.by === by), one = list.length === 1;
-if (list.length) out.push(`${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 'hängt' : 'hängen'} schon, ${one ? 'liegt' : 'liegen'} ${WandChecks.whereText(list)} aber ${where[by]} „${z.label}“. Miss nochmals nach.`);
+const all = hits.filter(h => h.z === z && h.by === by), sure = all.filter(h => !h.maybe), apart = sure.some(h => h.measured) && sure.some(h => h.plan);      // no place named that is not the one of all in the sentence
+for (const list of [sure.filter(h => !apart || !h.plan), sure.filter(h => apart && h.plan), all.filter(h => h.maybe)]) {
+const one = list.length === 1;
+if (list.length) out.push(`${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 'hängt' : 'hängen'} schon, ${one ? 'liegt' : 'liegen'} ${WandChecks.whereText(list)} aber ${list[0].maybe ? 'vielleicht ' : ''}${where[by]} „${z.label}“. Miss nochmals nach.`);
+}
 }
 return [...new Set(out)];
+};
+WandChecks.nearRim = function (frames, zones, hangs, name = f => WandChecks.called(f.name), tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+if (!window.WandZones || !zones.some(z => WandZones.kindOf(z).blocks === 'edge')) return [];
+return WandZones.findIssues({ zones, frames: frames.map(f => ({ ...f, name: name(f), drillPoints: [] })) }, tol).rimHits.map(h => ({ f: frames.find(q => q.id === h.frameIds[0]), z: zones.find(z => z.id === h.zoneId), own: h.own, text: h.message }))
+.filter(h => !hangs(h.f) || (!h.own && !WandChecks.onlyWarns()));
+};
+WandChecks.hungOverCount = function (hits) {
+const n = new Set(hits.map(h => h.f)).size, at = WandChecks.whereText(hits), both = hits.some(h => h.measured) && hits.some(h => h.plan);
+return !n ? '' : `${n === 1 ? 'Ein Bild hängt schon, passt' : `${n} Bilder hängen schon, passen`} ${both ? 'im Plan oder ' : ''}${at} aber ${hits.some(h => h.maybe) ? 'vielleicht ' : ''}nicht. Miss nochmals nach.`;
 };
 WandChecks.ideasOutsideText = function (s) {
 const called = (v, i) => (window.WandHome && WandHome.on() ? WandHome.ideaName(v, i) : v.name);      // as in the header: "Idee A", never the "Idee 1" it is saved as
@@ -166,28 +182,32 @@ WandChecks.overlapTexts = (pairs, name = f => WandChecks.called(f.name)) => Wand
 WandChecks.nearFurniture = function (frames, zones, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 const out = [];
 if (!window.WandZones) return out;
+const at = (f, z) => {
+if (_overlapDepth(f, WandZones.expanded(z)) <= tol) return null;
+const gap = Math.hypot(Math.max(0, z.x - f.x - f.width, f.x - z.x - z.width), Math.max(0, z.y - f.y - f.height, f.y - z.y - z.height));
+if (gap > 0 && gap >= z.clearanceCm - tol) return null;
+const all = f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
+return { gap, behind: _overlapDepth(f, z) <= tol ? '' : all ? 'all' : 'part' };
+}, bad = ['', 'part', 'all'], same = (a, b) => !!a && !!b && a.behind === b.behind && Math.abs(a.gap - b.gap) < 0.05;
 for (const z of zones) {
 if (z.kind !== 'furniture' || WandZones.kindOf(z).blocks !== 'frame') continue;        // a plant, a floor lamp: nothing to say
-const r = WandZones.expanded(z);
 for (const f of frames) {
-if (_overlapDepth(f, r) <= tol) continue;
-const gap = Math.hypot(Math.max(0, z.x - f.x - f.width, f.x - z.x - z.width), Math.max(0, z.y - f.y - f.height, f.y - z.y - z.height));
-if (gap > 0 && gap >= z.clearanceCm - tol) continue;
-const all = f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
-const behind = _overlapDepth(f, z) <= tol ? '' : all ? 'all' : 'part', [p] = z.moved ? WandChecks.nearFurniture([f], [WandZones.inPlan(z)], tol) : [];
-out.push({ f, z, gap, behind, ...(z.moved && !(p && p.behind === behind && Math.abs(p.gap - gap) < 0.05) ? { measured: z.moved.to, ...(p && !p.behind === !behind ? { also: true } : {}) } : {}) });      // behind it only at the wall: that is because of the width
+const hits = WandZones.places(z).map(q => at(f, q)), [w] = hits.filter(Boolean).sort((a, b) => bad.indexOf(b.behind) - bad.indexOf(a.behind) || a.gap - b.gap);
+if (!w) continue;
+const maybe = !hits.every(h => same(h, w)), p = z.moved ? at(f, WandZones.inPlan(z)) : null;
+out.push({ f, z, ...w, ...(maybe ? { maybe } : {}), ...(z.moved && (maybe || !same(p, w)) ? { measured: z.moved.to, ...(p && !p.behind === !w.behind ? { also: true } : {}) } : {}) });      // behind it only at the wall: that is because of the width
 }
 }
 return out;
 };
 WandChecks.nearTexts = function (hits, name = f => WandChecks.called(f.name), len = WandUnits.screenLength) {
 const out = [], none = WandUnits.isImperial() ? 0.16 : 0.05;                    // less than the tape shows: no "nur 0 cm"
-for (const z of new Set(hits.map(h => h.z))) for (const behind of [true, false]) {
-const list = hits.filter(h => h.z === z && !!h.behind === behind), who = _wcAnd(_wcSort(list.map(h => name(h.f)))), thing = `„${z.label}“`, why = WandShape.widthWhy(WandChecks.byWidth(list));
+for (const z of new Set(hits.map(h => h.z))) for (const behind of [true, false]) for (const maybe of [false, true]) {
+const list = hits.filter(h => h.z === z && !!h.behind === behind && !!h.maybe === maybe), may = maybe ? 'vielleicht ' : '', who = _wcAnd(_wcSort(list.map(h => name(h.f)))), thing = `„${z.label}“`, why = WandShape.widthWhy(WandChecks.byWidth(list));
 if (!list.length) continue;
-if (behind) out.push(list.length > 1 ? `${who} hängen zum Teil hinter ${thing}.${why}` : `${who} hängt ${list[0].behind === 'all' ? 'hinter' : 'zum Teil hinter'} ${thing}.${why}`);
-else if (list.length > 1) out.push(`${who} hängen näher als ${len(z.clearanceCm)} an ${thing}.${why}`);
-else out.push(list[0].gap < none ? `Zwischen ${who} und ${thing} ist kein Platz.${why}` : `Zwischen ${who} und ${thing} sind nur ${len(list[0].gap)} Platz.${why}`);
+if (behind) out.push(list.length > 1 ? `${who} hängen ${may}zum Teil hinter ${thing}.${why}` : `${who} hängt ${may}${list[0].behind === 'all' ? 'hinter' : 'zum Teil hinter'} ${thing}.${why}`);
+else if (list.length > 1) out.push(`${who} hängen ${may}näher als ${len(z.clearanceCm)} an ${thing}.${why}`);
+else out.push(list[0].gap < none ? `Zwischen ${who} und ${thing} ist ${may}kein Platz.${why}` : `Zwischen ${who} und ${thing} sind ${may}nur ${len(list[0].gap)} Platz.${why}`);
 }
 return [...new Set(out)];
 };

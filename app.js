@@ -3946,10 +3946,11 @@ const real = WandMounting.asMeasured(state), out = { warnings: [], zones: [] };
 if (real.wall === state.wall) return out;
 const zones = WandZones.list(real), tol = WandChecks.getToleranceCm(state), soft = WandChecks.onlyWarns(), of = h => zones.find(z => z.id === h.zoneId), only = h => h.measured && !h.also, say = (severity, text) => out.warnings.push({ severity, text, width: true });
 const { frameHits, drillHits } = WandZones.findIssues({ zones, frames: [own], wall: real.wall }, tol), hangs = q => !!(window.WandExport && WandExport.hangs && WandExport.hangs(q, state)), up = WandChecks.hungOver([f], zones, hangs, tol), past = WandChecks.outside([f], real.wall, ['slope'], tol).filter(only);      // above the slope: the card has that with its button
-if (past.length) say(hangs(f) ? 'warning' : 'error', hangs(f) ? WandChecks.hungOutsideText(past) : WandChecks.outsideText(past));
+if (past.length) say(hangs(f) ? 'warning' : 'error', hangs(f) ? WandChecks.hungOutsideText(past.map(h => ({ ...h, unknown: WandMounting.placeUnknown(f) }))) : WandChecks.outsideText(past));
 for (const text of WandChecks.hungOverTexts(up.filter(u => u.measured), () => 'Das Bild')) say('warning', text);
-if (soft) for (const n of WandChecks.nearFurniture([f], zones, tol)) if (n.measured && !WandChecks.nearFurniture([f], [WandZones.inPlan(n.z)], tol).length) say('warning', `Zu nah an „${n.z.label}“.${WandShape.widthWhy(n)}`);
-for (const h of frameHits.filter(only)) if (!up.some(u => u.z.id === h.zoneId) && (!soft || of(h).kind !== 'furniture')) say('error', `${WandZones.kindOf(of(h)).reach ? `Das Bild verdeckt „${of(h).label}“.` : `Zu nah an „${of(h).label}“.`}${WandShape.widthWhy(h)}`);
+if (soft) for (const n of WandChecks.nearFurniture([f], zones, tol)) if (n.measured && !WandChecks.nearFurniture([f], [WandZones.inPlan(n.z)], tol).length) say('warning', `${n.maybe ? 'Vielleicht zu' : 'Zu'} nah an „${n.z.label}“.${WandShape.widthWhy(n)}`);
+for (const h of frameHits.filter(only)) if (!up.some(u => u.z.id === h.zoneId) && (!soft || of(h).kind !== 'furniture')) say('error', `${WandZones.kindOf(of(h)).reach ? `Das Bild verdeckt ${h.maybe ? 'vielleicht ' : ''}„${of(h).label}“.` : `${h.maybe ? 'Vielleicht zu' : 'Zu'} nah an „${of(h).label}“.`}${WandShape.widthWhy(h)}`);
+for (const h of WandChecks.nearRim([f], zones, hangs, () => 'Das Bild', tol)) if (!WandZones.across(f, WandZones.inPlan(h.z), tol)) out.warnings.push({ severity: 'warning', text: h.text });      // across it in the plan: said below. No way to the width: the height is to be measured
 for (const h of drillHits.filter(only)) say('error', `Das Bohrloch liegt ${WandZones.holeAt(h.at, of(h).label)}.${WandShape.widthWhy(h)}`);
 out.zones = [...drillHits, ...frameHits].filter(only).map(h => h.zoneId);
 return out;

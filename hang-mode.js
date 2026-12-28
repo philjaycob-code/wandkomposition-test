@@ -253,7 +253,7 @@ return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm
 end: s => {
 if (_hmAll(s)) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}${WandGuide.wall().frames.length < state.frames.length ? '<h1 class="hm-all">Fertig gebohrt.</h1><p>Was noch fehlt, kommt an die Galerieschiene.</p>' : '<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>'}${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
 const list = a => a.map(_hmName).join(', ');
-return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}${s.moved.length ? `<p>Plan seither anders: ${list(s.moved)}.</p><p>Tipp in der Zeichnung darauf, um neu anzuzeichnen.</p>` : ''}
+return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.length ? `<p>Noch offen: ${list(s.open)}.</p>` : ''}${s.off.length ? `<p>Zurückgestellt: ${list(s.off)}.</p>` : ''}${s.moved.length ? `<p>Plan seither anders: ${list(s.moved)}.</p><p>Tipp in der Zeichnung darauf, um neu ${s.crosses ? 'anzuzeichnen' : 'aufzuhängen'}.</p>` : ''}
       ${_hmFoot(_hmLevel(), s.open.length ? _hmBtn('all', 'Weiter anzeichnen') : '', _hmBtn('close', 'Fertig', true))}`;
 },
 blocked: s => `<h1>Hier geht es nicht.</h1><p>${s.why}</p>${_hmFoot(_hmBtn('close', 'Zurück zum Plan', true))}`,
@@ -273,7 +273,7 @@ return off[0] && off[1] ? `Wand ${wide} und ${high} als im Plan` : off[0] ? `Wan
 }
 WandHangMode.planNotice = function (kind = (WandHangMode._screen || {}).kind) {
 const here = ['danger', 'drill'].includes(kind) && (WandHangMode._screen || {}).item;
-const wall = WandGuide.wall(), left = q => WandMounting.status(q).state !== 'hung';
+const wall = WandGuide.wall(), hangs = f => WandExport.hangs(f, state), called = f => (WandGuide.items().all.find(p => p.id === f.id) || f).name, left = q => WandMounting.status(q).state !== 'hung';
 if (!window.WandExport || !(wall.frames.some(left) || (wall !== state && WandLedge.list(state).some(z => WandLedge.screws(z).length && left(z))))) return '';      // no picture, or all of them hang; with a gallery rail the ledges count, too
 if (!WandExport.ready) {
 WandExport.load().then(() => { const root = document.getElementById('hang-mode'); if (root && !root.querySelector('input') && WandHangMode.planNotice()) WandHangMode.render('.is-main'); }, () => {});
@@ -282,9 +282,10 @@ return '';
 const check = WandExport.wallCheck(wall), high = check.issues.filter(i => i.type === 'frame-hung-over-slope').map(i => i.message);
 const width = ['widthDiff', 'widthDone'].includes(kind);
 const list = check.critical.filter(i => i.type !== 'drill-point-in-no-drill-zone' && !(width && ['frame-outside-wall', 'drill-point-outside-wall'].includes(i.type)) && !(['frame-above-slope', 'frame-outside-wall', 'drill-point-outside-wall'].includes(i.type) && here && i.frameId === here.id)).map(i => i.message);
-if (!list.length) return kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(wall.frames, WandZones.list(WandMounting.asMeasured(state)), f => WandExport.hangs(f, state)), f => (WandGuide.items().all.find(p => p.id === f.id) || f).name).concat(high).join(' ') : '';
+const at = (WandHangMode._screen || {}).item, zones = WandZones.list(WandMounting.asMeasured(state)), rim = ['figures', 'plain', 'drill', 'danger'].includes(kind) ? WandChecks.nearRim(at ? wall.frames.filter(f => f.id === at.id) : wall.frames, zones, hangs, called).map(h => h.text) : [];
+if (!list.length) return (kind === 'figures' ? WandChecks.hungOverTexts(WandChecks.hungOver(wall.frames, zones, hangs), called).concat(high) : []).concat(rim).join(' ');
 const rest = list.length - 1;
-return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}`;
+return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}${rim.map(t => ` ${t}`).join('')}`;
 };
 WandHangMode.render = function (focus) {
 const root = document.getElementById('hang-mode');
