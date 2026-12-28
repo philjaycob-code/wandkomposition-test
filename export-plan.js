@@ -56,7 +56,7 @@ steps.forEach((step, i) => {
 const [t, second] = [].concat(step);
 kit.box(page, S.m, y - 12, 17, 17, S.ink, 8.5); kit.text(page, i + 1, S.m + 8.5, y + 0.2, { size: 9.5, font: 'bold', color: '#ffffff', align: 'center' });
 for (const l of kit.wrap(t, S.w - 2 * S.m - 28, { size: 10.5 })) { kit.text(page, l, S.m + 26, y, { size: 10.5 }); y += 14; }
-if (second) { kit.text(page, second, S.m + 26, y - 1, { size: 9, color: S.quiet }); y += 12; }
+for (const l of second ? kit.wrap(second, S.w - 2 * S.m - 28, { size: 9 }) : []) { kit.text(page, l, S.m + 26, y - 1, { size: 9, color: S.quiet }); y += 12; }
 y += 9;
 });
 return y;

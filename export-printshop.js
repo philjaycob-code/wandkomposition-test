@@ -44,7 +44,7 @@ if (!size) return null;
 if (entry.dynamic) page = fits(size.wMm, H) ? { id: entry.id, wMm: size.wMm, hMm: H, landscape: false } : { id: entry.id, wMm: W, hMm: H, landscape: false, stripMm: size.wMm };
 else { const across = !fits(size.wMm, size.hMm) && fits(size.hMm, size.wMm); page = { id: entry.id, wMm: across ? size.hMm : size.wMm, hMm: across ? size.wMm : size.hMm, landscape: across }; }
 }
-const layout = page.stripMm ? WandExport.buildVerticalStripLayout(b, page.stripMm, WandExport.STRIP_OVERLAP_MM) : null, roll = /^ROLL/.test(page.id), short = page.landscape ? page.hMm : page.wMm;
+const layout = page.stripMm ? WandExport.buildVerticalStripLayout(b, page.stripMm, WandExport.STRIP_OVERLAP_MM, WandExport.templateHoles(model).map(d => d.absXMm)) : null, roll = /^ROLL/.test(page.id), short = page.landscape ? page.hMm : page.wMm;
 const label = layout ? `Rolle ${Math.round(page.stripMm)} mm, ${layout.stripCount} Bahnen, zusammen ${mm(W, H)}` : roll ? `Rolle ${Math.round(short)} mm${page.landscape ? ' quer' : ''}, 1 Bahn, ${mm(page.wMm, page.hMm)}`
 : `${page.id} ${page.landscape ? 'Querformat' : 'Hochformat'}, ${mm(page.wMm, page.hMm)}`;
 const reach = (size, need, from, end) => Math.max(need, Math.min(size, (end || Infinity) - from));
@@ -179,10 +179,22 @@ vertical:   WandExport.findVerticalNeighborGaps(frames),
 };
 };
 WandExport.stripSizes = function (layout) {
-const size = q => `${q.widthMm.toFixed(0)} × ${q.heightMm.toFixed(0)} mm`, n = layout.stripCount, last = `Bahn ${n}: ${size(layout.strips[n - 1])}`;
-return `${n > 2 ? `Bahn 1 bis ${n - 1}: je ${size(layout.strips[0])}` : `Bahn 1: ${size(layout.strips[0])}`}\n${last}`;
+const w = q => q.widthMm.toFixed(0), h = layout.strips[0].heightMm.toFixed(0), runs = [];
+for (const q of layout.strips) { const last = runs[runs.length - 1]; if (last && last.w === w(q)) last.to = q.index; else runs.push({ w: w(q), from: q.index, to: q.index }); }
+const name = u => (u.from === u.to ? `Bahn ${u.from}: ` : `Bahn ${u.from} bis ${u.to}: je `);
+return runs.length < 4 ? runs.map(u => `${name(u)}${u.w} × ${h} mm`).join('\n') : `Alle Bahnen sind ${h} mm hoch. Ihre Breite: ${runs.map(u => `${name(u)}${u.w} mm`).join(', ')}.`;
 };
-WandExport.createPrintShopOrderMessage = function(widthMm, heightMm, lang = 'de', layout = null) {
+WandExport.barText = function (feet, strips, size) {
+const there = feet.filter(Boolean), without = feet.flatMap((f, i) => (f ? [] : [i + 1]));
+if (!there.length) return strips
+? ['Nach dem Druck die Grösse jeder Bahn messen. Sie steht unten in der Nachricht. Stimmt sie nicht: nicht verwenden.', 'After printing, measure the size of every strip. It is in the message below.', 'Nach dem Druck bitte kurz prüfen, ob die Grösse jeder Bahn stimmt.']
+: [`Nach dem Druck das ganze Blatt messen: genau ${size}. Sonst nicht verwenden.`, `After printing, measure the whole sheet: exactly ${size}.`, `Nach dem Druck bitte kurz prüfen, ob das Blatt genau ${size} gross ist.`];
+const list = without.length > 1 ? `${without.slice(0, -1).join(', ')} und ${without[without.length - 1]}` : `${without[0]}`, en = without.length > 1 ? `strips ${list.replace(' und ', ' and ')}` : `strip ${list}`;
+const miss = without.length ? [` Auf Bahn ${list} ist kein Platz dafür.`, ` There is no room for it on ${en}.`] : ['', ''];
+if (there.every(f => f.usual)) return [`Nach dem Druck den Balken unten links messen: genau 10 cm. Sonst nicht verwenden.${miss[0]}`, `After printing, measure the bar at the bottom left: exactly 10 cm.${miss[1]}`, `Nach dem Druck bitte kurz prüfen, ob der Kontrollbalken unten links genau 10 cm lang ist.${miss[0]}`];
+return [`Nach dem Druck den schwarz-weissen Balken messen: genau 10 cm. Sonst nicht verwenden.${miss[0]}`, `After printing, measure the black and white bar: exactly 10 cm.${miss[1]}`, `Nach dem Druck bitte kurz prüfen, ob der schwarz-weisse Kontrollbalken genau 10 cm lang ist.${miss[0]}`];
+};
+WandExport.createPrintShopOrderMessage = function(widthMm, heightMm, lang = 'de', layout = null, bar = '') {
 const wIn = WandExport.mmToInch(widthMm).toFixed(1);
 const hIn = WandExport.mmToInch(heightMm).toFixed(1);
 if (lang === 'en') {
@@ -217,7 +229,7 @@ ${WandExport.stripSizes(layout)}` : `Das finale Druckformat soll sein:
 ${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm
 ${wIn} × ${hIn} Zoll`}
 
-Nach dem Druck bitte kurz prüfen, ob der Kontrollbalken unten links genau 10 cm lang ist.
+${bar || 'Nach dem Druck bitte kurz prüfen, ob der Kontrollbalken unten links genau 10 cm lang ist.'}
 
 Ein einfacher Schwarz-Weiss-Druck auf mattem Papier mit ca. 80-120 g/m² reicht vollkommen aus.
 Kein Fotopapier nötig.
@@ -228,6 +240,7 @@ Vielen Dank.`;
 WandExport.renderPrintShopInstructionPage = async function (pdfDoc, widthMm, heightMm, options = {}) {
 const kit = options.kit || await WandExport.typeKit(pdfDoc), S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(pdfDoc, kit, 'Für die *Druckerei*');
 const strips = options.stripLayout && options.stripLayout.stripCount > 1 ? options.stripLayout : null;
+const bar = WandExport.barText(options.feet || [{ usual: true }], !!strips, `${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm`);
 let y = 116;
 kit.box(page, S.m, y, cw, 78, S.yellow, 16);
 kit.text(page, `${widthMm.toFixed(0)} × ${heightMm.toFixed(0)} mm`, S.m + 18, y + 41, { size: 32, track: -0.05 });
@@ -235,7 +248,7 @@ kit.text(page, `${strips ? `${strips.stripCount} Bahnen zusammengelegt, Original
 y = WandExport.sheetSteps(kit, page, y + 106, [
 ['Mit 100 % drucken. Nicht skalieren, nicht an ein Format anpassen.', 'Print at 100 %. Do not scale, do not fit to page.'],
 ['Mattes Papier, 80 bis 120 g/m². Schwarz-Weiss reicht, kein Beschnitt.', 'Matte paper, 80 to 120 gsm. Black and white is fine, no bleed.'],
-['Nach dem Druck den Balken unten links messen: genau 10 cm. Sonst nicht verwenden.', 'After printing, measure the bar at the bottom left: exactly 10 cm.'],
+bar.slice(0, 2),
 ...(strips ? [[`Die Schablone hat ${strips.stripCount} Bahnen für eine Rolle von ${Math.round(strips.rollWidthMm)} mm. Jede Bahn ist eine Seite.`, `${strips.stripCount} strips for a roll of ${Math.round(strips.rollWidthMm)} mm, one page each.`]] : []),
 ]) + 8;
 if (options.placement) {
@@ -255,7 +268,7 @@ for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, t
 }
 y = Math.max(y + h, ty) + 24;
 }
-const lines = WandExport.createPrintShopOrderMessage(widthMm, heightMm, 'de', strips).split('\n').flatMap(l => (l ? kit.wrap(l, cw - 32, { size: 8.6 }) : [''])).filter((l, i, all) => l || all[i - 1]);
+const lines = WandExport.createPrintShopOrderMessage(widthMm, heightMm, 'de', strips, bar[2]).split('\n').flatMap(l => (l ? kit.wrap(l, cw - 32, { size: 8.6 }) : [''])).filter((l, i, all) => l || all[i - 1]);
 const lead = Math.min(11, (S.h - 44 - y - 40) / lines.length);
 kit.box(page, S.m, y - 6, cw, lines.length * lead + 36, S.pale, 14);
 kit.text(page, 'Nachricht zum Kopieren', S.m + 16, y + 12, { size: 10, font: 'bold' });
@@ -334,20 +347,46 @@ const risk = risky.get(f.id) || risky.get(`${f.id}:${i}`), red = { size: 9, colo
 holes.push({ x, y, side: right ? -1 : 1, no: step.get(f.id), pile: WandExport.inPile(model, f), noDrill: f.noDrill, labels: [WandExport.holeLabel(kit, page, [...(step.has(f.id) && WandExport.inPile(model, f) ? [{ t: `Nr. ${step.get(f.id)}`, ...red, font: 'bold' }] : []), { t, ...red }, { t: t2, ...red }, ...WandExport.elsewhereLines(f, red)], 11, [tx, y + 14, al], true), ...(risk ? [WandExport.holeLabel(kit, page, [{ t: WandExport.riskLabel(risk), ...red, font: 'bold' }], 11, [x, y + (f.elsewhere ? 64 : 42), 'center'], true)] : [])] });
 }
 const all = WandExport.getCompositionBounds(WandExport.printBoxes(model)), area = { top: Y(all.minY), bottom: Y(all.maxY) };      // the crosses, too: one can lie above its picture
-busy.push(WandExport.templateFootBox(page, area));
+const foot = WandExport.sheetFoot(model, { wMm: W * 25.4 / 72, hMm: H * 25.4 / 72, minX, minY });
+if (foot) busy.push(foot.box);
 WandExport.drawHoles(kit, page, holes, busy, [6, 6, W - 6, H - 6], 12);
-return Object.assign(area, { holes });
+return Object.assign(area, { holes, foot });
 };
-WandExport.templateFootBox = (page, area) => { const W = page.getWidth(), H = page.getHeight(), y = H - area.bottom >= 104 || H - area.bottom >= area.top ? H - 104 : 4; return [12, y, 12 + Math.min(W - 24, 560), y + 96]; };
+WandExport.templateHoles = model => WandExport.printItems(model).flatMap(WandExport.knownHoles);
+WandExport.sheetFoot = function (model, { wMm, hMm, minX, minY }) {
+const { mmToPt } = WandExport, W = mmToPt(wMm), H = mmToPt(hMm), w = Math.min(W - 24, 560), h = 96, X = mm => mmToPt(mm - minX), Y = mm => mmToPt(mm - minY), E = 0.01;
+const all = WandExport.getCompositionBounds(WandExport.printBoxes(model)), low = H - Y(all.maxY), usual = low >= 104 || low >= Y(all.minY) ? H - 104 : 4;
+const arm = mmToPt(8) + 5, holes = WandExport.templateHoles(model).map(d => [X(d.absXMm) - arm, Y(d.absYMm) - arm, X(d.absXMm) + arm, Y(d.absYMm) + arm]).filter(q => q[2] > 0 && q[0] < W && q[3] > 0 && q[1] < H);
+const free = (x, y) => x >= 12 - E && x + w <= W - 12 + E && y >= 4 - E && y + h <= H - 4 + E && !holes.some(q => x < q[2] - E && x + w > q[0] + E && y < q[3] - E && y + h > q[1] + E);
+const at = (x, y) => ({ box: [x, y, x + w, y + h], usual: x === 12 && y === H - 104 });
+if (free(12, usual)) return at(12, usual);
+const boxes = model.frames.map(f => [X(f.xMm), Y(f.yMm), X(f.xMm + f.widthMm), Y(f.yMm + f.heightMm)]).filter(q => q[2] > 0 && q[0] < W);
+const xs = new Set([12, W - 12 - w, ...holes.map(q => q[2]), ...boxes.flatMap(q => [q[0] + 2, q[2] - w - 2, q[2] + 2])]), ys = new Set([H - 104, 4, ...holes.flatMap(q => [q[3], q[1] - h]), ...boxes.flatMap(q => [q[1] - h - 2, q[1] + 2, q[3] - h - 2, q[3] + 2])]);
+const over = (q, x, y) => Math.max(0, Math.min(q[2], x + w) - Math.max(q[0], x)) * Math.max(0, Math.min(q[3], y + h) - Math.max(q[1], y));
+let best = null;
+for (const y of ys) for (const x of xs) {
+if (!free(x, y)) continue;
+let c = x / 10 + Math.abs(y - (H - 104)) / 10;                        // at the bottom left when nothing else speaks
+for (const q of boxes) {
+const v = (q[3] - q[1]) * 0.12, mid = q[1] + (q[3] - q[1]) * 0.62;      // the name stands a little below the middle
+for (const e of [[q[0], q[1], q[2], q[1] + 1], [q[0], q[3] - 1, q[2], q[3]], [q[0], q[1], q[0] + 1, q[3]], [q[2] - 1, q[1], q[2], q[3]]]) c += 5 * over(e, x, y);
+c += over([q[0], mid - v, q[2], mid + v], x, y);
+}
+if (!best || c < best.c) best = { c, x, y };
+}
+return best && at(best.x, best.y);
+};
 WandExport.drawTemplateFoot = async function (kit, page, model, area, info, units) {
-const S = WandExport.SHEET, W = page.getWidth(), [x0, y, x1, y1] = WandExport.templateFootBox(page, area), x = 24;
+if (!area.foot) return;
+const S = WandExport.SHEET, W = page.getWidth(), [x0, y, x1, y1] = area.foot.box, x = x0 + 12, right = x1 - 12;
 kit.box(page, x0, y, x1 - x0, y1 - y, '#ffffff', 10);
 await WandExport.sheetSign(kit, page, x, y + 10, 26);
-if (model.room) kit.text(page, `Wand ${model.room.letter}`, Math.min(W - 24, 560), y + 30, { size: 19, font: 'bold', track: -0.045, align: 'right' });     // which wall of the room: large, a strip is narrow
+if (model.room) kit.text(page, `Wand ${model.room.letter}`, right, y + 30, { size: 19, font: 'bold', track: -0.045, align: 'right' });     // which wall of the room: large, a strip is narrow
 kit.text(page, kit.fit(info, Math.min(W - 60, 536), { size: 10 }), x, y + 54, { size: 10, color: S.quiet });
 WandExport.drawPrintBar(kit, page, x, y + 70, 'metric');
-kit.text(page, 'Mit 100 % drucken, nicht skalieren  ·  Print at actual size', x, y + 90, { size: 9 });
-if (model.frames.some(f => WandExport.knownHoles(f).length)) kit.text(page, WandExport.hookText(model, units), Math.min(W - 24, 560), y + 90, { size: 9, font: 'bold', align: 'right' });
+const hook = model.frames.some(f => WandExport.knownHoles(f).length) ? WandExport.hookText(model, units) : '', o = { size: 9, font: 'bold', align: 'right' }, de = 'Mit 100 % drucken, nicht skalieren', both = `${de}  ·  Print at actual size`;
+if (hook) kit.text(page, hook, right, y + 90, o);
+kit.text(page, hook && x + kit.width(both, { size: 9 }) + 14 > right - kit.width(hook, o) ? de : both, x, y + 90, { size: 9 });       // a strip can be narrow
 };
 WandExport.renderPrintShopPdf = async function(exportModel, options = {}) {
 await WandExport.ensurePdfLib();
@@ -366,7 +405,8 @@ const pdfDoc = await PDFDocument.create();
 const kit = await WandExport.typeKit(pdfDoc), units = options.units === 'imperial' ? 'imperial' : 'metric';
 pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator(WandBrand.name); pdfDoc.setLanguage('de');
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true });
-if (includeInstructionPage) await WandExport.renderPrintShopInstructionPage(pdfDoc, paper.wMm, paper.hMm, { units, placement: paper.placement, strategyLabel: paper.label, stripLayout: layout, model, kit });
+const feet = (layout ? layout.strips : [{ widthMm: paper.wMm, heightMm: paper.hMm, minX: bounds.minX, minY: bounds.minY }]).map(q => WandExport.sheetFoot(model, { wMm: q.widthMm, hMm: q.heightMm, minX: q.minX, minY: q.minY }));
+if (includeInstructionPage) await WandExport.renderPrintShopInstructionPage(pdfDoc, paper.wMm, paper.hMm, { units, feet, placement: paper.placement, strategyLabel: paper.label, stripLayout: layout, model, kit });
 if (options.includeCheckReport && typeof WandExport.appendCheckReportPages === 'function') {
 await WandExport.appendCheckReportPages(pdfDoc, exportModel,
 { units, selectedOnly: options.selectedOnly, kit });
@@ -386,9 +426,9 @@ return [page, area];
 };
 for (const strip of layout ? layout.strips : []) {
 const [page, area] = sheet(strip.widthMm, strip.heightMm, strip.minX, strip.minY), H = page.getHeight();
+await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}, 1:1  ·  Beginnt ${_ioWith(strip.minX, units)} ${WandExport.sides(model).left}  ·  ${info}`, units);
 for (const x of [strip.overlapLeftMm ? strip.overlapLeftMm : 0, strip.overlapRightMm ? strip.widthMm - strip.overlapRightMm : 0].filter(Boolean)) kit.svg(page, `<path d="M${mmToPt(x)} 0L${mmToPt(x)} ${H}" fill="none" stroke="${S.blue}" stroke-width="0.7" stroke-dasharray="6 4"/>`);
 for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) kit.svg(page, `<circle cx="${mmToPt(x - strip.minX)}" cy="${H * t}" r="${mmToPt(1.2)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/><path d="M${mmToPt(x - strip.minX - 2.3)} ${H * t}L${mmToPt(x - strip.minX + 2.3)} ${H * t}M${mmToPt(x - strip.minX)} ${H * t - mmToPt(6)}L${mmToPt(x - strip.minX)} ${H * t + mmToPt(6)}" fill="none" stroke="${S.blue}" stroke-width="0.7"/>`);
-await WandExport.drawTemplateFoot(kit, page, model, area, `Bahn ${strip.index} von ${strip.count}, 1:1  ·  Beginnt ${_ioWith(strip.minX, units)} ${WandExport.sides(model).left}  ·  ${info}`, units);
 }
 if (!layout) {
 const [page, area] = sheet(paper.wMm, paper.hMm, bounds.minX, bounds.minY);

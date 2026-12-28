@@ -6,6 +6,8 @@ WandExport.COMMON_PLOTTER_WIDTHS_MM = Object.freeze([
 1118,   // 44"  — DesignJet T2600, Canon iPF PRO-4100, broadest "standard"
 ]);
 WandExport.STRIP_OVERLAP_MM = 5;
+WandExport.STRIP_MIN_MM = 150;
+const CROSS_CLEAR_MM = 9;
 const PAGE_SIZE_CEILING_MM = 5080;   // PDF spec safe limit (200 inches).
 const SHEET_FORMATS = [
 { id: 'A3', wMm:  297, hMm:  420 },
@@ -13,7 +15,7 @@ const SHEET_FORMATS = [
 { id: 'A1', wMm:  594, hMm:  841 },
 { id: 'A0', wMm:  841, hMm: 1189 },
 ];
-WandExport.buildVerticalStripLayout = function (printBounds, rollWidthMm, overlapMm) {
+WandExport.buildVerticalStripLayout = function (printBounds, rollWidthMm, overlapMm, holesX = []) {
 if (!printBounds ||
 !Number.isFinite(printBounds.widthMm)  || printBounds.widthMm  <= 0 ||
 !Number.isFinite(printBounds.heightMm) || printBounds.heightMm <= 0) {
@@ -31,11 +33,19 @@ const advance = rollWidthMm - overlapMm;
 const stripCount = (W <= rollWidthMm)
 ? 1
 : Math.max(1, Math.ceil((W - overlapMm) / advance));
+const least = Math.min(WandExport.STRIP_MIN_MM, (W + (stripCount - 1) * overlapMm) / stripCount);
+const before = x => x - (CROSS_CLEAR_MM - overlapMm), behind = x => x + CROSS_CLEAR_MM, cut = end => holesX.find(x => end > before(x) && end < behind(x));
 const strips = [];
+let stripMinX = minX;
 for (let i = 0; i < stripCount; i++) {
-const isLast    = i === stripCount - 1;
-const stripMinX = minX + i * advance;
-const stripMaxX = isLast ? maxX : Math.min(stripMinX + rollWidthMm, maxX);
+const isLast = i === stripCount - 1, after = stripCount - 1 - i;
+let stripMaxX = maxX;
+if (!isLast) {
+const far = Math.min(stripMinX + rollWidthMm, maxX - after * (least - overlapMm)), near = Math.max(stripMinX + least, maxX - after * advance);
+stripMaxX = far;
+for (let x = cut(stripMaxX); x !== undefined && stripMaxX >= near; x = cut(stripMaxX)) stripMaxX = before(x);
+if (stripMaxX < near) stripMaxX = far;                // no way around it: the middle of the cross is whole on at least one of the two strips
+}
 strips.push({
 index:          i + 1,
 count:          stripCount,
@@ -48,6 +58,7 @@ heightMm:       H,
 overlapLeftMm:  i === 0 ? 0 : overlapMm,
 overlapRightMm: isLast  ? 0 : overlapMm,
 });
+stripMinX = stripMaxX - overlapMm;
 }
 return { type: 'multi-strip-vertical', rollWidthMm, overlapMm, stripCount, strips };
 };
