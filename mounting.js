@@ -49,8 +49,9 @@ WandMounting.hookCm = s => (window.WandRail && WandRail.isRail(s) ? 0 : (WandMou
 WandMounting.without = function (wall) { const { mounting, ...rest } = wall; return rest; };
 WandMounting.clear = function (d) {
 for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) {
-const m = w.mounting || {}, put = Object.keys(_wmObj(m.putOff)).length > 0, width = WandMounting.otherWidth({ wall: w });
-w.mounting = put || width != null ? { ..._wmEmpty(), ...(put ? { fastener: m.fastener || null, putOff: m.putOff } : {}), ...(width != null ? { width, ...(m.widthAt ? { widthAt: m.widthAt } : {}) } : {}) } : null;
+const m = w.mounting || {}, width = WandMounting.otherWidth({ wall: w });
+const kept = { ..._wmEmpty(), fastener: m.fastener || null, putOff: _wmObj(m.putOff), ...(width != null ? { width, ...(m.widthAt ? { widthAt: m.widthAt } : {}) } : {}) };
+w.mounting = _wmIsEmpty(kept) ? null : kept;
 delete w.widthAnswer;
 }
 };
@@ -118,6 +119,7 @@ WandMounting.status = function (item, s = state) {
 const m = WandMounting.get(s), hung = m.hung[item.id], put = m.putOff[item.id], mark = m.marks[item.id];
 if (hung) { const p = _wmPlace(item, s); return { state: 'hung', changed: hung.left != null && !(_wmNear(hung.left, p.left) && _wmNear(hung.top, p.top)) ? 'plan' : false }; }
 if (!put && !mark) return { state: 'open', changed: false };
+if (!window.WandHoles) return { state: put ? 'putOff' : mark.checked ? 'checked' : 'marked', changed: false };
 const now = _wmPlanned(item, s);
 if (put) return now && !_wmSame(now, put.holes) ? { state: 'open', changed: false } : { state: 'putOff', changed: false };      // its hole moved: it can be marked again
 if (now && WandHoles.noWall(now.flatMap(q => q.findings))) return { state: 'open', changed: 'plan' };

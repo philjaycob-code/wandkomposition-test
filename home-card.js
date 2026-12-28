@@ -640,7 +640,7 @@ if (!v || v === f.name) { e.target.value = f.name; return; }
 f.name = v; saveToHistory(); refreshUI();
 });
 on('hc-stairs', 'click', e => {
-if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) { WandShape.under(f, WandMounting.asMeasured(state).wall); applyAndCommit([f.id]); saveToHistory(); refreshUI(); } return; }
+if (e.target.closest('[data-slope-under]')) { const f = WandCard.frame(); if (f) WandShape.tuck(f); return; }
 if (!e.target.closest('[data-stairs-up]')) return;
 const f = WandCard.frame(); if (!f) return;
 moveFrameToStaircaseSafetyLine(f); f.y = Math.floor(f.y);                     // whole cm, a little higher rather than lower

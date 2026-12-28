@@ -62,6 +62,10 @@ default: return null;
 const _ksGrown = (f, p) => !!f && !!p && p.width !== undefined && (p.width !== f.width || p.height !== f.height);
 const _ksZones = s => (window.WandZones ? WandZones.list(s).filter(z => WandZones.kindOf(z).blocks === 'frame') : []);
 const _KS_ON = 0.05;
+const _ksAsNear = (z, r, p, f) => {
+const by = Math.max(z.x - p.x - f.width, p.x - z.x - z.width, z.y - p.y - f.height, p.y - z.y - z.height);
+return by < -1e-6 || _overlapDepth({ ...f, x: p.x, y: p.y }, r) <= _KS_ON ? r : { x: z.x - Math.max(0, by), y: z.y - Math.max(0, by), width: z.width + 2 * Math.max(0, by), height: z.height + 2 * Math.max(0, by) };
+};
 function _ksStrength(c) {
 const S = window.kiwi.Strength;
 return c.priority <= 2 ? S.required : S.medium;
@@ -177,10 +181,11 @@ new K.Expression(put(hi) ? v[hi.id][ax] : hi[ax], put(lo) ? [-1, v[lo.id][ax]] :
 }
 }
 for (const z of _ksZones(s).filter(z => !opts.overFurniture || z.kind !== 'furniture')) {
-const r = WandZones.expanded(z);
+const zone = WandZones.expanded(z);
 const ledge = window.WandLedge && WandLedge.is(z);
 for (const p of fr) {
-if (free.has(p.id) || !may.has(p.id)) continue;
+if (free.has(p.id) || !may.has(p.id) || (opts.overOwn && grown(p.id))) continue;
+const r = sized && !grown(p.id) && z.kind !== 'furniture' ? _ksAsNear(z, zone, at(p.id), p) : zone;
 const pp = opts.side ? opts.side(p, z) : moved.has(p.id) && (ledge || (!opts.ownSide && !_overlapDepth(p, r))) ? p : at(p.id);
 if (!pp) continue;
 let ovX = Math.min(pp.x + p.width, r.x + r.width) - Math.max(pp.x, r.x), ovY = Math.min(pp.y + p.height, r.y + r.height) - Math.max(pp.y, r.y);
@@ -247,7 +252,12 @@ return [f.id, { x: [Math.min(0, q.x, p.x), Math.max(s.wall.width - f.width, q.x,
 WandSolver.leaves = (room, pos) => Object.keys(room).filter(id => pos[id] && ['x', 'y'].some(k => pos[id][k] < room[id][k][0] - 0.005 || pos[id][k] > room[id][k][1] + 0.005));
 WandSolver.shovedOn = function (s, from, pos = Object.fromEntries(s.frames.map(f => [f.id, f])), furniture = false) {
 const was = new Map(from.map(p => [p.id, p])), zones = _ksZones(s).filter(z => furniture ? !(window.WandLedge && WandLedge.is(z)) : z.kind !== 'furniture').map(z => [z, WandZones.expanded(z)]);
-return zones.flatMap(([z, r]) => s.frames.filter(f => { const p = was.get(f.id); return p && pos[f.id] && !_ksGrown(f, p) && _overlapDepth({ ...f, x: p.x, y: p.y }, r) <= _KS_ON && _overlapDepth({ ...f, x: pos[f.id].x, y: pos[f.id].y }, r) > _KS_ON; }).map(f => ({ id: f.id, zone: z })));
+return zones.flatMap(([z, r]) => s.frames.filter(f => {
+const p = was.get(f.id), q = pos[f.id];
+if (!p || !q || _ksGrown(f, p)) return false;
+const [then, now] = [p, q].map(w => ({ ...f, x: w.x, y: w.y })), t = _overlapDepth(then, r) <= _KS_ON ? r : z;
+return _overlapDepth(then, t) <= _KS_ON && _overlapDepth(now, t) > _KS_ON;
+}).map(f => ({ id: f.id, zone: z })));
 };
 function _ksHangsOn(constraints, own, along) {
 const on = new Map(), gaps = along.size ? constraints.filter(c => c && c.enabled !== false && (c.type === 'GAP_H' || c.type === 'GAP_V')) : [], reached = [...own];
@@ -285,6 +295,7 @@ if (soft.length > 12) return [null];                     // a big plan at once: 
 const but = off => new Set([...opts.hold].filter(id => !off.includes(id)));
 return [...soft.map(id => but([id])), ...soft.map((id, i) => but(soft.slice(0, i + 1))).slice(1), null];
 }
+const _ksHolds = (s, opts, id, pos) => { const c = (opts.constraints || s.constraints || []).find(q => q && q.id === id); return !c || _evaluateRule(c, new Map(s.frames.map(f => [f.id, { ...f, ...pos[f.id] }])), s.wall, 0.05).pass; };
 function _ksInWall(s, opts) {
 const free = _ksBeside(s, opts), room = WandSolver.room(s, opts.from, opts.along), was = new Map((opts.from || []).map(p => [p.id, p]));
 const sized = s.frames.some(f => (!(opts.movedFrameIds || []).length || opts.movedFrameIds.includes(f.id)) && _ksGrown(f, was.get(f.id)));      // a frame type holds nobody at the place: nobody is moved, but some have another size
@@ -293,6 +304,10 @@ if (!first.length && !onto) return { ...free, edge: [], out: [] };
 const moved = opts.movedFrameIds || [], own = moved.filter(id => !(opts.along || []).includes(id)), again = (hold, more) => _ksBeside(s, { ...opts, passThrough: opts.passThrough && !onto, room, hold, ...more });      // another size is no drag: a window counts then, under both solvers
 let r = again(opts.hold), out = r.degraded ? first : bad(r), on = r.degraded ? onto : shoved(r);
 if (sized && (out.length || on) && !opts.overFurniture && _ksZones(s).some(z => z.kind === 'furniture')) return _ksInWall(s, { ...opts, overFurniture: true });
+if (sized && (out.length || on) && !opts.overOwn) {       // the same as where it has no room itself (`wide` in _ksSolve): it grows onto the window beside it, its partners stay on the wall and off it (GR-3)
+const over = _ksInWall(s, { ...opts, overOwn: true });
+if (!over.degraded && !over.out.length && !shoved(over) && [...opts.hold || []].every(id => _ksHolds(s, opts, id, over.pos))) return over;
+}
 if ((out.length || on) && opts.hold && opts.hold.size) {  // another size: rather a soft rule not quite met than a picture outside the wall or on a window
 for (const hold of _ksLessHeld(s, opts, out.length ? out : WandSolver.shovedOn(s, opts.from, r.pos).map(q => q.id))) {
 const soft = again(hold), left = soft.degraded ? first : bad(soft), still = soft.degraded ? onto : shoved(soft);

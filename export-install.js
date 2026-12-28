@@ -46,11 +46,12 @@ const wall = { width: wallW / 10, height: wallH / 10 };
 const zones = (Array.isArray(model.zones) ? model.zones : []).map(z => ({ id: z.id, kind: z.kind, label: z.label, clearanceCm: (z.clearanceMm || 0) / 10, cables: z.cables, furniture: z.furniture, niche: z.niche,
 x: z.xMm / 10, y: z.yMm / 10, width: z.widthMm / 10, height: z.heightMm / 10 }));
 const flue = (xMm, yMm) => { const z = window.WandZones && WandZones.nearFlue(zones, wall, xMm / 10, yMm / 10, WandZones.HOLE_TOL_CM); return z ? { flue: z.label } : {}; };
-const no = (xMm, yMm, own) => {
-const p = { x: xMm / 10, y: yMm / 10 }, hits = window.WandZones ? WandZones.findIssues({ zones, frames: [{ id: own, name: '', ...p, width: 0, height: 0, drillPoints: [p] }] }).drillHits.map(h => zones.find(z => z.id === h.zoneId)) : [];
-return hits.length ? { no: hits.map(z => `${WandZones.kindOf(z).body ? 'in' : 'zu nah an'} „${z.label}“`) } : {};
+const no = (xMm, yMm, own, pic, guess) => {
+const p = { x: xMm / 10, y: yMm / 10 }, size = pic && { width: pic.widthMm / 10, height: pic.heightMm / 10 }, box = pic ? { x: pic.xMm / 10, y: pic.yMm / 10, ...(own ? { width: 0, height: 0, ledge: size } : size), guess } : { ...p, width: 0, height: 0 };
+const hits = window.WandZones ? WandZones.findIssues({ zones, frames: [{ id: own, name: '', ...box, drillPoints: [p] }], holes: true }).drillHits : [];
+return hits.length ? { no: hits.map(h => WandZones.holeAt(h.at, zones.find(z => z.id === h.zoneId).label)) } : {};
 };
-const cable = (xMm, yMm, own) => ({ ...no(xMm, yMm, own), ...wire(xMm, yMm), ...flue(xMm, yMm) });
+const cable = (xMm, yMm, own, pic, guess) => ({ ...no(xMm, yMm, own, pic, guess), ...wire(xMm, yMm), ...flue(xMm, yMm) });
 const r0 = model.room, lanes = opts.country && window.WandSafety ? [...WandSafety.lanes(zones, wall, opts.country, r0 ? { left: !!r0.left, right: !!r0.right } : undefined), ...(r0 ? WandExport.safetyLanes(model, opts.country).filter(l => l.wallId) : [])].filter(l => l.reason !== 'flue') : [];
 const wire = (xMm, yMm) => {
 if (!window.WandZones) return {};
@@ -64,7 +65,7 @@ const rows = [];
 if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, k) => rows.push({
 step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), ...(l.elsewhere ? { elsewhere: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, l.id) }));
+...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, l.id, l) }));
 const all = WandExport.fillIn() ? (q => q.allFrames || q.frames)(WandExport.sourceOf(model)) : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
 const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
@@ -72,7 +73,7 @@ hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}), ...(f.elsewhere ? { elsewhere: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);
 if (f.hangs) { rows.push({ ...base, hangs: true, hardware: '', status: 'hängt schon, kein Loch nötig', point: '', edgeOnly: true, fromLeftMm: null, fromRightMm: null, fromTopMm: null, fromFloorMm: null, ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
-if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, cable, model.hookMm || 0), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
+if (WandExport.fillIn() && WandExport.nailGap(f)) { rows.push({ ...base, ..._ioGap(f, dps, wallW, wallH, (x, y) => cable(x, y, undefined, f, true), model.hookMm || 0), ...(datums.length ? { datumsMm: datums.map(() => null) } : {}) }); return; }
 if (!dps.length && f.standsOn) {
 const y = f.yMm + f.heightMm;
 rows.push({ ...base, point: 'Ecke unten links', edgeOnly: true,
@@ -94,7 +95,7 @@ dps.forEach((dp, k) => {
 rows.push({ ...base, point: _ioPointLabel(dp, f, dps.length, k), edgeOnly: false,
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm,
 fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
-...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm), ...(WandExport.fillIn() ? { dropMm: WandExport.hangerMm(dp) } : {}) });
+...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, undefined, f, !!WandExport.nailGap(f)), ...(WandExport.fillIn() ? { dropMm: WandExport.hangerMm(dp) } : {}) });
 });
 });
 for (const r of rows) {

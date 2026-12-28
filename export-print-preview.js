@@ -37,8 +37,8 @@ for (const f of input.frames) {
 body += rect(f.xMm, f.yMm, f.widthMm, f.heightMm,
 'fill="rgba(67,97,238,0.10)" stroke="#4361ee" stroke-width="1"');
 }
-if (input.printBounds) {
-const pb = input.printBounds;
+if (input.paper || input.printBounds) {
+const pb = input.paper || input.printBounds;
 body += rect(pb.minX, pb.minY, pb.widthMm, pb.heightMm,
 'fill="none" stroke="#e63946" stroke-width="1.4" stroke-dasharray="6 3"');
 }
@@ -78,6 +78,7 @@ const yCm = (pb.minY / 10).toFixed(1);
 caption  = `<span class="ep-row"><b>Schablonenbereich:</b> ${wCm} × ${hCm} cm</span>`;
 caption += `<span class="ep-row"><b>Start:</b> ${xCm} cm von links · ${yCm} cm von oben</span>`;
 }
+if (input.chosen) caption += `<span class="ep-row"><b>Gewählt:</b> ${_escape(input.chosen)}</span>`;
 if (input.strategy && input.strategy.label) {
 caption += `<span class="ep-row"><b>Empfohlen:</b> ${_escape(input.strategy.label)}</span>`;
 }

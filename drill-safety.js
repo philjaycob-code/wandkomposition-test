@@ -65,14 +65,15 @@ WandSafety.ground = function (s) {
 s = WandMounting.asMeasured(s);                                   // its ends are where somebody measured them
 const country = WandSafety.country(s), id = window.WandRoom ? WandRoom.idOf(s) : null, row = id && WandRoom.row(WandRoom.root(s), id);
 const around = row ? WandRoom.neighbours(WandRoom.root(s), id) : null;
-return { country, wall: s.wall, zones: WandZones.list(s), ends: around ? { left: !!around.left, right: !!around.right } : undefined,
+return { country, wall: s.wall, frames: s.frames, guess: f => WandZones.guessed(f, s), zones: WandZones.list(s), ends: around ? { left: !!around.left, right: !!around.right } : undefined,
 round: row ? WandRoom.neighbourLanes(s, id, !!WandSafety.COUNTRIES[country].level) : [], tight: row ? WandRoom.cornerFindings(s, id).drill : [] };
 };
 WandSafety.atHole = function (g, x, y, owner) {
-const spot = [{ id: owner, name: '', x, y, width: 0, height: 0, drillPoints: [{ x, y }] }];
-const out = WandZones.findIssues({ zones: g.zones, frames: spot }).drillHits.map(h => {
+const box = q => ({ x: q.x, y: q.y, width: q.width, height: q.height }), pic = (g.frames || []).find(f => f.id === owner), ledge = !pic && (g.zones || []).find(z => z.id === owner);
+const spot = [{ ...(pic ? { ...box(pic), guess: !!g.guess && g.guess(pic) } : ledge ? { ...box(ledge), width: 0, height: 0, ledge: box(ledge) } : { x, y, width: 0, height: 0 }), id: owner, name: '', drillPoints: [{ x, y }] }];      // in a niche it matters where the picture hangs, or its ledge
+const out = WandZones.findIssues({ zones: g.zones, frames: spot, holes: true }).drillHits.map(h => {
 const zone = g.zones.find(z => z.id === h.zoneId);
-return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: WandZones.kindOf(zone).body ? `Das Loch liegt in „${zone.label}“.` : `Das Loch liegt zu nah an „${zone.label}“.` };
+return { level: 'danger', reason: 'blocked', zoneId: h.zoneId, zone, text: `Das Loch liegt ${WandZones.holeAt(h.at, zone.label)}.` };
 });
 if (window.WandShape && WandShape.ceilingY(g.wall, x) - y > 0.05) out.unshift({ level: 'danger', reason: 'slope', zoneId: null, text: `Das Loch liegt über der ${WandShape.ceilingY(g.wall, x) > 0.05 ? 'Schräge' : 'Decke'}. Dort ist keine Wand.` });
 const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.add(k);

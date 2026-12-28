@@ -195,7 +195,7 @@ WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
 WandExport.autoName = name => /^Bild \d+$/.test(String(name || '').trim());
 WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
 WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
-WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || (!(window.WandHang && WandHang.assumed(f)) && !['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
+WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || !WandZones.guessed(f, s);
 WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, wo der Nagel hinkommt.`);
 WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
 const { cmToMm } = WandExport;

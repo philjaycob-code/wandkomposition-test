@@ -24,9 +24,10 @@ const _hmOf = p => `${_hmOne(p)}${_hmVon(p)}`;      // "das Kreuz" + " von Bild 
 const _hmFromLeft = height => (WandGuide.slopeInWay(height, 'left') ? 'von links, unten am Boden gemessen' : 'von links');
 const _hmFromRight = height => (WandGuide.slopeInWay(height, 'right') ? 'von rechts, unten am Boden gemessen' : 'von rechts');
 const _hmFromFloor = left => (WandGuide.foot(left) ? 'vom Boden am Fuss der Treppe' : 'vom Boden');
-const _hmHold = (left, height, floor, both) => [(WandGuide.slopeInWay(height, 'left') || (both && WandGuide.slopeInWay(height, 'right'))) && 'Übertrag die Stelle vom Boden senkrecht nach oben.',
+const _hmDeep = (n, pic) => !!n && !(pic && (pic.x >= n.x + n.width || pic.x + pic.width <= n.x || pic.y >= n.y + n.height || pic.y + pic.height <= n.y));
+const _hmHold = (left, height, floor, both, pic) => [(WandGuide.slopeInWay(height, 'left') || (both && WandGuide.slopeInWay(height, 'right'))) && 'Übertrag die Stelle vom Boden senkrecht nach oben.',
 floor && WandGuide.foot(left) && 'Miss die Höhe am Fuss der Treppe, nicht ab einer Stufe, und übertrag sie waagrecht.',
-WandGuide.niche(left, height) && 'Die Stelle liegt in der Nische. Miss vorne an der Wand und übertrag sie gerade nach hinten.'].filter(Boolean);
+_hmDeep(WandGuide.niche(left, height), pic) && 'Die Stelle liegt in der Nische. Miss vorne an der Wand und übertrag sie gerade nach hinten.'].filter(Boolean);
 const _hmSloped = left => WandShape.ceilingY(state.wall, left) > 0.05;
 const _hmKnown = (holes, stop) => [...new Set(holes.flatMap(h => h.findings).filter(q => (q.level === 'danger') === stop).map(q => q.text))];
 const _hmNear = s => WandChecks.nearTexts(s.near, () => s.item.name, _hmLen).map(t => `<p class="hm-caution">${escHtml(t).replace(/(Bild) (\d)/, '$1&nbsp;$2')}</p>`).join('');
@@ -207,7 +208,7 @@ const how = !r ? '<p>Miss nicht ab der Sockelleiste. Kleb ein Stück Klebeband h
 : `<p>${plumb ? `${plumb} ` : ''}${back ? `${edge ? `Die Oberkante${nm}` : `Das Kreuz${_hmOf(r.item)}`} liegt in der Nische. Übertrag die Höhe zuerst gerade nach vorne an die Wand, von dort mit einer Wasserwaage, nicht mit dem Handy.` : `Übertrag zuerst die Höhe ${edge ? `der Oberkante${nm}` : `des Kreuzes${_hmOf(r.item)}`} mit einer Wasserwaage, nicht mit dem Handy.`}${edge && r.item.z ? ` ${_hmLip(r.item)}` : ''}${_hmEven(d) ? '' : ` Dann miss ${abs} nach ${d > 0 ? 'oben' : 'unten'}.`}</p>`;
 const again = { plan: `Plan seither anders. ${_hmTape}`, fastener: `Aufhängung geändert. ${_hmTape}`, again: _hmTape }[s.changed];
 return `${_hmHead(s.item)}${again ? `<p class="hm-say">${again}</p>` : ''}${[...new Set(s.warnings.map(q => q.text))].map(t => `<p class="hm-caution">${escHtml(t)}</p>`).join('')}${_hmNear(s)}
-      ${_hmBoth(h.left, h.floor)}${high}${[..._hmMore(s.holes, s.item.z), ..._hmHold(h.left, h.floor, !r, true)].map(t => `<p class="hm-say">${t}</p>`).join('')}${r ? '' : '<p>Von links und von rechts muss es dasselbe Kreuz sein.</p>'}${how}<div class="hm-pair">${_hmLink('already', 'Hängt schon')}${_hmLink('meet-not', 'Sie treffen sich nicht')}</div>
+      ${_hmBoth(h.left, h.floor)}${high}${[..._hmMore(s.holes, s.item.z), ..._hmHold(h.left, h.floor, !r, true, s.item.f)].map(t => `<p class="hm-say">${t}</p>`).join('')}${r ? '' : '<p>Von links und von rechts muss es dasselbe Kreuz sein.</p>'}${how}<div class="hm-pair">${_hmLink('already', 'Hängt schon')}${_hmLink('meet-not', 'Sie treffen sich nicht')}</div>
       ${_hmFoot(_hmBtn('later', 'Später'), WandGuide.items().pics.some(p => WandGuide.stateOf(p) === 'marked') ? _hmBtn('check', 'Kontrollieren') : '', _hmBtn('marked', 'Angezeichnet', true))}`;
 },
 already: s => `${_hmHead(s.item)}<h1>${s.item.z ? `Hängt ${_hmThe(s.item)}` : 'Hängt es'} genau wie im Plan?</h1><p>${_hmEdges(s.item)}.${s.item.z ? ` ${_hmLip(s.item)}` : ''}</p>${_hmFoot(_hmBtn('cancel', 'Zurück'), _hmBtn('already-no', 'Nein'), _hmBtn('already-yes', 'Ja', true))}`,

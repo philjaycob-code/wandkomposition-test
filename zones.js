@@ -253,9 +253,15 @@ if (r.round) { const a = r.width / 2, b = r.height / 2; return Math.max(0, 1 - M
 const d = Math.min(px - r.x, r.x + r.width - px, py - r.y, r.y + r.height - py);
 return d > 0 ? d : 0;
 }
-WandZones.noHole = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : []; };
+WandZones.noHole = z => { const k = WandZones.kindOf(z); return k.blocks === 'drill' ? [WandZones.expanded(z)] : k.body ? WandFurniture.bodyOf(z) : k.blocks && z.kind !== 'furniture' ? [z] : []; };
+const _wzWithin = (f, z, tol = 0.05) => f.x >= z.x - tol && f.y >= z.y - tol && f.x + f.width <= z.x + z.width + tol && f.y + f.height <= z.y + z.height + tol;
+const _wzInNiche = (f, z) => !f.ledge && WandZones.kindOf(z).blocks === 'edge' && _wzWithin(f, z);
+const _wzLedgeIn = (f, z) => !!f.ledge && (z.kind === 'niche' || z.kind === 'custom') && _wzWithin({ ...f, ...f.ledge }, z);
+WandZones.guessed = (f, s) => !!(window.WandHang && WandHang.assumed(f)) || !!(window.WandHardware && ['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
+WandZones.holeAt = (at, label) => (at === 'in' ? `in „${label}“` : at === 'off' ? `nicht in „${label}“, das Bild schon` : `zu nah an „${label}“`);
 const _wzHoleDepth = (parts, p) => Math.max(0, ...parts.map(r => _wzInsideDepth(p.x, p.y, r)));
-const _wzNoHole = (f, z) => { const parts = f.id === z.id ? [] : WandZones.noHole(z); return p => _wzHoleDepth(parts, p) > WandZones.HOLE_TOL_CM; };
+const _wzNoHole = (f, z) => { const parts = f.id === z.id || _wzLedgeIn(f, z) ? [] : WandZones.noHole(z), own = f.id !== z.id && _wzInNiche(f, z), tol = WandZones.HOLE_TOL_CM;
+return p => (own ? !f.guess && !(p.x > z.x - tol && p.x < z.x + z.width + tol && p.y > z.y - tol && p.y < z.y + z.height + tol) : _wzHoleDepth(parts, p) > tol); };
 const _wzLen = cm => `${cm.toFixed(1)} cm`;
 function _wzClearanceNote(z, len = _wzLen) {
 return z.clearanceCm > 0 ? ` (inkl. ${len(Number(z.clearanceCm))} Abstand)` : '';
@@ -273,14 +279,17 @@ if (d > tol && !inside) frameHits.push({ frameIds: [f.id], zoneId: z.id, residua
 const d = _wzOverlapDepth(f, r);
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d,
 message: `${f.name} ragt ${len(d)} in „${z.label}“${_wzClearanceNote(z, len)}.` });
-const bad = kind.body ? (f.drillPoints || []).filter(_wzNoHole(f, z)) : [];      // a sofa stands in front: no body in the wall
-if (bad.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, message: `Bohrpunkt von ${f.name} liegt in „${z.label}“.` });
 } else {
 const covered = kind.reach ? _wzOverlapDepth(f, z) : 0;
 if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, message: `${f.name} verdeckt „${z.label}“.` });
 const deep = (f.drillPoints || []).map(p => _wzInsideDepth(p.x, p.y, r)).filter(d => d > holeTol);
-if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length,
+if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, at: 'near',
 message: `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.` });
+}
+if (kind.blocks !== 'drill') {                                          // in the thing itself; a sofa stands in front and has no body in the wall
+const bad = (f.drillPoints || []).filter(_wzNoHole(f, z)), at = _wzInNiche(f, z) ? 'off' : 'in';
+const said = !input.holes && !kind.body && frameHits.some(h => h.zoneId === z.id && h.frameIds[0] === f.id);
+if (bad.length && !said) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, at, message: `Bohrpunkt von ${f.name} liegt ${WandZones.holeAt(at, z.label)}.` });
 }
 }
 }
@@ -312,7 +321,7 @@ const rail = !!(window.WandRail && WandRail.isRail(s)), hook = window.WandMounti
 return (frames || []).map(f => {
 const edgeOnly = rail || (window.WandExport && WandExport.hangs && WandExport.hangs(f, s || window.state)) ? true : window.WandHardware ? !WandHardware.hasDrillPoints(f, s) : false;   // no nail
 const mounts = edgeOnly ? [] : (f.mounts && f.mounts.length) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
-return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height,
+return { id: f.id, name: f.name || f.id, x: f.x, y: f.y, width: f.width, height: f.height, ...(!edgeOnly && WandZones.guessed(f, s) ? { guess: true } : {}),
 drillPoints: mounts.filter(m => Number.isFinite(m.x) && Number.isFinite(m.y))
 .map(m => ({ x: f.x + m.x, y: f.y + m.y - hook })) };
 });

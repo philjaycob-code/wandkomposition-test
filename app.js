@@ -285,6 +285,8 @@ if (window.WandHardware && !WandHardware.hasDrillPoints(f, s)) return [];
 return getFrameMounts(f);
 }
 function getFrameHoles(f, s = state) {
+if (window.WandRail && WandRail.isRail(s)) return [];               // on cords nothing is drilled for a picture (HK-4); the screws of a ledge are its own
+if (window.WandExport && WandExport.hangs && WandExport.hangs(f, s)) return [];      // its nail is in the wall, and nobody noted with which hook (HK-7)
 const hook = window.WandMounting ? WandMounting.hookCm(s) : 0, mounts = getFrameDrillMounts(f, s);
 return hook ? mounts.map(m => ({ ...m, y: m.y - hook })) : mounts;
 }
@@ -761,10 +763,11 @@ const pos = { ...r.pos };
 for (const id of new Set([...tied, ...moved])) pos[id] = k.pos[id];
 return { ...r, pos, violations: _legacyDeviations(pos), edge: k.edge, out: k.out, solved: true };
 }
+let _placed = false;      // every picture stands where it was reckoned with the windows (_asideUnderSlope): it may have grown over one, and which side of one it hung on before does not count
 function solveWithKiwi(moved, passThrough, now) {
 state.ui = state.ui || {};
-const orderFrom = moved.length ? (state.ui._lastSolvedPos || Object.fromEntries(_then.at)) : null;
-const r = WandSolver.solveInWall({ ...state, constraints: now.rules }, { movedFrameIds: moved, orderFrom, passThrough, hold: now.hold, from: [..._then.at.values()], ..._chosen(moved) });
+const orderFrom = _placed ? Object.fromEntries(state.frames.map(f => [f.id, { x: f.x, y: f.y }])) : moved.length ? (state.ui._lastSolvedPos || Object.fromEntries(_then.at)) : null;
+const r = WandSolver.solveInWall({ ...state, constraints: now.rules }, { movedFrameIds: moved, orderFrom, passThrough, hold: now.hold, from: [..._then.at.values()], overOwn: _placed, ..._chosen(moved) });
 state.ui._lastSolvedPos = r.pos;
 const violations = r.rejected.map(id => {
 const c = state.constraints.find(x => x.id === id);
@@ -1049,7 +1052,7 @@ else if (own && said.rules.length) { _heldShown = ''; sayHeld({ ...said, text: _
 const _dropOpenings = () => WandZones.list(state).filter(z => z.kind !== 'furniture' && WandZones.kindOf(z).blocks === 'frame');
 const _DROP_TOL = 0.05;
 const _DROP_DETOUR_CM = 30;
-function _nearestFree(moved, only, far = false, within = Infinity) {
+function _nearestFree(moved, only, far = false, within = Infinity, air = null) {
 const W = state.wall.width, H = state.wall.height, gap = WandHang.GAP_CM, zones = WandZones.list(state), E = 0.002;
 const ids = new Set(moved.map(f => f.id)), rest = state.frames.filter(f => !ids.has(f.id)), stairs = isStaircaseWall(), slope = !!(window.WandShape && WandShape.slope(state.wall));
 const blocked = zones.filter(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).reach).map(WandZones.expanded);
@@ -1060,7 +1063,7 @@ const heights = (dx, most) => {
 let lo = Math.max(yLo, -most), hi = Math.min(yHi, most);
 for (const f of slope || stairs ? moved : []) {
 const x = f.x + dx;
-if (slope) lo = Math.max(lo, WandShape.needY({ ...f, x }) - f.y);
+if (slope) lo = Math.max(lo, WandShape.needY({ ...f, x }, state.wall, air) - f.y);
 if (stairs) for (const p of [x, x + f.width / 2, x + f.width]) if (isXWithinStaircaseSegment(p)) hi = Math.min(hi, getYOnStaircaseSafetyLine(p) - f.height - f.y);
 }
 return [lo, hi];
@@ -1077,6 +1080,7 @@ const xs = new Map([[0, 0]]);
 if (only !== 'y') {
 for (const r of down) for (const x of [r[0], r[1]]) if (x >= xFrom - 1e-6 && x <= xTo + 1e-6) xs.set(Math.round(x * 1000), x);
 if (slope || stairs) for (let x = Math.ceil(xFrom); x <= xTo; x++) xs.set(x * 1000, x);
+if (slope && air !== null) for (const y of new Set([yHi, ...down.flatMap(r => [r[2], r[3]])])) for (const x of WandShape.between(moved[0].y + y, moved[0], air)) { const d = x - moved[0].x; if (d >= xFrom - 1e-6 && d <= xTo + 1e-6) xs.set('s' + d, d); }
 }
 let best = null;
 for (const dx of [...xs.values()].sort((a, b) => Math.abs(a) - Math.abs(b))) {
@@ -1103,7 +1107,7 @@ const wide = place([...blocked, ...apart], most);                               
 if (wide && wide.d <= 2 * gap) return wide;
 const near = place([...blocked, ...rest], most);
 if (wide && (!near || wide.d <= near.d + 2 * gap)) return wide;
-return near || place(blocked, most) || short;
+return near || place(blocked, most) || (air !== null && place(zones.filter(z => WandZones.kindOf(z).blocks === 'frame').map(WandZones.expanded), most)) || short;
 }
 function drawOrder(F = state.frames) {
 const home = !!(window.WandHome && WandHome.on());
@@ -1210,14 +1214,16 @@ function _ontoText(onto) {
 const ids = [...new Set(onto.map(q => q.id))], on = [...new Set(onto.map(q => WandChecks.called(q.zone.label)))];
 return `${_named(ids)} ${ids.length === 1 ? 'käme' : 'kämen'} auf ${on.length > 1 ? `${on.slice(0, -1).join(', ')} und ${on.at(-1)}` : on[0]} zu liegen.`;
 }
-function _refusedSize(f, back) {
+function _refusedSize(f, back, again = false) {
+if (!again) _refusedSize.aside = null;
 const { out } = applyAndCommit, far = k => q => Math.abs(q[k] - back.at.get(q.id)[k]) > 0.05, shoved = state.frames.filter(q => q.locked && q !== f && back.at.has(q.id) && (far('x')(q) || far('y')(q)));
 const onto = out.length || shoved.length || !window.WandSolver ? [] : WandSolver.shovedOn(state, [...back.at.values()]).filter(q => q.id !== f.id), onF = onto.map(q => getFrame(q.id));
 const none = !out.length && !shoved.length && !onto.length, up = q => { const p = back.at.get(q.id); return !!p && WandShape.over(q).cm > WandShape.over({ ...q, ...p }).cm + 0.05; };
 const above = !none || !window.WandShape ? [] : state.frames.filter(q => up(q) && (q !== f || (_underCeiling(back.at.get(f.id)) && _placeOn(f, true, true))));      // a rule brought it over the slope; the picture itself only where it had room under it
 const line = !none || above.length ? [] : applyAndCommit.line, onL = line.map(getFrame);      // a rule took it off the line of the staircase it is fixed to
 const off = none && !above.length && !line.length && _onWall(back.at.get(f.id)) && !_onWall(f) && f.width <= state.wall.width + 0.005 && f.height <= state.wall.height + 0.005;      // no rule sent it there, and it is not too large: the ledge it stands on holds it
-if (none && !above.length && !line.length && !off) return _heldAtEdge(f, back);
+if (above.length && !again && _asideUnderSlope(f, back)) return _refusedSize(f, back, true);
+if (none && !above.length && !line.length && !off) return _heldAtEdge(f, back, again);
 const under = off || above.includes(f), stand = under && !_placeOn(f, !off) ? _standsOn(f) : null;      // without the ledge there would be room
 const free = under ? _placeOn(f, !off) || _placeOn(f, !off, true) || f : f;      // where it would have to go; a rule kept it from that
 const W = state.wall, side = onL.length > 0 || Math.abs(free.x - f.x) > 0.05 || [...shoved, ...above].some(far('x')) || onF.some(far('x')) || out.some(id => { const q = getFrame(id); return q.x < -0.005 || q.x + q.width > W.width + 0.005; }), high = onL.length > 0 || Math.abs(free.y - f.y) > 0.05 || [...shoved, ...above].some(far('y')) || onF.some(far('y')) || out.some(id => { const q = getFrame(id); return q.y < -0.005 || q.y + q.height > W.height + 0.005; });
@@ -1229,6 +1235,60 @@ const fast = !out.length && !above.length ? [] : [...new Set(all.flatMap(WandRul
 sayHeld({ rules, text: `Das geht hier nicht: ${out.length || off ? `${_named(off ? [f.id] : out)} ${off || out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : above.length ? `${_named(above.map(q => q.id))} ${above.length === 1 ? 'käme' : 'kämen'} über die Schräge.` : onto.length ? _ontoText(onto) : line.length ? _fixedText(line) : `${_named(shoved.map(q => q.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${stand ? ` Das Bild steht auf ${WandChecks.called(stand.label)}.` : ''}${n ? ` ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` : ''}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
 return true;
 }
+_refusedSize.aside = null;
+function _asideUnderSlope(f, back, overOwn = false) {
+const W = state.wall, was = back.at;
+if (f.locked || !window.WandSolver || !WandSolver.isKiwiAvailable() || !state.frames.every(q => was.has(q.id))) return false;
+const rules = state.constraints.filter(c => c.enabled !== false && WandRules.frameIds(c).every(id => was.has(id)) && (c.priority <= 2 || _met(c, was))), from = [...was.values()];
+const { pos, out, degraded } = WandSolver.solveInWall({ ...state, frames: state.frames.map(q => (q === f ? { ...q, ...applyAndCommit.asked.get(q.id) } : { ...q, x: was.get(q.id).x, y: was.get(q.id).y })), constraints: rules }, { movedFrameIds: [f.id], hold: new Set(rules.map(c => c.id)), from, orderFrom: Object.fromEntries(was), overOwn }), no = () => !overOwn && _dropOpenings().length > 0 && _asideUnderSlope(f, back, true);
+if (degraded || (out && out.length)) return no();
+const base = new Map(state.frames.map(q => [q.id, { ...q, ...pos[q.id] }])), zones = _dropOpenings(), counts = q => _underCeiling(was.get(q.id));
+const holds = at => rules.every(c => _met(c, at)), high = at => [...at.values()].filter(q => counts(q) && WandShape.over(q).cm > 0.05);
+if (!holds(base)) return no();
+const tied = (k, id) => [...WandSolver.tied({ constraints: rules.filter(c => WandRules.axis(c, CT) === k) }, [id])];
+const fixed = (q, k) => q.locked || (q.staircaseLineLocked && isStaircaseWall()) || (k === 'y' && !!_standsOn(q));
+const may = q => {
+const w = { ...q, x: was.get(q.id).x, y: was.get(q.id).y, width: was.get(q.id).width, height: was.get(q.id).height }, b = base.get(q.id), ledge = _standsOn(q);
+return (_onWall(q) || !_onWall(b)) && (!ledge || (q.x + q.width / 2 >= ledge.x && q.x + q.width / 2 <= ledge.x + ledge.width)) && zones.every(z => { const r = WandZones.expanded(z); return _overlapDepth(q, r) <= Math.max(0, _overlapDepth(w, r), _overlapDepth(b, r)) + _DROP_TOL; });
+};
+const across = (q, p) => { const way = { x: Math.min(q.x, p.x), y: Math.min(q.y, p.y), width: q.width + Math.abs(q.x - p.x), height: q.height + Math.abs(q.y - p.y) }; return zones.some(z => _overlapDepth(way, z) > _DROP_TOL && !(_overlapDepth(q, z) > _DROP_TOL)); };
+const go = (at, k) => {
+const to = new Map(at), done = new Set();
+for (const q0 of high(at)) {
+if (done.has(q0.id)) continue;
+const group = tied(k, q0.id).map(id => at.get(id)), size = k === 'x' ? 'width' : 'height';
+for (const q of group) done.add(q.id);
+if (group.some(q => fixed(q, k))) return null;
+const tries = group.flatMap(q => [...(k === 'x' ? WandShape.between(q.y, q, 0).map((v, i) => (i ? Math.floor(v * 100 + 1e-6) : Math.ceil(v * 100 - 1e-6)) / 100) : [Math.ceil(WandShape.needY(q, W, 0) * 100 - 1e-6) / 100, W.height - q.height]), ...zones.map(WandZones.expanded).flatMap(z => [z[k] - q[size], z[k] + z[size]])].map(v => v - q[k])).sort((a, b) => Math.abs(a) - Math.abs(b));
+const by = tries.find(d => group.every(q => { const p = { ...q, [k]: q[k] + d }; return may(p) && !across(q, p) && (!counts(p) || !WandShape.over(p).cm); }));
+if (by === undefined) return null;
+for (const q of group) to.set(q.id, { ...q, [k]: q[k] + by });
+}
+return to;
+};
+const far = at => [...at.values()].reduce((sum, q) => sum + Math.hypot(q.x - base.get(q.id).x, q.y - base.get(q.id).y), 0);
+const good = at => !!at && !high(at).length && holds(at);
+let best = [go(base, 'x'), go(base, 'y')].filter(good).sort((p, q) => far(p) - far(q))[0] || null;
+if (!best) for (const id of new Set(high(base).map(q => q.id))) {
+const group = tied('y', id);
+if (group.some(i => fixed(base.get(i), 'y'))) continue;
+const room = Math.min(...group.map(i => W.height - base.get(i).height - base.get(i).y));
+for (let i = 1; i <= 40 && room > 0.05; i++) {
+const at = new Map(base); for (const j of group) at.set(j, { ...base.get(j), y: base.get(j).y + room * i / 40 });
+const to = high(at).length ? go(at, 'x') : at;
+if (good(to) && [...to.values()].every(q => may(q) && !across(base.get(q.id), { ...q, x: base.get(q.id).x })) && (!best || far(to) < far(best))) best = to;
+}
+}
+if (!best) return no();
+const now = { ...f }, typed = window.WandNail && WandNail._typed ? structuredClone(WandNail._typed) : null;
+back();                                                  // from the plan as it was, in one step
+Object.assign(f, now); if (typed) WandNail._typed = typed;
+for (const q of state.frames) { const p = best.get(q.id); q.x = p.x; q.y = p.y; }
+_placed = true;
+try { applyAndCommit([f.id]); } finally { _placed = false; }
+_refusedSize.aside = state.frames.filter(q => { const b = base.get(q.id); return Math.hypot(q.x - b.x, q.y - b.y) > 0.05; });
+return true;
+}
 function _windowInWay(f, was) {
 const to = window.WandSolver && WandSolver.isKiwiAvailable() ? _placeOn(f, _underCeiling(was.get(f.id))) : null;
 if (!to) return '';
@@ -1237,12 +1297,22 @@ const { pos } = WandSolver.solveKiwi({ ...state, frames: state.frames.map(q => (
 const on = Math.hypot(pos[f.id].x - to.x, pos[f.id].y - to.y) > 0.05 ? [] : WandSolver.shovedOn(state, from, pos).filter(q => q.id !== f.id);
 return on.length ? ` ${WandChecks.called(on[0].zone.label)} ist im Weg.` : '';
 }
-function _heldAtEdge(f, back) {
-const gave = _gaveAtEdge([f], back.at, new Map(state.frames.map(q => [q.id, { ...q }]))), n = gave.length;
-if (!n) return false;
-const where = window.WandShape && WandShape.slope(state.wall) && _aboveSlope(f) > -0.06 ? 'über die Schräge' : 'über den Rand der Wand', fast = [...new Set(gave.flatMap(WandRules.frameIds))].filter(id => id !== f.id && getFrame(id).locked), way = _windowInWay(f, back.at);
+function _windowsInWay(sized, was) {
+if (!window.WandSolver || !WandSolver.isKiwiAvailable()) return [];
+const rules = state.constraints.filter(c => c.enabled !== false && WandRules.frameIds(c).every(id => was.has(id)) && _met(c, was)), from = [...was.values()];
+const { pos } = WandSolver.solveKiwi({ ...state, constraints: rules }, { movedFrameIds: sized.map(f => f.id), passThrough: true, hold: new Set(rules.map(c => c.id)), from });
+return [...new Set(WandSolver.shovedOn(state, from, pos).filter(q => _overlapDepth(was.get(q.id), WandZones.expanded(q.zone)) > _DROP_TOL).map(q => q.zone))];
+}
+function _heldAtEdge(f, back, again = false) {
+const gave = _gaveAtEdge([f], back.at, new Map(state.frames.map(q => [q.id, { ...q }])));
+if (!gave.length) return false;
+const who = gave.out.length ? gave.out : [f.id], where = !gave.out.length && window.WandShape && WandShape.slope(state.wall) && _aboveSlope(f) > -0.06 ? 'über die Schräge' : 'über den Rand der Wand';
+if (where === 'über die Schräge' && !again && _asideUnderSlope(f, back)) return _refusedSize(f, back, true);
+const axes = gave.map(c => WandRules.axis(c, CT)), all = state.constraints.filter(c => c.enabled !== false && axes.includes(WandRules.axis(c, CT)) && WandRules.frameIds(c).every(id => back.at.has(id)) && _met(c, back.at)), tied = WandSolver.tied({ constraints: all }, [f.id]);
+const own = gave.filter(c => WandRules.referencesAny(c, [f.id])), rules = own.length ? own : all.filter(c => WandRules.referencesAny(c, [f.id])), n = rules.length;
+const fast = [...new Set((own.length ? own : all.filter(c => WandRules.referencesAny(c, tied))).flatMap(WandRules.frameIds))].filter(id => id !== f.id && getFrame(id).locked), way = _windowInWay(f, back.at);
 back();
-sayHeld({ rules: gave, text: `Das geht hier nicht: ${_named([f.id])} käme ${where}. ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(gave)}.${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
+sayHeld({ rules, text: `Das geht hier nicht: ${_named(who)} ${who.length === 1 ? 'käme' : 'kämen'} ${where}. ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
 return true;
 }
 function _putSizes(frames, put0, ids = some => some.map(f => f.id)) {
@@ -1266,7 +1336,8 @@ const pushed = Math.max(Math.abs(there.x - alone.x), Math.abs(there.y - alone.y)
 for (const [z, r] of zones) if (_overlapDepth(w, z) <= 0.05 && ((far(f) && _overlapDepth(there, r) > Math.max(0, _overlapDepth(w, r), _overlapDepth(f, r)) + 0.05)
 || (pushed && _overlapDepth(there, z) > Math.max(0, _overlapDepth(alone, z)) + 0.05))) all.push(['zone', f.id, z]);
 }
-for (const c of _gaveAtEdge(some.filter(f => !f.locked), was, new Map(state.frames.map(f => [f.id, { ...f, ...at[f.id] }])))) for (const f of some) if (WandRules.referencesAny(c, [f.id])) all.push(['edge', f.id]);
+for (const c of _gaveAtEdge(some.filter(f => !f.locked), was, new Map(state.frames.map(f => [f.id, { ...f, ...at[f.id] }])))) for (const f of some) if (WandSolver.tied(state, WandRules.frameIds(c)).has(f.id)) all.push(['edge', f.id]);
+if (all.some(q => q[0] === 'edge')) { const on = _windowsInWay(moved.map(getFrame), was); for (const q of all) if (q[0] === 'edge') q.also = on; }      // it is sent there because of a window: named as well
 return all;
 };
 const now = harm(frames);
@@ -1290,7 +1361,7 @@ _backOnWall(q, was);
 return q;
 }
 function _whyLeft(left, main) {
-const has = k => (left.why || []).filter(q => q[0] === k), on = [...new Set(has('zone').map(q => WandChecks.called(q[2].label)))], where = on.length > 1 ? `${on.slice(0, -1).join(', ')} oder ${on.at(-1)}` : on[0];
+const has = k => (left.why || []).filter(q => q[0] === k), on = [...new Set([...has('zone').map(q => q[2]), ...has('edge').flatMap(q => q.also || [])].map(z => WandChecks.called(z.label)))], where = on.length > 1 ? `${on.slice(0, -1).join(', ')} oder ${on.at(-1)}` : on[0];
 const edge = has('edge').length > 0, high = has('slope').length > 0, line = has('line').length > 0, locked = has('locked').length > 0 || !(edge || high || line || on.length), parts = [];
 if (main) return locked ? 'müsste sich ein gesperrtes Bild verschieben' : edge ? 'käme ein Bild über den Rand der Wand' : high ? 'käme ein Bild über die Schräge' : line ? 'müsste ein fixiertes Bild die Sicherheitslinie verlassen' : `käme ein Bild auf ${where} zu liegen`;
 if (locked) parts.push('sich sonst ein gesperrtes Bild verschieben müsste');
@@ -1306,26 +1377,22 @@ const _onWall = f => f.x >= -0.005 && f.y >= -0.005 && f.x + f.width <= state.wa
 const _whole = (f, cut) => _onWall(f) && !(cut && WandShape.over(f).cm);
 const _underCeiling = was => !!window.WandShape && !!WandShape.slope(state.wall) && !WandShape.over(was).cm;
 const _standsOn = f => (window.WandLedge ? WandLedge.holds(f, state) : null);
-function _placeOn(f, cut, off = false) {
+function _placeOn(f, cut, off = false, ok = () => true) {
 const W = state.wall, ledge = off ? null : _standsOn(f), low = W.height - f.height, x = Math.max(0, Math.min(f.x, W.width - f.width)), y = ledge ? ledge.y - f.height : Math.max(0, Math.min(f.y, low));
-const up = v => Math.ceil(v * 100 - 1e-6) / 100, side = v => { const [lo, hi] = WandShape.between(v, f.width); return lo > hi ? null : [x < lo ? up(lo) : x > hi ? -up(-hi) : x, v]; }, far = p => (p ? Math.hypot(p[0] - x, p[1] - y) : Infinity);
 const stairs = !!f.staircaseLineLocked && isStaircaseWall(), can = p => {
-if (!p) return null;
-const q = { ...f, x: p[0], y: p[1] };
+const q = { ...f, ...p };
 if (stairs) enforceStaircaseLineLock(q);
-return _whole(q, cut) && (!ledge || (q.x + q.width / 2 >= ledge.x && q.x + q.width / 2 <= ledge.x + ledge.width)) ? { x: q.x, y: q.y } : null;
+return _whole(q, cut) && ok(q) && (!ledge || (q.x + q.width / 2 >= ledge.x && q.x + q.width / 2 <= ledge.x + ledge.width)) ? { x: q.x, y: q.y } : null;
 };
-if (can([x, y])) return can([x, y]);
+if (can({ x, y })) return can({ x, y });
 if (!cut) return null;
-const down = ledge ? null : [x, up(Math.max(y, WandShape.ceilingY(W, x), WandShape.ceilingY(W, x + f.width)))], one = [down, side(y)].sort((p, q) => far(p) - far(q)).map(can).find(Boolean);
-if (one || ledge) return one || null;
 if (stairs) {                                            // its height comes from the line of the stairs: along that
-for (let d = 0.5; d < W.width; d += 0.5) for (const to of [x - d, x + d]) if (to >= 0 && to <= W.width - f.width && can([to, y])) return can([to, y]);
+const s = WandShape.nearest(f, 0, { at: y, ok: can });
+if (s) return can(s);
+for (let d = 0.5; d < W.width; d += 0.5) for (const to of [x - d, x + d]) if (to >= 0 && to <= W.width - f.width && can({ x: to, y })) return can({ x: to, y });
 return null;
 }
-let lo = y, hi = low;
-for (let i = 0; i < 60; i++) { const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3, wa = far(side(a)); if (wa === Infinity || wa > far(side(b))) lo = a; else hi = b; }
-return can(side(Math.min(low, up(hi)))) || can(side(low));
+return WandShape.nearest(f, 0, { at: ledge ? y : null, ok: can });
 }
 function _backOnWall(f, was) {
 if (f.locked || !_onWall(was)) return false;
@@ -1349,22 +1416,37 @@ showRuleToast(`Das geht hier nicht: ${WandChecks.called(f.name)} käme ${where}.
 return true;
 }
 function _gaveAtEdge(sized, was, at) {
-if (!window.WandHome || !WandHome.on()) return [];
+if (!window.WandHome || !WandHome.on()) return Object.assign([], { out: [] });
 const W = state.wall, near = (f, k) => { const q = at.get(f.id); if (q[k === 'x' ? 'width' : 'height'] > W[k === 'x' ? 'width' : 'height'] + 0.005) return false;      // larger than the wall: it keeps its place, no rule is to blame
 const low = k === 'x' ? q.x : q.y, high = k === 'x' ? W.width - q.x - q.width : W.height - q.y - q.height;
 return Math.min(low, high) < 0.06 || (_underCeiling(was.get(f.id)) && _aboveSlope(q) > -0.06 && !!_placeOn(q, true, true)); };
-return state.constraints.filter(c => c.enabled !== false && c.priority > 2 && WandRules.frameIds(c).every(id => was.has(id) && at.has(id)) && _met(c, was) && !_met(c, at)
-&& sized.some(f => _onWall(was.get(f.id)) && WandRules.referencesAny(c, [f.id]) && near(f, WandRules.axis(c, CT))));
+const lost = state.constraints.filter(c => c.enabled !== false && c.priority > 2 && WandRules.frameIds(c).every(id => was.has(id) && at.has(id)) && _met(c, was) && !_met(c, at));
+const own = lost.filter(c => sized.some(f => _onWall(was.get(f.id)) && WandRules.referencesAny(c, [f.id]) && near(f, WandRules.axis(c, CT))));
+if (!lost.length || own.length) return Object.assign(own, { out: [] });
+const free = _withoutEdges(sized, was, at), out = free ? WandSolver.leaves(WandSolver.room({ ...state, frames: free.map(f => ({ ...f, ...at.get(f.id) })) }, [...was.values()]), Object.fromEntries(free.map(f => [f.id, f]))) : [];
+if (!out.length) return Object.assign([], { out });
+const there = new Map(free.map(f => [f.id, f])), big = (f, k) => at.get(f.id)[k === 'x' ? 'width' : 'height'] > W[k === 'x' ? 'width' : 'height'] + 0.005;
+return Object.assign(lost.filter(c => { const k = WandRules.axis(c, CT), tied = WandSolver.tied(state, WandRules.frameIds(c)), F = sized.filter(f => tied.has(f.id)); return _met(c, there) && F.length > 0 && F.every(f => _onWall(was.get(f.id)) && !big(f, k)) && out.some(id => tied.has(id)); }), { out });
+}
+function _withoutEdges(sized, was, at) {
+if (!window.WandSolver || !WandSolver.isKiwiAvailable()) return null;
+const frames = state.frames.filter(f => was.has(f.id)).map(f => ({ ...f, ...at.get(f.id) })), from = [...was.values()], rules = state.constraints.filter(c => c.enabled !== false && WandRules.frameIds(c).every(id => was.has(id)) && _met(c, was)), s = { ...state, frames, constraints: rules };
+const { pos, degraded } = WandSolver.solveKiwi(s, { movedFrameIds: sized.filter(f => !f.locked).map(f => f.id), hold: new Set(rules.map(c => c.id)), from, orderFrom: Object.fromEntries(was) });
+return degraded || WandSolver.shovedOn(s, from, pos).length ? null : frames.map(f => ({ ...f, x: pos[f.id].x, y: pos[f.id].y }));
 }
 const _backText = moved => (!moved.length ? '' : moved.length === 1 ? `${WandChecks.called(moved[0].name)} ist etwas verschoben, damit das Bild an der Wand bleibt.` : `${_named(moved.map(f => f.id))} sind etwas verschoben, damit sie an der Wand bleiben.`);
 function _sizeText(f, moved) {
 const wide = f.width > state.wall.width + 0.005, tall = f.height > state.wall.height + 0.005, who = WandChecks.called(f.name);
 return wide || tall ? `${who} ist ${wide && tall ? 'grösser' : wide ? 'breiter' : 'höher'} als die Wand.`
-: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat unter der Schräge keinen Platz.` : _backText(moved ? [f] : []);
+: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat ${_placeOn({ ...f, staircaseLineLocked: false }, true, true) ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen Platz.` : _backText([...new Set([...(moved ? [f] : []), ...(_refusedSize.aside || [])])]);
 }
 function _saySized(f, moved, more) {
-const said = applyAndCommit.said, own = [_sizeText(f, moved), more].filter(Boolean);
-if (own.length) sayHeld({ rules: [], ...said, text: _andOver([...own, said && said.text].filter(Boolean).join(' ')) });
+const own = [_sizeText(f, moved), more].filter(Boolean);
+if (own.length) _sayWith(own.join(' '));
+}
+function _sayWith(msg) {
+const said = applyAndCommit.said;
+sayHeld({ rules: [], ...said, text: _andOver([msg, said && said.text].filter(Boolean).join(' ')) });
 }
 function _putType(frames, put, done) {
 const back = _noteFrames(), onWall = some => {
@@ -1503,6 +1585,7 @@ try { _applyAndCommit(movedFrameIds, passThrough, say); } finally { _meant = nul
 applyAndCommit.said = null;
 applyAndCommit.over = '';
 applyAndCommit.line = [];
+applyAndCommit.asked = new Map();
 function _applyAndCommit(movedFrameIds, passThrough, say) {
 const moved = [...new Set(Array.isArray(movedFrameIds) ? movedFrameIds : (movedFrameIds ? [movedFrameIds] : []))].filter(getFrame), movedSet = new Set(moved), step = _stepped();
 if (window.WandLedge) WandLedge.follow(state);          // pictures on a ledge that moved come along
@@ -1511,6 +1594,7 @@ const beside = moved.map(getFrame).filter(f => { const w = _then.at.get(f.id); r
 _toItsLine(moved.map(getFrame));
 if (!moved.some(id => _ksGrown(getFrame(id), _then.at.get(id)))) _withTheFixed(moved, _own(moved), id => _then.at.get(id));
 const asked = new Map(moved.map(id => { const f = getFrame(id); return [id, { x: f.x, y: beside.includes(id) ? _then.at.get(id).y : f.y }]; }));
+applyAndCommit.asked = asked;
 const hand = moved.length ? _own(moved) : _then.wall !== _wallSize() ? [] : state.frames.filter(f => { const t = _then.at.get(f.id); return t && Math.hypot(f.x - t.x, f.y - t.y) > 0.005; }).map(f => f.id);
 const { pos, violations, rejected, edge, out, stop, high, line, solved } = solve(moved, passThrough);
 for (const f of state.frames) {
@@ -3487,7 +3571,7 @@ const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(
 return `<p class="nail-line"><b>${name}:</b> ${L(x)} von links, ${L(state.wall.height - y)} ab Boden</p>
       <p class="nail-more">${L(real.width - x)} von rechts${WandShape.ceilingUnsure(real, x) ? '' : cut > 0.05 ? `, ${L(y - cut)} von der Schräge` : `, ${L(y)} von der Decke`}</p>`;
 }).join('') + (hook ? `<p class="nail-more">Bilderhaken ${WandUnits.formatLength(hook)} eingerechnet.</p>` : '') + (WandMounting.widthSaid() ? `<p class="nail-more">${escHtml(WandMounting.widthSaid())}</p>` : '');
-document.getElementById('fe-drill-info').innerHTML = (high && !(unknown && _asksForNail()) ? `<p class="nail-line">${escHtml(high)}</p>` : guess ? `<p class="nail-line">Aufhänger noch nicht gemessen, nur angenommen (~):</p>${drillHtml}` : unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml)
+document.getElementById('fe-drill-info').innerHTML = (WandExport.hangs(f, state) ? '<p class="nail-line">Hängt schon, kein Loch nötig.</p>' : high && !(unknown && _asksForNail()) ? `<p class="nail-line">${escHtml(high)}</p>` : guess ? `<p class="nail-line">Aufhänger noch nicht gemessen, nur angenommen (~):</p>${drillHtml}` : unknown ? `<p class="nail-line">${unknown}</p>` : drillHtml)
 + (WandExport.noDrill(f, state) ? `<p class="nail-line"><b>${WandExport.noDrillText({ noDrill: true })}</b></p>` : '');
 }
 const _FIGURES = { 'fe-width': 'width', 'fe-height': 'height', 'fe-x': 'x', 'fe-y': 'y' };
@@ -3875,9 +3959,9 @@ const up = WandChecks.hungOver([f], WandZones.list(state), q => !!(window.WandEx
 for (const text of WandChecks.hungOverTexts(up, () => 'Das Bild')) warnings.push({ severity: 'warning', text });
 for (const n of near) warnings.push({ severity: 'warning', text: `Zu nah an „${n.z.label}“.` });
 for (const h of frameHits) if (!up.some(u => u.z.id === h.zoneId) && (!soft || WandZones.list(state).find(z => z.id === h.zoneId).kind !== 'furniture')) warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
-for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt ${WandZones.kindOf(WandZones.list(state).find(z => z.id === h.zoneId)).body ? 'in' : 'zu nah an'} „${label(h)}“.` });
+for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt ${WandZones.holeAt(h.at, label(h))}.` });
 for (const h of cableHits) warnings.push({ severity: 'warning', text: `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.` });
-for (const h of drillHits) blockedAt.add(h.zoneId);
+for (const h of [...drillHits, ...frameHits]) blockedAt.add(h.zoneId);
 for (const h of cableHits) cableAt.add(h.zoneId);
 }
 if (window.WandSafety) {
@@ -6100,3 +6184,4 @@ window.fitView             = fitView;
 window.fitViewAnimated     = fitViewAnimated;
 window.populateTypeSelects = populateTypeSelects;
 init();
+document.addEventListener('DOMContentLoaded', () => render(), { once: true });

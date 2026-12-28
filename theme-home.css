@@ -328,6 +328,7 @@ html[data-app="home"] :is(#export-install-order, label[for="export-install-order
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+html[data-app="home"] #export-ps-format-rec { margin-bottom: 8px; }
 /* The printer test at 320 px: the words give way, not the figure ("100.6" was cut to "1"). */
 html[data-app="home"] #export-calib-overlay .form-grid { grid-template-columns: minmax(0, 1fr) auto; }
 html[data-app="home"] #export-calib-overlay .form-grid label { white-space: normal; }

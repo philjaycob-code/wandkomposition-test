@@ -390,7 +390,7 @@ paddingMm: WandExport.TILED_PADDING_MM,
 wallMm: null,
 });
 if (!pb) return;
-const bounds = pb.print;   // legacy shape consumed by estimateA4PageCount + recommendPrintShopFormat
+const bounds = pb.print;   // legacy shape consumed by estimateA4PageCount
 const est    = estimateA4PageCount(bounds);
 const infoEl = document.getElementById('export-tiled-pagecount');
 if (infoEl) {
@@ -399,9 +399,6 @@ const many = est.portrait.total > 24 || est.landscape.total > 24;
 infoEl.style.color = many ? '#e63946' : '#6c757d';
 infoEl.classList.toggle('is-many', many);                                        // the dark tone of Zuhause asks this, the colour above is inline
 }
-const recFmt = WandExport.recommendPrintShopFormat(bounds.widthMm, bounds.heightMm);
-const fmtEl  = document.getElementById('export-ps-format-rec');
-if (fmtEl) fmtEl.textContent = `Empfohlen: ${recFmt.id}${recFmt.landscape ? ' Querformat' : ' Hochformat'}  (${bounds.widthMm.toFixed(0)} × ${bounds.heightMm.toFixed(0)} mm inkl. Rand)`;
 }
 } catch(e) { /* silent */ }
 if (typeof WandExport._runPreflightForModal === 'function' &&
@@ -445,39 +442,24 @@ if (!pb) {
 section.style.display = 'none';
 return;
 }
-const customRollWidthMm = WandExport._readCustomRollWidthMm
-? WandExport._readCustomRollWidthMm() : NaN;
-let plan = null;
-try {
-plan = WandExport.planPrintStrategies(pb.print, {
-customRollWidthMm,
-workflow,
-});
-} catch (_) { /* swallow */ }
-let strategy = plan ? plan.recommended : null;
-if (plan && workflow === 'printshop') {
-const fmtId = document.getElementById('export-ps-format')?.value || 'auto';
-let selectedRollW = null;
-if (fmtId === 'ROLL_914')  selectedRollW = 914;
-else if (fmtId === 'ROLL_1067') selectedRollW = 1067;
-else if (fmtId === 'ROLL_CUSTOM' &&
-typeof WandExport.isValidCustomRollWidthMm === 'function' &&
-WandExport.isValidCustomRollWidthMm(customRollWidthMm)) {
-selectedRollW = customRollWidthMm;
-}
-if (selectedRollW != null) {
-const wantKind = pb.print.widthMm <= selectedRollW ? 'single-roll' : 'multi-strip-vertical';
-const match = plan.strategies.find(s =>
-s.rollWidthMm === selectedRollW && s.kind === wantKind);
-if (match) strategy = match;
-}
+let strategy = null, chosen = '', area = pb.print;
+if (workflow === 'printshop') {
+const fmtId = document.getElementById('export-ps-format')?.value || 'auto', auto = WandExport.printShopPlan(model), paper = fmtId === 'auto' ? auto : WandExport.printShopPlan(model, fmtId, WandExport._readCustomRollWidthMm());
+strategy = { label: auto.label, ...(paper && paper.layout ? { kind: 'multi-strip-vertical', strips: paper.layout.strips } : {}) };
+if (paper) { chosen = paper === auto ? '' : paper.label; if (paper.fits) area = { ...area, widthMm: paper.placement.widthCm * 10, heightMm: paper.placement.heightCm * 10 }; }
+const rec = document.getElementById('export-ps-format-rec');
+if (rec) rec.textContent = `Empfohlen: ${auto.label}`;
+} else {
+try { strategy = WandExport.planPrintStrategies(pb.print, { workflow }).recommended; } catch (_) { /* no line then */ }
 }
 const rendered = WandExport.renderPrintPreview({
 wallMm:      { widthMm: model.wall.widthMm, heightMm: model.wall.heightMm },
 zones:       model.zones || [],
 frames:      model.frames,
 printBounds: pb.print,
+paper: area,
 strategy,
+chosen,
 });
 body.innerHTML = rendered.svg;
 cap.innerHTML  = rendered.caption;

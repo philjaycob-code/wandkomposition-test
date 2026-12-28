@@ -23,8 +23,10 @@ let from = z.x;
 const free = [];
 for (const o of WandLedge.standing(z, s.frames.filter(o => o !== f))) { free.push([from, o.x - WandLedge.GAP_CM]); from = Math.max(from, o.x + o.width + WandLedge.GAP_CM); }
 free.push([from, z.x + z.width]);
-return free.filter(([a, b]) => b - a >= f.width - 1e-6).map(([a, b]) => ({ x: Math.max(a, Math.min(b - f.width, f.x)), y: z.y - f.height }));
-}).sort((p, q) => Math.hypot(p.x - f.x, p.y - f.y) - Math.hypot(q.x - f.x, q.y - f.y));
+const y = z.y - f.height, [lo, hi] = window.WandShape && WandShape.slope(s.wall) ? WandShape.between(y, f, 0, s.wall) : [-Infinity, Infinity], fits = free.filter(([a, b]) => b - a >= f.width - 1e-6).map(([a, b]) => [a, b - f.width]);
+const low = fits.map(([a, b]) => [Math.max(a, lo), Math.min(b, hi)]).filter(([a, b]) => a <= b);
+return (low.length ? low : fits).map(([a, b]) => ({ x: Math.max(a, Math.min(b, f.x)), y, high: !low.length }));
+}).sort((p, q) => p.high - q.high || Math.hypot(p.x - f.x, p.y - f.y) - Math.hypot(q.x - f.x, q.y - f.y));
 if (!spots.length) { out.full.push(f); continue; }
 f.x = spots[0].x; f.y = spots[0].y;
 out.placed.push(f);
@@ -77,7 +79,7 @@ if (n === 1) return [{ x: z.x + z.width / 2, y: z.y + down }];
 if (end == null || 2 * end >= z.width) return [];
 return Array.from({ length: n }, (_, i) => ({ x: z.x + end + i * (z.width - 2 * end) / (n - 1), y: z.y + down }));
 };
-WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)).map(z => ({ id: z.id, name: z.label, x: z.x, y: z.y, width: 0, height: 0, drillPoints: window.WandExport && WandExport.hangs && WandExport.hangs(z, s) ? [] : WandLedge.screws(z) }))
+WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)).map(z => ({ id: z.id, name: z.label, x: z.x, y: z.y, width: 0, height: 0, ledge: { width: z.width, height: z.height }, drillPoints: window.WandExport && WandExport.hangs && WandExport.hangs(z, s) ? [] : WandLedge.screws(z) }))
 .filter(f => f.drillPoints.length);
 WandLedge.SCREWS = 'Die Löcher der Bilderleiste sind nicht geprüft, die App kennt ihre Lage nicht: dort jede Stelle mit dem Ortungsgerät prüfen. Trag sie bei der Leiste ein, dann prüft die App sie mit.';
 WandLedge.notes = function (model, len) {

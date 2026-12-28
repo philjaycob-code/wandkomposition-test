@@ -38,7 +38,7 @@ const q = out.holes.length && WandHoles.slope(item, s), o = out.holes.length && 
 for (const h of out.holes) {
 if (q) h.findings.unshift(q);
 if (o) h.findings.unshift(o);
-if (!(h.left > 0.05 && h.right > 0.05 && h.floor > 0.05 && h.floor < s.wall.height - 0.05)) h.findings.unshift({ level: 'danger', reason: 'off-wall', zoneId: null, text: 'Das Loch liegt ausserhalb der Wand.' });
+if (!WandShape.onWall(h.left, s.wall.height - h.floor, { width, height: s.wall.height })) h.findings.unshift({ level: 'danger', reason: 'off-wall', zoneId: null, text: 'Das Loch liegt ausserhalb der Wand.' });
 }
 return out;
 };

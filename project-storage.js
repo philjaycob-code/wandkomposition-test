@@ -1061,6 +1061,11 @@ if (state.project.currentProjectId && !WandPlan.allowNewProject()) return false;
 const currentName = state.project.currentProjectName || 'Unbenanntes Projekt';
 const name = nameArg || prompt('Name für das Projekt:', currentName);
 if (name === null) return false; // cancelled
+if (state.project.currentProjectId) {
+if (WandAutosave.on() && WandProjects.hasUnsavedChanges() && !WandAutosave.now()) return false;
+WandMounting.clear(state);
+if (window.render) render();
+}
 const id = WandProjects._generateId();
 state.project.currentProjectId = id;
 state.project.currentProjectName = name.trim() || 'Unbenanntes Projekt';
