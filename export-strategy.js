@@ -169,18 +169,18 @@ reason:     `Komposition passt auf ein einzelnes ${sheet.id}-Blatt.`,
 });
 }
 strategies.push({
-id: 'tiled-a4',
-kind: 'tiled-fallback',
-label: 'A4-Schablone zum Zusammenkleben',
+id: 'plan-a4',
+kind: 'plan-fallback',
+label: 'Montageplan auf A4',
 pageWidthMm:  210,
 pageHeightMm: 297,
 landscape:    false,
-stripCount:   _estimateTileCount(W, H),
-seamCount:    Math.max(0, _estimateTileCount(W, H) - 1),
-overlapMm:    12,
-wasteMm2:     0,    // tiled output has no paper waste — every tile is used
+stripCount:   1,
+seamCount:    0,
+overlapMm:    0,
+wasteMm2:     0,
 warnings:     [],
-reason:       'Funktioniert immer — viele kleine A4-Seiten zusammenkleben.',
+reason:       'Geht bei jeder Wand und ohne Druckerei: jedes Loch mit seinen Massen, nicht in Originalgrösse.',
 });
 const ranked = [...strategies].sort(_rankCompare);
 return { recommended: ranked[0] || null, strategies: ranked };
@@ -192,22 +192,13 @@ warnings.push(`PDF-Seitenlänge ${pageHeightMm.toFixed(0)} mm überschreitet ${P
 }
 return warnings;
 }
-function _estimateTileCount(widthMm, heightMm) {
-const SAFE_W = 210 - 30; // 180
-const SAFE_H = 297 - 30; // 267
-const STEP_W = SAFE_W - 12;
-const STEP_H = SAFE_H - 12;
-const cols = Math.max(1, Math.ceil(widthMm  / STEP_W));
-const rows = Math.max(1, Math.ceil(heightMm / STEP_H));
-return cols * rows;
-}
 function _rankCompare(a, b) {
 const KIND_ORDER = {
 'single-roll':            0,
 'single-roll-rotated':    1,
 'multi-strip-vertical':   2,
 'sheet':                  3,
-'tiled-fallback':         4,
+'plan-fallback':          4,
 };
 const ka = KIND_ORDER[a.kind] ?? 99;
 const kb = KIND_ORDER[b.kind] ?? 99;

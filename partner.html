@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Nokkou für Shops und Marken – der Planer in deinem Design</title>
   <meta name="description" content="Für Shops und Marken, die Rahmen, Bilder oder Möbel verkaufen: der Bilderwand-Planer mit deinen Produkten, deinem Namen und deinen Farben.">
   <meta name="theme-color" content="#12472f">
@@ -14,13 +14,12 @@
   <link rel="stylesheet" href="start.css">
 </head>
 <body class="partner-page">
-<div class="dark-head">
-<header class="top">
-  <a class="brand" href="start.html"><img src="brand/mark.svg" alt="" width="34" height="34"><img class="word" src="brand/word-light.svg" alt="Nokkou" width="110" height="19"></a>
-  <nav aria-label="Seite"><a href="#lieferarten">Lieferarten</a><a href="#kontakt">Kontakt</a></nav>
+<header class="top bar">
+  <a class="brand" href="start.html" aria-label="Nokkou"><img src="brand/mark.svg" alt="" width="34" height="34"><span class="name"><img class="word" src="brand/word-light.svg" alt="Nokkou" width="110" height="19"></span></a>
+  <nav id="seite" popover aria-label="Seite"><div><a href="#lieferarten">Lieferarten</a><a href="#kontakt">Kontakt</a></div></nav>
   <a class="btn" href="start.html">Für zuhause</a>
+  <button class="bar-menu" type="button" popovertarget="seite" aria-label="Menü"><span></span></button>
 </header>
-</div>
 
 <main>
   <section class="partner-hero">
@@ -71,6 +70,7 @@
 <footer><span>Nokkou</span><a href="start.html">Für zuhause</a></footer>
 <script src="tenant.js"></script>
 <script src="brand.js"></script>
+<script src="start-head.js"></script>
 <script>
   // The address comes from one place (brand.js, WandBrand.contact); while it is empty the page says so honestly.
   (function () {

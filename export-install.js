@@ -126,7 +126,6 @@ const _ioAssumed = (marks, wire) => (marks.no ? { ...marks, no: marks.no.map(t =
 WandExport.noText = (r, t, stop) => (r.noFirst ? `Das Loch könnte ${t} liegen. ${r.noFirst}` : `Das Loch liegt ${t}.${stop ? ' Dort nicht bohren.' : ''}`);
 WandExport.risky = r => !!(r.no || r.cable || r.flue);
 WandExport.riskLabel = r => (r.no ? r.noFirst || 'Hier darf kein Loch sein' : r.cable && r.flue ? 'Leitung und Kaminzug möglich: zuerst klären' : r.cable ? 'Leitung möglich: zuerst prüfen' : r.flue ? 'Kaminzug möglich: zuerst klären' : '');
-WandExport.riskTexts = r => [...(r.no || []).map(t => WandExport.noText(r, t)), ...(r.cable ? [`Hier könnte eine Leitung liegen (${r.cable}).`] : []), ...(r.flue ? [WandZones.flueText(r.flue)] : [])];
 WandExport.risks = function (rows) {
 const out = new Map();
 for (const r of rows) if (WandExport.risky(r)) { const k = r.ledge ? `${r.frameId}:${r.hole}` : r.frameId, was = out.get(k) || {}, cables = [...new Set([...(was.cables || []), ...(r.cables || [])])]; out.set(k, { frameId: r.frameId, ...(r.no || was.no ? { no: [...new Set([...(was.no || []), ...(r.no || [])])] } : {}), ...(r.noFirst ? { noFirst: r.noFirst } : {}), ...(cables.length ? { cable: cables.join(', '), cables } : {}), flue: r.flue || was.flue }); }

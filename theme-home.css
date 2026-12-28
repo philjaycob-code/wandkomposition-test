@@ -51,6 +51,7 @@ html[data-app="home"] {
   --warn-bg: #fff0cc; --warn-ink: #7a4b00; /* something still open */
   --on-loud: #141a16;      /* text on the red and the yellow, the same in every tone */
   --ok: #1e6b32;           /* a check that passed */
+  --glow-warn: #f08a24; --warn-sign: #f3962b; --warn-sign-line: #402800;      /* something to look at before drilling (home-warn.js): the glow, the small sign and its line */
   --glow: #1f8a56; --glow-mid: #d9f5e4; --glow-dark: #9fe0bb;      /* the soft glow around what is chosen on a light, a middle and a dark wall (home-glow.js); the wall is the same in both tones */
 
   --bg: var(--shell);
@@ -287,7 +288,7 @@ html[data-app="home"] .safety-more summary { color: var(--text-muted); }
 html[data-app="home"] .vc-bar { margin-bottom: var(--s5); }
 html[data-app="home"] .vc-card .btn { margin-top: var(--s2); }
 
-/* "Plan zum Aufhängen" (home-export.js): three ways first, all formats one tap away in the same window. */
+/* "Plan zum Aufhängen" (home-export.js): its ways first, all formats one tap away in the same window. */
 html[data-app="home"] .export-modal .print-header { flex-wrap: wrap; }
 html[data-app="home"] .export-modal .print-header h1 i { font-family: var(--font-accent); font-weight: var(--accent-weight); letter-spacing: -0.02em; word-spacing: 0; }
 html[data-app="home"] #ways-back { flex: 1 0 100%; width: fit-content; padding-top: 0; }
@@ -319,21 +320,19 @@ html[data-app="home"] .ways-notes ul { margin: 0; padding-left: 18px; }
 html[data-app="home"] .ways-list { list-style: none; margin: var(--s4) 0 var(--s3); padding: 0; border-top: 1px solid var(--hair); }
 html[data-app="home"] .way { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 11px 0; border-bottom: 1px solid var(--hair); }
 html[data-app="home"] .way-icon { width: 64px; height: 48px; padding: 5px 8px; box-sizing: border-box; border-radius: 10px; background: var(--quiet); }
-html[data-app="home"] .way-icon .hole { stroke: #c22a12; }
 html[data-app="home"] .way-text h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 html[data-app="home"] .way-text p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 html[data-app="home"] .way .btn { min-height: 40px; padding-inline: 14px; }
 /* The numbers are always those of the list in the app: from the left (export-install.js). */
 html[data-app="home"] :is(#export-install-order, label[for="export-install-order"]) { display: none; }
-/* Only what the chosen format uses (export-modal.js reads the same fields; a hidden one keeps its value). */
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
-html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+/* The template is drawn only for the print shop. */
+html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="printshop"]:checked)) #export-print-preview { display: none !important; }
 html[data-app="home"] #export-ps-format-rec { margin-bottom: 8px; }
-/* The printer test at 320 px: the words give way, not the figure ("100.6" was cut to "1"). */
-html[data-app="home"] #export-calib-overlay .form-grid { grid-template-columns: minmax(0, 1fr) auto; }
-html[data-app="home"] #export-calib-overlay .form-grid label { white-space: normal; }
-html[data-app="home"] #export-calib-overlay .form-grid input { flex: none; }
+/* The formats behind the link are of one height, whatever is chosen (on a high screen the print shop needs more than the table): what the table fills, the print shop scrolls. The buttons stay at the foot. */
+html[data-app="home"] .export-modal[data-view="more"]:has(.export-workflow-card:not([style*="none"]) [value="printshop"]) { display: flex; flex-direction: column; height: min(92vh, 936px); }
+html[data-app="home"] .export-modal[data-view="more"] > * { flex: none; }
+html[data-app="home"] .export-modal[data-view="more"] .export-actions { margin-top: auto; }
+html[data-app="home"] .export-print-preview-caption .ep-row { white-space: normal; }
 
 /* Projects: the same dialog as all others. */
 html[data-app="home"] .pm-modal { border-radius: 26px; padding: 28px; max-width: 720px; box-sizing: border-box; overflow-y: auto; }
@@ -671,7 +670,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] #wall-svg[data-beyond] { overflow: visible; }      /* only while it glides (home-full.js _beyond): its box is seen smaller than the screen then. .svg-wrapper and .canvas-area still end where the wall's area ends */
   html[data-app="home"] #wall-svg g[data-frame-id][data-passing]:not(.is-lifted) { filter: none; }      /* out of sight at the end of the glide (WandWallPhoto.pass) */
   html[data-app="home"] #wall-svg .wall-board[data-passing] { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)); }
-  html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
+  html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .warn-sign, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map) { display: none !important; }
   html[data-app="home"] :is(.app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 
@@ -862,6 +861,9 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .hs-pool .image-strip-header { display: flex; justify-content: flex-end; }
   html[data-app="home"] .hs-pool .image-strip-scroll { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; overflow: visible; flex: none; }
   html[data-app="home"] .hs-pool .image-asset-card { width: auto; min-width: 0; }
+  /* Only the cards in sight are worked out (300 photos are 6700 elements). Their height is known before: a square picture, 3 px, the stars; so nothing jumps while scrolling. */
+  html[data-app="home"] .hs-pool .image-strip-scroll { --cols: 3; container-type: inline-size; }
+  html[data-app="home"] .hs-pool .image-asset-card { content-visibility: auto; contain-intrinsic-block-size: calc((100cqw - (var(--cols) - 1) * 10px) / var(--cols) + 27px); }
   html[data-app="home"] .hs-pool .image-strip-scroll > :not(.image-asset-card) { grid-column: 1 / -1; }
   html[data-app="home"] .hs-pool .image-strip-header { border: 0; }
   html[data-app="home"] .hs-pool .image-asset-thumb { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
@@ -909,7 +911,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] body[data-home-sheet-size="large"] #home-sheet { height: auto; }
   html[data-app="home"] body[data-home-view="start"][data-home-sheet="none"] #home-ask:not(:empty) { max-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
   html[data-app="home"] .home-sheet-grab { display: none; }
-  html[data-app="home"] .hs-pool .image-strip-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] .hs-pool .image-strip-scroll { --cols: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-app="home"] .hs-sizes { grid-template-columns: repeat(3, 1fr); }
   /* "Ideen" without tabs: both parts under each other, the cards wrap */
   html[data-app="home"] #home-sheet[data-kind="ideas"] { --ideas-h: 224px; height: auto; }
@@ -1208,6 +1210,54 @@ html[data-app="home"] .level-done { min-height: 52px; min-width: 160px; }
   html[data-app="home"] .level-done { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .level-bubble { transition: none; } }
+
+/* Job 38: warnings on the wall (home-warn.js): glow, small sign, the button with the number, the page with every reason */
+html[data-app="home"] #wall-svg .wall-glow.wall-glow.is-warn { color: var(--glow-warn); }
+html[data-app="home"] .warn-sign circle { fill: var(--warn-sign); stroke: var(--warn-sign-line); stroke-width: 1; }
+html[data-app="home"] .warn-sign path { fill: none; stroke: var(--warn-sign-line); stroke-width: 1.9; stroke-linecap: round; }
+html[data-app="home"] #home-warn { position: fixed; z-index: 77; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 60px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); font: 500 15px/1 inherit; font-family: inherit; box-shadow: 0 2px 10px rgba(20, 26, 22, 0.18); cursor: pointer; }
+html[data-app="home"] #home-warn[hidden] { display: none; }
+html[data-app="home"] #home-warn svg { color: var(--glow-warn); flex: none; }
+html[data-app="home"] #home-warn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+html[data-app="home"]:is(.is-hanging) #home-warn { display: none; }
+html[data-app="home"] #warn-page { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 32px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); overflow: hidden; }
+html[data-app="home"] #warn-page[open] { display: flex; flex-direction: column; }
+html[data-app="home"] #warn-page::backdrop { background: rgba(20, 26, 22, 0.45); }
+html[data-app="home"] #warn-page header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px 20px; }
+html[data-app="home"] #warn-page h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; outline: none; }
+html[data-app="home"] #warn-page header .btn { min-height: 44px; white-space: nowrap; }
+html[data-app="home"] .warn-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+html[data-app="home"] .warn-body > svg { flex: none; overflow: visible; width: calc(100% - 40px); height: 26%; margin: 0 20px 8px; }
+html[data-app="home"] .wm-wall { fill: var(--prev-wall); }
+html[data-app="home"] .wm-thing { fill: var(--line-strong); opacity: 0.6; }
+html[data-app="home"] .wm-pic { fill: var(--raised); stroke: var(--secondary); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+html[data-app="home"] :is(.wm-pic, .wm-thing).is-on { fill: var(--glow-warn); opacity: 1; }
+html[data-app="home"] .warn-body text { fill: var(--on-loud); font-weight: 500; }
+html[data-app="home"] .warn-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+html[data-app="home"] .warn-list h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 500; color: var(--secondary); }
+html[data-app="home"] .warn-list ul { list-style: none; margin: 0; padding: 0; }
+html[data-app="home"] .warn-list li + li { border-top: 1px solid var(--hair); }
+html[data-app="home"] .warn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; }
+html[data-app="home"] button.warn-row { cursor: pointer; }
+html[data-app="home"] .warn-row span { min-width: 0; overflow-wrap: anywhere; }
+html[data-app="home"] .warn-row svg { flex: none; transform: rotate(-90deg); color: var(--secondary); }
+html[data-app="home"] :is(.warn-note, .warn-none) { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
+html[data-app="home"] #home-warn[data-done] { background: var(--fill); color: var(--on-fill); padding: 0 16px; white-space: nowrap; }
+html[data-app="home"] #home-warn[data-done] svg { display: none; }
+html[data-app="home"] .warn-list li:not(.warn-sure) { display: flex; align-items: center; gap: 12px; }
+html[data-app="home"] .warn-list li > .warn-row { flex: 1; min-width: 0; }
+html[data-app="home"] .warn-list li > .home-link { flex: none; min-height: 44px; padding: 8px; white-space: nowrap; }
+html[data-app="home"] .warn-sure { padding: 12px 0; } html[data-app="home"] .warn-sure p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+html[data-app="home"] .warn-sure p b { display: block; font-weight: 500; } html[data-app="home"] .warn-sure div { display: flex; justify-content: flex-end; gap: 8px; } html[data-app="home"] .warn-sure .btn { min-height: 44px; white-space: nowrap; }
+html[data-app="home"] #warn-page footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hair); }
+html[data-app="home"] #warn-page footer p { flex: 1 1 auto; margin: 0; font-size: 15px; } html[data-app="home"] #warn-page footer .btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 600px) { html[data-app="home"] #warn-page footer p { flex-basis: 100%; } html[data-app="home"] #warn-page footer .btn { flex: 1 1 0; } }
+@media (max-width: 600px) { html[data-app="home"] #warn-page { width: 100vw; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } }
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-app="home"] #warn-page { width: min(860px, 100vw); height: 100dvh; border-radius: 0; }
+  html[data-app="home"] .warn-body { flex-direction: row; }
+  html[data-app="home"] .warn-body > svg { width: 38%; height: auto; margin: 0 0 16px 20px; }
+}
 
 /* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the bottom of the wall's area */
 html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it */
@@ -1583,6 +1633,12 @@ html[data-app="home"] .hc-pic[aria-pressed="true"] { color: var(--ink); font-wei
 html[data-app="home"] .hc-pic:focus-visible { outline-offset: 2px; }
 html[data-app="home"] .hc-pic.is-all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 88px; height: 126px; padding: 0 8px; border-radius: 12px; background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: 400 14px/17px var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; }
 html[data-app="home"] .hc-pic.is-all svg { width: 22px; height: 22px; margin: 0; }
+/* "Fest": what holds the picture, one line each with its way out (job 35). */
+html[data-app="home"] #home-card #hc-gaps { display: none; }      /* the fixed distances stand under "Fest" with everything else */
+html[data-app="home"] .hc-ties { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+html[data-app="home"] .hc-ties li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font: 400 14px/1.35 var(--font-ui); color: var(--ink); }
+html[data-app="home"] .hc-ties li > span { min-width: 0; overflow-wrap: anywhere; }
+html[data-app="home"] .hc-ties .btn { flex: none; min-width: 116px; min-height: 44px; margin: 0; padding: 0 12px; justify-content: center; white-space: nowrap; }
 html[data-app="home"] .hc-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px; }
 html[data-app="home"] .hc-places .btn { min-width: 0; min-height: 48px; margin: 0; padding: 0 8px; white-space: nowrap; justify-content: center; }
 html[data-app="home"] #hc-across:not([hidden]) { display: contents; }
@@ -1823,6 +1879,8 @@ html[data-app="home"] #wall-svg .wall-glow.on-mid { color: var(--glow-mid); }
 html[data-app="home"] #wall-svg .wall-glow.on-dark { color: var(--glow-dark); }
 /* Its wide shadow would lie on the glow and swallow it on a middle wall; the narrow one keeps it on the wall. */
 html[data-app="home"] #wall-svg g:is([data-frame-id], [data-was-frame]).is-chosen:not(.is-lifted) { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28)); }
+/* A picture is pulled: only what is in the hand has a shadow (owner, "Flach"). Each shadow is two blurs of the browser, and all of them were drawn again at every step. */
+html[data-app="home"] #wall-svg[data-hand] g:is([data-frame-id], [data-was-frame]):not(.is-lifted) { filter: none; }
 /* Several chosen: a small tick in each; the empty circle only before the first one. */
 html[data-app="home"] #wall-svg .select-tick circle { fill: var(--blue); stroke: var(--on-fill); stroke-width: 1.2; }
 html[data-app="home"] #wall-svg .select-tick path { fill: none; stroke: var(--on-fill); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1894,11 +1952,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --bad: #b3261e; --bad-bg: #ffe9e4; --warn-bg: #fff0cc; --warn-ink: #7a4b00; --ok: #1e6b32;
     --warning-text: #7a4f00; --surface-soft: initial; --border-soft: initial; }
   /* Light notes that keep their light ground (the script or the shared sheet writes it): the words on them stay dark (T2, N4). */
-  html[data-app="home"][data-tone="dark"] #export-calib-result[style*="background"] { color: #141a16; }      /* only with its light ground: "Bitte gültige Messwerte eingeben." has none (re-audit of 4640050, F1) */
-  html[data-app="home"][data-tone="dark"] #export-calib-overlay .print-content > p[style*="5f6670"] { color: var(--text-muted) !important; }
   html[data-app="home"][data-tone="dark"] .export-warning { --warning-text: #7a4f00; }
-  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount { color: var(--text-muted) !important; }
-  html[data-app="home"][data-tone="dark"] #export-tiled-pagecount.is-many { color: var(--bad) !important; }
   /* Fixed colours in areas the dark tone did not know (T3 to T8, N1, N2, N5 to N7). */
   html[data-app="home"][data-tone="dark"] :is(#zone-kind-select, #datum-kind-select) { background: var(--raised); }
   html[data-app="home"][data-tone="dark"] :is(.rail-sheet-warn, .rail-load-line.is-over, .fte-hw-note) { color: var(--warn-ink); }

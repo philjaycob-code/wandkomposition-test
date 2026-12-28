@@ -438,6 +438,30 @@ if (!head) return false;
 const text = new TextDecoder('latin1').decode(await head.arrayBuffer()), word = w => new RegExp([...w].join('\\0?'));      // a name in a profile has two bytes per letter
 return word('Display P3').test(text) || (/ICC_PROFILE\0|iCCP|cICP|ICCP|colr/.test(text) && !word('sRGB').test(text));
 }
+async function isSolid(url) {
+const head = _heads.get(url), type = typeOf(url);
+if (!head) return false;
+if (/^image\/(jpeg|heic|heif)$/.test(type)) return true;
+const b = new Uint8Array(await head.arrayBuffer()), v = new DataView(b.buffer), word = at => String.fromCharCode(...b.subarray(at, at + 4));
+if (b.length < 32) return false;
+if (type === 'image/webp') {                             // plain VP8 has no transparency, the two others say so in one bit
+const kind = word(12);
+return word(8) === 'WEBP' && (kind === 'VP8 ' || (kind === 'VP8X' && !(b[20] & 16)) || (kind === 'VP8L' && !(b[24] & 16)));
+}
+if (type === 'image/png') {
+if (word(12) !== 'IHDR' || b[25] & 4) return false;
+for (let at = 8; at + 8 <= b.length; at += v.getUint32(at) + 12) { const kind = word(at + 4); if (kind === 'IDAT') return true; if (kind === 'tRNS') return false; }
+return false;                                          // the picture itself begins farther on: not known
+}
+if (type === 'image/avif') {                             // transparency is a second picture, named in the list of its parts
+for (let at = 0; at + 8 <= b.length; at += v.getUint32(at)) {
+const size = v.getUint32(at);
+if (size < 8) return false;
+if (word(at + 4) === 'meta') return at + size <= b.length && !new TextDecoder('latin1').decode(b.subarray(at, at + size)).includes('auxC');
+}
+}
+return false;
+}
 async function preloadProjectImages(frames) {
 const imageIds = new Set();
 for (const f of (frames || [])) {
@@ -463,6 +487,7 @@ getImageObjectUrl,
 getCachedObjectUrl,
 typeOf,
 isWide,
+isSolid,
 revokeImageObjectUrl,
 revokeAllObjectUrls,
 preloadProjectImages,

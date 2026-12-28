@@ -110,32 +110,6 @@ clearHistoryQuiet();
 if (typeof saveToHistory === 'function') saveToHistory();
 if (typeof render === 'function') render();
 },
-seedExportSmokeTileEdgeWarning() {
-ensureNamespace();
-state.wall = { ...(state.wall || {}), width: 200, height: 150 };
-state.frames = [{
-id:          'f-edge',
-name:        'Edge Frame',
-x:           0,
-y:           5,
-width:       30,
-height:      15,
-color:       '#4361ee',
-orientation: 'landscape',
-shape:       'rectangle',
-frameTypeId: null,
-mountOffset: 5,
-mounts:      [{ x: 13.8, y: 5 }],
-hardware:    { type: 'custom-points', dropCm: null, insetCm: null, measured: true, measuredUnderLoad: false },
-}];
-state.selectedFrameId = null;
-state.selectedFrameIds = new Set();
-state.nextFrameId = 2;
-state.violations = [];
-clearHistoryQuiet();
-if (typeof saveToHistory === 'function') saveToHistory();
-if (typeof render === 'function') render();
-},
 buildExportModel() {
 ensureNamespace();
 const warnings = [];

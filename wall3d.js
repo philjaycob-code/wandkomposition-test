@@ -19,7 +19,6 @@ const ia = img.width / img.height, a = w / h;
 tex.repeat.set(1, 1); tex.offset.set(0, 0);
 if (ia > a) { tex.repeat.x = a / ia; tex.offset.x = (1 - tex.repeat.x) / 2; }
 else { tex.repeat.y = ia / a; tex.offset.y = (1 - tex.repeat.y) / 2; }
-tex.needsUpdate = true;
 }
 function seeded(str) {
 let h = 2166136261;

@@ -45,6 +45,7 @@ p.fails = (p.fails || 0) + 1;
 const ms = AGAIN[Math.min(p.fails, AGAIN.length) - 1];
 p.again = performance.now() + ms;
 if (p.fails < AGAIN.length) setTimeout(() => { if (all.get(original) === p) queue(original, p); }, ms);
+came(original, p);
 if (p.url) redraw();                                            // a copy too small for what is seen now: the original instead
 }
 const barred = p => performance.now() < (p.again || 0);
@@ -53,7 +54,13 @@ if (p.queued) { if (soft && !p.soft) { p.soft = true; next(); } return; }
 p.queued = true; p.soft = !!soft;
 line.push([original, p]); next();
 }
-const hanging = () => [...document.querySelectorAll('#wall-svg image')].map(e => ({ e, href: e.getAttribute('href') }));
+const lates = new Map();                      // small picture → original of the photos that are `late`
+const hanging = () => [...document.querySelectorAll('#wall-svg image')].map(e => { const href = e.getAttribute('href'); return { e, href: lates.get(href) || href }; });
+function came(original, p) {
+if (!p.late) return;
+const was = p.late; p.late = null; lates.delete(was);
+for (const e of document.querySelectorAll('#wall-svg image')) if (e.getAttribute('href') === was) e.setAttribute('href', p.url || original);
+}
 function needed(original, p) {
 const a = document.getElementById('svg-wrapper').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
 return Math.max(0, ...hanging().filter(q => q.href === original || (p.url && (q.href === p.url || q.href === p.small))).map(q => q.e.getBoundingClientRect())
@@ -73,7 +80,7 @@ if (all.get(original) !== p) return;
 }
 const base = pick(p, p.base);
 if (!base) {                                                   // a copy that has become too small goes, the original stays
-p.whole = true;
+p.whole = true; came(original, p);
 if (p.url) { old.push(p.url); p.url = p.img = null; redraw(); }
 if (!p.small && Math.max(p.w, p.h) > LIGHT) {                 // it is passed in a glide as well
 const from = img || await load(original);
@@ -91,6 +98,7 @@ if (edge > (p.edge || 0)) {
 const had = p.edge;
 await make(original, p, edge, img || await load(original));
 if (all.get(original) !== p) return;
+came(original, p);
 if (had && had !== p.edge) redraw();
 }
 if (need <= p.edge + 1) return;
@@ -149,13 +157,17 @@ const wall = document.getElementById('svg-wrapper'), W = wall.clientWidth, H = w
 let p = all.get(original);
 if (p && p.whole) return original;
 if (!W || !H) return (p && p.url) || original;                 // the wall is not on screen: nothing to go by
-if (!p) all.set(original, p = { boxes: [], base: 0 });
+if (!p) {
+const q = p = { boxes: [], base: 0, solid: AS[WandLocalImages.typeOf(original)] === 'image/jpeg' };
+all.set(original, q);
+if (!q.solid) WandLocalImages.isSolid(original).then(yes => { q.solid = yes; }, () => {});
+}
 if (p.full && !same(p.at, k)) p.full = null;                   // the wall is at another size: the copy again, until it rests
 if (!p.thumb && !p.url && frame && (p.thumb = preview(frame))) p.hold = held(p.thumb);
 const whole = Math.min(W / state.wall.width, H / state.wall.height), s = Math.max(Math.min((W - 150) * k / w, (H - 60) * k / h, whole * 8), whole) * dpr / k, box = [w * s, h * s];
 if (p.w) p.base = Math.max(p.base, long(p, ...box));
 else if (!p.boxes.some(b => b[0] >= box[0] - 0.5 && b[1] >= box[1] - 0.5)) p.boxes.push(box);
-if (!p.url) { if (!barred(p)) queue(original, p); return original; }
+if (!p.url) { if (!barred(p)) queue(original, p); return p.late || original; }
 const soft = long(p, w, h) * dpr > p.edge + 1;
 if (soft && (p.full || barred(p))) return original;
 if (soft) queue(original, p, true);
@@ -186,9 +198,11 @@ const m = e.getCTM(), box = [n(e, 'x') * m.a + m.e, n(e, 'y') * m.d + m.f, n(e, 
 const px = (p.w ? long(p, box[2], box[3]) : Math.max(box[2], box[3])) * dpr, first = begins(...box);
 if (first && px * k > SMALL + 1) continue;                    // large on the screen now
 const enough = p.small && p.edge > STEPS[0] && px <= SMALL + 1;
-if (!enough && !gone(...box)) continue;
-const light = p.small || (AS[WandLocalImages.typeOf(href)] === 'image/jpeg' && p.thumb) || (first ? '' : CLEAR);
+const away = gone(...box), late = k > 1.05 && !away && !p.url;
+if (!enough && !away && !late) continue;
+const light = p.small || (p.solid && p.thumb) || (first || late ? '' : CLEAR);
 if (!light) continue;
+if (late && !p.whole && !barred(p)) { p.late = light; lates.set(light, href); queue(href, p, true); e.setAttribute('href', light); continue; }
 if (!enough) e.dataset.own = href;
 e.setAttribute('href', light);
 }
@@ -196,7 +210,7 @@ e.setAttribute('href', light);
 function forget(original) {
 const p = all.get(original);
 if (!p) return;
-all.delete(original);
+all.delete(original); lates.delete(p.late);
 for (const u of [p.url, p.small]) if (u) URL.revokeObjectURL(u);
 }
 const api = { KEEP: 40, url, forget, pass };

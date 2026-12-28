@@ -132,7 +132,7 @@ return `<i class="hc-prev" aria-hidden="true" style="--col:${colour};--paper:${m
 WandCard.SUBS = {
 bild: [['museum', 'Museum'], ['fotos', 'Deine Fotos']],
 rahmen: [['leiste', 'Leiste'], ['mat', 'Passepartout'], ['groesse', 'Grösse'], ['form', 'Form']],
-lage: [['abstand', 'Abstände'], ['mitte', 'Bildmitte'], ['ausrichten', 'Ausrichten']],
+lage: [['abstand', 'Abstände'], ['mitte', 'Bildmitte'], ['ausrichten', 'Ausrichten'], ['fest', 'Fest']],
 };
 WandCard.sub = { bild: 'museum', rahmen: 'leiste', lage: 'abstand' };
 WandCard.showSub = function (tab, id) {
@@ -428,6 +428,42 @@ WandCard.measured = function () {                       // the hint has done its
 try { localStorage.setItem(WandCard.SEEN_KEY, '1'); } catch { /* private mode */ }
 document.getElementById('hc-hint')?.remove();
 };
+WandCard._ties = function (f) {
+const group = getGroupForFrame(f.id), guide = l => (state.guides || []).find(g => g.id === l.guideId);
+return [
+{ do: 'lock', text: f.locked ? 'Gesperrt: Das Bild bleibt, wo es ist.' : 'Das Bild lässt sich verschieben.', way: f.locked ? 'Entsperren' : 'Sperren', icon: f.locked ? 'unlock' : 'lock' },
+...(group ? [{ do: 'group', id: group.id, text: `Gehört zur Gruppe „${group.name}“.`, way: 'Auflösen' }] : []),
+...(group && group.locked ? [{ do: 'group-lock', id: group.id, text: `Die Gruppe „${group.name}“ ist gesperrt.`, way: 'Entsperren', icon: 'unlock' }] : []),
+...(state.constraints || []).filter(c => c.enabled !== false && WandRules.referencesAny(c, new Set([f.id]))).map(c => ({ do: 'rule', id: c.id, text: `${_ruleInWords(c)}.`, way: 'Lösen' })),
+...(state.guideLocks || []).filter(l => l.frameId === f.id && l.enabled !== false && guide(l)).map(l => ({ do: 'guide', id: l.id, text: 'Bleibt an einer Hilfslinie.', way: 'Lösen' })),
+...(f.staircaseLineLocked && isStaircaseWall() ? [{ do: 'stairs', text: 'Bleibt auf der Linie über der Treppe.', way: 'Lösen' }] : []),
+];
+};
+WandCard._tied = function (f) {
+const box = document.getElementById('hc-ties');
+if (!box) return;
+const html = WandCard._ties(f).map(t => `<li><span>${escHtml(t.text)}</span><button type="button" class="btn btn-secondary" data-tie="${t.do}"${t.id ? ` data-tie-id="${escHtml(t.id)}"` : ''} aria-label="${escHtml(`${t.way}: ${t.text}`)}">${t.icon ? WandIcons.svg(t.icon, 17) : ''}<span>${t.way}</span></button></li>`).join('');
+if (box._html === html) return;
+const at = [...box.querySelectorAll('button')].indexOf(document.activeElement);
+box.innerHTML = box._html = html;
+if (at >= 0) { const l = box.querySelectorAll('button'); l[Math.min(at, l.length - 1)].focus({ preventScroll: true }); }
+};
+WandCard._loosen = function (what, id) {
+const f = WandCard.frame();
+if (!f) return;
+if (what === 'rule') { releaseRules([id]); return; }
+const group = id && state.groups.find(g => g.id === id);
+let text = '';
+if (what === 'lock') { f.locked = !f.locked; text = f.locked ? 'Das Bild ist gesperrt.' : 'Das Bild ist entsperrt.'; }
+else if (what === 'group' && group) { state.groups = state.groups.filter(g => g !== group); if (state.selectedGroupId === id) state.selectedGroupId = null; text = `Die Gruppe „${group.name}“ ist aufgelöst.`; }
+else if (what === 'group-lock' && group) { group.locked = false; text = `Die Gruppe „${group.name}“ ist entsperrt.`; }
+else if (what === 'guide') { state.guideLocks = state.guideLocks.filter(l => l.id !== id); text = 'Die Verbindung zur Hilfslinie ist gelöst.'; }
+else if (what === 'stairs') { f.staircaseLineLocked = false; text = 'Das Bild ist von der Linie gelöst.'; }
+if (!text) return;
+saveToHistory(); refreshUI();
+const step = state.history[state.historyIndex];
+WandImagePool.showUndoToast(text, () => { if (state.history[state.historyIndex] === step) undo(); }, 7000);
+};
 WandCard.figures = function () {
 const f = WandCard.frame();
 if (!f || !document.getElementById('home-card')) return;
@@ -502,6 +538,7 @@ if (across._html !== acrossHtml) { across.innerHTML = across._html = acrossHtml;
 const turn = document.getElementById('hc-turn'), up_ = f.width > f.height;
 turn.setAttribute('aria-label', up_ ? 'Hoch drehen' : 'Quer drehen');
 turn.querySelector('i').className = `hc-shape ${up_ ? 'is-up' : 'is-wide'}`;
+WandCard._tied(f);
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;
 document.getElementById('hc-pool').hidden = frameHasImage(f) || !(state.imageAssets || []).length;
 for (const el of card.querySelectorAll('[data-unit]')) el.textContent = WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel();      // 4′ 9″ carries its own signs
@@ -594,6 +631,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       ${sec('ausrichten', 'Ausrichten', `<div class="hc-places"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button><div id="hc-across" hidden></div></div>
       <div id="hc-gaps"></div>
       ${seen ? '' : `<p id="hc-hint">Abstand messen: <kbd>${window._isMac ? '⌥' : 'Alt'}</kbd> halten und auf ein anderes Bild zeigen.</p>`}`)}
+      ${sec('fest', 'Fest', '<ul class="hc-ties" id="hc-ties"></ul>')}
     </div>
     <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content" aria-description="Rahmentyp, Format, Aufhängung, Gewicht">${WandIcons.svg('settings', 20)}<span>Details</span></button>
     </div>
@@ -677,6 +715,7 @@ if (all) WandCard.forAll(all.dataset.all);
 if (motif) { const f = WandCard.frame(); if (f && motif.getAttribute('aria-pressed') !== 'true') { document.getElementById('hc-museum')._tap = motif.dataset.hcMotif; _moRun(() => WandMotifs.add(motif.dataset.hcMotif, f.id)); } }
 });
 card.addEventListener('keydown', e => { if (e.key === 'Escape' && WandCard._own) { e.stopPropagation(); WandCard.closeOwn(true, true); } });      // one step back, the picture stays chosen
+on('hc-ties', 'click', e => { const b = e.target.closest('[data-tie]'); if (b) WandCard._loosen(b.dataset.tie, b.dataset.tieId); });
 on('hc-middle', 'click', () => { const f = WandCard.frame(); if (f && !f.locked) centerFrameOnWallOnce(f.id); });      // P1: also in the card, not only in the toolbar
 on('hc-across', 'click', e => { const b = e.target.closest('[data-across]'); if (b) WandCard.across(b.dataset.across); });
 on('hc-turn', 'click', () => {                                            // the same picture turned: width and height change places

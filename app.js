@@ -1686,8 +1686,12 @@ imageAssets:      JSON.parse(JSON.stringify(state.imageAssets || [])),
 }
 function saveToHistory() {
 if (window.WandHardware) WandHardware.stamp(state.frames);        // the size every hanger was measured at
+if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();      // photos on their way in are not part of this change
 const snap = getSnapshot();
 if (state.history[state.historyIndex] === snap) return; // nothing actually changed
+_pushStep(snap);
+}
+function _pushStep(snap) {
 if (_nextStep) _nextStep();
 if (state.history.splice(state.historyIndex + 1).length && window.WandRoomUI && WandRoomUI.forget) WandRoomUI.forget();      // drop redo future, and with it the walls only that way could bring back (room-ui.js)
 state.history.push(snap);
@@ -1696,6 +1700,20 @@ else state.historyIndex++;
 updateUndoRedoButtons();
 if (window.WandInsight) WandInsight.saved();
 if (window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
+}
+function photosToHistory(photos, step) {
+const h = state.history, now = state.historyIndex;
+if (!h[now]) return null;
+const add = s => {
+const d = JSON.parse(s), has = new Set((d.imageAssets || []).map(a => a.id));
+d.imageAssets = [...(d.imageAssets || []), ...photos.map(p => JSON.parse(p)).filter(a => !has.has(a.id))];
+return JSON.stringify(d);
+};
+const at = step ? h.lastIndexOf(step, now) : -1;
+if (at < 0) { const snap = add(h[now]); if (snap !== h[now]) _pushStep(snap); return snap; }
+if (_nextStep) _nextStep();
+for (let i = at; i < h.length; i++) h[i] = add(h[i]);
+return h[at];
 }
 function restoreSnapshot(snap) {
 const d = JSON.parse(snap), wall = state.activeWallId;
@@ -1744,6 +1762,7 @@ const zone = state.ui && state.ui.selectedZoneId;
 if (window.letGoOfZone && (state.activeWallId !== wall || (zone && !state.wall.zones.some(z => z.id === zone)))) letGoOfZone();      // of another wall, or gone with the step
 }
 function undo() {
+if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex <= 0) return;
 if (_nextStep) _nextStep();
 if (window.WandInsight) WandInsight.note('undo');
@@ -1757,6 +1776,7 @@ if (state.activeWallId !== wall) _arriveWith(hung, wall);
 _flyBack(was);
 }
 function redo() {
+if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex >= state.history.length - 1) return;
 if (_nextStep) _nextStep();
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
@@ -1900,6 +1920,41 @@ d.setAttribute('visibility', 'hidden');
 const shown = [...gaps, ...own.map(box), ...dims.filter(d => d.getAttribute('visibility') !== 'hidden').map(box)];
 for (const t of svg.querySelectorAll('.frame-name, .frame-size')) if (shown.some(m => hits(box(t), m))) t.setAttribute('visibility', 'hidden');
 }
+function _redraw(html) {
+const box = document.createElement('template');
+box.innerHTML = `<svg>${html}</svg>`;                                       // not in the page yet: nothing is loaded for it
+const photo = g => [...g.children].find(e => e.localName === 'image'), put = (e, to) => {
+for (const a of [...e.attributes]) if (!to.hasAttribute(a.name)) e.removeAttribute(a.name);
+for (const a of to.attributes) if (e.getAttribute(a.name) !== a.value) e.setAttribute(a.name, a.value);
+};
+const fill = (into, list, kept) => {
+const nth = new Map([...into.childNodes].map((e, i) => [e, i])), ends = [];
+for (const e of list) if (kept.has(e)) {
+const n = nth.get(e); let k = ends.length;
+while (k && ends[k - 1].n > n) k--;
+ends[k] = { e, n, before: ends[k - 1] };
+}
+const stay = new Set();
+for (let q = ends[ends.length - 1]; q; q = q.before) stay.add(q.e);
+for (const e of [...into.childNodes]) if (!stay.has(e)) e.remove();
+let at = into.firstChild;
+for (const e of list) if (e === at) at = at.nextSibling; else into.insertBefore(e, at);
+};
+const were = new Map(), here = new Set(), now = [...box.content.firstChild.childNodes], hangs = g => (g.nodeType === 1 && g.dataset.frameId !== undefined ? photo(g) : null);
+for (const g of svg.children) if (hangs(g)) were.set(g.dataset.frameId, g);
+const names = new Set(now.map(g => hangs(g) && g.dataset.frameId)), free = new Map();      // another idea has the same photos in other pictures
+for (const [id, g] of were) if (!names.has(id)) free.set(photo(g).getAttribute('href'), g);
+now.forEach((g, i) => {
+const is = hangs(g), at = is && is.getAttribute('href'), old = is && (were.get(g.dataset.frameId) || free.get(at)), e = old && photo(old);
+if (!e || here.has(old)) return;
+if (!were.has(g.dataset.frameId)) free.delete(at);
+if (old.style.transformBox) for (const m of old.getAnimations()) m.cancel();      // on its way (WandFeel.fly): with a new drawing it is at its place, as ever
+put(old, g); put(e, is);
+fill(old, [...g.childNodes].map(q => (q === is ? e : q)), new Set([e]));
+now[i] = old; here.add(old);
+});
+fill(svg, now, here);
+}
 function _renderWall() {
 const w = state.wall;
 const s = state.view.pxPerCm * state.view.zoom;
@@ -1946,10 +2001,12 @@ if (state.showConstraintLines && !calm) html += renderConstraintLines();
 const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
 const order = drawOrder(), drawn = dragIds ? [...order.filter(f => !dragIds.has(f.id)), ...order.filter(f => dragIds.has(f.id))] : order;
+if (window.WandWarn) html += WandWarn.glow();            // Zuhause: what something speaks against, softly in orange (home-warn.js)
 if (window.WandGlow) html += WandGlow.chosen();          // Zuhause: the soft glow around what is chosen, on the wall and under every picture
 const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum": pictures are pale outlines
 for (const f of drawn) html += blue ? WandRoomPage.frameSvg(f, toSvg(f.x, f.y).x, toSvg(f.x, f.y).y, scale(f.width), scale(f.height)) : renderFrame(f);
 if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: no picture is there to be drilled for
+if (window.WandWarn && !blue) html += WandWarn.signs(drawn);
 if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
@@ -1968,7 +2025,8 @@ if (window.WandRoomPage) html += WandRoomPage.seekSvg();         // "Dein Raum":
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
 html += focus;
-svg.innerHTML = html;
+_redraw(html);
+svg.toggleAttribute('data-hand', !!(state.drag && state.drag.active));      // while a picture is pulled only that one keeps its shadow (theme-home.css)
 svg.onmousedown = onSvgMouseDown;
 for (const g of svg.querySelectorAll('[data-frame-id]')) g.onmousedown = _frameAnswers;
 if (window.renderRulers) renderRulers();
@@ -2596,6 +2654,7 @@ if (window.clearSmartSpacingSuggestions) clearSmartSpacingSuggestions();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
 }
+addEventListener('blur', e => { if (e.target === window) svg.removeAttribute('data-hand'); });
 document.addEventListener('mousemove', (e) => {
 if (window.onZoneMouseMove && onZoneMouseMove(e)) return;
 if (window.onGuideMouseMove && onGuideMouseMove(e)) return;
@@ -2628,6 +2687,10 @@ shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, preventDefault()
 const bd = _blockedDrag;
 if (bd && Math.hypot(e.clientX - bd.x, e.clientY - bd.y) >= DRAG_THRESHOLD_PX) { _blockedDrag = null; bd.say(); }
 if (!state.drag) return;
+if (state.drag.active && e.isTrusted && !e.buttons) {      // let go where the page did not hear it (another window, a system message): it hangs where it was last
+document.dispatchEvent(new MouseEvent('mouseup', { clientX: e.clientX, clientY: e.clientY }));
+return;
+}
 const pt = getSvgPoint(e);
 if (!state.drag.active) {
 if (Math.hypot(pt.x - state.drag.startSvgX, pt.y - state.drag.startSvgY) < DRAG_THRESHOLD_PX) return;

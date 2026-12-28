@@ -77,7 +77,7 @@ _wiEl('hs-compare').hidden = !many || (up && WandIdeas.tab !== 'ideen');
 if (!up || WandIdeas.tab === 'ideen') _wiFill(_wiEl('hs-strip-ideen'), _wiIdeas());
 const t = WandTemplatesUI.cards();
 _wiCount(t, up);
-if (!up || WandIdeas.tab === 'vorlagen') _wiFill(_wiEl('hs-strip-vorlagen'), _wiTemplates(t));
+if (!up || WandIdeas.tab === 'vorlagen') _wiFill(_wiEl('hs-strip-vorlagen'), WandIdeas.own() ? _wiArranged() : _wiTemplates(t));
 _wiReveal();
 _wiLoad();
 };
@@ -124,22 +124,43 @@ if (!typed) while (list.some(x => x !== v && x.name === `Idee ${n}`)) n++;
 renameVariant(id, typed || `Idee ${n}`);
 });
 }
+WandIdeas.own = () => !WandIdeas._empty && WandArrange.cards().length > 0;
+function _wiArranged() {
+const last = WandArrange.fresh() && WandArrange._last.id, places = WandArrange.places(), over = places.length > 1 && (WandArrange.place || places[0]) === 'over';
+return WandArrange.cards().map((c, i) => {
+const at = c.boxes && new Map(c.boxes.map(b => [b.id, b])), layout = at && { frames: state.frames.map(f => (at.has(f.id) ? { ...f, x: at.get(f.id).x, y: at.get(f.id).y } : f)) };
+return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? variantLookSvg(layout, `hs-own-${i}`, 124) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
+attrs: `data-arrange="${c.id}" data-insight="arrange-card" aria-label="${escHtml(`${c.name}${at ? '' : ', zu wenig Platz'}`)}"${at ? '' : ' aria-disabled="true"'}` });
+}).concat(places.length > 1 ? _wiCard({ key: '+place', cls: ' is-new', name: over ? 'Auf freier Wand' : 'Über dem Möbel', look: WandIcons.svg(over ? 'plan' : 'furniture', 24), attrs: `data-arrange-place="${over ? 'wall' : 'over'}"` }) : [],
+_wiCard({ key: '+empty', cls: ' is-new', name: 'Leere Rahmen', look: WandIcons.svg('plus', 24), attrs: 'data-arrange-mode="empty"' }));
+}
 function _wiTemplates(t) {
-return t.list.map(c => {
+const back = WandArrange.cards().length ? [_wiCard({ key: '+own', cls: ' is-new', name: 'Deine Bilder', look: WandIcons.svg('pictures', 24), attrs: 'data-arrange-mode="own"' })] : [];
+return back.concat(t.list.map(c => {
 const said = [c.name, c.full !== c.name ? c.full : '', c.locked ? 'mit Pass' : c.notes].filter(Boolean).join(', '), off = !c.locked && !c.fits;
 return _wiCard({ key: `tpl-${c.id}`, name: c.name, cls: c.locked ? ' is-locked' : off ? ' is-off' : '', look: c.look + (c.locked ? `<b class="hs-tick is-lock">${WandIcons.svg('lock', 12)}</b>` : ''),
 more: off ? `<small>${escHtml(c.why)}</small>` : '', attrs: `data-template="${escHtml(c.id)}" data-insight="template-card" title="${escHtml(c.full)}" aria-label="${escHtml(said)}"${off ? ' aria-disabled="true"' : ''}` });
-}).concat(_wiCard({ key: '+all', cls: ' is-new is-more', name: 'Mehr Möglichkeiten', look: WandIcons.svg('template', 24), attrs: 'id="hs-templates-all" data-home="templates-all"' }));
+})).concat(_wiCard({ key: '+all', cls: ' is-new is-more', name: 'Mehr Möglichkeiten', look: WandIcons.svg('template', 24), attrs: 'id="hs-templates-all" data-home="templates-all"' }));
 }
 function _wiCount(t, up) {
 const box = _wiCountBox, to = up ? _wiEl('hs-side') : document.querySelector('#hs-part-vorlagen .hs-part-head'), i = t.available.indexOf(t.count);
 if (box.parentElement !== to) to.append(box);
 box.hidden = up && WandIdeas.tab !== 'vorlagen';
-const say = box.querySelector('output'), n = String(t.count);
+const own = WandIdeas.own(), say = box.querySelector('output'), n = own ? WandUnits.formatLength(WandArrange.gap, WandUnits.isImperial() ? 1 : 0) : String(t.count);
 if (say.textContent !== n) say.textContent = n;
+if (box._own !== own) {                                        // the same place: the gap between the own pictures, or the number of empty frames
+box._own = own;
+box.setAttribute('aria-label', own ? 'Abstand zwischen den Bildern' : 'Anzahl Bilder');
+_wiEl('hs-less').setAttribute('aria-label', own ? 'Kleinerer Abstand' : 'Weniger Bilder'); _wiEl('hs-more').setAttribute('aria-label', own ? 'Grösserer Abstand' : 'Mehr Bilder');
+}
+if (own) {
+const G = WandArrange.GAPS, k = G.indexOf(WandArrange.gap);
+_wiEl('hs-less').setAttribute('aria-disabled', String(k <= 0)); _wiEl('hs-more').setAttribute('aria-disabled', String(k >= G.length - 1));
+return;
+}
 _wiEl('hs-less').setAttribute('aria-disabled', String(i <= 0)); _wiEl('hs-more').setAttribute('aria-disabled', String(i >= t.available.length - 1));
 }
-WandIdeas.again = el => performance.now() - (WandIdeas._hung || -1e9) < 600 && !!(el && el.closest && el.closest('[data-template]'));
+WandIdeas.again = el => performance.now() - (WandIdeas._hung || -1e9) < 600 && !!(el && el.closest && el.closest('[data-template], [data-arrange]'));
 function _wiHang(id) {
 const c = WandTemplatesUI.cards().list.find(x => x.id === id);
 if (!c) { WandIdeas.draw(); return; }                         // a card of before: the ones of now
@@ -173,7 +194,12 @@ if (b && b.dataset.idea && b.dataset.idea !== state.activeVariantId) switchVaria
 if (e.target.closest('#hs-idea-more')) _wiMenu();
 const t = e.target.closest('[data-template]'), n = e.target.closest('#hs-less, #hs-more');
 if (t && !WandIdeas.again(t)) _wiHang(t.dataset.template);
-if (n && WandTemplatesUI.step(n.id === 'hs-more' ? 1 : -1)) { WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
+const a = e.target.closest('[data-arrange]'), mode = e.target.closest('[data-arrange-mode]'), place = e.target.closest('[data-arrange-place]');
+if (a && !WandIdeas.again(a)) { if (WandArrange.apply(a.dataset.arrange)) WandIdeas._hung = performance.now(); WandIdeas.draw(); }
+if (place) { WandArrange.set('place', place.dataset.arrangePlace); WandIdeas.draw(); }
+if (mode) { WandIdeas._empty = mode.dataset.arrangeMode === 'empty'; WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
+if (n && WandIdeas.own()) { const G = WandArrange.GAPS, to = G[G.indexOf(WandArrange.gap) + (n.id === 'hs-more' ? 1 : -1)]; if (to) { WandArrange.set('gap', to); WandIdeas.draw(); } }
+else if (n && WandTemplatesUI.step(n.id === 'hs-more' ? 1 : -1)) { WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
 });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#hs-idea-menu, #hs-idea-more')) _wiMenuClose(); }, true);
 sheet.addEventListener('scroll', () => _wiMenuClose(), true); addEventListener('resize', () => _wiMenuClose());

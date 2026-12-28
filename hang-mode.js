@@ -395,6 +395,8 @@ return parts.filter(Boolean).join(', ');
 WandHangMode.enter = function (from) {
 if (!WandPlan.canHang()) { WandPlan.refuse('hang'); return false; }
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return false;      // also from inside "Dein Raum"; a typed size that can not be holds one there
+const go = window.WandWarn ? WandWarn.gate() : true;                          // what is still open is settled first (job 38); then here again
+if (go !== true) { go.then(yes => { if (yes) WandHangMode.enter(from); }); return false; }
 if (!WandHangMode.open()) return false;
 WandHangMode._from = from || null;
 WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;             // the second half of a double tap answers nothing

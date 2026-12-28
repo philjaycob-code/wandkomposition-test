@@ -41,9 +41,9 @@ if (document.readyState === 'complete') idle();
 else window.addEventListener('load', idle, { once: true });
 })();
 WandExport.LATER = [
-'export-bounds.js', 'export-strategy.js', 'export-calibration.js', 'export-smart-cards.js', 'export-printshop.js',
-'export-check-report.js', 'export-type.js', 'export-install.js', 'export-plan.js', 'export-tiled.js', 'export-no-print.js',
-'export-print-preview.js', 'export-preflight.js', 'export-room.js', 'export-strip.js', 'export-modal.js', 'home-export.js',
+'export-bounds.js', 'export-strategy.js', 'export-smart-cards.js', 'export-printshop.js',
+'export-check-report.js', 'export-type.js', 'export-install.js', 'export-plan.js', 'export-no-print.js',
+'export-print-preview.js', 'export-preflight.js', 'export-room.js', 'export-modal.js', 'home-export.js',
 ];
 WandExport._laterPromise = null;
 WandExport._laterRan = new Set();       // scripts that ran: a second try adds only the others (their consts are declared once)
@@ -96,7 +96,6 @@ if (document.readyState === 'complete') idle(); else window.addEventListener('lo
 })();
 WandExport.cmToMm   = (cm)  => cm  * 10;
 WandExport.mmToCm   = (mm)  => mm  / 10;
-WandExport.inchToMm = (i)   => i   * 25.4;
 WandExport.mmToInch = (mm)  => mm  / 25.4;
 WandExport.mmToPt   = (mm)  => mm  * 72 / 25.4;
 WandExport.ptToMm   = (pt)  => pt  * 25.4 / 72;

@@ -4,7 +4,6 @@ await WandExport.ensurePdfLib();
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc), S = WandExport.SHEET, cw = S.w - 2 * S.m;
 const units = options.units === 'imperial' ? 'imperial' : 'metric', u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 doc.setTitle('Bohrkarten'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
-if (options.includeCalibration !== false) await WandExport.drawCalibrationPage(doc, PDFLib, units, kit);
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true }).filter(r => !r.edgeOnly), byId = new Map([...model.frames, ...(model.ledges || []).map(l => ({ ...l, name: l.label }))].map(f => [f.id, f])), seen = {};
 if (!rows.length && model.hung) throw new Error(`Für keine Karte ist noch ein Loch offen. ${WandExport.hungText(model)}`);
 if (!rows.length) throw new Error(`Kein Bild hat ein Bohrloch. Bitte die Aufhängung prüfen${(model.ledges || []).length ? ' oder bei der Bilderleiste die Schrauben eintragen' : ''}.`);

@@ -4,7 +4,7 @@
 @font-face { font-family: 'Instrument Sans'; font-weight: 400 700; font-display: swap; src: url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Newsreader'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/newsreader-latin-400-italic.woff2) format('woff2'); }
 :root { --ink: #12472f; --shell: #faf7f0; --blue: #12472f; --red: #f25232; --yellow: #f8d3df; --pink: #f08bb4;
-  --night: #141a16; --light: #f3eee1; --say: #c5d3c9; --quiet: #4d5851; --cream: #f3eee3; --line: #d8d2c3; --redtext: #a8321c; --pad: clamp(20px, 5vw, 80px); }
+  --night: #141a16; --light: #f3eee1; --say: #c5d3c9; --quiet: #4d5851; --cream: #f3eee3; --line: #d8d2c3; --redtext: #a8321c; --pad: max(clamp(20px, 5vw, 80px), env(safe-area-inset-left), env(safe-area-inset-right)); --bar: calc(72px + env(safe-area-inset-top)); }
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { font: 400 18px/1.5 'Instrument Sans', system-ui, sans-serif; color: var(--ink); background: var(--shell); padding: 0 clamp(16px, 3vw, 44px); overflow-x: clip; -webkit-font-smoothing: antialiased; }
@@ -19,10 +19,9 @@ h2 { font-size: clamp(38px, 5.4vw, 76px); }
 h3 { font-size: clamp(25px, 2.4vw, 34px); line-height: 1.1; }
 p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 6px; }
-.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 9; background: #fff; color: var(--ink); padding: 12px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 20; background: #fff; color: var(--ink); padding: 12px; }
 
 .top { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
-.dark-head .top { padding-inline: var(--pad); }
 .brand { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; font-size: 24px; font-weight: 600; letter-spacing: -0.05em; text-decoration: none; margin-right: auto; }
 .top nav { display: flex; gap: 28px; }
 .top nav a { text-decoration: none; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
@@ -37,10 +36,11 @@ p { text-wrap: pretty; }
 :is(.dark-head, .end) .btn { background: var(--light); color: var(--blue); }
 
 /* Einstieg */
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,4vw,72px);align-items:center;padding:clamp(12px,2.5vh,32px) var(--pad) clamp(56px,9vh,104px);min-height:calc(100svh - 92px)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,4vw,72px);align-items:center;padding:clamp(12px,2.5vh,32px) var(--pad) clamp(56px,9vh,104px);min-height:calc(100svh - var(--bar))}
 .start-page h1{font-size:clamp(56px,6.9vw,116px);line-height:.96;letter-spacing:-.045em}
 .hero-text p{margin:30px 0 28px;max-width:27em;font-size:20px;color:var(--say)}
 .hero-text small{display:block;margin-top:14px;font-size:16px;color:var(--say)}
+.end small{display:block;margin-top:14px;font-size:16px;color:var(--say)}
 .hang{position:relative}
 .hang-wall{position:relative;aspect-ratio:246/160;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .t{position:absolute;border:0;padding:0;border-radius:0;cursor:grab;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;transition:left .34s cubic-bezier(.2,1.3,.4,1),top .34s cubic-bezier(.2,1.3,.4,1),box-shadow .2s,scale .2s}
@@ -51,7 +51,7 @@ p { text-wrap: pretty; }
 .t:focus-visible{outline-color:#fff;border-radius:0}
 .gaps{position:absolute;inset:0;pointer-events:none;z-index:4}
 .gap{position:absolute;background:var(--red)}
-.gap b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:var(--night);font-size:19px;font-weight:750;line-height:1;padding:7px 9px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gap b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:var(--night);font-size:19px;font-weight:700;line-height:1;padding:7px 9px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gap.ok{background:#fff}.gap.ok b{background:var(--blue);color:#fff}
 .landed .gap.ok b{animation:land .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes land{from{transform:translate(-50%,-50%) scale(1.5)}}
@@ -64,7 +64,7 @@ p { text-wrap: pretty; }
 .build li{min-height:92vh;display:flex;flex-direction:column;justify-content:center;gap:18px}
 .build h2{font-size:clamp(36px,4.3vw,64px)}
 .build li p{max-width:25em;font-size:20px;color:var(--quiet)}
-.build .stage{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+.build .stage{position:sticky;top:var(--bar);height:calc(100vh - var(--bar));display:grid;align-items:center}
 .plan{width:100%;height:auto;overflow:visible}
 .plan .floor{stroke:var(--ink);stroke-width:2}
 .plan .wallbg{fill:var(--shell)}
@@ -133,7 +133,7 @@ summary svg{flex:none;width:24px;height:24px;margin-top:4px;transition:transform
 .start-page details[open] summary svg{transform:rotate(45deg)}
 details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
 details p{padding:0 48px 26px 0;max-width:40em;color:var(--quiet)}
-.end{padding:clamp(90px,13vw,190px) var(--pad) 40px}
+.end{padding:clamp(90px,13vw,190px) var(--pad) calc(40px + env(safe-area-inset-bottom))}
 .end h2{font-size:clamp(46px,8.4vw,132px);margin-bottom:40px}
 .end footer{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:center;margin-top:clamp(90px,12vw,170px);color:var(--say);font-size:16px}
 .end footer img{width:110px;height:auto}.end footer a{margin-block:0;margin-left:auto;min-height:44px;display:flex;align-items:center}
@@ -196,7 +196,6 @@ footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; ali
 /* A phone held sideways, a strongly zoomed window: words and pictures side by side, both on the first screen */
 @media(max-width:1000px) and (max-height:500px) and (orientation:landscape){
  .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:24px;min-height:0;padding-top:4px;padding-bottom:32px}
- .start-page .top{padding-block:8px}
  .gap b{font-size:15px;padding:4px 5px}
  .hang{order:0;margin:0}.hang-wall{max-width:max(240px,calc((100svh - 130px)*246/160));margin-inline:0}.hint{max-width:max(240px,calc((100svh - 130px)*246/160));padding:0 0 0 calc(min(100%,max(240px,(100svh - 130px)*246/160))*.0325);margin-top:8px;font-size:15px}
  .start-page h1{font-size:clamp(32px,5.6vw,50px)}
@@ -227,5 +226,63 @@ footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; ali
 }
 @media (max-width: 860px) { .partner-ways { grid-template-columns: 1fr; } .partner-ways .card { min-height: 0; } }
 @media (max-width: 560px) { .brand { font-size: 18px; gap: 8px; } .brand img { width: 28px; height: 28px; } .brand .word { width: 87px; height: 15px; } .partner-page h1 { font-size: clamp(44px, 14vw, 60px); } }
-.top .btn .short { display: none; }
-@media (max-width: 380px) { .top .btn .long { display: none; } .top .btn .short { display: inline; } .top .btn { padding: 0 16px; } }
+
+/* The header comes along (start.html, partner.html; start-head.js). Not on design/konto: no .bar there.
+   Green on green, cream on the light part. Without JavaScript it stays green, which can be read everywhere. */
+.bar { --bar-light: var(--cream); position: sticky; top: 0; z-index: 10; height: var(--bar); gap: 8px; padding: env(safe-area-inset-top) var(--pad) 0; background: var(--blue); color: var(--light); box-shadow: 0 1px 0 transparent; transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+.partner-page .bar { --bar-light: var(--shell); }
+.bar.on-light { background: var(--bar-light); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.bar .brand { margin-right: 28px; min-width: 44px; }
+.bar .brand > img { flex: none; }
+.bar .name { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.bar .word { transition: none; }
+.bar .word.ink { position: absolute; inset: 0; opacity: 0; }
+.bar.on-light .word { opacity: 0; } .bar.on-light .word.ink { opacity: 1; }
+.bar .btn { flex: none; min-height: 44px; padding: 0 18px; font-size: 17px; background: var(--light); color: var(--blue); transition: opacity 0.2s ease, visibility 0.2s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bar.on-light .btn { background: var(--blue); color: var(--light); }
+.bar.twice .btn:not(:focus-visible) { opacity: 0; visibility: hidden; }      /* the same button is on the screen: one is enough */
+.bar :focus-visible { outline-color: currentColor; }
+.bar .btn:focus-visible { outline-color: var(--light); } .bar.on-light .btn:focus-visible { outline-color: var(--blue); }
+.bar:not(.ready), .bar:not(.ready) * { transition: none; }
+.bar nav { position: static; display: block; width: auto; height: auto; margin: 0 auto 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.bar nav div { display: flex; gap: 28px; }
+.bar nav a { white-space: nowrap; font-size: 17px; }
+.bar-menu { display: none; flex: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.bar-menu:focus-visible { outline-offset: -3px; }      /* clear of the button beside it */
+.bar-menu span, .bar-menu span::before { content: ""; display: block; width: 22px; height: 2px; border-radius: 1px; background: currentColor; transition: transform 0.2s ease; }
+.bar-menu span { margin: auto; transform: translateY(-4px); } .bar-menu span::before { transform: translateY(8px); }
+.bar:has(:popover-open) .bar-menu span { transform: rotate(45deg); } .bar:has(:popover-open) .bar-menu span::before { transform: rotate(-90deg); }
+
+/* Jumps: the section starts right under the header; what gets the focus keeps 8 px. On the targets, not as scroll-padding
+   on html: with that the page jumps up as soon as something inside the sticky header gets the focus. */
+:is(.start-page, .partner-page) main :is(a, button, summary) { scroll-margin-top: calc(var(--bar) + 8px); }
+:is(.start-page, .partner-page) main :is(section, div)[id] { scroll-margin-top: var(--bar); }
+.start-page main :is(#preise, #fragen)[id] { scroll-margin-top: calc(var(--bar) - clamp(24px, 5vw, 72px)); }      /* less of the empty space above the heading */
+
+@media (max-width: 900px) { :root { --bar: calc(64px + env(safe-area-inset-top)); } }
+@media (max-width: 680px) {
+  .bar .brand { margin-right: auto; }
+  .bar-menu { display: block; }
+  .bar nav { display: none; }
+  .bar nav:popover-open { display: block; position: fixed; inset: var(--bar) 0 0; width: 100%; margin: 0; background: rgba(20, 26, 22, 0.4); overscroll-behavior: contain; overflow: auto; }
+  .bar nav div { display: grid; gap: 0; padding: 8px var(--pad) 20px; background: var(--blue); color: var(--light); }
+  .bar.on-light nav div { background: var(--bar-light); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+  .bar nav a { min-height: 56px; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+  html:has(.bar :popover-open) { overflow: hidden; }
+  @starting-style { .bar nav:popover-open { opacity: 0; } }
+  .bar nav:popover-open { transition: opacity 0.2s ease; }
+  @supports not selector(:popover-open) { .bar-menu { display: none; } }
+}
+@media (max-width: 560px) { .bar .btn { font-size: 16px; padding: 0 14px; } }
+@media (max-width: 359px) { .bar .name { display: none; } }      /* the sign alone, so that the button keeps its whole words */
+/* A phone on its side: lower header, wall and words side by side */
+@media (max-height: 500px) { :root { --bar: calc(52px + env(safe-area-inset-top)); } }
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .start-page .build { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; padding-inline: var(--pad); }
+  .build .stage { order: 1; height: calc(100svh - var(--bar)); padding: 8px 0; } .plan { max-height: calc(100svh - var(--bar) - 16px); }
+  .build li { min-height: 88svh; padding: 0; justify-content: center; } .build h2 { font-size: 32px; } .build li p { font-size: 16px; }
+}
+/* Strongly zoomed: a header that stays would take the room for reading */
+@media (max-height: 260px) { :root { --bar: 0px; } .bar { position: static; height: 52px; } }
+@media (max-height: 260px) and (max-width: 680px) { .bar nav:popover-open { top: 52px; } }
+@media print { .bar { position: static; } .bar :is(nav, .btn, .bar-menu) { display: none; } }

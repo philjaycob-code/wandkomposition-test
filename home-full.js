@@ -399,6 +399,7 @@ ask = ask === true;                     // it is also a listener for `resize`, w
 const bar = document.getElementById('home-task');
 if (!bar) return null;
 if (!ask) WandFull._groupEnds();
+if (!ask && window.WandWarn) requestAnimationFrame(WandWarn.place);      // the button with the open points finds its place by the same sheets
 let show = WandFull._taskDue() && !(state.drag && state.drag.active), bottom = innerHeight,      // not while its picture is being dragged
 right = innerWidth, edge = innerWidth, x = 0, y = 0;
 const one = WandCard.frame(), whole = one ? null : WandFull.chosenGroup(), five = !!whole || !!(one && getGroupForFrame(one.id));

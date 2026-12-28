@@ -15,7 +15,7 @@ walls: () => ['Mehrere Wände und Räume', 'Gratis planst du eine Wand. Mit dem 
 variants: () => [WandWords.say('Varianten vergleichen'), 'Mit dem Pass probierst du mehrere Ideen für dieselbe Wand und vergleichst sie gross nebeneinander.'],
 templates: () => ['Diese Vorlage', `Gratis gibt es ${WandPlan.FREE.templates.length} Vorlagen. Mit dem Pass nutzt du alle ${window.WandTemplates ? WandTemplates.LIST.length : ''}, bis 15 Bilder.`],
 images: () => ['Deine eigenen Bilder', 'Mit dem Pass siehst du deine eigenen Fotos an deiner Wand. Gratis stehen dir die Motive aus Museen offen.'],
-export: () => ['Vom Plan an die Wand', 'Mit dem Pass bekommst du Montageblatt, Bohrtabelle und Schablone in Originalgrösse. Alle Masse siehst du auch gratis am Bildschirm.'],
+export: () => ['Vom Plan an die Wand', 'Mit dem Pass bekommst du den Plan, die Bohrtabelle und eine Schablone in Originalgrösse für die Druckerei. Alle Masse siehst du auch gratis am Bildschirm.'],
 hang: () => ['Schritt für Schritt aufhängen', 'Mit dem Pass führt dich die App an der Wand: anzeichnen, kontrollieren, bohren. Alle Masse siehst du auch gratis am Bildschirm.'],
 projects: () => ['Mehrere Projekte', 'Gratis hast du ein Projekt. Mit dem Pass legst du beliebig viele an. Für einen Neuanfang kannst du das bestehende unter „Projekte“ löschen.'],
 };

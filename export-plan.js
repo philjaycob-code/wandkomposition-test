@@ -146,10 +146,9 @@ for (const q of noted) { let n = note(q, q.pile && q.no ? q.no : null, soft); if
 for (const q of [...noted, ...holes.filter(p => !p.noDrill)]) {
 const o = out.get(q);
 for (let l of q.labels) {
-const find = v => { const first = v.first.map(([a, b]) => [a, b, a + v.w, b + v.h]), r = place(q, v.w, v.h, { first }); return [r, first.includes(r)]; };
-let [r, asUsual] = find(l), named = false;
-if (!asUsual && l.narrow) { l = l.narrow; [r] = find(l); }
-if (l.named && unclear(r, q)) { l = l.named(q.no); [r] = find(l); named = true; }
+const find = v => place(q, v.w, v.h, { first: v.first.map(([a, b]) => [a, b, a + v.w, b + v.h]) });
+let r = find(l), named = false;
+if (l.named && unclear(r, q)) { l = l.named(q.no); r = find(l); named = true; }
 o.labels.push(r); o.drawn.push(l); o.named.push(named); taken.push(r);
 }
 }

@@ -1,8 +1,5 @@
 window.WandExport = window.WandExport || {};
 const EDGE_TOO_CLOSE_MM      = 20;  // drill < 20 mm from a WALL edge is risky
-const TILE_EDGE_TOO_CLOSE_MM = 15;  // drill < 15 mm from an A4-TILE edge is risky
-const A4_TILE_INFO_AT   = 12;   // >12 tiled pages — info
-const A4_TILE_WARN_AT   = 24;   // >24 tiled pages — warning
 const COMP_VERY_SMALL_MM = 50;  // composition <50×50 mm — likely a unit mistake
 WandExport.runPreflight = function (model, options) {
 options = options || {};
@@ -116,14 +113,18 @@ else if (!q.hangs) issues.push({ severity: 'critical', type: 'frame-above-slope'
 }
 }
 const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
-if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went });
+if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went, ids: [...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.id) });
 const fr = model.frames, soft = WandChecks.onlyWarns();
 const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 });
 if (soft) {
 const hangs = new Set(fr.filter(f => f.hangs).map(f => f.id));
 const src = WandExport.sourceOf(model), where = `${(window.WandRoom && WandRoom.idOf(src)) || ''}|${src.activeVariantId || ''}`;
-for (const p of WandChecks.overlapPiles(WandChecks.overlapPairs(fr.map(inCm)))) issues.push({ severity: 'warning', type: 'frames-overlap', message: WandChecks.overlapTexts(p.pairs)[0],
-pairs: p.pairs.filter(q => !q.every(i => hangs.has(i.id))).map(([a, b]) => `${where}|${[a.id, b.id].sort().join('|')}`), actionLabel: 'Rahmen verschieben' });
+for (const p of WandChecks.overlapPiles(WandChecks.overlapPairs(fr.map(inCm)))) {
+const issue = { severity: 'warning', type: 'frames-overlap', message: WandChecks.overlapTexts(p.pairs)[0], ids: [...p.frames].map(f => f.id),
+pairs: p.pairs.filter(q => !q.every(i => hangs.has(i.id))).map(([a, b]) => `${where}|${[a.id, b.id].sort().join('|')}`), actionLabel: 'Rahmen verschieben' };
+if (window.WandWarn && WandWarn.accepted(src, issue)) issue.pairs = [];      // "So lassen": nothing left to decide
+issues.push(issue);
+}
 }
 for (let i = 0; i < (soft ? 0 : fr.length); i++) {
 for (let j = i + 1; j < fr.length; j++) {
@@ -160,7 +161,8 @@ byId.set(l.id, { id: l.id, name: l.label });
 const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
 const { frameHits, drillHits, cableHits, rimHits } = WandZones.findIssues({ zones, frames, wall, len }, OVERLAP_TOL_MM / 10);
 const near = soft ? WandChecks.nearFurniture(model.frames.map(inCm), zones) : [];
-for (const message of WandChecks.nearTexts(near)) issues.push({ severity: 'warning', type: 'frame-near-furniture', ...anyWidth(near), message, actionLabel: 'Rahmen verschieben' });
+const about = (hits, kind, texts, message) => [...new Set([...new Set(hits.map(h => h.z))].flatMap(z => [...new Set(hits.filter(h => h.z === z).map(kind))].map(k => hits.filter(h => h.z === z && kind(h) === k))).filter(g => texts(g)[0] === message).flat().map(h => h.f.id))];
+for (const message of WandChecks.nearTexts(near)) issues.push({ severity: 'warning', type: 'frame-near-furniture', ids: about(near, h => !!h.behind, WandChecks.nearTexts, message), ...anyWidth(near), message, actionLabel: 'Rahmen verschieben' });
 const up = WandChecks.hungOver(model.frames.map(inCm), zones, f => !!byId.get(f.id).hangs, OVERLAP_TOL_MM / 10);
 for (const h of WandZones.once(soft ? frameHits.filter(q => zones.find(z => z.id === q.zoneId).kind !== 'furniture' && !up.some(u => u.z.id === q.zoneId && u.f.id === q.frameIds[0])) : frameHits)) {
 const f = byId.get(h.frameIds[0]);
@@ -168,20 +170,24 @@ issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.mess
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
 for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs || (!soft && !h.own)) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
-for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
+for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ids: about(up, h => h.by, WandChecks.hungOverTexts, message), ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
+const spot = (h, hits) => { const t = v => v.toFixed(1), f = frames.find(q => q.id === h.frameIds[0]), same = new Set(hits.filter(q => q.frameIds[0] === h.frameIds[0] && q.message === h.message).map(q => q.zoneId));
+return [...f.drillPoints.map(p => `${t(p.x)},${t(p.y)}`), ...zones.filter(z => same.has(z.id)).map(z => `${z.id}:${[z.x, z.y, z.width, z.height, z.clearanceCm].map(t)}`)].join(';'); };
 for (const h of WandZones.once(drillHits)) {
-const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h),
-frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
+const f = byId.get(h.frameIds[0]), issue = { severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h), at: spot(h, drillHits),
+frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' };
+if (soft && window.WandWarn && WandWarn.accepted(WandExport.sourceOf(model), issue)) issue.severity = 'warning';
+issues.push(issue);
 }
 for (const h of WandZones.once(cableHits)) {
 const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'warning', type: 'drill-point-near-cable', ...byWidth(h), message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
+issues.push({ severity: 'warning', type: 'drill-point-near-cable', ...byWidth(h), at: spot(h, cableHits), message: `${h.message} Vor dem Bohren mit einem Ortungsgerät prüfen.`,
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of WandZones.once(WandZones.flueHits({ zones, frames, wall }))) {
+const flues = WandZones.flueHits({ zones, frames, wall });
+for (const h of WandZones.once(flues)) {
 const f = byId.get(h.frameIds[0]);
-issues.push({ severity: 'warning', type: 'drill-point-near-flue', ...byWidth(h), message: h.message, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
+issues.push({ severity: 'warning', type: 'drill-point-near-flue', ...byWidth(h), at: spot(h, flues), message: h.message, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
 }
 const assumed = model.frames.filter(f => f.sizeAssumed);
@@ -236,32 +242,6 @@ message: `Komposition ist sehr klein (${compForSanity.widthMm.toFixed(0)} × ${c
 });
 }
 const workflow = options.workflow || null;
-if (workflow === 'tiled') {
-if (options.tiledEstimate) {
-const portrait  = options.tiledEstimate.portrait;
-const landscape = options.tiledEstimate.landscape;
-const pick = (portrait && landscape && landscape.total < portrait.total) ? landscape : portrait;
-const total = pick && Number.isFinite(pick.total) ? pick.total : null;
-if (total != null) {
-if (total > A4_TILE_WARN_AT) {
-issues.push({
-severity: 'warning',
-type: 'tiled-too-many-pages',
-message: `A4-Schablone würde ${total} Seiten benötigen — sehr viele. ` +
-`"Bohrkarten" oder Druckerei-Format empfohlen.`,
-});
-} else if (total > A4_TILE_INFO_AT) {
-issues.push({
-severity: 'info',
-type: 'tiled-many-pages',
-message: `A4-Schablone würde ${total} Seiten benötigen. ` +
-`Das Zusammenkleben dauert etwas.`,
-});
-}
-}
-}
-_collectTileEdgeIssues(model, issues);
-}
 if (workflow === 'printshop' && _sharedPb) {
 const fmtId = options.formatId || 'auto', roll = options.customRollWidthMm;
 if (fmtId === 'ROLL_CUSTOM' && !WandExport.isValidCustomRollWidthMm(roll)) {
@@ -277,19 +257,6 @@ if (!paper.fits) issues.push({ severity: 'critical', type: 'printshop-format-too
 else if (paper.layout) issues.push({ severity: 'info', type: 'printshop-multi-strip', message: `Die Schablone wird in ${paper.layout.stripCount} Bahnen aufgeteilt. Alle Bahnen bleiben 1:1. Nicht skalieren.` });
 if (paper.hMm > WandExport.PAGE_MAX_MM) issues.push({ severity: 'warning', type: 'printshop-page-long', message: `Eine Seite wird ${(paper.hMm / 1000).toFixed(1).replace('.', ',')} m lang. Über 5 m zeigen manche Programme nicht alles. Frag die Druckerei, bevor sie druckt.` });
 }
-const calib = WandExport._calibration;
-if (calib && calib.accuracy && ['tiled', 'strip'].includes(options.workflow)) {      // only what is printed at home in full size is made with it (NA-5)
-const accH = calib.accuracy.accH;
-const accV = calib.accuracy.accV;
-if ((accH && accH.safe === false) || (accV && accV.safe === false)) {
-issues.push({
-severity: 'warning',
-type: 'calibration-unsafe',
-message: 'Kalibrierung als "Unsicher" eingestuft, sie wird nicht verwendet. Druckeinstellungen prüfen ' +
-'oder neu kalibrieren, bevor gebohrt wird.',
-});
-}
-}
 return _finalize(issues);
 };
 WandExport.wallCheck = function (s) {
@@ -297,77 +264,6 @@ const quiet = { onWarn() {}, onError() {} }, model = WandExport.createExportMode
 const r = WandExport._preflightOf(model, 'plan', 'auto', NaN);
 return { hasCritical: r.hasCritical, issues: r.issues, critical: r.issues.filter(i => i.severity === 'critical') };
 };
-function _collectTileEdgeIssues(model, issues) {
-const W = WandExport;
-if (typeof W.calculatePrintBounds  !== 'function' ||
-typeof W.generateTileGrid       !== 'function' ||
-typeof W.getA4Size              !== 'function' ||
-typeof W.getSafePrintableBounds !== 'function') {
-return;
-}
-let grid;
-let bounds;
-try {
-const pb = W.calculatePrintBounds(WandExport.printBoxes(model), {
-paddingMm: W.TILED_PADDING_MM,
-wallMm: null,
-});
-if (!pb) return;
-bounds = pb.print;
-const allDrillPoints = WandExport.printItems(model).flatMap(f => WandExport.knownHoles(f).map(dp => ({
-dp, frame: f,
-})));
-if (allDrillPoints.length === 0) return;
-grid = W.generateTileGrid(
-bounds,
-allDrillPoints.map(x => x.dp),
-{ orientation: 'auto' }
-);
-} catch (_) {
-return;   // never let preflight throw on a helper failure
-}
-if (!grid || !grid.tiles || grid.tiles.length === 0) return;
-const seenKeys = new Set();
-for (const f of WandExport.printItems(model)) {
-const drillPoints = WandExport.knownHoles(f);
-for (let i = 0; i < drillPoints.length; i++) {
-const dp = drillPoints[i];
-let bestDist = Infinity;
-let bestTile = null;
-for (const t of grid.tiles) {
-if (dp.absXMm < t.worldMinX || dp.absXMm > t.worldMaxX) continue;
-if (dp.absYMm < t.worldMinY || dp.absYMm > t.worldMaxY) continue;
-const d = Math.min(
-dp.absXMm - t.safePrintMinX,
-t.safePrintMaxX - dp.absXMm,
-dp.absYMm - t.safePrintMinY,
-t.safePrintMaxY - dp.absYMm,
-);
-if (d < bestDist) { bestDist = d; bestTile = t; }
-}
-if (bestTile && bestDist < TILE_EDGE_TOO_CLOSE_MM) {
-const key = `${f.id}:${i}`;
-if (seenKeys.has(key)) continue;
-seenKeys.add(key);
-const distRounded = Math.max(0, Math.round(bestDist));
-issues.push({
-severity: 'warning',
-type: 'tiled-drill-point-near-tile-edge',
-message: `"${f.name}": Bohrpunkt nur ${distRounded} mm von einer A4-Kachelkante ` +
-`(Seite ${bestTile.label}). Beim Zusammenkleben besonders sorgfältig ` +
-`ausrichten — oder grösseres Papierformat / Rollenplot wählen.`,
-frameId: f.id,
-frameName: f.name,
-drillPointIndex: i,
-pageLabel: bestTile.label,
-tileRow: bestTile.row,
-tileCol: bestTile.col,
-distanceMm: distRounded,
-});
-}
-}
-}
-}
 function _getSharedPrintBounds(model) {
 if (!model || !Array.isArray(model.frames) || !WandExport.printItems(model).length) return null;
 if (typeof WandExport.calculatePrintBounds !== 'function') return null;

@@ -1074,15 +1074,7 @@
           <input type="radio" name="export-workflow" value="cards">
           <div class="ewc-body">
             <div class="ewc-title"><span data-icon="drill-card" data-size="20"></span> Bohrkarten</div>
-            <div class="ewc-desc">Eine A4-Seite pro Bild mit Kreuzfahnen, Massliste und Kontrolllinie. Ideal für Heimanwender.</div>
-          </div>
-        </label>
-
-        <label class="export-workflow-card">
-          <input type="radio" name="export-workflow" value="tiled">
-          <div class="ewc-body">
-            <div class="ewc-title"><span data-icon="sheets" data-size="20"></span> A4-Schablone zum Zusammenkleben</div>
-            <div class="ewc-desc">Vollmassstäbliche Wandschablone auf mehreren A4-Seiten – ausdrucken, ausrichten, zusammenkleben, an die Wand kleben.</div>
+            <div class="ewc-desc">Eine A4-Seite pro Bohrloch: das Bild, das Kreuz und die Masse, mit zwei Massen zur Kontrolle.</div>
           </div>
         </label>
 
@@ -1153,35 +1145,17 @@
     <div class="export-section">
       <div class="export-section-title">Optionen</div>
       <label class="export-check"><input type="checkbox" id="export-sel-only"> Nur ausgewählte Bilder</label>
-      <label class="export-check"><input type="checkbox" id="export-incl-calib" checked> Kalibrierungsseite einschliessen</label>
       <div class="form-grid export-grid">
         <label for="export-install-order">Montagereihenfolge</label>
         <select id="export-install-order" class="export-select">
           <option value="center-out">Von der Mitte nach aussen</option>
           <option value="left-to-right">Von links nach rechts</option>
         </select>
-
-        <label for="export-orientation">Papier (A4-Schablone)</label>
-        <select id="export-orientation" class="export-select">
-          <option value="auto">Auto (empfohlen)</option>
-          <option value="portrait">Hochformat</option>
-          <option value="landscape">Querformat</option>
-        </select>
       </div>
     </div>
 
     <!-- SAFETY CHECK (drill-safety.js) -->
     <div id="export-safety" class="export-section"></div>
-
-    <!-- TILED-SPECIFIC INFO -->
-    <div id="export-opts-tiled" style="display:none" class="export-section">
-      <div class="export-section-title">A4-Schablone – Informationen</div>
-      <div id="export-tiled-pagecount" class="text-muted"></div>
-      <p class="text-muted">
-        Überlappung: 12 mm · Sicherheitsrand: 15 mm · Passermarken gedruckt<br>
-        Seiten anhand der gedruckten Marken ausrichten – nicht anhand der Papierkante.
-      </p>
-    </div>
 
     <!-- PRINTSHOP-SPECIFIC OPTIONS -->
     <div id="export-opts-printshop" style="display:none" class="export-section">
@@ -1216,18 +1190,6 @@
       </p>
     </div>
 
-    <!-- CALIBRATION STATUS + BUTTON -->
-    <div class="export-section" id="export-calib-section">
-      <div class="export-section-title">Druckerkalibrierung</div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="export-calib-status" class="text-muted">Noch nicht kalibriert</span>
-        <button id="btn-export-calibrate" class="btn btn-secondary btn-small">Kalibrierungsseite drucken & messen</button>
-      </div>
-      <p class="text-muted">
-        Für Bohrkarten und A4-Schablone empfohlen. Druckerabweichungen können erkannt und korrigiert werden.
-      </p>
-    </div>
-
     <!-- WARNING AREA -->
     <div id="export-warning" class="export-warning" style="display:none"></div>
 
@@ -1251,51 +1213,6 @@
       <button id="btn-export-done" class="btn btn-primary" hidden>Fertig</button>
     </div>
 
-  </div>
-</div>
-
-<!-- ============================================================
-     CALIBRATION OVERLAY
-     ============================================================ -->
-<div id="export-calib-overlay" class="print-overlay" style="display:none">
-  <div class="print-content" style="max-width:500px">
-    <div class="print-header">
-      <h1>Druckerkalibrierung</h1>
-      <button id="btn-calib-close" class="btn btn-secondary btn-close" aria-label="Schliessen" title="Schliessen"><span data-icon="close" data-size="18"></span></button>
-    </div>
-    <p style="font-size:13px;margin-bottom:12px">
-      Lade die Kalibrierungsseite herunter, drucke sie bei <strong>100 % / Originalgrösse</strong> (nicht "An Seite anpassen"),
-      und miss dann die gedruckten Linien mit einem Lineal.
-    </p>
-    <div style="margin-bottom:12px">
-      <button id="btn-calib-generate" class="btn btn-primary btn-small">Kalibrierungsseite (PDF) herunterladen</button>
-    </div>
-    <div class="form-grid" style="max-width:380px">
-      <label class="calib-sheet" for="export-calib-sheet" hidden>Auf dem Blatt steht</label>
-      <select class="calib-sheet" id="export-calib-sheet" hidden style="padding:4px 6px;border:1px solid #dee2e6;border-radius:6px;font-size:12px">
-        <option value="metric">100 mm</option>
-        <option value="imperial">4 in</option>
-      </select>
-      <label for="export-calib-measured-h">Gemessene horizontale Linie <span id="export-calib-name-h" style="display:block">„100 mm waagrecht“</span></label>
-      <div style="display:flex;gap:6px;align-items:center">
-        <input type="number" id="export-calib-measured-h" placeholder="z.B. 99.5" step="0.1" min="0" style="width:90px">
-        <select id="export-calib-unit" style="padding:4px 6px;border:1px solid #dee2e6;border-radius:6px;font-size:12px">
-          <option value="mm">mm</option>
-          <option value="cm">cm</option>
-          <option value="inch">Zoll</option>
-        </select>
-      </div>
-      <label for="export-calib-measured-v">Gemessene vertikale Linie <span id="export-calib-name-v" style="display:block">„100 mm senkrecht“</span></label>
-      <input type="number" id="export-calib-measured-v" placeholder="z.B. 100.2" step="0.1" min="0" style="width:90px">
-    </div>
-    <div style="margin-top:10px">
-      <button id="btn-calib-calc" class="btn btn-primary btn-small">Kalibrierung berechnen</button>
-    </div>
-    <div id="export-calib-result" style="display:none;margin-top:10px;padding:10px;border-radius:6px;font-size:12px;line-height:1.6"></div>
-    <p style="font-size:11px;color:#5f6670;margin-top:12px">
-      Erwartet wird die Linie bei exakt <span id="export-calib-expected">100 mm</span>. Abweichungen bis ±1 mm sind akzeptabel.
-      Über ±2 mm wird nicht korrigiert: Druckeinstellungen prüfen – "An Seite anpassen" oder Skalierung ist aktiviert.
-    </p>
   </div>
 </div>
 
@@ -1483,6 +1400,7 @@
 <script src="home-tone.js"></script>
 <script src="home-glow.js"></script>
 <script src="home-ui.js"></script>
+<script src="home-arrange.js"></script>
 <script src="home-ideas.js"></script>
 <script src="colour.js"></script>
 <script src="home-card.js"></script>
@@ -1499,6 +1417,7 @@
 <script src="home-first.js"></script>
 <script src="home-level.js"></script>
 <script src="home-ready.js"></script>
+<script src="home-warn.js"></script>
 <script src="home-pooldrag.js"></script>
 <script src="measure.js"></script>
 <script src="touch.js"></script>
