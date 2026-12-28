@@ -5,7 +5,7 @@ WandWarn._loading = false;
 WandWarn._cm = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 ? Math.min(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)) : 0;
 WandWarn.mark = function (s, i) {
 const ids = [...(i.ids || (i.frameId ? [i.frameId] : []))].sort(), of = id => s.frames.find(f => f.id === id) || WandZones.list(s).find(z => z.id === id), q = ids.map(of).filter(Boolean);
-const text = i.message.replace(/"?(Nummer|Bild) \d+"?/g, ''), key = [i.type, s.activeVariantId || '', ids.join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
+const text = i.message.replace(/"?(Nummer|Bild) \d+"?/g, ''), key = [i.type, s.activeVariantId || '', ids.join(','), i.type === 'frames-overlap' ? '' : (i.at || '').match(/[^;:,]+(?=:)/g)?.join(',') || (text.match(/„[^“]*“/g) || []).join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
 if (i.type === 'frames-overlap') return { key, now: +Math.max(0, ...q.flatMap((a, n) => q.slice(n + 1).map(b => WandWarn._cm(a, b)))).toFixed(2) };
 return { key, now: (i.at || `${text}@${q.map(b => [b.x, b.y, b.width, b.height].map(v => (+v).toFixed(1))).join(';')}`).slice(0, 2000) };
 };

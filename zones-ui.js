@@ -705,9 +705,18 @@ return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="
     </li>`;
 }).join('');
 }
+function _rideAll(rode) {
+if (!rode.length) return null;
+const ids = rode.map(([f]) => f.id), at = state.frames.map(f => [f, f.x, f.y]), last = state.ui._lastSolvedPos;
+WandLedge.follow(state);
+const lost = moved => { const { pos } = solve(moved); state.ui._lastSolvedPos = last; return rode.filter(([f, id]) => { const z = WandLedge.list(state).find(q => q.id === id), p = pos[f.id] || f; return Math.abs(p.y + f.height - z.y) > 0.05; }).length; };
+const a = lost(ids), b = a ? lost([]) : 0;
+for (const [f, x, y] of at) { f.x = x; f.y = y; }
+return a > b ? null : ids;
+}
 function _commitZones(more = () => '') {
 const left = WandLedge.leaves(state), real = WandMounting.asMeasured(state).wall, on = (state.ui && state.ui._ledge) || {}, was = _then.at,                    // locked pictures a moved ledge leaves behind; who stood where, and where all hung
-rode = state.frames.filter(f => { const m = on[f.id], z = m && !f.locked && WandLedge.list(state).find(q => q.id === m.ledge); return !!z && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw); }).map(f => [f, on[f.id].ledge]), goes = rode.length ? rode.map(([f]) => f.id) : null;
+rode = state.frames.filter(f => { const m = on[f.id], z = m && !f.locked && WandLedge.list(state).find(q => q.id === m.ledge); return !!z && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw); }).map(f => [f, on[f.id].ledge]), goes = _rideAll(rode);
 if (_inRoom()) {                                                          // "Dein Raum": the pictures stay where they are, whatever is built in changes (the room says which one is in front of it)
 const were = state.frames.map(f => [f, f.x, f.y]);
 applyAndCommit(null, false, false);                                     // without a word: what it would bring back does not come

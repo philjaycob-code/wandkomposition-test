@@ -204,11 +204,12 @@ return null;
 }
 function applyTypeToFrame(frame, typeId, orientation) {
 if (typeId) delete frame.kind;                             // a frame type makes it a framed picture (kind.js)
+const same = !!typeId && frame.frameTypeId === typeId;
 frame.frameTypeId = typeId || null;
 if (orientation) frame.orientation = orientation;
 const ft = typeId ? getFrameType(typeId) : null;
 if (!ft) return;
-delete frame.depthCm;                                      // this frame has its own depth
+if (!same) delete frame.depthCm;                           // another frame has its own depth; the same one, only turned, keeps what was set for this picture
 const portrait = frame.orientation !== 'landscape';
 frame.width       = portrait ? ft.shortSide  : ft.longSide;
 frame.height      = portrait ? ft.longSide   : ft.shortSide;
@@ -3849,7 +3850,9 @@ if (!f || f.orientation === orient) return;
 const back = _noteFrames();
 let again = false;
 if (f.frameTypeId) {
+const own = _frameMountsAreCustom(f) && { mounts: f.mounts, mountOffset: f.mountOffset, hardware: f.hardware }, w0 = f.width;
 applyTypeToFrame(f, f.frameTypeId, orient);
+if (own) { Object.assign(f, own); again = WandHardware.turned(f, w0); }
 } else {
 f.orientation = orient;
 [f.width, f.height] = [f.height, f.width];
@@ -6182,6 +6185,7 @@ mounts:      src.mounts ? JSON.parse(JSON.stringify(src.mounts)) : null,
 hardware:    _asksForNail() ? WandHardware.copied(src.hardware) : src.hardware ? { ...src.hardware } : null,
 ...(src.look ? { look: { ...src.look } } : {}),
 ...(src.kind ? { kind: src.kind } : {}),
+...(src.depthCm ? { depthCm: src.depthCm } : {}),
 shape:       src.shape,
 ...(src.assumedSize ? { assumedSize: { ...src.assumedSize } } : {}),
 weightKg:    src.weightKg != null ? src.weightKg : null,

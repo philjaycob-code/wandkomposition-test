@@ -365,7 +365,7 @@ else if (v && typeof v === 'object') clean(v);
 else if (typeof v !== 'string') continue;
 else if (_CF_IS_COLOR.test(k)) { if (!/^#[0-9a-f]{3,8}$/i.test(v)) o[k] = null; }
 else if (/[dD]ataUrl$/.test(k)) { if (!WandProjects.isImageDataUrl(v)) o[k] = null; }
-else if (/\w(At)$/.test(k) || k === 'at') { if (!/^[\dTZ:. +-]{1,40}$/.test(v)) o[k] = null; }
+else if (/\w(At)$/.test(k) || k === 'at') { if (v !== 'copy' && !/^[\dTZ:. +-]{1,40}$/.test(v)) o[k] = null; }
 else if (_CF_IS_WORD.test(k) && !(k === 'model' && 'brand' in o)) { if (!/^[\w./+-]{0,60}$/.test(v) || v in {}) o[k] = null; }      // a frame type's model is free text
 }
 })(file);

@@ -16,7 +16,7 @@ WandNail.later = (f, s = state) => !!(window.WandHang && WandHang.assumed(f)) &&
 WandNail.points = (f, s = state) => (WandNail.kind(f, s) !== 'measured' || WandNail.later(f, s) ? [] : getFrameDrillMounts(f, s).map(m => ({ left: f.x + m.x, floor: s.wall.height - f.y - m.y, drop: m.y, nail: s.wall.height - f.y - m.y + WandMounting.hookCm(s) })));
 WandNail.side = function (f) {
 const m = getFrameMounts(f), at = f.hardware && f.hardware.at, off = w => Math.abs(m[0].x - w / 2) > 0.05;
-return m.length === 1 && off(f.width) && !(at && at.w && !off(at.w)) ? m[0].x : null;      // in the middle of the old size: in the middle
+return m.length === 1 && off(at && at.w ? at.w : f.width) ? m[0].x : null;      // what counts is the size it was measured at: in its middle is in the middle
 };
 WandNail.measure = function (f, cm, side) {
 if (WandHardware.above(f)) {                               // the cord of a poster rail: up from the top edge, always in the middle
@@ -38,17 +38,18 @@ return true;
 WandNail.still = function (f) {
 const m = f.mounts;
 if (m && m.length === 1 && WandNail.side(f) == null) f.mounts = [{ ...m[0], x: f.width / 2 }];
+else if (m) { const by = WandHardware.shift(f); if (by) f.mounts = m.map(p => ({ ...p, x: p.x + by })); }      // the figure stays, and it counts from the left as seen from behind
 const { at, ...hw } = f.hardware;
 f.hardware = hw;
 saveToHistory();
 refreshUI();
 };
-WandNail.said = (f, len = WandUnits.screenLength) => (f.mounts && f.mounts.length > 1 ? f.mounts.map(m => [WandBack.seen(f, m.x), m.y]).sort((a, b) => a[0] - b[0]).map(([x, y], i) => `Aufhänger ${i + 1}: ${len(y)} von oben, ${len(x)} von links.`) : []);
+WandNail.said = (f, len = WandUnits.screenLength) => (f.mounts && f.mounts.length > 1 ? f.mounts.map(m => [WandBack.seen(f, m.x + WandHardware.shift(f)), m.y]).sort((a, b) => a[0] - b[0]).map(([x, y], i) => `Aufhänger ${i + 1}: ${len(y)} von oben, ${len(x)} von links.`) : []);
 WandNail.question = function (f, show = WandUnits.screenLength) {
 if (WandHardware.above(f)) return { title: `Reicht die Schnur ${WandNail.kind(f) === 'copy' ? 'auch hier' : 'noch'} ${show(-f.mountOffset).replace(' ', '\u00a0')} über die Oberkante?`, text: WandNail.kind(f) === 'copy' ? 'Das Mass stammt vom kopierten Bild.' : 'Das Poster ist jetzt anders gross als beim Messen.', yes: 'Ja, stimmt' };
 const len = cm => show(cm).replace(' ', '\u00a0'), drop = len(getFrameMounts(f)[0].y), side = WandNail.side(f), many = WandNail.said(f).length, copy = WandNail.kind(f) === 'copy';
-const title = many ? (copy ? 'Sitzen die Aufhänger hier am gleichen Ort?' : 'Sitzen die Aufhänger noch am gleichen Ort?')
-: side != null ? `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante und auf der Rückseite ${len(WandBack.seen(f, side))} von links?` : `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante?`;
+const title = many ? (copy ? 'Sitzen die Aufhänger hier am gleichen Ort?' : 'Sitzen die Aufhänger so, von hinten gesehen?')
+: side != null ? `Sitzt der Aufhänger ${copy ? 'auch hier ' : ''}${drop} unter der Oberkante und auf der Rückseite ${len(WandBack.seen(f, side + WandHardware.shift(f)))} von links?` : `Sitzt der Aufhänger ${copy ? 'auch hier' : 'noch'} ${drop} unter der Oberkante?`;
 return { title, text: copy ? 'Das Mass stammt vom kopierten Bild.' : WandKind.bare(f) ? 'Das Bild ist jetzt anders gross als beim Messen.' : 'Der Rahmen ist jetzt anders gross als beim Messen.', yes: copy ? 'Stimmt auch hier' : 'Ja, stimmt' };
 };
 const _nlBig = (cm, what) => `<div><span class="nail-figure">${WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.formatValue(cm, 1)} <small>${WandUnits.unitLabel()}</small>`}</span><span class="nail-what">${what}</span></div>`;

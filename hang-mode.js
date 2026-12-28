@@ -294,7 +294,7 @@ function _hmPlace(root) {
 const svg = root.querySelector('.hm-svg'), side = WandFull.sideways(), still = !!svg && (side || WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen));
 if (still) root.dataset.still = side ? 'side' : 'up'; else delete root.dataset.still;
 if (!still) { if (svg) svg.removeAttribute('style'); return; }
-const v = computeFitView(), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();
+const v = WandFull.fit({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();
 Object.assign(svg.style, { position: 'absolute', maxHeight: 'none', left: `${w.left + v.panX + vb.x * k - o.left}px`, top: `${w.top + v.panY + vb.y * k - o.top}px`, width: `${vb.width * k}px`, height: `${vb.height * k}px` });
 root.style.setProperty('--hm-under', `${Math.round(w.top + v.panY + state.wall.height * k - o.top + 14)}px`);
 root.style.setProperty('--hm-col', `${Math.round(innerWidth - w.left - v.panX - state.wall.width * k - 14)}px`);

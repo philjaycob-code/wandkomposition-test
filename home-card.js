@@ -785,7 +785,7 @@ const own = e.target.closest('[data-own]'), dir = e.target.closest('[data-own-st
 if (own) { WandCard.openOwn(own.dataset.own); document.querySelector('#hc-own-page .hc-back')?.focus(); }
 if (e.target.closest('[data-own-back]')) WandCard.closeOwn(true);
 if (dir) WandCard.stepOwn(Number(dir.dataset.ownStep));
-const kind = e.target.closest('[data-kind]');
+const kind = e.target.closest('button[data-kind]');                    // the card itself carries data-kind too
 if (kind) { WandKind.change(WandCard.frame(), kind.dataset.kind); return; }
 if (format) WandCard.setFormat(...format.dataset.format.split('x').map(Number));
 if (look) WandCard.setLook(look.dataset.look, look.dataset.look === 'round' ? look.dataset.value === 'true' : Number(look.dataset.value));
