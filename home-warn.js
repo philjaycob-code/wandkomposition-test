@@ -77,7 +77,7 @@ if (done) b.removeAttribute('aria-label'); else b.setAttribute('aria-label', n =
 let bottom = innerHeight, right = innerWidth;
 for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-ready, #home-dock, #view-float')) {
 if (!e.checkVisibility() || 'leaving' in e.dataset) continue;
-const q = e.getBoundingClientRect();
+const q = _wfPlace(e);                                                      // where it stands in the end: read on its way, the button lay over the open sheet and took its taps
 if (!q.width || !q.height) continue;
 if (e.id === 'view-float') { if (q.right > innerWidth / 2 && q.top > innerHeight / 2) bottom = Math.min(bottom, q.top); }
 else if (q.width > innerWidth * 0.6 || q.height < innerHeight * 0.6 && q.left < innerWidth / 2) bottom = Math.min(bottom, q.top); else right = Math.min(right, q.left);

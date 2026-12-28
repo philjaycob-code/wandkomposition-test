@@ -325,7 +325,7 @@ setTimeout(() => el.remove(), 480);
 }
 WandBack.close = function () { WandBack.want = false; if (WandFull.wide()) WandBack.sync(); else WandFull.settings(false); };
 function _wbDown(e) {
-if (!_wb || e.button || e.target.closest('.hb-name')) return;
+if (!_wb || e.button || e.target.closest('.hb-name') || _wb.held) return;      // one finger sets a hanger; a second one, or the heel of the hand, does nothing
 const f = _wb.f, r = _wb.pic.querySelector('.hb-back').getBoundingClientRect(), out = 24, side = _wb.side;
 if (e.clientX < r.left - out || e.clientX > r.right + out || e.clientY < r.top - out || e.clientY > r.bottom + out) { WandBack.close(); return; }
 if (document.activeElement && document.activeElement.matches('input')) document.activeElement.blur();
@@ -340,24 +340,28 @@ if (i < 0 && !(p.x > 0.5 && p.x < f.width - 0.5 && p.y > 0.5 && p.y < f.height -
 e.preventDefault();
 if (i < 0) {
 if (pts.length >= WandBack.MAX) { showRuleToast(`Mehr als ${WandBack.MAX} gehen nicht.`); return; }
-if (pts.length === 1 && _wbMid(f, pts) && !known[0].y && f.hardware && f.hardware.type !== 'custom-points') { /* "Einer" is there and another is set: both stay */ }
 pts.push({}); known.push({}); list.push({ ...p }); i = pts.length - 1;
 }
 const fresh = !pts[i].y, from = { ...list[i] }, fixed = !fresh && (known[i].y || (known[i].x && !_wbMid(f, pts)));
 let go = fresh, at = _wbSnap(f, list, i, from), refused = false;
+const here = _wb; here.held = true;
 if (fresh) { WandBack._of = f.id; _wbPaintNew(f, list, i, at); }
 const move = q => {
+if (q.pointerId !== e.pointerId) return;
 const n = cm(q); if (!go && Math.hypot(n.x - p.x, n.y - p.y) * _wb.k < 8) return;
 if (fixed) { refused = true; return; }
 go = true; at = _wbSnap(f, list, i, { x: from.x + n.x - p.x, y: from.y + n.y - p.y });
 if (fresh) _wbPaintNew(f, list, i, at); else _wbPaint({ i, ...at });
 };
 const up = q => {
+if (q.pointerId !== e.pointerId) return;
+here.held = false;
 removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
 if (!_wb || _wb.f !== f) return;
 WandBack._of = f.id; WandBack.sel = i;
 if (refused) showRuleToast('Gemessen. Ändere die Zahl, nicht den Platz.');
-if (!go || (q.type === 'pointercancel' && fresh)) { WandBack.sel = go ? null : i; WandCard.update(); _wbPaint(); return; }
+if (!go || q.type === 'pointercancel') { WandBack.sel = fresh ? null : i;      // broken off: everything stays as it was
+WandCard.update(); _wbPaint(); return; }
 pts[i] = { x: WandBack.seen(f, at.x), y: at.y }; known[i] = {};
 if (pts.length === 1) pts[0].x = _wbBeside(f, pts[0].x);
 _wbWrite(f, pts, known);
