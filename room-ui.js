@@ -413,7 +413,7 @@ WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
 if (window.WandFull && WandFull.on()) { WandFull.arrive(); bringIntoView([f], !dropped); }
-showRuleToast(`„${f.name}“ ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
+showRuleToast(`${WandChecks.called(f)} ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
 return true;
 };
 WandRoomUI.cornerGaps = function (wallId) {

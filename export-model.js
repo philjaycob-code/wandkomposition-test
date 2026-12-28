@@ -193,7 +193,7 @@ return f.hardware && f.hardware.status === 'estimated' ? 'Draht nicht unter Last
 };
 WandExport.knownHoles = f => (WandExport.nailGap(f) ? [] : f.drillPoints || []);
 WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
-WandExport.autoName = name => /^Bild \d+$/.test(String(name || '').trim());
+WandExport.autoName = name => WandChecks.autoName(name);
 WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
 WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
 WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || !WandZones.guessed(f, s);
@@ -249,8 +249,8 @@ onWarn('Keine Bilder ausgewählt – alle Bilder werden exportiert.');
 const wallW = appState.wall.width;
 const wallH = appState.wall.height, planned = appState.wall.plannedWidth ?? wallW;
 const room = WandExport.roomOf(appState);
-const no = WandExport.fillIn() ? new Map([...(appState.allFrames || appState.frames)].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
-const label = f => (no && WandExport.autoName(f.name) ? `Nummer ${no.get(f.id)}` : f.name);
+const no = WandExport.fillIn() ? WandMounting.numbers(appState) : null;
+const label = f => (no && WandExport.autoName(f.name) ? `Bild ${no.get(f.id)}` : f.name);
 const frames = framesToExport.map(f => {
 const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
 if (f.x < 0 || f.y < 0 || f.x + f.width > wallW || f.y + f.height > wallH) {
@@ -268,7 +268,7 @@ const hangs = WandExport.hangs(f, appState), drillPoints = hangs ? [] : WandExpo
 const shape = f.shape || (ft && ft.shape) || 'rectangle';
 return {
 id:            f.id,
-name:          label(f),
+name:          label(f), ...(no ? { no: no.get(f.id) } : {}),
 widthMm:       cmToMm(f.width),
 heightMm:      cmToMm(f.height),
 xMm:           cmToMm(f.x),

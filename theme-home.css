@@ -538,6 +538,7 @@ html[data-app="home"] #frame-editor.has-card:not(.is-exact) > #fe-single-content
 html[data-app="home"] .has-card > #fe-single-content :is([data-section-key="s-bild"], [data-section-key="s-aktionen"], .fe-grid-2col, #fe-name, label[for="fe-name"]) { display: none; }
 html[data-app="home"] #home-card[hidden], html[data-app="home"] #hc-img[hidden] { display: none; }
 html[data-app="home"] .panel-right #frame-editor #hc-name { width: calc(100% + 20px); margin: 0 -10px; font-size: 28px; font-weight: 500; letter-spacing: -0.045em; line-height: 1.1; background: none; padding: 4px 10px; min-height: 0; }
+html[data-app="home"] .panel-right #frame-editor #hc-name::placeholder { color: inherit; opacity: 1; }      /* without a name of its own its size stands there */
 html[data-app="home"] .panel-right #frame-editor #hc-name:hover { background: var(--quiet); border-color: transparent; }
 html[data-app="home"] #hc-sub { color: var(--text-muted); line-height: 1.35; margin: 2px 0 var(--s4); }
 html[data-app="home"] .hc-stage { height: 168px; border-radius: 14px; background: var(--quiet); display: grid; place-items: center; padding: 14px; }
@@ -705,6 +706,7 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] #wall-svg g[data-frame-id][data-passing]:not(.is-lifted) { filter: none; }      /* out of sight at the end of the glide (WandWallPhoto.pass) */
   html[data-app="home"] #wall-svg .wall-board[data-passing] { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28)); }
   html[data-app="home"] #wall-svg[data-grows] :is(.focus-figures, .wall-glow, .warn-sign, .drill-marker, .drill-arm, .hole-pop, .no-drill-ring, .frame-name, .frame-size) { visibility: hidden; }      /* drawn at their size for the end of the glide: several times too large (or a speck) while the wall is still on its way */
+  html[data-app="home"] #wall-svg[data-moves] :is(.focus-figures, .wall-glow, .warn-sign, .size-corner, .gap-label-click, .frame-gaps) { visibility: hidden; }      /* never a figure beside a picture on its way (app.js _glideOn) */
   html[data-app="home"] :is(#wall-view, .wall3d-bar, .zone-mode-banner, #room-map) { display: none !important; }
   html[data-app="home"] :is(.app-body > .home-start, #btn-project-save, #btn-project-manager, #btn-redo, #btn-export-open, .home-back[id], .project-header-info) { display: none !important; }
 

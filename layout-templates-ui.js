@@ -77,6 +77,7 @@ WandTemplatesUI.apply = function (id, opts = {}) {
 const p = WandTemplatesUI.preview(id, opts);
 if (!p || !p.placed.fits) return null;
 if (!WandPlan.allowTemplate(id) || !WandPlan.allowFrames(p.placed.frames.length, opts.replace)) return null;
+const was = _framePlaces();
 if (opts.replace) {
 state.frames = [];
 state.constraints = [];
@@ -98,6 +99,7 @@ if (typeof setEditMode === 'function') setEditMode('frames');
 applyAndCommit(made.map(f => f.id));                     // what they come to lie on is said with the button's message
 saveToHistory();
 refreshUI();
+_flyBack(was);
 return made;
 };
 function _wtThumb(t, gap) {

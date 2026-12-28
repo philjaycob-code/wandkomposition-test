@@ -11,7 +11,7 @@ for (const [n, r] of rows.entries()) {
 const f = byId.get(r.frameId), points = [...f.drillPoints].sort((a, b) => a.absXMm - b.absXMm), d = r.gap ? null : points[seen[f.id] = (seen[f.id] ?? -1) + 1];
 const page = await WandExport.sheetPage(doc, kit, null);
 WandExport.sheetTitle(kit, page, kit.fit(f.name.replace(/\*/g, ''), cw - 130, { size: 30, track: -0.05 }) + (points.length > 1 && !r.gap ? ` *${r.point}*` : ''), 96, 30);
-kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', WandExport.fillIn() ? (r.ledge ? 'Leiste' : `Nummer ${r.step}`) : `Bohrloch ${n + 1} von ${rows.length}`, r.gap === 'size' ? '' : `${_ioLen(f.widthMm, units)} × ${_ioWith(f.heightMm, units)}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
+kit.text(page, kit.fit([model.room ? `Wand ${model.room.letter}` : '', WandExport.fillIn() ? (r.ledge ? 'Leiste' : /^Bild \d+$/.test(f.name) ? '' : `Bild ${r.step}`) : `Bohrloch ${n + 1} von ${rows.length}`, r.gap === 'size' ? '' : `${_ioLen(f.widthMm, units)} × ${_ioWith(f.heightMm, units)}`, f.frameTypeName].filter(Boolean).join('  ·  '), cw, { size: 10 }), S.m, 115, { size: 10, color: S.quiet });
 const top = 136, boxW = 306, boxH = r.noDrill ? 262 : 300, over = r.ledge || !d ? 0 : Math.max(0, ...points.map(p => -p.yMm)),      // over: how far a nail with a picture hook lies above the picture
 k = Math.min((boxW - 84) / f.widthMm, (boxH - 84) / (f.heightMm + over)), w = f.widthMm * k, h = f.heightMm * k;
 kit.box(page, S.m, top, boxW, boxH, S.pale, 16);

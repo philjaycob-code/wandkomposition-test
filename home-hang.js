@@ -32,6 +32,7 @@ applyAndCommit(kept.map(f => f.id));
 const said = applyAndCommit.said;
 saveToHistory();
 refreshUI();
+_flyBack(back.at);
 if (left.length) sayHeld({ rules: [], ...said, text: _andOver([_stayAsTheyAre(left), said && said.text].filter(Boolean).join(' ')) });
 return null;
 };

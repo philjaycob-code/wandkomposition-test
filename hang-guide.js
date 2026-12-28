@@ -31,7 +31,7 @@ WandGuide.wall = () => WandRail.toScrew(state) || state;
 WandGuide.items = function () {
 const wall = WandGuide.wall();
 const hook = (_wgM.get(state).fastener || {}).hookCm || 0;
-const pics = WandList.order().map((f, i) => ({ id: f.id, f, no: i + 1, name: `Bild ${i + 1}` })).filter(p => wall.frames.includes(p.f)).map(p => ({ ...p, holes: WandHoles.of(p.f, wall, hook, WandGuide.width()) }));
+const no = WandMounting.numbers(), pics = WandList.order().map(f => ({ id: f.id, f, no: no.get(f.id), name: `Bild ${no.get(f.id)}` })).filter(p => wall.frames.includes(p.f)).map(p => ({ ...p, holes: WandHoles.of(p.f, wall, hook, WandGuide.width()) }));
 const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? 'Leiste' : `Leiste ${i + 1}`, holes: WandHoles.ofLedge(z, state, WandGuide.width()) }));
 return { pics: [...ledges, ...pics].filter(_wgCross), plain: pics.filter(p => p.holes.none), ledges: ledges.filter(p => !_wgCross(p)), all: [...ledges, ...pics] };
 };

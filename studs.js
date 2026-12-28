@@ -71,8 +71,8 @@ return { ...best, d: _snR(best.d), level: best.d <= half - 1.3 + 1e-9 ? 'good' :
 };
 const _snXs = f => ((window.WandNail && WandNail.later(f)) || (window.WandHardware && !WandHardware.hasDrillPoints(f, state)) ? [] : getFrameDrillMounts(f).map(m => f.x + m.x));
 WandStuds.nails = function () {
-const order = window.WandList ? WandList.order() : [...state.frames].sort((a, b) => (a.x - b.x) || (a.y - b.y));
-return order.map((f, i) => ({ f, no: i + 1, xs: _snXs(f) })).filter(q => q.xs.length);
+const no = WandMounting.numbers();
+return [...state.frames].sort((a, b) => no.get(a.id) - no.get(b.id)).map(f => ({ f, no: no.get(f.id), xs: _snXs(f) })).filter(q => q.xs.length);
 };
 WandStuds.verdict = function (q, studs) {
 const rank = { good: 0, tight: 1, off: 2 };

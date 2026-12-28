@@ -137,15 +137,8 @@ const moved = [...pairs].filter(([b, a]) => off(a.x, b.x) || off(a.y, b.y) || of
 if (!n) return () => {};
 if (n > _VU_FEW || !pairs.size) { const copy = _vuCopy(); return () => _vuFade(copy); }
 return () => {
-const el = f => svg.querySelector(`[data-frame-id="${CSS.escape(f.id)}"]`), k = state.view.pxPerCm * state.view.zoom;
-for (const f of fresh) { const g = el(f); if (g) WandFeel.pop(g); }
-for (const [f, a] of moved) {
-const g = el(f);
-if (!g) continue;
-const w = a.width / f.width, h = a.height / f.height, box = g.getBBox(), mid = toSvg(f.x + f.width / 2, f.y + f.height / 2);
-const dx = (a.x + a.width / 2 - f.x - f.width / 2) * k + (1 - w) * (mid.x - box.x - box.width / 2), dy = (a.y + a.height / 2 - f.y - f.height / 2) * k + (1 - h) * (mid.y - box.y - box.height / 2);
-WandFeel.fly(g, dx, dy, _isHeavy(f), off(w, 1) || off(h, 1) ? [w, h] : null);
-}
+for (const f of fresh) { const g = _frameEl(f.id); if (g) WandFeel.pop(g); }
+_glideFrom(new Map(moved.map(([f, a]) => [f.id, a])));
 };
 }
 function createVariant() {

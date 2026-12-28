@@ -9,7 +9,7 @@ WandExport.installOrder = function (frames, mode = 'center-out') {
 const list = [...(frames || [])];
 if (!list.length) return list;
 if (mode === 'left-to-right' || WandExport.fillIn()) {
-return list.sort((a, b) => (a.xMm - b.xMm) || (a.yMm - b.yMm));
+return list.sort((a, b) => (a.no - b.no) || (a.xMm - b.xMm) || (a.yMm - b.yMm));
 }
 const minX = Math.min(...list.map(f => f.xMm)), maxX = Math.max(...list.map(f => f.xMm + f.widthMm));
 const minY = Math.min(...list.map(f => f.yMm)), maxY = Math.max(...list.map(f => f.yMm + f.heightMm));
@@ -67,9 +67,8 @@ if (opts.ledges) for (const l of model.ledges || []) l.drillPoints.forEach((dp, 
 step: 'L', frameId: l.id, frameName: l.label, point: `Schraube ${k + 1}`, edgeOnly: false, ledge: true, hole: k, ...(l.noDrill ? { noDrill: true } : {}), ...(l.elsewhere ? { elsewhere: true } : {}), hardware: 'Leiste', status: 'eingetragen', statusId: 'measured',
 fromLeftMm: dp.fromLeftWallMm, fromRightMm: dp.fromRightWallMm, fromTopMm: dp.fromTopWallMm, fromFloorMm: dp.fromFloorMm,
 ...fromDatums(dp.fromLeftWallMm, dp.fromTopWallMm), ...cable(dp.fromLeftWallMm, dp.fromTopWallMm, l.id, l) }));
-const all = WandExport.fillIn() ? (q => q.allFrames || q.frames)(WandExport.sourceOf(model)) : null, nos = all && model.frames.every(f => all.some(q => q.id === f.id)) ? new Map(WandExport.installOrder(all.map(f => ({ id: f.id, xMm: f.x * 10, yMm: f.y * 10 }))).map((f, i) => [f.id, i + 1])) : null;
 WandExport.installOrder(model.frames, opts.order).forEach((f, i) => {
-const base = { step: nos ? nos.get(f.id) : i + 1, frameId: f.id, frameName: f.name,
+const base = { step: f.no || i + 1, frameId: f.id, frameName: f.name,
 hardware: _ioHardwareLabel(f), status: _ioStatusLabel(f),
 statusId: (f.hardware && f.hardware.status) || 'measured', ...(f.noDrill ? { noDrill: true } : {}), ...(f.elsewhere ? { elsewhere: true } : {}) };
 const dps = [...(f.drillPoints || [])].sort((a, b) => a.absXMm - b.absXMm);

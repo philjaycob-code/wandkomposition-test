@@ -42,11 +42,26 @@ const a = v.answers, m = _wmObj(_wmObj(a).measured), left = _wmNum(m.left), righ
 out.answers = a === 'none' || a === 'other' ? a : left != null && right != null && zones.some(z => z.id === a.zoneId) ? { zoneId: a.zoneId, measured: { left, right } } : null;
 const width = _wmNum(v.width, 1, 5000);
 if (width != null) { out.width = width; if (_wmAt(v.widthAt)) out.widthAt = v.widthAt; }
+const nos = Object.entries(_wmObj(v.numbers)).filter(([id, n]) => known.has(id) && Number.isInteger(n) && n > 0 && n < 10000);
+if (nos.length) out.numbers = Object.fromEntries(nos);
 return _wmIsEmpty(out) ? null : out;
 };
-function _wmIsEmpty(m) { return !m.fastener && !m.answers && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
+function _wmIsEmpty(m) { return !m.fastener && !m.answers && !m.numbers && m.width == null && ![m.marks, m.putOff, m.hung].some(q => Object.keys(q).length); }
 WandMounting.get = s => ({ ..._wmEmpty(), ...((s && s.wall && s.wall.mounting) || {}) });
 WandMounting.hookCm = s => (window.WandRail && WandRail.isRail(s) ? 0 : (WandMounting.get(s).fastener || {}).hookCm || 0);
+WandMounting.numbers = function (s = state) {
+const frames = s.allFrames || s.frames, fixed = WandMounting.get(s).numbers || {};
+let top = Math.max(0, ...frames.map(f => fixed[f.id] || 0));
+return new Map([...frames].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map(f => [f.id, fixed[f.id] || ++top]).sort((a, b) => a[1] - b[1]));
+};
+WandMounting.fixNumbers = function (all) {
+let any = false;
+for (const d of [state, ...(all && Array.isArray(state.walls) ? state.walls : []).filter(w => w.id !== state.activeWallId).map(w => w.data)]) if (d && d.wall && Array.isArray(d.frames)) {
+const was = WandMounting.get(d).numbers || {}, now = WandMounting.numbers({ wall: d.wall, frames: d.frames });
+if ([...now.keys()].some(id => !was[id])) { d.wall.mounting = { ...WandMounting.get(d), numbers: { ...was, ...Object.fromEntries(now) } }; any = true; }
+}
+if (any && window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
+};
 WandMounting.without = function (wall) { const { mounting, ...rest } = wall; return rest; };
 WandMounting.clear = function (d) {
 for (const w of [d.wall, ...(Array.isArray(d.walls) ? d.walls : []).map(q => q && q.data && q.data.wall)]) if (w) {

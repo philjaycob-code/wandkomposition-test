@@ -340,7 +340,7 @@ kit.text(page, head, S.m + 16, y + 25, { size: 15, track: -0.035 });
 let ly = y + 43;
 for (const [t, font] of lines) { kit.text(page, t, S.m + 16, ly, { size: 9.5, font }); ly += 13; }
 if (lines.length && shown.length) ly += 1;
-const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Nummer 7" for "Bild 13"), not the one in the app
+const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Bild 7" for the thirteenth that was loaded), not the one in the app
 shown.forEach(f => { const w = kit.text(page, kit.fit(called.get(f.frameId) ?? f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, ly, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, ly, { size: 9.5 }); ly += 14; });
 if (more) { kit.text(page, corners ? `und ${more} weitere, davon ${corners} nahe an einer Ecke (nicht in der Bohrtabelle)` : `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
 tail.forEach(([l, font], i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5, font }));

@@ -87,7 +87,10 @@ const oy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
 return (ox > 0 && oy > 0) ? Math.min(ox, oy) : 0;
 }
 WandChecks.onlyWarns = () => document.documentElement.dataset.app === 'home';
-WandChecks.called = name => (/^(Bild|Nummer|Rahmen) \d+$/.test(String(name).trim()) ? String(name).trim() : `„${name}“`);
+WandChecks.autoName = name => /^(Bild|Rahmen|Poster|Leinwand|Band) \d+( \(Kopie\))*$/.test(String(name || '').trim());
+WandChecks.title = f => (WandChecks.onlyWarns() && f.width && WandChecks.autoName(f.name) && !f.widthMm ? `${WandKind.bare(f) ? WandKind.WORD[WandKind.of(f)] : 'Bild'} ${WandChecks.size(f)}` : f.name);
+WandChecks.size = f => { const p = window.WandCard ? WandCard.picture(f) : f; return WandUnits.formatDimensions(p.width, p.height); };
+WandChecks.called = q => { const f = q && typeof q === 'object' ? q : null, name = f ? f.name : q; return WandChecks.autoName(name) || /^Nummer \d+$/.test(String(name).trim()) ? (f ? WandChecks.title(f) : String(name).trim()) : `„${name}“`; };
 const _wcAnd = (list, most = 5) => {
 const l = list.length > most ? [...list.slice(0, most - 1), `${list.length - most + 1} weitere`] : list;
 return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`;
@@ -115,13 +118,13 @@ const _WC_OVER = { right: 'über den rechten Rand der Wand hinaus', left: 'über
 const _wcFar = (h, len) => len(h.by === 'slope' ? Math.ceil(h.over - 1e-6) : h.over);
 WandChecks.byWidth = hits => { const m = hits.filter(h => h.measured); return m.length ? { measured: m[0].measured, ...(m.length < hits.length || m.some(h => h.also) ? { also: true } : {}) } : null; };
 WandChecks.whereText = hits => { const m = WandChecks.byWidth(hits); return m ? `bei ${WandUnits.screenLength(m.measured)} Breite` : 'im Plan'; };
-WandChecks.outsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
+WandChecks.outsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i))) {
 if (!hits.length) return '';
 if (hits.length > 1) return `${_wcAnd(_wcSort(hits.map(h => name(h.i))), 4)} liegen nicht ganz auf der Wand.${WandShape.widthWhy(WandChecks.byWidth(hits))}`;
 const [h] = hits;
 return `${name(h.i)} ${h.whole ? 'liegt ganz ausserhalb der Wand' : `ragt ${_wcFar(h, len)} ${_WC_OVER[h.by]}`}.${WandShape.widthWhy(h)}`;
 };
-WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i.name))) {
+WandChecks.hungOutsideText = function (hits, len = WandUnits.screenLength, name = i => (i.kind ? `„${i.label}“` : WandChecks.called(i))) {
 const again = hits.some(h => h.unknown) ? 'Miss nochmals nach.' : 'Miss die Wand nochmals.', lost = hits.filter(h => h.unknown === true);
 if (!hits.length) return '';
 if (lost.length) return [WandChecks.hungOutsideText(hits.filter(h => h.unknown !== true), len, name), `${_wcAnd(_wcSort(lost.map(h => name(h.i))), 4)} ${lost.length === 1 ? 'hängt' : 'hängen'} schon, aber nicht an der Stelle im Plan.`].filter(Boolean).join(' ');
@@ -142,7 +145,7 @@ const all = WandZones.places(z).map(at), by = ['edge', 'over', 'near'].find(k =>
 return { f, z, by, ...(measured ? { measured: z.moved.to } : {}), ...(part ? { [measured ? 'maybe' : 'plan']: true } : {}) };
 });
 };
-WandChecks.hungOverTexts = function (hits, name = f => WandChecks.called(f.name)) {
+WandChecks.hungOverTexts = function (hits, name = f => WandChecks.called(f)) {
 const out = [], where = { over: 'über', near: 'zu nah an', edge: 'über dem Rand von' };
 for (const z of new Set(hits.map(h => h.z))) for (const by of Object.keys(where)) {
 const all = hits.filter(h => h.z === z && h.by === by), sure = all.filter(h => !h.maybe), apart = sure.some(h => h.measured) && sure.some(h => h.plan);      // no place named that is not the one of all in the sentence
@@ -153,7 +156,7 @@ if (list.length) out.push(`${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 
 }
 return [...new Set(out)];
 };
-WandChecks.nearRim = function (frames, zones, hangs, name = f => WandChecks.called(f.name), tol = WandChecks.DEFAULT_TOLERANCE_CM) {
+WandChecks.nearRim = function (frames, zones, hangs, name = f => WandChecks.called(f), tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 if (!window.WandZones || !zones.some(z => WandZones.kindOf(z).blocks === 'edge')) return [];
 return WandZones.findIssues({ zones, frames: frames.map(f => ({ ...f, name: name(f), drillPoints: [] })) }, tol).rimHits.map(h => ({ f: frames.find(q => q.id === h.frameIds[0]), z: zones.find(z => z.id === h.zoneId), own: h.own, text: h.message }))
 .filter(h => !hangs(h.f) || (!h.own && !WandChecks.onlyWarns()));
@@ -178,7 +181,7 @@ piles.push({ frames: new Set([...hit.flatMap(p => [...p.frames]), ...pair]), pai
 }
 return piles;
 };
-WandChecks.overlapTexts = (pairs, name = f => WandChecks.called(f.name)) => WandChecks.overlapPiles(pairs).map(p => `${_wcAnd(_wcSort([...p.frames].map(name)))} liegen übereinander.`);
+WandChecks.overlapTexts = (pairs, name = f => WandChecks.called(f)) => WandChecks.overlapPiles(pairs).map(p => `${_wcAnd(_wcSort([...p.frames].map(name)))} liegen übereinander.`);
 WandChecks.nearFurniture = function (frames, zones, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 const out = [];
 if (!window.WandZones) return out;
@@ -200,7 +203,7 @@ out.push({ f, z, ...w, ...(maybe ? { maybe } : {}), ...(z.moved && (maybe || !sa
 }
 return out;
 };
-WandChecks.nearTexts = function (hits, name = f => WandChecks.called(f.name), len = WandUnits.screenLength) {
+WandChecks.nearTexts = function (hits, name = f => WandChecks.called(f), len = WandUnits.screenLength) {
 const out = [], none = WandUnits.isImperial() ? 0.16 : 0.05;                    // less than the tape shows: no "nur 0 cm"
 for (const z of new Set(hits.map(h => h.z))) for (const behind of [true, false]) for (const maybe of [false, true]) {
 const list = hits.filter(h => h.z === z && !!h.behind === behind && !!h.maybe === maybe), may = maybe ? 'vielleicht ' : '', who = _wcAnd(_wcSort(list.map(h => name(h.f)))), thing = `„${z.label}“`, why = WandShape.widthWhy(WandChecks.byWidth(list));
@@ -310,7 +313,7 @@ pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
 if (window.WandShape && WandShape.slope(s.wall)) {
 const out2 = [];
 const hung = f => !!(window.WandExport && WandExport.hangs && WandExport.hangs(f, s));      // it hangs: only said, in every app, as before the sheets (export-preflight.js)
-for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungSlopeText(f, o, s) : `„${f.name}“ ragt über die Schräge: ${f.shape === 'circle' || f.shape === 'oval' ? 'der Rand' : 'die Ecke'} ${o.corner} um ${Math.ceil(o.cm)} cm.${WandShape.widthWhy(o)}`, residual: o.cm }); }
+for (const f of frames) { const o = WandShape.over(f, s.wall), up = o.cm && hung(f); if (o.cm) out2.push({ frameIds: [f.id], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungSlopeText(f, o, s) : `${WandChecks.called(f)} ragt über die Schräge: ${f.shape === 'circle' || f.shape === 'oval' ? 'der Rand' : 'die Ecke'} ${o.corner} um ${Math.ceil(o.cm)} cm.${WandShape.widthWhy(o)}`, residual: o.cm }); }
 for (const z of window.WandLedge ? WandLedge.list(s) : []) { const up = hung(z), m = WandShape.misfit(z, s.wall, up ? [] : WandLedge.screws(z)); if (m) out2.push({ frameIds: [], severity: up ? 'warning' : 'error', message: up ? WandChecks.hungSlopeText(z, m, s) : WandShape.misfitText(m, `„${z.label}“`, true), residual: m.cm || 0 }); }
 const fails = out2.some(q => q.severity === 'error');
 out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });

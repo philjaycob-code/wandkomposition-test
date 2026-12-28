@@ -30,7 +30,7 @@ return true;
 };
 WandKind._done = function (f) {
 if (!WandExport.hangs(f, state) && !(window.WandMounting && WandMounting.get(state).marks[f.id])) return false;
-showRuleToast(`${WandChecks.called(f.name)} ist schon angezeichnet oder hängt. Nimm es zuerst unter „Hängen“ zurück.`);
+showRuleToast(`${WandChecks.called(f)} ist schon angezeichnet oder hängt. Nimm es zuerst unter „Hängen“ zurück.`);
 return true;
 };
 WandKind.sanitize = function (f) {
@@ -53,7 +53,7 @@ _fitOnWall(f, back.at.get(f.id));
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
-saveToHistory(); refreshUI();
+saveToHistory(); refreshUI(); _flyBack(back.at);
 const dim = WandUnits.formatDimensions(size.width, size.height);
 WandImagePool.showUndoToast({ poster: `Jetzt ein Poster, ${dim}. Es wird geklebt, ohne Loch.`, canvas: `Jetzt eine Leinwand, ${dim}. Miss den Aufhänger neu.`, frame: `Jetzt im Rahmen, das Bild misst ${dim}. Miss den Aufhänger neu.` }[kind], () => undo(), 6000);
 return true;

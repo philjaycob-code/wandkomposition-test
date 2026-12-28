@@ -90,7 +90,7 @@ if (left.length && frames.every(x => x === f || left.includes(x))) { back(); Wan
 applyAndCommit(frames.filter(x => !left.includes(x)).map(x => x.id));
 if (!all && _refusedSize(f, back)) return false;
 WandCard.setLooks.left = named; WandCard.setLooks.went = went;
-saveToHistory(); refreshUI();
+saveToHistory(); refreshUI(); _flyBack(back.at);
 if (!all && sized) _saySized(f, went.includes(f));
 return true;
 };
@@ -212,7 +212,7 @@ const went = _fitOnWall(f, back.at.get(f.id));
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
-saveToHistory(); refreshUI();
+saveToHistory(); refreshUI(); _flyBack(back.at);
 _saySized(f, went);
 return true;
 };
@@ -361,6 +361,7 @@ return [1, 500];
 };
 WandCard.setFigure = function (id, cm) {
 const f = WandCard.frame();
+let places;
 if (!f || !Number.isFinite(cm)) return false;
 if (id === 'hc-width' || id === 'hc-height') {
 if (cm < 1 || cm > 500 || !WandCard.roomFor(f, id, cm)) return false;
@@ -374,7 +375,7 @@ if (_lockedOut(f, back)) return false;
 const went = _backOnWall(f, back.at.get(f.id));                           // only as far as it must (owner, 27.12.2026)
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
-saveToHistory(); refreshUI();
+saveToHistory(); refreshUI(); _flyBack(back.at);
 _saySized(f, went);
 return true;
 } else {
@@ -384,6 +385,7 @@ cm = Math.max(lo, Math.min(hi, cm));
 const can = canNudgeSelection([f]);
 if (f.locked || !can.ok) { if (!f.locked) showSelectionBlockedToast(can); return false; }
 const by = cm - WandCard.FIELDS[id].get(f), dx = _hcUp(id) ? 0 : id === 'hc-left' ? by : -by, dy = !_hcUp(id) ? 0 : id === 'hc-top' ? by : -by;
+places = _framePlaces();
 f.x += dx; f.y += dy;
 const moved = [f.id];
 for (const [cid, d] of Object.entries(computeDistanceClusterCoMovement(moved, dx, dy))) {
@@ -395,6 +397,7 @@ applyAndCommit(moved);
 }
 saveToHistory();
 refreshUI();
+_flyBack(places);
 if (Math.abs(WandCard.FIELDS[id].get(f) - cm) > 0.05) sayAfter(_inTheWay(f, _hcUp(id) ? 'v' : 'h'));
 return true;
 };
@@ -577,7 +580,8 @@ document.getElementById('hc-exact').setAttribute('aria-expanded', String(WandCar
 if (!f) return;
 if (other) { WandCard._for = f.id; WandCard.closeOwn(); WandCard._bringPic(); for (const id of Object.keys(WandCard.FIELDS)) WandHome.fieldError(document.getElementById(id), null, '.hc-figures'); }      // another picture: its own errors
 const name = document.getElementById('hc-name');
-if (name !== document.activeElement) name.value = f.name;
+name.placeholder = WandChecks.title(f);                    // no name of its own: what it is and its size
+if (name !== document.activeElement) name.value = WandChecks.autoName(f.name) ? '' : f.name;
 const p = _hcPicture(f), img = document.getElementById('hc-img');
 document.getElementById('hc-sub').textContent = p.text;
 img.hidden = !p.url;
@@ -740,8 +744,8 @@ if (cm === before || !WandCard.setFigure(id, cm)) WandUnits.setInputValue(e.targ
 on('hc-name', 'change', e => {
 const f = WandCard.frame(), v = e.target.value.trim();
 if (!f) return;
-if (!v || v === f.name) { e.target.value = f.name; return; }
-f.name = v; saveToHistory(); refreshUI();
+if (v === f.name || (!v && WandChecks.autoName(f.name))) { e.target.value = v; return; }
+f.name = v || `Bild ${state.frames.indexOf(f) + 1}`; saveToHistory(); refreshUI();
 });
 on('fe-warnings', 'click', e => { if (e.target.closest('[data-ask-width]')) WandReady.ask(); });      // something is in the way only on the wall as it was measured (RS-1)
 on('hc-stairs', 'click', e => {
@@ -800,7 +804,7 @@ f.x = cx - f.width / 2; f.y = cy - f.height / 2;
 const went = _fitOnWall(f, back.at.get(f.id));
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return;
-saveToHistory(); refreshUI();
+saveToHistory(); refreshUI(); _flyBack(back.at);
 const held = applyAndCommit.said, said = [_sizeText(f, went), again && WandHardware.TURNED, held && held.text, WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' ');      // turned onto its neighbour or close to the sofa
 if (said) sayHeld({ rules: [], ...held, text: said });
 });

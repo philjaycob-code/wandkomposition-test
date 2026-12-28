@@ -895,7 +895,7 @@ default: return null;
 }
 }
 function _ruleInWords(c) {
-const n = id => { const f = getFrame(id); return f ? WandChecks.called(f.name) : 'das Bild'; }, L = v => WandUnits.formatLength(v), a = n(c.frameA), b = c.frameB && n(c.frameB), C = c.frameC && n(c.frameC);
+const n = id => { const f = getFrame(id); return f ? WandChecks.called(f) : 'das Bild'; }, L = v => WandUnits.formatLength(v), a = n(c.frameA), b = c.frameB && n(c.frameB), C = c.frameC && n(c.frameC);
 switch (c.type) {
 case 'ALIGN_TOP':          return `${a} und ${b} bleiben oben auf gleicher Höhe`;
 case 'ALIGN_BOTTOM':       return `${a} und ${b} bleiben unten auf gleicher Höhe`;
@@ -983,19 +983,19 @@ if (!n) return null;
 if (at && !edge.length) return { text: at, rules };
 if (at) return { text: `${at} ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`, rules };
 const who = ids.length > 1 && ids.length === asked.size ? 'die Bilder' : _named(ids);
-const fast = n > 2 ? [] : [...new Set(rules.flatMap(WandRules.frameIds))].filter(id => !ids.includes(id) && getFrame(id) && getFrame(id).locked).map(id => WandChecks.called(getFrame(id).name));
+const fast = n > 2 ? [] : [...new Set(rules.flatMap(WandRules.frameIds))].filter(id => !ids.includes(id) && getFrame(id) && getFrame(id).locked).map(id => WandChecks.called(getFrame(id)));
 return { text: `${zone ? `${WandChecks.called(zone.label)} ist im Weg. ` : ''}${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${fast.join(' und ')} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}`, rules };
 }
 function _edgeText(moved, edge = [], out = [], sized = false, all = true, high = [], line = []) {
 const tied = out.filter(id => state.constraints.some(c => c.enabled !== false && WandRules.referencesAny(c, [id]))), one = moved.length === 1, lead = (one || !all) && _named(moved);
-const who = ids => { const n = ids.length - 1; return `${WandChecks.called(getFrame(ids[0]).name)}${n ? ` und ${n} ${n === 1 ? 'weiteres Bild' : 'weitere Bilder'}` : ''}`; };
+const who = ids => { const n = ids.length - 1; return `${WandChecks.called(getFrame(ids[0]))}${n ? ` und ${n} ${n === 1 ? 'weiteres Bild' : 'weitere Bilder'}` : ''}`; };
 if (edge.length && sized) return `${lead ? `${lead} ${one ? 'ist' : 'sind'}` : 'Die Bilder sind'} etwas verschoben, damit ${who(edge)} an der Wand ${edge.length === 1 ? 'bleibt' : 'bleiben'}.`;
 if (line.length && edge.every(id => line.includes(id))) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(line)} an der Sicherheitslinie fixiert ${line.length === 1 ? 'ist' : 'sind'}.`;
 if (high.length && edge.every(id => high.includes(id))) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(high)} die Schräge ${high.length === 1 ? 'erreicht' : 'erreichen'}.`;
 if (edge.length) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(edge)} den Rand der Wand ${edge.length === 1 ? 'erreicht' : 'erreichen'}.`;
 return tied.length ? `${who(tied)} ${tied.length === 1 ? 'ragt' : 'ragen'} jetzt über den Rand der Wand hinaus. Eine Regel hält ${tied.length === 1 ? 'das Bild' : 'die Bilder'} dort.` : '';
 }
-const _named = ids => (ids.length > 2 ? `${ids.length} Bilder` : ids.map(id => WandChecks.called(getFrame(id).name)).join(' und '));
+const _named = ids => (ids.length > 2 ? `${ids.length} Bilder` : ids.map(id => WandChecks.called(getFrame(id))).join(' und '));
 function _atZone(f, z, dir = '') {
 const q = WandZones.expanded(z), dx = Math.max(q.x - f.x - f.width, f.x - q.x - q.width), dy = Math.max(q.y - f.y - f.height, f.y - q.y - q.height);
 return (dir !== 'v' && dy < -0.05 && Math.abs(dx) < 0.05) || (dir !== 'h' && dx < -0.05 && Math.abs(dy) < 0.05);
@@ -1384,7 +1384,7 @@ const at = [edge && 'über den Rand der Wand', high && 'über die Schräge', on.
 if (at) parts.push(`${parts.length ? '' : 'sonst '}ein Bild ${at} käme`);
 return `weil ${parts.join(' oder ')}`;
 }
-const _allNamed = left => { const n = left.map(f => WandChecks.called(f.name)); return n.length > 3 ? `${n.slice(0, 2).join(', ')} und ${n.length - 2} weitere Bilder` : [n.slice(0, -1).join(', '), n.at(-1)].filter(Boolean).join(' und '); };
+const _allNamed = left => { const n = left.map(f => WandChecks.called(f)); return n.length > 3 ? `${n.slice(0, 2).join(', ')} und ${n.length - 2} weitere Bilder` : [n.slice(0, -1).join(', '), n.at(-1)].filter(Boolean).join(' und '); };
 const _butNot = left => (left.length ? `, nur ${_allNamed(left)} nicht, ${_whyLeft(left)}` : '');
 const _stayAsTheyAre = left => `${_allNamed(left)} ${left.length === 1 ? 'bleibt, wie es ist' : 'bleiben, wie sie sind'}, ${_whyLeft(left)}.`;
 const _onWall = f => f.x >= -0.005 && f.y >= -0.005 && f.x + f.width <= state.wall.width + 0.005 && f.y + f.height <= state.wall.height + 0.005;
@@ -1427,7 +1427,7 @@ const was = back.at.get(f.id);
 if (!f.locked || !_onWall(was) || _whole(f, _underCeiling(was))) return false;
 const where = _onWall(f) ? 'über die Schräge' : 'über den Rand der Wand';
 back();
-showRuleToast(`Das geht hier nicht: ${WandChecks.called(f.name)} käme ${where}. Das Bild ist gesperrt.`);
+showRuleToast(`Das geht hier nicht: ${WandChecks.called(f)} käme ${where}. Das Bild ist gesperrt.`);
 return true;
 }
 function _gaveAtEdge(sized, was, at) {
@@ -1454,9 +1454,9 @@ function _backText(moved) {
 const still = moved.filter(_highNow), back = moved.filter(f => !still.includes(f));
 return [_onWallText(back), !still.length ? '' : `${_named(still.map(q => q.id))} ${still.length === 1 ? 'ist' : 'sind'} etwas verschoben.`].filter(Boolean).join(' ');
 }
-const _onWallText = moved => (!moved.length ? '' : moved.length === 1 ? `${WandChecks.called(moved[0].name)} ist etwas verschoben, damit das Bild an der Wand bleibt.` : `${_named(moved.map(f => f.id))} sind etwas verschoben, damit sie an der Wand bleiben.`);
+const _onWallText = moved => (!moved.length ? '' : moved.length === 1 ? `${WandChecks.called(moved[0])} ist etwas verschoben, damit das Bild an der Wand bleibt.` : `${_named(moved.map(f => f.id))} sind etwas verschoben, damit sie an der Wand bleiben.`);
 function _sizeText(f, moved) {
-const wide = f.width > state.wall.width + 0.005, tall = f.height > state.wall.height + 0.005, who = WandChecks.called(f.name);
+const wide = f.width > state.wall.width + 0.005, tall = f.height > state.wall.height + 0.005, who = WandChecks.called(f);
 const real = window.WandShape && WandShape.slope(state.wall) ? WandMounting.asMeasured(state).wall : state.wall, high = q => real !== state.wall && WandShape.over(q, real).cm > 0, room = () => !!WandShape.askOn(WandShape.both(), () => _placeOn(f, true, true));
 if (high(f) && !wide && !tall && !WandShape.over(f).cm && !room()) return `${who} hat unter der Schräge keinen Platz.${WandShape.widthWhy(WandShape.over(f, real))}`;
 const went = [...new Set([...(moved ? [f] : []), ...(_refusedSize.aside || [])])];
@@ -1495,7 +1495,7 @@ return over;
 function _overText(over, several) {
 if (WandChecks.onlyWarns()) return WandChecks.few(WandChecks.overlapTexts(over.flatMap(([p, all]) => all.map(q => [p, q]))), WandChecks.MORE.over).join(' ');
 const [f, under] = over[0];
-return several || over.length > 1 ? 'Bilder liegen jetzt übereinander.' : under.length === 1 ? `„${f.name}“ liegt jetzt über „${under[0].name}“.` : `„${f.name}“ liegt jetzt über ${under.length} Bildern.`;
+return several || over.length > 1 ? 'Bilder liegen jetzt übereinander.' : under.length === 1 ? `${WandChecks.called(f)} liegt jetzt über ${WandChecks.called(under[0])}.` : `${WandChecks.called(f)} liegt jetzt über ${under.length} Bildern.`;
 }
 function _overSince(moved) {
 const was = _then.at, lay = (a, b) => was.has(a.id) && was.has(b.id) && _overlapDepth(was.get(a.id), was.get(b.id)) > _DROP_TOL;
@@ -1805,20 +1805,61 @@ if (!here || !left || !there || there.frames.filter(f => left.has(f.id)).length 
 bringIntoView(state.frames.filter(f => !here.has(f.id)), true);
 }
 function _framePlaces() {
-return new Map(state.frames.map(f => [f.id, { x: f.x, y: f.y, wall: state.activeWallId }]));
+return new Map(state.frames.map(f => [f.id, { x: f.x, y: f.y, width: f.width, height: f.height, wall: state.activeWallId }]));
 }
 function _flyBack(was) {
 if (!(window.WandHome && WandHome.on() && window.WandFeel) || !was) return;
-const k = state.view.pxPerCm * state.view.zoom, moved = [], back = [];
+const back = state.frames.filter(f => !was.has(f.id));
+if (back.length <= _FLY_FEW && !(back.length > 1 && !was.size)) for (const f of back) { const g = _frameEl(f.id); if (g) WandFeel.pop(g); }
+_glideFrom(was);
+}
+const _FLY_FEW = 8, _GLIDE_MOST = 30, _GLIDE_LEAST_PX = 12;      // a step of one centimetre is not worth hiding the figures for
+const _frameEl = id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`);
+const _air = new Map();
+let _airEnd = 0;
+function _airNow(id) {
+const g = _air.get(id), T = WandFeel.ms('glide'), n = g ? g.way.length - 1 : 0, at = g ? (performance.now() - g.t0) / T * n : 0;
+if (!g || at >= n) return null;
+const i = Math.max(0, Math.floor(at)), p = {}, v = {};
+for (const k of ['x', 'y', 'w', 'h']) { const d = g.way[i + 1][k] - g.way[i][k]; p[k] = g.way[i][k] + d * (at - i); v[k] = d * n / (T / 1000); }
+return { p, v };
+}
+function _glideFrom(was) {
+if (!(window.WandFeel && WandFeel.gliding()) || (state.drag && state.drag.active) || (window.Wand3D && Wand3D.active)) return;
+const k = state.view.pxPerCm * state.view.zoom, go = [];
+let most = 0;
 for (const f of state.frames) {
 const p = was.get(f.id);
-if (!p) back.push(f.id);
-else if (p.wall === state.activeWallId && (Math.abs(p.x - f.x) > 0.05 || Math.abs(p.y - f.y) > 0.05)) moved.push([f.id, (p.x - f.x) * k, (p.y - f.y) * k]);
+if (!p || ('wall' in p && p.wall !== state.activeWallId)) continue;
+const w = p.width || f.width, h = p.height || f.height, air = _airNow(f.id);
+const o = { x: p.x + w / 2 - f.x - f.width / 2, y: p.y + h / 2 - f.y - f.height / 2, w: w / f.width - 1, h: h / f.height - 1 };
+if (Math.abs(p.x - f.x) < 0.05 && Math.abs(p.y - f.y) < 0.05 && Math.abs(w - f.width) < 0.05 && Math.abs(h - f.height) < 0.05) continue;
+if (air) for (const c of ['x', 'y', 'w', 'h']) o[c] += air.p[c];                                  // turned round on its way
+most = Math.max(most, Math.hypot(o.x, o.y) * k, Math.abs(o.w * f.width) * k / 2, Math.abs(o.h * f.height) * k / 2);
+go.push([f.id, o, air && air.v]);
 }
-if (back.length + moved.length > 8 || (back.length && was.size === 0 && back.length > 1)) return;
-const el = id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`);
-for (const id of back) { const g = el(id); if (g) WandFeel.pop(g); }
-for (const [id, dx, dy] of moved) { const g = el(id); if (g) WandFeel.fly(g, dx, dy, _isHeavy(getFrame(id))); }
+if (!go.length || go.length > _GLIDE_MOST || (most < _GLIDE_LEAST_PX && !_air.size)) return;
+for (const [id, o, v] of go) _air.set(id, { way: WandFeel.way(o, v || undefined), t0: performance.now() });
+_glideOn();
+}
+function _glideOn() {
+if (!_air.size) return;
+const stop = !WandFeel.gliding() || (state.drag && state.drag.active) || state.zoneDrag || (window.Wand3D && Wand3D.active), k = state.view.pxPerCm * state.view.zoom;
+for (const id of [..._air.keys()]) {
+const now = !stop && _airNow(id), f = now && getFrame(id), g = f && _frameEl(id);
+if (!g) { _air.delete(id); continue; }
+const box = g.getBBox(), mid = toSvg(f.x + f.width / 2, f.y + f.height / 2), ox = mid.x - box.x - box.width / 2, oy = mid.y - box.y - box.height / 2;
+WandFeel.stop(g);
+g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center';
+WandFeel.glide(g, now.p, { vel: now.v, show: o => ({ transform: `translate(${o.x * k - o.w * ox}px, ${o.y * k - o.h * oy}px) scale(${1 + o.w}, ${1 + o.h})` }) });
+}
+svg.toggleAttribute('data-moves', _air.size > 0);
+clearTimeout(_airEnd);
+if (_air.size) _airEnd = setTimeout(_glideEnd, Math.max(...[..._air.values()].map(g => g.t0)) + WandFeel.ms('glide') - performance.now());
+}
+function _glideEnd() {
+_air.clear(); svg.removeAttribute('data-moves');
+for (const e of svg.querySelectorAll('.focus-figures, .wall-glow, .warn-sign, .size-corner')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WandFeel.ms('fast'), easing: 'ease-out' });
 }
 function refreshAll() {
 applyAndCommit();
@@ -1893,6 +1934,7 @@ const had = svg.contains(document.activeElement) ? document.activeElement.datase
 _holeScan();
 _renderWall();
 _declutterLabels();
+if (_air.size) _glideOn();
 if (had) svg.querySelector(`:is(.frame-key, .zone-key)[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
 function _declutterLabels() {
@@ -2154,8 +2196,8 @@ const subFg = hasVisibleImage ? 'white' : '#495057';
 if (hasVisibleImage) {
 html += `<rect x="${x}" y="${y + h/2 - fontSize - 3}" width="${w}" height="${fontSize * 2 + 6}" fill="${labelBg}"/>`;
 }
-const home = !!(window.WandHome && WandHome.on()), subSize = Math.max(7, fontSize - 3), dims = WandUnits.formatDimensions(f.width, f.height);
-const name = home ? _fitName(f.name, w, fontSize) : f.name, size = !home || (h > fontSize * 2 + 8 && _fitsText(dims, w, subSize)) ? dims : '';
+const home = !!(window.WandHome && WandHome.on()), subSize = Math.max(7, fontSize - 3), dims = home ? WandChecks.size(f) : WandUnits.formatDimensions(f.width, f.height);
+const name = home ? (WandChecks.autoName(f.name) ? '' : _fitName(f.name, w, fontSize)) : f.name, size = !home || (h > fontSize * 2 + 8 && _fitsText(dims, w, subSize)) ? dims : '';
 if (name) html += `<text class="frame-name" x="${x+w/2}" y="${y+h/2 - (size ? 1 : -fontSize * 0.1)}" text-anchor="middle" dominant-baseline="middle"
       font-size="${fontSize}" font-weight="700" fill="${labelFg}" pointer-events="none" style="user-select:none">${escHtml(name)}</text>`;
 if (h > 25 && size) {
@@ -2207,7 +2249,7 @@ html += `<text x="${iconX}" y="${iconY + 0.5}" text-anchor="middle" dominant-bas
 }
 if (window.WandHome && WandHome.on()) {
 html += `<rect class="frame-key" data-key-for="${escHtml(f.id)}" tabindex="0" role="button" aria-pressed="${isSel}" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" pointer-events="none"
-      aria-label="${escHtml(`${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
+      aria-label="${escHtml(`${WandChecks.title(f) === f.name ? `${f.name}, ${WandUnits.formatDimensions(f.width, f.height)}` : WandChecks.title(f)}, Mitte ${WandUnits.formatLength(state.wall.height - f.y - f.height / 2)} ab Boden`)}"/>`;
 }
 html += `</g>`;
 return html;
@@ -3820,6 +3862,7 @@ if (_refusedSize(f, back)) return;
 _saySized(f, moved, again && WandHardware.TURNED);
 saveToHistory();
 refreshAll();
+_flyBack(back.at);
 }
 function onFrameEditorChange() {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
@@ -4605,7 +4648,7 @@ if (sc) for (const k of ['startYcm', 'endYcm']) if (Number.isFinite(sc[k])) sc[k
 wall.datums = (wall.datums || []).map(d => (d.orientation === 'horizontal' ? { ...d, positionCm: d.positionCm + dy } : d)).filter(d => d.positionCm >= 0);
 }
 function tooHighText() {
-const names = state.frames.filter(f => f.y < -0.05 || (window.WandShape && WandShape.over(f).cm)).map(f => `„${f.name}“`);
+const names = state.frames.filter(f => f.y < -0.05 || (window.WandShape && WandShape.over(f).cm)).map(f => WandChecks.called(f));
 if (!names.length) return '';
 if (names.length === 1) return `${names[0]} hängt zu hoch und ragt über die Decke. Häng es tiefer.`;
 const shown = names.slice(0, 3), rest = names.length - shown.length;
@@ -4692,6 +4735,7 @@ const anchor = [...frames].sort((a, b) => (a.y + a.x) - (b.y + b.x))[0];
 const ae = frameEdges(anchor);
 const movedIds = [];                                      // the anchor among them: a rule must not carry it off, or the others line up with a place it has left (RG-5)
 let skippedLocked = 0;
+const was = _framePlaces();
 for (const f of frames) {
 if (f.id === anchor.id) continue;
 if (f.locked) { skippedLocked++; continue; }
@@ -4714,6 +4758,7 @@ const asked = _askedNow(movedIds);
 applyAndCommit(movedIds);
 saveToHistory();
 refreshUI();
+_flyBack(was);
 closeFloatingMenus();
 const labels = {
 ALIGN_TOP: 'Oberkanten', ALIGN_BOTTOM: 'Unterkanten',
@@ -4728,22 +4773,26 @@ function centerFrameOnWallOnce(frameId) {
 const f = getFrame(frameId);
 if (!f) return;
 if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+const was = _framePlaces();
 f.x = (state.wall.width - f.width) / 2;
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? `${f.name} horizontal auf Wandmitte.` : _notThatFar(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+_flyBack(was);
+sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? `${WandChecks.title(f)} horizontal auf Wandmitte.` : _notThatFar(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function centerFrameOnWallVerticalOnce(frameId) {
 const f = getFrame(frameId);
 if (!f) return;
 if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+const was = _framePlaces();
 f.y = (state.wall.height - f.height) / 2;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
-sayAfter([Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? `${f.name} vertikal auf Wandmitte.` : _notThatHigh(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+_flyBack(was);
+sayAfter([Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? `${WandChecks.title(f)} vertikal auf Wandmitte.` : _notThatHigh(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function createAlignmentRuleFromSelection(type, frames) {
 if (frames.length < 2) return;
@@ -4862,7 +4911,7 @@ const h = WandUnits.formatLength(heightCm, 0);
 if (frames.length === 1) {
 const f = frames[0];
 _pushRules([{ type: 'CENTER_AT_FLOOR', frameA: f.id, value: heightCm, userLabel: `${f.name} Mitte auf ${h}` }],
-`Mitte von ${f.name} auf ${h} gespeichert.`);
+`Mitte von ${WandChecks.title(f)} auf ${h} gespeichert.`);
 return;
 }
 const top = frames.reduce((p, q) => q.y < p.y ? q : p);
@@ -4892,10 +4941,11 @@ const minX = Math.min(...frames.map(f => f.x));
 const maxX = Math.max(...frames.map(f => f.x + f.width));
 const groupW = maxX - minX;
 const offset = (state.wall.width - groupW) / 2 - minX;
-const movedIds = movable.map(f => { f.x += offset; return f.id; }), asked = _askedNow(movedIds);
+const was = _framePlaces(), movedIds = movable.map(f => { f.x += offset; return f.id; }), asked = _askedNow(movedIds);
 applyAndCommit(movedIds);
 saveToHistory();
 refreshUI();
+_flyBack(was);
 sayAfter(_notThere(asked) || `${movable.length} Bilder auf Wand zentriert.`);
 }
 function centerSelectedGroupOnWallOnce() {
@@ -5176,7 +5226,7 @@ applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
 const edgeLabels = { left: 'links', right: 'rechts', top: 'oben', bottom: 'unten' };
-sayAfter(`${f.name} an Randabstand ${edgeLabels[edge]} ausgerichtet.`);
+sayAfter(`${WandChecks.title(f)} an Randabstand ${edgeLabels[edge]} ausgerichtet.`);
 }
 function renderFloatingViewControls() {
 const el = document.getElementById('fc-view-zone');
@@ -5729,7 +5779,7 @@ return { cm, by: [{ f, why: 'rule', rules: _slopeRules([f.id], line.filter(id =>
 } finally { _meant = null; [f.x, f.y] = at; if (existing) existing.enabled = on; if (state.ui) state.ui._lastSolvedPos = last; }
 }
 function _noRoom(sides) {
-const by = sides.flatMap(([own, go]) => go.by.map(b => ({ ...b, own }))), C = q => WandChecks.called(q.name), slope = by.find(b => b.why === 'slope' && !b.out), edge = by.some(b => b.why === 'edge'), worse = by.find(b => b.out), out = slope || edge || worse;
+const by = sides.flatMap(([own, go]) => go.by.map(b => ({ ...b, own }))), C = q => WandChecks.called(q), slope = by.find(b => b.why === 'slope' && !b.out), edge = by.some(b => b.why === 'edge'), worse = by.find(b => b.out), out = slope || edge || worse;
 const more = [], uniq = list => [...new Set(list)], put = (list, head) => { const n = list.length; if (n) more.push(`${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${head}${n > 2 ? ', ' : ': '}${_rulesInWords(list)}.`); };
 for (const [own] of sides) {
 const mine = by.filter(b => b.own === own && b.rules.length), far = mine.filter(b => b.why === 'slope' || b.why === 'edge');
@@ -5738,7 +5788,7 @@ if (far.length && far.length === mine.length) put(uniq(far.flatMap(b => b.rules)
 for (const [why, one, many] of [['line', 'ist an der Sicherheitslinie fixiert und bleibt', 'sind an der Sicherheitslinie fixiert und bleiben'], ['hung', 'hängt schon und bleibt', 'hängen schon und bleiben'], ['ledge', 'steht auf der Leiste und bleibt', 'stehen auf der Leiste und bleiben']]) { const ids = uniq(by.filter(b => b.why === why).map(b => b.f.id)); if (ids.length) more.push(`${_named(ids)} ${ids.length === 1 ? one : many} dort.`); }
 const fast = uniq(by.filter(b => b.why === 'locked' && (!out || b.rules.length)).map(b => b.f.id));
 if (fast.length) more.push(`${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.`);
-return { rules: uniq(by.flatMap(b => b.rules)), text: `${slope ? `, sonst ragt „${slope.f.name}“ über die Schräge` : edge ? ', sonst hängt ein Bild nicht mehr ganz an der Wand' : worse ? `, sonst ragt „${worse.f.name}“ noch weiter über die Schräge` : ''}.${more.map(q => ` ${q}`).join('')}` };
+return { rules: uniq(by.flatMap(b => b.rules)), text: `${slope ? `, sonst ragt ${WandChecks.called(slope.f)} über die Schräge` : edge ? ', sonst hängt ein Bild nicht mehr ganz an der Wand' : worse ? `, sonst ragt ${WandChecks.called(worse.f)} noch weiter über die Schräge` : ''}.${more.map(q => ` ${q}`).join('')}` };
 }
 function _gapPlan(M, N, sg, axis, by, oldVal, room) {
 const s = Math.sign(by), need = Math.abs(by), sticks = t => !!window.WandShape && WandShape.over({ ...M, [axis]: M[axis] + t * sg }).cm > 0, FAR = state.wall.width + state.wall.height;
@@ -5907,8 +5957,8 @@ const { said, over } = applyAndCommit;                 // refreshAll reckons onc
 saveToHistory();
 closeInlineEdit();
 refreshAll();
-const p = back.at.get(N.id), gone = N[axis] - p[axis], aside = Math.abs(gone) > 0.05 && `${WandChecks.called(N.name)} ist dafür nach ${dir === 'h' ? (gone < 0 ? 'links' : 'rechts') : gone < 0 ? 'oben' : 'unten'} gerückt.`;
-const under = go.m * by < 0 && !WandShape.over(M).cm && `${WandChecks.called(M.name)} hängt jetzt unter der Schräge.`;      // it went the other way than for the distance
+const p = back.at.get(N.id), gone = N[axis] - p[axis], aside = Math.abs(gone) > 0.05 && `${WandChecks.called(N)} ist dafür nach ${dir === 'h' ? (gone < 0 ? 'links' : 'rechts') : gone < 0 ? 'oben' : 'unten'} gerückt.`;
+const under = go.m * by < 0 && !WandShape.over(M).cm && `${WandChecks.called(M)} hängt jetzt unter der Schräge.`;      // it went the other way than for the distance
 const now = _touchingPairs().find(p => p.ids.includes(movedId) && !(p.ids.includes(frameAId) && p.ids.includes(frameBId)));
 const gap = `Abstand: ${WandUnits.formatLength(apartNow())}`;
 const text = !now ? (over ? `${gap}. ${over}` : gap)

@@ -5,7 +5,7 @@ WandWarn._loading = false;
 WandWarn._cm = (a, b) => Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 ? Math.min(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)) : 0;
 WandWarn.mark = function (s, i) {
 const ids = [...(i.ids || (i.frameId ? [i.frameId] : []))].sort(), of = id => s.frames.find(f => f.id === id) || WandZones.list(s).find(z => z.id === id), q = ids.map(of).filter(Boolean);
-const text = i.message.replace(/"?Nummer \d+"?/g, ''), key = [i.type, s.activeVariantId || '', ids.join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
+const text = i.message.replace(/"?(Nummer|Bild) \d+"?/g, ''), key = [i.type, s.activeVariantId || '', ids.join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
 if (i.type === 'frames-overlap') return { key, now: +Math.max(0, ...q.flatMap((a, n) => q.slice(n + 1).map(b => WandWarn._cm(a, b)))).toFixed(2) };
 return { key, now: (i.at || `${text}@${q.map(b => [b.x, b.y, b.width, b.height].map(v => (+v).toFixed(1))).join(';')}`).slice(0, 2000) };
 };
@@ -34,7 +34,7 @@ if (WandWarn.OPEN.includes(i.type)) continue;
 const ids = i.ids || (i.frameId ? [i.frameId] : []), was = at.get(i.message);
 const ok = WandWarn.accepted(state, i), mark = WandWarn.mark(state, i);
 if (was) { was.ids = [...new Set([...was.ids, ...ids])]; was.stop = was.stop || i.severity === 'critical'; was.ok = was.ok && ok; was.marks.push(mark); continue; }
-const p = { text: i.message.replace(/"(Nummer \d+)"/g, '$1'), ids, stop: i.severity === 'critical', ok, hole: i.type === 'drill-point-in-no-drill-zone', marks: [mark] };
+const p = { text: i.message.replace(/"(Bild \d+)"/g, '$1'), ids, stop: i.severity === 'critical', ok, hole: i.type === 'drill-point-in-no-drill-zone', marks: [mark] };
 at.set(i.message, p); list.push(p);
 }
 return list.sort((a, b) => b.stop - a.stop);
@@ -90,7 +90,7 @@ b.style.left = `${x}px`; b.style.top = `${y}px`;
 WandWarn._page = () => document.getElementById('warn-page');
 WandWarn._mini = function () {
 const w = state.wall, on = new Set(WandWarn.open_().flatMap(p => p.ids)), z = WandZones.list(state), box = (q, c) => `<rect class="${c}" x="${+q.x}" y="${+q.y}" width="${+q.width}" height="${+q.height}"/>`;
-const nos = WandList.order().map((f, i) => (on.has(f.id) ? `<text x="${f.x + f.width / 2}" y="${f.y + f.height / 2}" font-size="${+w.height * 0.085}" text-anchor="middle" dominant-baseline="central">${i + 1}</text>` : '')).join('');
+const no = WandMounting.numbers(), nos = state.frames.map(f => (on.has(f.id) ? `<text x="${f.x + f.width / 2}" y="${f.y + f.height / 2}" font-size="${+w.height * 0.085}" text-anchor="middle" dominant-baseline="central">${no.get(f.id)}</text>` : '')).join('');
 return `<svg viewBox="0 0 ${+w.width} ${+w.height}" role="img" aria-label="Deine Wand, die betroffenen Bilder sind orange">${box({ x: 0, y: 0, width: w.width, height: w.height }, 'wm-wall')}${z.map(q => box(q, `wm-thing${on.has(q.id) ? ' is-on' : ''}`)).join('')}${state.frames.map(f => box(f, `wm-pic${on.has(f.id) ? ' is-on' : ''}`)).join('')}${nos}</svg>`;
 };
 WandWarn._fill = function () {
@@ -150,8 +150,9 @@ return true;
 WandWarn.gate = function () {
 if (!WandWarn.on() || (window.WandRoomPage && WandRoomPage.on)) return true;
 WandWarn.check();
-if (!WandWarn._list || !WandWarn.open_().some(p => !p.stop)) return true;
-return new Promise(done => { if (!WandWarn.open(done)) done(true); });
+const go = ok => { if (ok) WandMounting.fixNumbers(); return ok; };                   // the plan is closed: its numbers stand
+if (!WandWarn._list || !WandWarn.open_().some(p => !p.stop)) return go(true);
+return new Promise(done => { if (!WandWarn.open(ok => done(go(ok)))) done(go(true)); });
 };
 WandWarn.go = function (id) {
 const f = getFrame(id);

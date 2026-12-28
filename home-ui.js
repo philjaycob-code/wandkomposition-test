@@ -143,7 +143,7 @@ if (WandHome._sheet === 'pictures') WandHome.tool(null);
 selectFrame(f.id);
 refreshUI();
 WandHome._flyIn(from, img ? img.currentSrc || img.src : null, f.id);
-WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo(), 6000);
+WandImagePool.showUndoToast(`Das Bild ist jetzt in ${WandChecks.called(f)}.`, () => undo(), 6000);
 return true;
 };
 WandHome._flyIn = function (from, src, frameId) {
@@ -172,7 +172,7 @@ const f = WandHome.on() ? WandHome.fillTarget() : null;
 if (!f || !before) { note?.remove(); return; }
 if (!note) { note = document.createElement('p'); note.id = 'hs-fill'; note.className = 'pool-fill'; }
 if (note.nextElementSibling !== before) before.before(note);
-const text = `Bild antippen, es kommt in „${f.name}“.`;
+const text = `Bild antippen, es kommt in ${WandChecks.called(f)}.`;
 if (note.textContent !== text) note.textContent = text;
 };
 const _whTypes = () => { const g = WandFrameTypes.findFrameTypesGroupedBySource(state); return [...(g.project || []), ...(g.user || [])]; };

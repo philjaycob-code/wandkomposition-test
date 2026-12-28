@@ -46,7 +46,7 @@ const f = getFrame(g.dataset.frameId);
 if (f && WandImagePool.applyAssetToFrame(d.id, f.id)) {
 if (WandHome._sheet === 'pictures') WandHome.tool(null);
 selectFrame(f.id); refreshUI();
-WandImagePool.showUndoToast(`Das Bild ist jetzt in „${f.name}“.`, () => undo(), 6000);
+WandImagePool.showUndoToast(`Das Bild ist jetzt in ${WandChecks.called(f)}.`, () => undo(), 6000);
 }
 } else if (onWall(x, y) && window.WandHang) {
 const r = document.getElementById('wall-svg').getBoundingClientRect();

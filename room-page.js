@@ -261,7 +261,7 @@ if (y !== was) { _rpHang({ railYCm: y }); _rpRailSaid(was); }
 function _rpRailSaid(was) {
 const gone = at => new Set(WandRail.noRail(at === null ? state : { ...state, wall: { ...state.wall, hanging: { ...WandRail.get(state), railYCm: at } } }, 0.05).flatMap(q => q.frameIds)), before = was === null ? new Set() : gone(was), no = state.frames.filter(f => gone(null).has(f.id) && !before.has(f.id));
 if (no.length) { showRuleToast(no.length === 1 ? `Über „${no[0].name}“ ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.` : `Über ${no.length} Bildern ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.`); return; }
-const y = WandRail.get(state).railYCm, above = (f, r) => r - f.y > 0.05, list = state.frames.filter(f => above(f, y) && !(was !== null && above(f, was))).map(f => `„${f.name}“`), n = list.length;
+const y = WandRail.get(state).railYCm, above = (f, r) => r - f.y > 0.05, list = state.frames.filter(f => above(f, y) && !(was !== null && above(f, was))).map(f => WandChecks.called(f)), n = list.length;
 if (!n) return;
 showRuleToast(n === 1 ? `${list[0]} hängt höher als die Schiene. Das Bild bleibt, wo es ist.` : n === 2 ? `${list[0]} und ${list[1]} hängen höher als die Schiene. Die Bilder bleiben, wo sie sind.`
 : `${list[0]}, ${list[1]} und ${n === 3 ? 'ein weiteres Bild' : `${n - 2} weitere Bilder`} hängen höher als die Schiene. Die Bilder bleiben, wo sie sind.`);
@@ -614,7 +614,7 @@ return [s.gable ? '' : `<span>von ${from} gemessen</span>`, `<div class="rp-figs
 function _rpInSlope() {
 const w = state.wall, s = WandShape.slope(w), out = new Map();
 if (!s) return out;
-for (const f of state.frames) if (WandShape.over(f, w).cm) out.set(`f:${f.id}`, f.name);
+for (const f of state.frames) if (WandShape.over(f, w).cm) out.set(`f:${f.id}`, WandChecks.title(f));
 for (const z of WandZones.list(state)) if (z.kind !== 'no-drill' && WandShape.over(z, w).cm) out.set(`z:${z.id}`, z.label);
 if (WandRail.isRail(state) && s.drop - WandRail.get(state).railYCm > 0.05) out.set('rail', 'Schiene');      // it goes over the whole wall, so it meets the low end
 return out;

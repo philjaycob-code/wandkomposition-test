@@ -87,7 +87,7 @@ WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who
 WandShape.onWall = (x, y, wall) => x > 0.05 && x < wall.width - 0.05 && y > 0.05 && y < wall.height - 0.05;
 WandShape.insteadOfHoles = function (item, holes) {
 if (WandExport.hangs(item, state)) return '';
-const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item.name)), W = WandMounting.asMeasured(state).wall;
+const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item)), W = WandMounting.asMeasured(state).wall;
 const at = holes.map(h => ({ x: h.x, y: h.y - up })), m = WandShape.misfit(item, W, at);
 return m ? WandShape.misfitText(m, who(), ledge)
 : at.some((h, i) => !WandShape.onWall(h.x, h.y, W) || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand${W.width < state.wall.width && at.some(h => !WandShape.onWall(h.x, h.y, W) && WandShape.onWall(h.x, h.y, state.wall)) ? `, sie ist nur ${WandUnits.formatLength(W.width)} breit` : ''}. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.` : '';
@@ -146,7 +146,7 @@ return f.y - y0;
 };
 function _wsHungGone() {
 const was = state.frames.filter(f => WandExport.hangs(f, state)).map(f => [f, f.x, f.y]);
-return () => { const n = was.filter(([f, x, y]) => state.frames.includes(f) && Math.hypot(f.x - x, f.y - y) > 0.05).map(([f]) => WandChecks.called(f.name)); return !n.length ? '' : n.length === 1 ? `${n[0]} hängt schon und ist im Plan mitgegangen.` : `${n.slice(0, -1).join(', ')} und ${n.at(-1)} hängen schon und sind im Plan mitgegangen.`; };
+return () => { const n = was.filter(([f, x, y]) => state.frames.includes(f) && Math.hypot(f.x - x, f.y - y) > 0.05).map(([f]) => WandChecks.called(f)); return !n.length ? '' : n.length === 1 ? `${n[0]} hängt schon und ist im Plan mitgegangen.` : `${n.slice(0, -1).join(', ')} und ${n.at(-1)} hängen schon und sind im Plan mitgegangen.`; };
 }
 function _wsBlock(f, goes = [], down = 0) {
 const { rules, hold } = _rulesNow([f.id]), met = rules.filter(c => hold.has(c.id)), way = { x: new Map([[f.id, 1]]), y: new Map([[f.id, 1]]) }, fixed = { x: false, y: false }, loose = new Set(), many = { x: false, y: false };
@@ -297,13 +297,13 @@ const under = () => { const wide = near(gap, true), close = !wide || way(wide) >
 return down(true) || under() || near(0, false) || down(false) || near(gap, false, false) || near(0, false, false);
 }
 function _wsHeld(f, { met, fixed, moving, unsure }, instead = '') {
-const who = WandChecks.called(f.name), own = met.filter(c => WandRules.referencesAny(c, [f.id])), y = own.filter(c => WandRules.axis(c, CT) === 'y'), rules = fixed.y && y.length ? y : own, n = rules.length, others = moving.filter(m => m.q !== f && (!fixed.y || m.ay)).map(m => m.q), held = fixed.x || fixed.y || !others.length;
+const who = WandChecks.called(f), own = met.filter(c => WandRules.referencesAny(c, [f.id])), y = own.filter(c => WandRules.axis(c, CT) === 'y'), rules = fixed.y && y.length ? y : own, n = rules.length, others = moving.filter(m => m.q !== f && (!fixed.y || m.ay)).map(m => m.q), held = fixed.x || fixed.y || !others.length;
 const list = (F, one, many) => (!F.length ? '' : ` ${_named(F.map(q => q.id))} ${F.length === 1 ? one : many}.`), words = `${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`;
 sayHeld({ rules, text: instead ? `${instead} ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${words}` : unsure && !fixed.y ? `Unter der Schräge fand sich für ${who} kein Platz, an dem ${n === 1 ? 'diese Regel bleibt' : `diese ${n} Regeln bleiben`}${words}` : held ? `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${words}${list(others.filter(q => q.locked), 'ist gesperrt', 'sind gesperrt')}${list(others.filter(q => !q.locked && WandExport.hangs(q, state)), 'hängt schon', 'hängen schon')}`
-: `${who} hat zusammen mit ${others.length === 1 ? WandChecks.called(others[0].name) : `${others.length} anderen Bildern`} unter der Schräge keinen freien Platz. ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${words}` });
+: `${who} hat zusammen mit ${others.length === 1 ? WandChecks.called(others[0]) : `${others.length} anderen Bildern`} unter der Schräge keinen freien Platz. ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${words}` });
 }
 WandShape.tuck = function (f) {
-const who = WandChecks.called(f.name), x = f.x, y = f.y, W = _wsBoth(), tol = 0.05, above = q => WandShape.over(q, WandMounting.asMeasured(state).wall).cm;
+const who = WandChecks.called(f), x = f.x, y = f.y, W = _wsBoth(), tol = 0.05, above = q => WandShape.over(q, WandMounting.asMeasured(state).wall).cm;
 if (f.locked) { showRuleToast(`${who} ist gesperrt. Entsperre das Bild zuerst.`); return; }
 if (WandExport.hangs(f, state)) { showRuleToast(`${who} hängt schon. Das Bild bleibt, wo es ist.`); return; }
 const ledge = _standsOn(f), stairs = !!f.staircaseLineLocked && isStaircaseWall();
@@ -372,11 +372,11 @@ if (no && least) { down(least); out = harmed(); }
 if (held || out) {
 z.y = y; on.forEach((f, i) => { f.y = back[i]; }); for (const m of came) m.q.y = m.y;
 const by = held || blocks.find(b => b.moving.some(m => m.q === out[0]));
-return () => { _wsHeld(by.f, { ...by, fixed: { x: false, y: true } }, held ? '' : `„${z.label}“ hat mit den Bildern darauf unter der Schräge keinen Platz: ${WandChecks.called(out[0].name)} käme ${out[1]}.`); return ''; };
+return () => { _wsHeld(by.f, { ...by, fixed: { x: false, y: true } }, held ? '' : `„${z.label}“ hat mit den Bildern darauf unter der Schräge keinen Platz: ${WandChecks.called(out[0])} käme ${out[1]}.`); return ''; };
 }
 if (no && !least) { z.y = y; on.forEach((f, i) => { f.y = back[i]; }); for (const m of came) m.q.y = m.y; }
 return () => {
-const now = since(), who = [...new Set(now.map(({ w }) => (w === z ? `„${z.label}“` : WandChecks.called(w.name))))], what = [...new Set(now.map(({ q }) => WandChecks.called(q.label || q.name)))];
+const now = since(), who = [...new Set(now.map(({ w }) => (w === z ? `„${z.label}“` : WandChecks.called(w))))], what = [...new Set(now.map(({ q }) => WandChecks.called(q.label || q)))];
 const list = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a.at(-1)}` : a[0]);
 return [now.length ? `${list(who)} ${who.length === 1 ? 'liegt' : 'liegen'} jetzt auf ${list(what)}.` : '', gone()].filter(Boolean).join(' ');
 };
