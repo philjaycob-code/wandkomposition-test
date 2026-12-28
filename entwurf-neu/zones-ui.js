@@ -131,7 +131,7 @@ return select('Modell', 'look:design', o.designs, look.design)
 + (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
 function _ledgeSlope(z) {
-const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z) : { cm: 0 };
+const out = WandLedge.is(z) && !WandExport.hangs(z, state) ? WandShape.over(z, WandMounting.asMeasured(state).wall) : { cm: 0 };
 return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die Leiste nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
 }
 function _ledgeText(z) {
@@ -640,12 +640,12 @@ const _ZONE_FIELDS = [
 ['left', 'Links'], ['bottom', 'Über Boden'], ['width', 'Breite'], ['height', 'Höhe'], ['clearance', 'Abstand'],
 ];
 function _zoneHitCounts() {
-const counts = { cables: {}, body: {} }, body = new Set(WandZones.list(state).filter(z => WandZones.kindOf(z).body).map(z => z.id));
+const counts = { cables: {}, body: {}, off: {} };
 if (!window.WandChecks) return counts;
 for (const c of WandChecks.evaluate(state).implicit) {
 if (c.check === 'cable-lanes' || c.check === 'flue-lanes') for (const f of c.failures) counts.cables[f.zoneId] = (counts.cables[f.zoneId] || 0) + f.holes;
 if (c.check !== 'zones-frames' && c.check !== 'zones-drill') continue;
-for (const f of c.failures) { const to = c.check === 'zones-drill' && body.has(f.zoneId) ? counts.body : counts; to[f.zoneId] = (to[f.zoneId] || 0) + (f.holes || 1); }
+for (const f of c.failures) { const to = c.check !== 'zones-drill' || f.at === 'near' ? counts : f.at === 'off' ? counts.off : counts.body; to[f.zoneId] = (to[f.zoneId] || 0) + (f.holes || 1); }
 }
 return counts;
 }
@@ -671,7 +671,8 @@ const soft = z.kind === 'furniture' && WandChecks.onlyWarns();             // Zu
 const hit = n ? `<div class="zone-status zone-status-${soft ? 'warn' : 'fail'}">${WandIcons.svg(soft ? 'warning' : 'close', soft ? 13 : 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
 const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}</div>` : '';
 const inside = hits.body[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${hits.body[z.id]} ${hits.body[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} in der Zone</div>` : '';
-const status = inside + hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
+const off = hits.off[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${hits.off[z.id]} ${hits.off[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ausserhalb, das Bild in der Zone</div>` : '';
+const status = inside + off + hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
 return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
         <span class="zone-swatch" style="background:${k.color}" aria-hidden="true"></span>
@@ -701,8 +702,8 @@ return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="
     </li>`;
 }).join('');
 }
-function _commitZones() {
-const left = WandLedge.leaves(state);                    // locked pictures a moved ledge leaves behind
+function _commitZones(more = () => '') {
+const left = WandLedge.leaves(state), real = WandMounting.asMeasured(state).wall, on = (state.ui && state.ui._ledge) || {}, was = _then.at;                    // locked pictures a moved ledge leaves behind; who stood where, and where all hung
 if (_inRoom()) {                                                          // "Dein Raum": the pictures stay where they are, whatever is built in changes (the room says which one is in front of it)
 const were = state.frames.map(f => [f, f.x, f.y]);
 applyAndCommit(null, false, false);                                     // without a word: what it would bring back does not come
@@ -712,7 +713,17 @@ WandLedge.remember(state); rememberRules();                             // where
 saveToHistory();
 refreshUI();
 renderZoneInspector();
-if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${left.length === 1 ? 'ist' : 'sind'} gesperrt und ${left.length === 1 ? 'bleibt' : 'bleiben'} an der Wand.`);
+const high = _tooHigh(state.frames.filter(f => {
+const m = on[f.id], z = m && WandLedge.under(f, state), w = was.get(f.id);
+return (z && z.id === m.ledge && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw)) || (w && Math.hypot(f.x - w.x, f.y - w.y) > 0.05 && window.WandShape && !WandShape.over({ ...f, x: w.x, y: w.y }, real).cm);
+})), said = [high, more()].filter(Boolean).join(' ');
+if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${left.length === 1 ? 'ist' : 'sind'} gesperrt und ${left.length === 1 ? 'bleibt' : 'bleiben'} an der Wand.${said && ` ${said}`}`);
+else if (said) _sayWith(said);
+}
+function _tooHigh(frames) {
+const real = WandMounting.asMeasured(state).wall, ids = !window.WandShape ? [] : frames.filter(f => WandShape.over(f, real).cm)      // the ceiling the card asks
+.map(f => f.id);
+return ids.length ? `${_named(ids)} ${ids.length === 1 ? 'ragt' : 'ragen'} hier über die Schräge.` : '';
 }
 function addZone(kind, { model = null, free = false, label = null } = {}) {
 if (!Array.isArray(state.wall.zones)) state.wall.zones = [];
@@ -745,7 +756,9 @@ sayHeld(_heldText(ids, asked) || said || { text: 'Eine Regel hält das Bild an s
 return [];
 }
 saveToHistory(); refreshUI();
-if (full.length) showRuleToast(`${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
+const high = _tooHigh(placed);
+if (high) _sayWith(high);
+if (full.length) showRuleToast(`${high && `${high} `}${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
 return placed;
 }
 function deleteZone(id) {
@@ -917,7 +930,7 @@ sel.innerHTML = _zoneKindOptions('furniture');
 btn.addEventListener('click', () => addZone(sel.value));
 const box = document.getElementById('inspector-empty-zone');
 box?.addEventListener('click', e => {
-if (e.target.closest('[data-slope-under]')) { const z = WandZones.list(state).find(q => q.id === (state.ui || {}).selectedZoneId); if (z) { WandShape.under(z); _commitZones(); } return; }
+if (e.target.closest('[data-slope-under]')) { const z = WandZones.list(state).find(q => q.id === (state.ui || {}).selectedZoneId); if (z) _commitZones(WandShape.tuckLedge(z)); return; }
 const c = e.target.closest('[data-colour]'), own = e.target.closest('[data-furniture-zone]');
 if (!c || !own || !updateZoneField(own.dataset.furnitureZone, 'colour', c.dataset.colour)) return;
 _commitZones();

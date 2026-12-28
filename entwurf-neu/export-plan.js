@@ -23,10 +23,11 @@ const it = part[0] === '*', o = { size: it ? size * 1.06 : size, font: it ? 'ser
 x += kit.text(page, it ? part.slice(1, -1) : part, x, y, o);
 }
 };
-WandExport.sheetFooters = function (kit, pages, model, total = pages.length) {
-const S = WandExport.SHEET, wall = WandExport.sides(model).foot;          // which wall of a room this sheet is for
+WandExport.sheetFooters = function (kit, pages, model, units, total = pages.length) {
+const S = WandExport.SHEET, wall = WandExport.sides(model).foot, width = WandExport.widthText(model, units);          // which wall of a room this sheet is for; which width its figures from the right have
 pages.forEach((p, i) => {
 if (wall) kit.text(p, kit.fit(wall, 250, { size: 7.5, font: 'bold' }), S.w / 2 + 40, S.h - 24, { size: 7.5, font: 'bold', align: 'center' });
+if (width) kit.text(p, kit.fit(width, S.w - 2 * S.m, { size: 8.5, font: 'bold' }), S.m, S.h - 36, { size: 8.5, font: 'bold', color: S.alarm });
 kit.text(p, 'Alle Angaben ohne Gewähr. Vor dem Bohren nachmessen.', S.m, S.h - 24, { size: 7.5, color: S.quiet });
 kit.text(p, `${i + 1} / ${total}`, S.w - S.m, S.h - 24, { size: 7.5, color: S.quiet, align: 'right' });
 });
@@ -306,12 +307,12 @@ const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPag
 WandExport.sheetTitle(kit, page, 'So kommt deine Idee', 104, 40);
 WandExport.sheetTitle(kit, page, '*an die* Wand', 145, 40);
 const ratio = model.wall.heightMm / model.wall.widthMm, top = 168, free = S.h - 92 - 14 - top, floor = 9, gap = 14;
-const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExport.sourceOf(model) === window.state,   /* the 3D picture shows the open wall */ most = wants ? free - 150 - gap - floor : free - floor, w = Math.min(cw, most / ratio);
+const wants = opts.room !== false && window.Wand3D && Wand3D.snapshot && WandExport.sourceOf(model).wall === window.state.wall,   /* the 3D picture shows the open wall as it is planned: not beside a drawing of the measured one */ most = wants ? free - 150 - gap - floor : free - floor, w = Math.min(cw, most / ratio);
 const room = Math.min(cw * 0.6, free - w * ratio - floor - gap), shot = wants ? await Wand3D.snapshot(1600, Math.round(1600 * room / cw)) : null;
 const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, top, w);
 if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
 const items = model.frames.length ? model.frames : model.ledges, board = items !== model.frames, ys = items.map(f => f.yMm), ye = items.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length, up = model.frames.filter(f => f.hangs).length;
-const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, 'deine Wand'],
+const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, model.wall.plannedMm ? 'deine Wand, gemessen' : 'deine Wand'],
 [S.red, S.ink, board ? `${items.length} ${items.length === 1 ? 'Leiste' : 'Leisten'}` : `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown && !up ? ', dazu die Leiste' : ''}`],
 [S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (board ? Math.min(...ys) : (Math.min(...ys) + Math.max(...ye)) / 2), opts.units)}`, board ? 'Oberkante über dem Boden' : 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3, fy = S.h - 92;
@@ -384,7 +385,7 @@ o.rows = WandExport.buildDrillRows(model, o);
 await WandExport.appendLookPage(doc, kit, model, o);
 await WandExport.appendInstallSheetPages(doc, model, o);
 await WandExport.appendSafetyPage(doc, kit, model, o);
-WandExport.sheetFooters(kit, doc.getPages(), model);
+WandExport.sheetFooters(kit, doc.getPages(), model, o.units);
 kit.finish();
 return doc.save();
 };

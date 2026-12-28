@@ -29,6 +29,7 @@ if (r.noDrill) { kit.box(page, S.m, top + boxH + 8, boxW, 30, S.ink, 10); kit.te
 const mx = S.m + boxW + 18, mw = cw - boxW - 18, mh = WandExport.drawWallPlan(kit, page, model, mx, top + 2, mw, 150, { focus: f.id, units });
 let ty = top + mh + 22;
 for (const [t, font] of r.gap ? [['Hier hängt es', 'bold'], [r.gap === 'size' ? 'Miss das Bild mit Rahmen und bestätige die Grösse in der App.' : r.edgeFloorMm == null ? 'Dieses Bild hat mehrere Aufhänger. Miss sie in der App, dann stehen hier die Nägel.' : `Der Aufhänger ist nicht gemessen. Unten steht, wie du die Höhe des Nagels ausrechnest.${WandExport.hookInSum(model, units)}`, 'text']] : [[r.ledge ? 'Hier kommt die Leiste hin' : 'Hier hängt es', 'bold'], [`Das Loch liegt ${len(Math.abs(d.fromFrameTopMm))} ${d.fromFrameTopMm < -0.05 && !r.ledge ? 'über' : 'unter'} der Oberkante und ${len(d.fromFrameLeftMm)} rechts ${r.ledge ? 'vom linken Ende der Leiste' : 'der linken Kante des Rahmens'}.`, 'text'],
+...(r.elsewhere ? [['Hängt schon, im Plan aber an einer anderen Stelle. Hier steht der neue Platz.', 'bold']] : []),
 [r.ledge ? 'Nach deinen Angaben. Vor dem Bohren an der Leiste nachmessen.' : r.statusId === 'measured' ? `Aufhängung: ${r.hardware}, gemessen.` : 'Aufhängung nicht gemessen: zuerst am Rahmen nachmessen.', 'text'],
 ...(!r.ledge && model.hookMm ? [[WandExport.hookText(model, units), 'bold']] : []), ...(f.sizeAssumed ? [['Grösse nicht gemessen, nur angenommen: zuerst das Bild mit Rahmen nachmessen.', 'text']] : []), ...[WandExport.overlapNote(model, f.id)].filter(Boolean).map(t => [t, 'text']), ...[WandExport.railText(model)].filter(Boolean).map(t => [t, 'text'])]) {
 for (const line of kit.wrap(t, mw, { size: 9.5, font })) { kit.text(page, line, mx, ty, { size: 9.5, font, color: /nicht gemessen/.test(t) ? '#8a5a00' : S.ink }); ty += 12.5; }
@@ -48,7 +49,7 @@ if (v == null) WandExport.drawSum(kit, page, bx + 18, my + 48, r.edgeFloorMm, un
 else kit.text(page, len(v), bx + 18, my + 51, { size: 38, track: -0.05, color: i ? '#ffffff' : S.ink });
 kit.text(page, v == null ? 'vom Boden: Aufhänger abziehen' : t, bx + 18, my + 75, { size: 11.5, color: i ? '#ffffff' : S.ink });
 });
-[[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], [`Kontrolle: von der ${WandExport.upTo(r).word}`, WandExport.upTo(r).mm]].forEach(([t, v], i) => {
+[[`Kontrolle: ${WandExport.sides(model).rightEdge}`, r.fromRightMm], [`Kontrolle: von der ${WandExport.upTo(r).word}`, WandExport.upTo(r).mm]].slice(0, r.noUp ? 1 : 2).forEach(([t, v], i) => {
 const bx = S.m + i * (half + 12);
 kit.box(page, bx, my + 102, half, 48, S.pale, 14);
 if (v == null) { const up = WandExport.upSum(r, model); WandExport.drawSum(kit, page, bx + 18, my + 123, up.mm, units, { size: 13, ...(up.less ? { gapFirst: true } : { sign: '+' }) }); } else kit.text(page, len(v), bx + 18, my + 123, { size: 15, track: -0.03 });
@@ -67,7 +68,7 @@ kit.box(page, S.m, by - 8.5, 10, 10, '#ffffff', 2.5, `stroke="${S.ink}" stroke-w
 }
 if (!n && model.hung) kit.text(page, kit.fit(WandExport.hungText(model).replace('Bohrloch', 'Karte'), cw, { size: 9 }), S.m, 129, { size: 9, color: S.quiet });
 }
-WandExport.sheetFooters(kit, doc.getPages(), model);
+WandExport.sheetFooters(kit, doc.getPages(), model, units);
 kit.finish();
 return doc.save();
 };

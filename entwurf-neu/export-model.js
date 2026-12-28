@@ -136,6 +136,8 @@ WandExport.sheetWall = (s, workflow) => (WandExport.isRailFlow(workflow) ? s : W
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
 WandExport.railText = model => { const s = WandExport.sourceOf(model); return s && s.allFrames && s.allFrames.length > s.frames.length ? 'Bilder an der Galerieschiene brauchen kein Loch und sind hier nicht gezeichnet.' : ''; };
+WandExport.hungElsewhere = (item, s) => !!window.WandMounting && !!WandMounting.get(s).hung[item.id] && !(window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) && WandMounting.status(item, s).changed === 'plan';
+WandExport.elsewhereText = names => (names.length ? `Hängt schon, im Plan aber an einer anderen Stelle: ${names.join(', ')}. Hier steht der neue Platz.` : '');
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
 WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${String(+(model.hookMm / 10).toFixed(2)).replace('.', ',')} cm`) : '');
 WandExport.hookText = (model, units) => (model && model.hookMm ? `Bilderhaken ${WandExport.hookLen(model, units)} eingerechnet.` : '');
@@ -193,7 +195,7 @@ WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
 WandExport.autoName = name => /^Bild \d+$/.test(String(name || '').trim());
 WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
 WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
-WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || (!(window.WandHang && WandHang.assumed(f)) && !['unmeasured', 'estimated', 'invalid'].includes(WandHardware.frameStatus(f, s)));
+WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || !WandZones.guessed(f, s);
 WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, wo der Nagel hinkommt.`);
 WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
 const { cmToMm } = WandExport;
@@ -227,6 +229,7 @@ hardwareStatus:   status,
 };
 WandExport.hangerMm = d => d.hangerMm ?? d.fromFrameTopMm;
 WandExport.createExportModelFromState = function(appState, options = {}) {
+if (window.WandMounting) appState = WandMounting.asMeasured(appState);
 const { cmToMm } = WandExport;
 const { selectedOnly = false, onWarn = console.warn, onError = console.error } = options;
 if (!appState.frames || (appState.frames.length === 0 && !appState.allFrames)) {
@@ -243,7 +246,7 @@ onWarn('Keine Bilder ausgewählt – alle Bilder werden exportiert.');
 }
 }
 const wallW = appState.wall.width;
-const wallH = appState.wall.height;
+const wallH = appState.wall.height, planned = appState.wall.plannedWidth ?? wallW;
 const room = WandExport.roomOf(appState);
 const no = WandExport.fillIn() ? new Map([...(appState.allFrames || appState.frames)].sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, i) => [f.id, i + 1])) : null;
 const label = f => (no && WandExport.autoName(f.name) ? `Nummer ${no.get(f.id)}` : f.name);
@@ -274,7 +277,7 @@ orientation:   f.orientation,
 shape,
 frameTypeName: ft ? ft.name : null,
 mountOffsetMm: cmToMm(f.mountOffset),
-...(hangs ? { hangs } : {}), ...(!hangs && WandExport.noDrill(f, appState) ? { noDrill: true } : {}),
+...(hangs ? { hangs } : WandExport.hungElsewhere(f, appState) ? { elsewhere: true } : {}), ...(!hangs && WandExport.noDrill(f, appState) ? { noDrill: true } : {}),
 sizeAssumed: !hangs && !!(window.WandHang && WandHang.assumed(f)),      // nobody confirmed the size (home-hang.js)
 standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
 hardware: {
@@ -291,6 +294,7 @@ const model = {
 wall: {
 widthMm:  cmToMm(wallW),
 heightMm: cmToMm(wallH),
+...(planned !== wallW ? { plannedMm: cmToMm(planned) } : {}),      // the plan's width, where the wall was measured otherwise (widthText)
 },
 zones: (window.WandZones ? WandZones.list(appState) : []).map(z => ({
 id: z.id, kind: z.kind, label: z.label,
@@ -306,6 +310,7 @@ id: d.id, kind: d.kind, label: d.label, orientation: d.orientation, positionMm: 
 })),
 frames,
 ledges: (window.WandLedge ? WandLedge.list(appState) : []).filter(z => !hungLedges.includes(z) && (frames.some(f => f.standsOn === z.id) || (!selectedOnly && WandLedge.screws(z).length))).map(z => ({
+...(WandExport.hungElsewhere(z, appState) ? { elsewhere: true } : {}),
 id: z.id, label: z.label, ...(WandExport.noDrill(z, appState) ? { noDrill: true } : {}), xMm: cmToMm(z.x), yMm: cmToMm(z.y), widthMm: cmToMm(z.width), heightMm: cmToMm(z.height),
 drillPoints: WandLedge.screws(z).map(p => { const x = cmToMm(p.x), y = cmToMm(p.y);
 return { xMm: x - cmToMm(z.x), yMm: y - cmToMm(z.y), fromFrameLeftMm: x - cmToMm(z.x), fromFrameTopMm: y - cmToMm(z.y), fromFrameRightMm: cmToMm(z.x + z.width) - x, absXMm: x, absYMm: y, fromLeftWallMm: x, fromRightWallMm: cmToMm(wallW) - x, fromTopWallMm: y, fromFloorMm: cmToMm(wallH) - y }; }) })),
@@ -330,6 +335,7 @@ if (!model.frames.length && !model.ledges.length && !hungLedges.length) { onErro
 Object.defineProperty(model, 'source', { value: appState });
 return model;
 };
+WandExport.widthText = (model, units) => (model.wall.plannedMm ? WandMounting.widthText(_ioWith(model.wall.widthMm, units), _ioWith(model.wall.plannedMm, units)) : '');
 WandExport.roomOf = function (s) {
 const id = window.WandRoom ? WandRoom.idOf(s) : null, root = id ? WandRoom.root(s) : null;
 if (!id || !WandRoom.row(root, id)) return null;
@@ -356,7 +362,8 @@ WandExport.buildChecksForExport = function(appState) {
 if (!window.WandChecks) return null;
 const { cmToMm } = WandExport;
 const mm = v => (v == null ? null : cmToMm(v));
-const e = WandChecks.evaluate(appState);
+const e = WandChecks.evaluate(appState), own = Object.hasOwn(appState, 'planned') && WandChecks.evaluate(appState.planned);
+if (own) { e.rules = own.rules; Object.assign(e.summary, { rules: own.summary.rules, rulesPassed: own.summary.rulesPassed, allPass: own.summary.rulesPassed === own.summary.rules && e.summary.implicitPassed === e.summary.implicit }); }
 return {
 toleranceMm: cmToMm(e.toleranceCm),
 summary: e.summary,

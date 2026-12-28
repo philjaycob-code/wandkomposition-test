@@ -40,8 +40,8 @@ return Object.assign(Object.create(Object.getPrototypeOf(s)), s, { wall: { ...s.
 WandRail.slope = function (s) {
 const wall = (s || window.state).wall, k = window.WandShape ? WandShape.slope(wall) : null;
 if (!k) return null;
-const y = WandRail.get(s).railYCm, cut = k.run * (1 - Math.min(1, y / k.drop));      // the slope is lower than the rail over this stretch from the end
-return { floorCm: wall.height - y, from: k.gable || k.side === 'left' ? cut : 0, to: k.gable || k.side === 'right' ? wall.width - cut : wall.width };
+const y = WandRail.get(s).railYCm, r = WandShape.runs(wall), cut = run => run * (1 - Math.min(1, y / k.drop));      // the slope is lower than the rail over this stretch from the end
+return { floorCm: wall.height - y, from: r.left ? cut(r.left) : 0, to: r.right && cut(r.right) ? r.end - cut(r.right) : wall.width };
 };
 function _wrHooks(f, s) {
 const mounts = typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f, s) : [];
@@ -147,6 +147,7 @@ cordLoadKg: c.loadKg, cordUnknownWeight: c.unknownWeight,
 })));
 };
 WandRail.csv = function (s, opts = {}) {
+s = WandMounting.asMeasured(s || window.state);
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';
 const slope = WandRail.slope(s), rows = WandRail.rows(s), off = r => _wrBeside(slope, r.sliderCm) > 0, warn = rows.some(off);      // the note stands at the end, so no other column moves
@@ -159,7 +160,7 @@ r.measured ? 'gemessen' : 'nicht gemessen', ...(warn ? [off(r) ? 'Hier gibt es k
 return '\ufeff' + lines.join('\r\n') + '\r\n';
 };
 WandRail.sheetHtml = function (s, opts = {}) {
-s = s || window.state;
+s = WandMounting.asMeasured(s || window.state);                   // as long as the wall was measured, that is the rail, too
 const units = opts.units === 'imperial' ? 'imperial' : 'metric';
 const u = units === 'imperial' ? 'in' : 'cm';
 const esc = window.escHtml || (t => String(t));
@@ -178,7 +179,7 @@ const body = rows.map(x => `<tr>
       <td class="n">${x.firstOnCord ? _wrNum(x.sliderCm, units) : ''}</td><td class="n">${_wrNum(x.hookCm, units)}</td>
       <td class="n">${x.firstOnCord ? _wrNum(x.cordMinCm, units) : ''}</td><td class="n">${x.firstOnCord ? _wrKg(x) : ''}</td><td>${x.measured ? '' : 'nicht gemessen'}</td></tr>`).join('');
 return `<div class="rail-sheet">
-    <h2>Montageblatt Galerieschiene</h2>
+    <h2>Montageblatt Galerieschiene</h2>${s.wall.plannedWidth ? `\n    <p class="rail-sheet-warn"><strong>${esc(WandMounting.widthText(`${_wrNum(s.wall.width, units)} ${u}`, `${_wrNum(s.wall.plannedWidth, units)} ${u}`))}</strong></p>` : ''}
     <p>Wand ${_wrNum(s.wall.width, units)} × ${_wrNum(s.wall.height, units)} ${u} · Schiene ${where} ·
        ${cords.length} Seil${cords.length === 1 ? '' : 'e'} · ${(s.frames || []).length} Bilder</p>
     <ol>

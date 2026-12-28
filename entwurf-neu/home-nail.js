@@ -63,6 +63,7 @@ if (kind === 'standing' || WandNail.later(f)) return '';                   // th
 if (kind === 'rail') return '<div class="nail-box"><p>Das Bild hängt an der Galerieschiene und braucht keinen eigenen Nagel.</p></div>';
 if (kind === 'none') return '<div class="nail-box"><div class="nail-say"><p>Ohne Aufhänger geplant: Es zählt nur die Bildkante.</p></div><button type="button" class="home-link nail-more-link" data-nail="exact">Aufhänger angeben</button></div>';
 const side = WandNail.side(f) != null && WandNail._middle !== f.id, one = getFrameMounts(f).length === 1;
+if (WandExport.hangs(f, state) && WandNail._edit !== f.id) return `<div class="nail-box"><div class="nail-say"><h2>${_NAIL_MARK}${one ? 'Nagel' : 'Nägel'}</h2><p>Hängt schon, kein Loch nötig.</p></div><button type="button" class="home-link nail-more-link" data-nail="${one ? 'edit' : 'exact'}">${kind !== 'measured' ? 'Aufhänger messen' : one ? `Aufhänger ${WandUnits.screenLength(getFrameMounts(f)[0].y)} ab Oberkante` : 'Aufhänger ändern'}</button></div>`;
 if (kind === 'again' || kind === 'copy') {
 const q = WandNail.question(f), m = getFrameMounts(f)[0];
 if (one && WandNail._edit === f.id) return _nlAsk('Aufhänger neu messen', side ? _nlSide : how, m.y, side && { value: m.x });

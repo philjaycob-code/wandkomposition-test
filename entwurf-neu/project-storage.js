@@ -690,6 +690,7 @@ const warnings = [];
 d.wall.width  = _safeNum(d.wall.width,  10, 5000, 430);
 d.wall.height = _safeNum(d.wall.height, 10, 5000, 242);
 if (d.wall.widthConfirmed !== d.wall.width) delete d.wall.widthConfirmed;
+if (typeof d.wall.widthAnswer !== 'string' || d.wall.widthAnswer.length > 40) delete d.wall.widthAnswer;      // which measure that was the answer to (mounting.js)
 if (!d.wall.type || !['flat', 'staircase'].includes(d.wall.type)) d.wall.type = 'flat';
 if (!d.wall.staircase || typeof d.wall.staircase !== 'object') {
 d.wall.staircase = { direction: 'ascending', inputMode: 'points', startXcm: 0, startYcm: d.wall.height * 0.75, endXcm: d.wall.width, endYcm: d.wall.height * 0.75 - d.wall.width * 0.3 };
@@ -1060,6 +1061,11 @@ if (state.project.currentProjectId && !WandPlan.allowNewProject()) return false;
 const currentName = state.project.currentProjectName || 'Unbenanntes Projekt';
 const name = nameArg || prompt('Name für das Projekt:', currentName);
 if (name === null) return false; // cancelled
+if (state.project.currentProjectId) {
+if (WandAutosave.on() && WandProjects.hasUnsavedChanges() && !WandAutosave.now()) return false;
+WandMounting.clear(state);
+if (window.render) render();
+}
 const id = WandProjects._generateId();
 state.project.currentProjectId = id;
 state.project.currentProjectName = name.trim() || 'Unbenanntes Projekt';

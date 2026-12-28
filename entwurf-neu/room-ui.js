@@ -891,7 +891,11 @@ if (_ruHome()) _ruSaid(`Wand ${letter} ist abgetrennt und heisst jetzt „${Wand
 };
 let _ruTaps = [null, null];                 // the click before this one, and this one, wherever they were
 window.addEventListener('click', e => { _ruTaps = [_ruTaps[1], { at: performance.now(), x: e.clientX, y: e.clientY }]; }, true);
-const _ruTwice = e => { const [a, b] = _ruTaps; return e.detail > 0 && (e.detail > 1 || (!!a && b.at - a.at < 400 && Math.hypot(b.x - a.x, b.y - a.y) < 24)); };
+const _ruTwice = e => {
+const [a, b] = _ruTaps, twice = e.detail > 0 && (e.detail === 2 || (!!a && b.at - a.at < 400 && Math.hypot(b.x - a.x, b.y - a.y) < 24));
+if (twice && a) _ruTaps[1] = a;             // it did nothing: the next one is counted from the last that did (RG-8: tapped quickly, no wall came at all)
+return twice;
+};
 WandRoomUI.roomClick = function (e) {
 const at = q => e.target.closest(q), addSide = at('[data-room-add-side]'), what = WandRoomUI._sheet;
 if (at('[data-room-add-side], [data-room-take], .rp-wall, [data-room-corner], .rp-own-size') && _ruTwice(e)) return true;

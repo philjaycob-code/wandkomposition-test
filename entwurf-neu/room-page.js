@@ -200,11 +200,11 @@ return !!text;
 function _rpHits(z, was) {
 const ledges = window.WandLedge ? WandLedge.asFrames(state) : [], all = [...WandZones.framesForCheck(state.frames, state), ...ledges], drill = WandZones.kindOf(z).blocks === 'drill';
 const single = all.flatMap(f => (f.drillPoints || []).map((p, i) => ({ ...f, id: `${i}:${f.id}`, of: f, drillPoints: [p] })));      // a picture for each of its holes
-const at = (q, k, bare) => new Set(!q ? [] : WandZones.findIssues({ zones: [{ ...z, ...q, ...(drill && !bare ? {} : { clearanceCm: 0 }) }], frames: k === 'drillHits' ? single : all }, 0.05)[k].map(h => h.frameIds[0]));
+const at = (q, k, bare) => new Map(!q ? [] : WandZones.findIssues({ zones: [{ ...z, ...q, ...(drill && !bare ? {} : { clearanceCm: 0 }) }], frames: k === 'drillHits' ? single : all }, 0.05)[k].map(h => [h.frameIds[0], h.at]));
 const seen = at({}, 'frameHits'), saw = at(was, 'frameHits'), near = at({}, 'drillHits'), wasNear = at(was, 'drillHits'), inside = at({}, 'drillHits', true), wasInside = at(was, 'drillHits', true);
 const over = all.filter(f => seen.has(f.id) && !saw.has(f.id));
-const fresh = single.filter(h => !over.includes(h.of) && near.has(h.id) && (!wasNear.has(h.id) || (inside.has(h.id) && !wasInside.has(h.id))));
-const holes = [...new Set(fresh.map(h => h.of))].map(f => ({ ...f, near: !fresh.some(h => h.of === f && inside.has(h.id)) }));
+const fresh = single.filter(h => !over.includes(h.of) && near.has(h.id) && (!wasNear.has(h.id) || (inside.has(h.id) && inside.get(h.id) !== wasInside.get(h.id))));
+const holes = [...new Set(fresh.map(h => h.of))].map(f => { const own = fresh.filter(h => h.of === f); return { ...f, near: !own.some(h => inside.has(h.id)), off: own.every(h => inside.get(h.id) === 'off') }; });
 return { over, holes, ledges };
 }
 WandRoomPage.inTheWay = function (z, was) {
@@ -215,6 +215,9 @@ return over.length === 1 ? `„${over[0].name}“ hängt jetzt ${edge ? 'über d
 }
 if (!holes.length) return '';
 const strip = holes.filter(f => ledges.some(l => l.id === f.id)).length, at = `${holes.every(f => f.near) ? 'zu nah an' : 'in'} „${z.label}“`;
+const off = holes.filter(f => f.off).length;
+if (off === 1 && holes.length === 1) return `Ein Loch von „${holes[0].name}“ liegt jetzt ausserhalb von „${z.label}“, das Bild darin. Das Bild bleibt, wo es ist.`;
+if (off) return `${off === holes.length ? `Löcher von ${off} Bildern liegen jetzt ausserhalb von „${z.label}“, die Bilder darin.` : `Bei „${z.label}“ liegen jetzt Löcher an der falschen Stelle.`} ${strip ? 'Bilder und Leisten bleiben, wo sie sind.' : 'Die Bilder bleiben, wo sie sind.'}`;
 if (holes.length === 1) return `Ein Loch von „${holes[0].name}“ liegt jetzt ${at}. ${strip ? 'Die Leiste bleibt, wo sie ist.' : 'Das Bild bleibt, wo es ist.'}`;
 return strip ? `Löcher von ${holes.length} ${strip === holes.length ? 'Leisten' : 'Bildern und Leisten'} liegen jetzt ${at}. Sie bleiben, wo sie sind.` : `Löcher von ${holes.length} Bildern liegen jetzt ${at}. Die Bilder bleiben, wo sie sind.`;
 };
@@ -222,6 +225,7 @@ WandRoomPage.allInTheWay = function (list) {
 const hit = list.map(([z, was]) => ({ z, was, ..._rpHits(z, was) })).filter(h => h.over.length || h.holes.length);
 if (hit.length < 2) return hit.length ? WandRoomPage.inTheWay(hit[0].z, hit[0].was) : '';
 const names = WandZones.names(hit.map(h => h.z), true), over = hit.some(h => h.over.length), holes = hit.some(h => h.holes.length);
+if (hit.some(h => h.holes.some(f => f.off))) return over ? `Bei ${names} liegen jetzt Bilder und Löcher falsch.` : `Bei ${names} liegen jetzt Löcher an der falschen Stelle.`;      // a hole beside its niche is not in the way of anything
 return over && holes ? `Bei ${names} sind jetzt Bilder und Löcher im Weg.` : over ? `Bei ${names} sind jetzt Bilder im Weg.` : `Bei ${names} sind jetzt Löcher im Weg.`;
 };
 let _rpPicked = null;                        // { what, wall }: the rail ('rail') or the stairs ('stairs') of that wall are chosen; both are no zones
@@ -659,11 +663,11 @@ const _rpMade = (st, list, icon) => list.map(([k, t]) => { const guess = st.gues
 function _rpMasse() {
 if (WandRoomPage.page) return _rpStuds();
 const st = WandStuds.of() || WandStuds.blank(), tape = WandUnits.isImperial(), n = st.found.length, board = st.material === 'drywall';
-const sure = WandReady.widthSure(state);                                    // nobody measured it yet: it says so, as the studs do (BR-4)
+const sure = WandReady.widthSure(state), other = WandMounting.otherWidth(state), len = cm => (tape ? WandUnits.feetInches(cm) : WandUnits.formatLength(cm));      // nobody measured it yet: it says so, as the studs do (BR-4)
 const fig = (k, label, said = label) => `<div class="rp-fig"><label for="room-wall-${k}">${said}</label><div class="rp-fig-in">${_rpPm(k, -1, label)}<input ${_rpFigure(state.wall[k])} id="room-wall-${k}" aria-label="${said}${said === label ? '' : ','} in ${tape ? 'Fuss und Zoll' : 'Zentimetern'}">${_rpPm(k, 1, label)}</div></div>`;
-return [WandRoomUI.unitsHtml(), `<div class="home-wall is-open"><div class="rp-figs rp-size"${tape ? ' data-tape' : ''}>${fig('width', 'Breite', sure ? 'Breite' : 'Breite, angenommen')}${fig('height', 'Höhe')}</div>
+return [WandRoomUI.unitsHtml(), `<div class="home-wall is-open"><div class="rp-figs rp-size"${tape ? ' data-tape' : ''}>${fig('width', 'Breite', sure ? 'Breite' : other != null ? tape ? 'Breite im Plan' : `Breite, gemessen ${WandUnits.formatInputValue(other)}` : 'Breite, angenommen')}${fig('height', 'Höhe')}</div>
     <div class="rp-row is-3" role="group" aria-label="Woraus ist die Wand?">${_rpMade(st, board ? WandStuds.MATERIALS.slice(0, 2) : WandStuds.MATERIALS, true)}${board
-? `<button type="button" class="rp-pick" data-stud-page="suchen" aria-label="${n ? `${n} Ständer, ansehen und ändern` : 'Ständer suchen'}">${_rpLine('<path d="M8 4v16M16 4v16"/><circle cx="8" cy="12" r="2.2"/>')}<span>${n ? `${n} Ständer` : 'Ständer<i> suchen</i>'}</span></button>` : ''}</div>${st.material ? '' : '<p class="rp-say">Massiv ist Beton oder Ziegel, auch verputzt. Klingt es hohl, ist es Gipskarton.</p>'}</div>`, 'Masse'];
+? `<button type="button" class="rp-pick" data-stud-page="suchen" aria-label="${n ? `${n} Ständer, ansehen und ändern` : 'Ständer suchen'}">${_rpLine('<path d="M8 4v16M16 4v16"/><circle cx="8" cy="12" r="2.2"/>')}<span>${n ? `${n} Ständer` : 'Ständer<i> suchen</i>'}</span></button>` : ''}</div>${other != null ? `<div class="rp-wide-said"><p class="rp-say">Gemessen hast du ${len(other)}. Im Plan stehen ${len(state.wall.width)}.</p>${WandRoomPage.locked() ? '' : '<button type="button" class="btn btn-secondary" data-rp-measured>Übernehmen</button>'}</div>` : st.material ? '' : '<p class="rp-say">Massiv ist Beton oder Ziegel, auch verputzt. Klingt es hohl, ist es Gipskarton.</p>'}</div>`, 'Masse'];
 }
 WandRoomPage.page = null;                    // null | 'wand' | 'suchen' | 'gefunden' | 'abstand' (tabs in the head) | 'hilfe' | 'klopfen' (pages of their own)
 const _RP_STUD_TABS = [['wand', 'Wand'], ['suchen', 'Suchen'], ['gefunden', 'Gefunden'], ['abstand', 'Abstand']];
@@ -1344,6 +1348,7 @@ for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () =>
 window.addEventListener('keydown', calm, true);
 page.addEventListener('focusin', e => { _rpIn = e.target.closest('.rp-pane'); if (pressed) waits = e.target; else _rpUse(e.target, true); });
 page.addEventListener('click', e => { waits = null; calm(); _rpUse(e.target); });
+page.addEventListener('click', e => { if (e.target.closest('[data-rp-measured]')) { const cm = WandMounting.otherWidth(state); if (cm != null && !WandRoomPage.locked()) _rpSetSize('width', cm); } });      // the width that was measured at the wall (KW-2)
 page.addEventListener('click', e => { if (e.target.closest('[data-room-add-side], [data-room-wall]')) WandRoomPage.mark = null; WandRoomUI.roomClick(e); });
 page.addEventListener('click', e => {
 const at = q => e.target.closest(q), add = at('[data-built-add]'), z = WandRoomPage.thing(), colour = at('#room-pane-ein [data-colour]'), set = at('[data-built-set]'), part = at('[data-built-part]'), own = at('[data-built-own]');

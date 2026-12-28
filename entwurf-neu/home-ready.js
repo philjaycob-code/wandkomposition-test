@@ -21,11 +21,15 @@ const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f
 return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...(sure ? {} : { ask: 'width' }) };
 };
 WandReady.outside = function (but) {
-const hits = [...WandChecks.outside(state.frames, state.wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], state.wall)]
+const wall = WandMounting.asMeasured(state).wall, hits = [...WandChecks.outside(state.frames, wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], wall)]
 .map(h => ({ ...h, up: !!(WandExport.hangs && WandExport.hangs(h.i, state)) }));
 return [...hits.filter(h => !h.up), ...hits.filter(h => h.up)];
 };
-WandReady.thingsText = () => WandChecks.outsideText(WandChecks.outside(WandZones.list(state).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), state.wall));
+WandReady.thingsText = (wall = WandMounting.asMeasured(state).wall, put) => WandChecks.outsideText(WandChecks.outside(WandZones.list(put ? state : WandMounting.asMeasured(state)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))).map(put || (z => z)), wall));
+WandReady.besidesAt = function (width, put) {
+const wall = { ...state.wall, width };
+return [WandReady.thingsText(wall, put), WandChecks.ideasOutsideText({ variants: state.variants, activeVariantId: state.activeVariantId, wall })].filter(Boolean).join(' ');
+};
 const _wrHere = () => `${state.activeWallId}|${state.activeVariantId}|${state.wall.width}`;
 WandReady.narrowed = () => { WandReady._narrow = _wrHere(); WandReady._told = _wrInRoom() ? _wrHere() : null; };
 WandReady._told = null;           // the width that was set in "Dein Raum": there a message has named what is outside
@@ -160,8 +164,25 @@ if (h.whole) { state.view.userAdjusted = true; bringIntoView([h.i]); }      // "
 };
 WandReady.ask = function () {
 WandReady.close();
-const box = document.createElement('div'), w = state.wall.width;
+const box = document.createElement('div'), w = state.wall.width, other = WandMounting.otherWidth(state), len = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : WandUnits.formatLength(cm));      // as on the tape
 box.id = 'home-ready'; box.dataset.ask = 'width'; box._width = w; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'ready-title');
+if (other != null) {                                                  // measured at the wall and not taken over: both figures, and nothing that takes one of them unseen (KW-2)
+box.innerHTML = `<h2 id="ready-title">Welche Breite stimmt?</h2><p id="ready-how">Du hast ${len(other)} gemessen, im Plan stehen ${len(w)}. Bist du nicht sicher, miss nochmals.</p>
+      <div class="ready-acts" data-widths><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="button" class="btn btn-secondary" data-ready="planned">${len(w)}</button><button type="button" class="btn btn-primary" data-ready="measured">${len(other)}</button></div>`;
+document.body.append(box);
+WandReady._place(box);
+if (window.WandFeel) WandFeel.pop(box);
+box.addEventListener('click', e => {
+const b = e.target.closest('[data-ready]'); if (!b) return;
+WandReady.close();
+if (b.dataset.ready === 'later') return;
+WandReady._ctx = WandReady._now(); WandReady._was = 1;          // as below
+setWallSize(b.dataset.ready === 'planned' ? w : other, state.wall.height, true);
+});
+box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); WandReady.close(); } });
+box.querySelector('.btn-primary').focus({ preventScroll: true });
+return;
+}
 box.innerHTML = `<form novalidate><h2 id="ready-title">Stimmt die Breite der Wand?</h2>
     <p id="ready-how">${window.WandRail && WandRail.isRail(state) ? 'Miss die Wand' : 'Deine Bilder sind gemessen. Miss noch die Wand'}, von ganz links bis ganz rechts.</p>
     <div class="ready-width"><label class="nail-field"><input ${WandUnits.figureAttrs(w)} id="ready-width" aria-label="Breite der Wand" aria-describedby="ready-how"><span>${WandUnits.fieldUnit()}</span></label></div>

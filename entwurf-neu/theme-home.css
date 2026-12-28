@@ -328,6 +328,7 @@ html[data-app="home"] :is(#export-install-order, label[for="export-install-order
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-calib-section, .export-check:has(#export-incl-calib)),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"][value="tiled"]:checked)) :is(#export-orientation, label[for="export-orientation"]),
 html[data-app="home"] .export-modal:not(:has(input[name="export-workflow"]:is([value="tiled"], [value="printshop"]):checked)) #export-print-preview { display: none !important; }
+html[data-app="home"] #export-ps-format-rec { margin-bottom: 8px; }
 /* The printer test at 320 px: the words give way, not the figure ("100.6" was cut to "1"). */
 html[data-app="home"] #export-calib-overlay .form-grid { grid-template-columns: minmax(0, 1fr) auto; }
 html[data-app="home"] #export-calib-overlay .form-grid label { white-space: normal; }
@@ -567,6 +568,7 @@ html[data-app="home"] .inspector-empty-zone .zone-grid :is(input, select) { min-
   html[data-app="home"] .furniture-colours { gap: 0; }
   html[data-app="home"] .furniture-colour { flex: 1 1 40px; max-width: 44px; height: 44px; }      /* seven beside each other also at 320 px, there 41 px wide */
   html[data-app="home"] .furniture-palette .furniture-colour { flex-basis: 44px; }
+  html[data-app="home"] .furniture-palette { flex: 1 1 100%; height: auto; min-height: 44px; }      /* the whole width, and a second row where seven do not fit: the list lay over the seventh (KB-1) */
   html[data-app="home"] .print-overlay .btn { min-width: 44px; min-height: 44px; }      /* furniture, "Exportieren": a finger target (VX-5) */
   html[data-app="home"] .print-overlay summary { min-height: 44px; }
 }
@@ -916,6 +918,10 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   html[data-app="home"] .hs-count button { width: 44px; height: 44px; margin: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] .hs-part-head h3 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.04em; }
 }
+/* Furniture on a phone on its side: the card is as high at "Lage" as at "Grösse", all of the height there is (KB-6). */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-app="home"] body[data-home-bar="zone"][data-home-settings] .app-body > .panel-right:has(#inspector-empty-zone) { box-sizing: border-box; min-height: calc(100dvh - var(--header-h) - var(--edge-t)); }
+}
 /* A low screen: the wall gets the ten pixels. On its side the bar is a column and has no height. */
 @media screen and (max-height: 600px) { html[data-app="home"] { --bar-h: 52px; } }
 /* Small phones, upright. The three words, undo and menu share the row: counted at 320 px with the lock of Gratis (the widths of
@@ -1214,9 +1220,9 @@ html[data-app="home"] #home-ready .nail-field input { all: unset; width: 100%; m
 html[data-app="home"] .ready-acts { display: flex; justify-content: flex-end; gap: 8px; }
 html[data-app="home"] .ready-acts .btn { min-height: 44px; }
 @media screen {
-  html[data-app="home"] .ready-acts:has([data-ready="hang"]) { flex-wrap: wrap; }      /* three buttons (not in Gratis): the main one on its own line */
-  html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn { flex: 1 1 0; justify-content: center; }
-  html[data-app="home"] .ready-acts:has([data-ready="hang"]) .btn-primary { flex: 0 0 100%; }
+  html[data-app="home"] .ready-acts:is(:has([data-ready="hang"]), [data-widths]) { flex-wrap: wrap; }      /* three buttons (not in Gratis): the main one on its own line */
+  html[data-app="home"] .ready-acts:is(:has([data-ready="hang"]), [data-widths]) .btn { flex: 1 1 0; justify-content: center; }
+  html[data-app="home"] .ready-acts:is(:has([data-ready="hang"]), [data-widths]) .btn-primary { flex: 0 0 100%; }
 }
 
 /* The way into the mode "Aufhängen" is a row of the menu (home-ui.js) */
@@ -1302,7 +1308,7 @@ html[data-app="home"] #hang-mode button.is-main { background: var(--hm-main); co
 html[data-app="home"] #hang-mode button.hm-link { background: none; min-height: 44px; padding: 0; font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 html[data-app="home"] #hang-mode :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 html[data-app="home"] #hang-mode .hm-pair { display: flex; flex-wrap: wrap; gap: 0 24px; }      /* "Hängt schon", "Später": links, so the two buttons below keep one width */
-html[data-app="home"] #hang-mode .hm-pair .hm-link { min-width: 44px; }
+html[data-app="home"] #hang-mode button.hm-link { min-width: 44px; }
 html[data-app="home"] #hang-mode .hm-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 html[data-app="home"] #hang-mode .hm-links .hm-link { color: var(--hm-mute); }
 html[data-app="home"] #hang-mode .hm-links.is-notes { order: 1; }
@@ -2267,6 +2273,9 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] #room-page .rp-go.is-main { background: var(--fill); color: var(--on-fill); }
   html[data-app="home"] #room-page .rp-go:disabled { background: none; color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--room-line); cursor: default; }
   html[data-app="home"] #room-page .rp-say:empty { display: none; }
+  html[data-app="home"] #room-page .rp-wide-said { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  html[data-app="home"] #room-page .rp-wide-said .rp-say { flex: 1; min-width: 0; }
+  html[data-app="home"] #room-page .rp-wide-said .btn { flex: none; min-height: 44px; }
   html[data-app="home"] #room-page .room-bad { margin: 0; font-size: 13px; }
   html[data-app="home"] #room-page .room-equal { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
   html[data-app="home"] #room-page .room-band-view { margin: 0 0 8px; padding: 8px; border-radius: 12px; }

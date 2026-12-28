@@ -105,15 +105,16 @@ const plate = (dir, texts, spots, pair, as = 'data-focus-figure', strict = false
 let w = 0, hh = h, best = null;
 const keep = ([x, y]) => [Math.max(room.left + w / 2 + 4, Math.min(VW - room.right - w / 2 - 4, x)), Math.max(room.top + hh / 2, Math.min(low - hh / 2 - 4, y))];
 const over = ([x, y], q, m) => Math.max(0, Math.min(x + w / 2, q.r + m) - Math.max(x - w / 2, q.l - m)) * Math.max(0, Math.min(y + hh / 2, q.b + m) - Math.max(y - hh / 2, q.t - m));
-const cost = c => used.reduce((n, q) => n + 100 * over(c, q, 2), 0) + things().reduce((n, q) => n + over(c, q, 0), 0);
+const cost = (c, own) => used.reduce((n, q) => n + 100 * over(c, q, 2), 0) + things().reduce((n, q) => n + (own && ['l', 't', 'r', 'b'].every(k => Math.abs(q[k] - own[k]) < 0.01) ? 0 : over(c, q, 0)), 0);
 const all = [].concat(texts), tries = [];
 for (const [i, text] of all.entries()) {
 w = wide(text); hh = tall(text);
 const s = typeof spots === 'function' ? spots(w, hh) : { on: spots, beside: [] };
 for (const c of s.on) tries.push({ text, w, c: keep(c), rank: s.name && i === all.length - 1 ? s.name : i - all.length });
+if (s.own && i < all.length - 1) tries.push({ text, w, c: keep(s.own.at), rank: 60 + i, own: s.own.box });      // no free place within 60 px of its line: on the door it is measured to, at the end of the line and with its name (KB-5)
 for (const c of s.beside) { const k = keep(c); tries.push({ text, w, c: k, rank: s.far(k) + (s.name && i === all.length - 1 ? s.name : i * 12) }); }      // "Wand" is worth 12 px, the name of a neighbour more: it may be off the screen (`name`)
 }
-for (const t of tries.sort((m, n) => m.rank - n.rank)) { w = t.w; hh = tall(t.text); const n = cost(t.c); if (!best || n < best.n - 0.5) best = { ...t, n }; if (n < 0.5) break; }
+for (const t of tries.sort((m, n) => m.rank - n.rank)) { w = t.w; hh = tall(t.text); const n = cost(t.c, t.own); if (!best || n < best.n - 0.5) best = { ...t, n }; if (n < 0.5) break; }
 if (strict && best.n >= 0.5) return false;
 const [x, y] = best.c, rows = best.text.split('\n'); w = best.w; hh = tall(best.text);
 used.push({ l: x - w / 2, r: x + w / 2, t: y - hh / 2, b: y + hh / 2 });
@@ -166,6 +167,7 @@ if (WandFocus._said(t, d)) continue;                                       // th
 const first = d.dir === 'l' || d.dir === 'o';
 const pair = d.other && !t.zone ? { dir: hz ? 'h' : 'v', a: first ? d.other : t.id, b: first ? t.id : d.other, cm: d.cm } : null;
 const cm = WandUnits.screenLength(d.cm), q = d.other && getFrame(d.other), n = d.box ? { l: X(d.box.x), r: X(d.box.x + d.box.width), t: Y(d.box.y), b: Y(d.box.y + d.box.height) } : null;
+const opening = !!n && !q && WandZones.list(state).some(z => z.kind !== 'furniture' && z.x === d.box.x && z.y === d.box.y && z.width === d.box.width);
 const spots = (w, tall) => { const f = free(hz, at, a, b, w, things(), tall), on = [hz ? [m, at] : [at, m]], places = [];
 if (q && hz) { const x = a + s * w / 2, y0 = Y(q.y), y1 = Y(q.y + q.height); places.push([x, y1 + h / 2 + 5], [x, y0 - h / 2 - 5], [x + s * 14, y1 + h / 2 + 5], [x + s * 14, y0 - h / 2 - 5], [x, Math.max(y1, Y(p.y + p.height)) + h / 2 + 8], [x, Math.min(y0, Y(p.y)) - h / 2 - 8]); }
 if (q && !hz) places.push([Math.max(X(q.x + q.width), X(p.x + p.width)) + w / 2 + 8, m], [Math.min(X(q.x), X(p.x)) - w / 2 - 8, m]);
@@ -175,9 +177,9 @@ if (hz) { const e = P(d.from), x = a + s * w / 2, tops = [Y(p.y), n && n.t], end
 else { const e = P(d.from), y = a + s * h / 2; for (const x of [Math.max(X(p.x + p.width), n ? n.r : 0) + w / 2 + 8, Math.min(X(p.x), n ? n.l : Infinity) - w / 2 - 8, X(p.x + p.width) + w / 2 + 8, X(p.x) - w / 2 - 8]) places.push([x, m], [x, y], [x, e - s * h / 2]); }
 if (hz && d.word === 'Wand' && (first ? b > room.left : b < max)) places.unshift([b + s * (w / 2 + 6), at]);      // beyond the edge of the wall, where that is in sight: at the end of its line
 const lo = Math.min(a, b), hi = Math.max(a, b);
-return { on, beside: places, name: d.box && d.word ? 90 : 0, far: ([x, y]) => { const [v, u] = hz ? [x, y] : [y, x]; return Math.hypot(Math.max(0, lo - v, v - hi), u - at); } }; };
+return { on, beside: places, own: hz && opening && d.word ? { at: [b + s * (w / 2 + 6), at], box: n } : null, name: d.box && d.word ? 90 : 0, far: ([x, y]) => { const [v, u] = hz ? [x, y] : [y, x]; return Math.hypot(Math.max(0, lo - v, v - hi), u - at); } }; };
 const texts = d.word ? [`${d.word} ${cm}`, ...(hz ? [`${d.word}\n${cm}`] : []), cm] : cm;
-if (!plate(d.dir, d.box && d.word ? texts.slice(0, -1) : texts, (w, tall) => ({ ...spots(w, tall), beside: [] }), pair, undefined, true)) later.push(() => plate(d.dir, texts, spots, pair));
+if (!plate(d.dir, d.box && d.word ? texts.slice(0, -1) : texts, (w, tall) => ({ ...spots(w, tall), beside: [], own: null }), pair, undefined, true)) later.push(() => plate(d.dir, texts, spots, pair));
 }
 for (const fn of later) fn();
 }

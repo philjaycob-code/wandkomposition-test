@@ -192,7 +192,7 @@ WandExport.drawPrintBar(kit, p, M + 10, PH - M - 16, 'metric');
 kit.text(p, kit.fit(stamp, 260, { size: 8.5 }), M, PH - M + 14, { size: 8.5, color: S.quiet });
 kit.text(p, 'Vor jedem Loch mit einem Ortungsgerät prüfen. Alle Angaben ohne Gewähr.', PW - M, PH - M + 14, { size: 8.5, color: S.quiet, align: 'right' });
 }
-WandExport.sheetFooters(kit, a4, model, doc.getPageCount());
+WandExport.sheetFooters(kit, a4, model, units, doc.getPageCount());
 kit.finish();
 return doc.save();
 };

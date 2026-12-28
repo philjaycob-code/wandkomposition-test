@@ -163,7 +163,7 @@ kit.box(page, S.m, y - 4, cw, lines.length * 13 + 18, S.yellow, 12); lines.forEa
 }
 WandExport.drawPrintBar(kit, page, S.m, Math.min(y + 4, S.h - 60), units);
 }
-WandExport.sheetFooters(kit, doc.getPages(), exportModel);
+WandExport.sheetFooters(kit, doc.getPages(), exportModel, units);
 for (const t of grid.tiles) {
 const W = mmToPt(grid.pageSize.wMm), H = mmToPt(grid.pageSize.hMm), M = mmToPt(marginMm), page = doc.addPage([W, H]);
 const X = mm => M + mmToPt(mm - t.worldMinX), Y = mm => M + mmToPt(mm - t.worldMinY);

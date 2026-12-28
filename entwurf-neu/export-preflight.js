@@ -19,6 +19,7 @@ const len = cm => (window.WandUnits && WandUnits.isImperial() ? WandUnits.screen
 const wall = model.wall || {};
 const wallW = wall.widthMm;
 const wallH = wall.heightMm;
+const short = right => (wall.plannedMm > wallW && right > wallW && right <= wall.plannedMm + 0.5 ? `, sie ist mit ${len(wallW / 10)} gemessen` : '');
 if (!Number.isFinite(wallW) || wallW <= 0 ||
 !Number.isFinite(wallH) || wallH <= 0) {
 issues.push({
@@ -43,7 +44,7 @@ if (fullyOutside) {
 issues.push({
 severity: 'critical',
 type: 'frame-outside-wall',
-message: `"${f.name}" liegt komplett ausserhalb der Wand.`,
+message: `"${f.name}" liegt komplett ausserhalb der Wand${short(fEndX)}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Rahmen verschieben',
@@ -52,7 +53,7 @@ actionLabel: 'Rahmen verschieben',
 issues.push({
 severity: 'warning',
 type: 'frame-partly-outside-wall',
-message: `"${f.name}" ragt über den Wandrand hinaus.`,
+message: `"${f.name}" ragt über den Wandrand hinaus${short(fEndX) && `. Die Wand ist mit ${len(wallW / 10)} gemessen`}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Rahmen anpassen',
@@ -63,14 +64,15 @@ for (const dp of WandExport.shownHoles(f)) {                        // Zuhause: 
 const x = dp.absXMm;
 const y = dp.absYMm;
 const hanger = y + (model.hookMm || 0);                            // the point is the nail; with a picture hook the picture hangs lower
-const outside = x < 0 || x > wallW || y < 0 || y > wallH;
+const outside = onRail || !window.WandShape ? x < 0 || x > wallW || y < 0 || y > wallH : !WandShape.onWall(x / 10, y / 10, { width: wallW / 10, height: wallH / 10 });
 if (outside) {
 issues.push({
 severity: 'critical',
 type: 'drill-point-outside-wall',
-message: y < 0 && hanger >= 0 && model.hookMm && x >= 0 && x <= wallW ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-y / 10)} über die Decke hinaus. Häng das Bild tiefer.`
+message: Math.abs(y) <= 0.5 && hanger > 0.5 && model.hookMm && x >= 0 && x <= wallW ? `"${f.name}": Mit dem Bilderhaken liegt das Loch genau auf der Kante zur Decke. Häng das Bild tiefer.`
+: y < 0 && hanger >= 0 && model.hookMm && x >= 0 && x <= wallW ? `"${f.name}": Mit dem Bilderhaken kommt der Nagel ${len(-y / 10)} über die Decke hinaus. Häng das Bild tiefer.`
 : `"${f.name}": ${onRail ? 'Der Haken' : 'Bohrpunkt'} liegt ausserhalb der Wand ` +
-`(${len(x / 10)} / ${len(y / 10)}).`,
+`(${len(x / 10)} / ${len(y / 10)})${short(x)}.`,
 frameId: f.id,
 frameName: f.name,
 actionLabel: 'Aufhängung prüfen',
@@ -90,16 +92,25 @@ frameName: f.name,
 }
 }
 }
+for (const l of model.ledges || []) {
+const d = l.drillPoints.find(p => p.absXMm < -0.5 || p.absXMm > wallW + 0.5 || p.absYMm < -0.5 || p.absYMm > wallH + 0.5);
+if (d) issues.push({ severity: 'critical', type: 'drill-point-outside-wall', ledge: true, frameId: l.id, frameName: l.label, actionLabel: 'Leiste verschieben',
+message: `„${l.label}“: Ein Loch liegt ausserhalb der Wand (${len(d.absXMm / 10)} / ${len(d.absYMm / 10)})${short(d.absXMm)}.` });
+}
 const OVERLAP_TOL_MM = 0.5;
+const wide = wall.plannedMm && window.WandZones ? WandChecks.outsideText(WandChecks.outside(WandZones.list(WandExport.sourceOf(model)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), { width: wallW / 10, height: wallH / 10 })) : '';
+if (wide) issues.push({ severity: 'warning', type: 'things-outside-measured', message: `Die Wand ist mit ${len(wallW / 10)} gemessen. ${wide} Miss nach, wo das wirklich ist.` });
 if (window.WandShape) {
-const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10 }, box = q => ({ name: q.name, shape: q.shape, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
-for (const [q, ledge] of [...model.frames.map(f => [f, false]), ...(model.ledges || []).map(l => [{ ...l, name: l.label }, true])]) {
+const w = { slope: ((WandExport.sourceOf(model) || {}).wall || {}).slope, width: wallW / 10, height: wallH / 10, ...(wall.plannedMm ? { plannedWidth: wall.plannedMm / 10 } : {}) }, box = q => ({ name: q.name, shape: q.shape, x: q.xMm / 10, y: q.yMm / 10, width: q.widthMm / 10, height: q.heightMm / 10 });
+for (const [q, ledge] of [...(model.ledges || []).map(l => [{ ...l, name: l.label }, true]), ...model.frames.map(f => [f, false])]) {      // the ledge first: what stands on it comes along (SG-3)
 const m = WandShape.misfit(box(q), w, WandExport.shownHoles(q).map(d => ({ x: d.absXMm / 10, y: d.absYMm / 10 })));
 if (!m) continue;
 if (q.hangs) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', message: WandChecks.hungOutsideText([{ i: q, by: 'slope', over: m.cm }]), frameId: q.id, frameName: q.name });
 else issues.push({ severity: 'critical', type: 'frame-above-slope', message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
 }
 }
+const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
+if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went });
 const fr = model.frames, soft = WandChecks.onlyWarns();
 const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 });
 if (soft) {
@@ -132,11 +143,11 @@ const zones = model.zones.map(z => ({ id: z.id, kind: z.kind, label: z.label,
 x: cm(z.xMm), y: cm(z.yMm), width: cm(z.widthMm), height: cm(z.heightMm), clearanceCm: cm(z.clearanceMm), cables: z.cables, furniture: z.furniture, niche: z.niche }));
 const rail = !!(window.WandRail && WandRail.isRail(WandExport.sourceOf(model)));      // then the pictures hang on cords: no holes of theirs
 const frames = model.frames.map(f => ({ id: f.id, name: `"${f.name}"`,
-x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm),
+x: cm(f.xMm), y: cm(f.yMm), width: cm(f.widthMm), height: cm(f.heightMm), guess: !!WandExport.nailGap(f),
 drillPoints: rail ? [] : WandExport.shownHoles(f).map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) }));
 const byId = new Map(model.frames.map(f => [f.id, f]));
 for (const l of model.ledges || []) if (l.drillPoints.length) {
-frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
+frames.push({ id: l.id, name: `"${l.label}"`, x: cm(l.xMm), y: cm(l.yMm), width: 0, height: 0, ledge: { width: cm(l.widthMm), height: cm(l.heightMm) }, drillPoints: l.drillPoints.map(dp => ({ x: cm(dp.absXMm), y: cm(dp.absYMm) })) });
 byId.set(l.id, { id: l.id, name: l.label });
 }
 const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
@@ -242,70 +253,23 @@ message: `A4-Schablone würde ${total} Seiten benötigen. ` +
 }
 _collectTileEdgeIssues(model, issues);
 }
-if (workflow === 'printshop') {
-if (_sharedPb && typeof WandExport.getPrintShopPageSize === 'function') {
-const cb = _sharedPb.composition;
-{
-const needW = _sharedPb.print.widthMm;
-const needH = _sharedPb.print.heightMm;
-const fmtId = options.formatId || 'auto';
-if (fmtId === 'ROLL_CUSTOM') {
-const w = options.customRollWidthMm;
-const min = WandExport.ROLL_CUSTOM_MIN_MM || 300;
-const max = WandExport.ROLL_CUSTOM_MAX_MM || 3000;
-if (typeof WandExport.isValidCustomRollWidthMm === 'function' &&
-!WandExport.isValidCustomRollWidthMm(w)) {
+if (workflow === 'printshop' && _sharedPb) {
+const fmtId = options.formatId || 'auto', roll = options.customRollWidthMm;
+if (fmtId === 'ROLL_CUSTOM' && !WandExport.isValidCustomRollWidthMm(roll)) {
 issues.push({
 severity: 'critical',
 type: 'invalid-custom-roll-width',
-message: `Ungültige Rollenbreite. Bitte Wert zwischen ${min} und ${max} mm eingeben.`,
+message: `Ungültige Rollenbreite. Bitte Wert zwischen ${WandExport.ROLL_CUSTOM_MIN_MM} und ${WandExport.ROLL_CUSTOM_MAX_MM} mm eingeben.`,
 });
 return _finalize(issues);
 }
-}
-if (fmtId !== 'auto' && fmtId !== 'custom') {
-const opts = { customRollWidthMm: options.customRollWidthMm };
-const entry  = WandExport._getPrintShopFormatEntry &&
-WandExport._getPrintShopFormatEntry(fmtId);
-const isRoll = !!(entry && entry.dynamic);
-if (isRoll) {
-const sizeP = WandExport.getPrintShopPageSize(fmtId, false, opts);
-const rollW = sizeP ? sizeP.wMm : null;
-if (rollW != null && needW > rollW) {
-const overlapMm = (typeof WandExport.STRIP_OVERLAP_MM === 'number')
-? WandExport.STRIP_OVERLAP_MM : 5;
-const layout = (typeof WandExport.buildVerticalStripLayout === 'function')
-? WandExport.buildVerticalStripLayout(_sharedPb.print, rollW, overlapMm)
-: null;
-if (layout && layout.stripCount > 1) {
-issues.push({
-severity: 'info',
-type: 'printshop-multi-strip',
-message: `Die Schablone wird in ${layout.stripCount} Bahnen aufgeteilt. ` +
-`Alle Bahnen bleiben 1:1. Nicht skalieren.`,
-});
-}
-}
-} else {
-const portraitSize  = WandExport.getPrintShopPageSize(fmtId, false, opts);
-const landscapeSize = WandExport.getPrintShopPageSize(fmtId, true,  opts);
-const fitsP = portraitSize  && portraitSize.wMm  >= needW && portraitSize.hMm  >= needH;
-const fitsL = landscapeSize && landscapeSize.wMm >= needW && landscapeSize.hMm >= needH;
-if (!fitsP && !fitsL) {
-issues.push({
-severity: 'warning',
-type: 'printshop-format-too-small',
-message: `Komposition (${needW.toFixed(0)} × ${needH.toFixed(0)} mm inkl. Rand) ` +
-`passt nicht auf ${fmtId}. Grösseres Format wählen oder "Auto".`,
-});
-}
-}
-}
-}
-}
+const paper = WandExport.printShopPlan(model, fmtId, roll);      // the same answer the pages are made from
+if (!paper.fits) issues.push({ severity: 'critical', type: 'printshop-format-too-small', message: WandExport.tooSmallText(paper) });
+else if (paper.layout) issues.push({ severity: 'info', type: 'printshop-multi-strip', message: `Die Schablone wird in ${paper.layout.stripCount} Bahnen aufgeteilt. Alle Bahnen bleiben 1:1. Nicht skalieren.` });
+if (paper.hMm > WandExport.PAGE_MAX_MM) issues.push({ severity: 'warning', type: 'printshop-page-long', message: `Eine Seite wird ${(paper.hMm / 1000).toFixed(1).replace('.', ',')} m lang. Über 5 m zeigen manche Programme nicht alles. Frag die Druckerei, bevor sie druckt.` });
 }
 const calib = WandExport._calibration;
-if (calib && calib.accuracy) {
+if (calib && calib.accuracy && ['tiled', 'strip'].includes(options.workflow)) {      // only what is printed at home in full size is made with it (NA-5)
 const accH = calib.accuracy.accH;
 const accV = calib.accuracy.accV;
 if ((accH && accH.safe === false) || (accV && accV.safe === false)) {
