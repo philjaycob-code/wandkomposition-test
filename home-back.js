@@ -323,7 +323,7 @@ if (still || !state.frames.includes(f) || (window.Wand3D && Wand3D.active)) { el
 el.dataset.gone = 'back'; pic.style.transform = _wbPose(_wbOnWall(f)); _wb = null;
 setTimeout(() => el.remove(), 480);
 }
-WandBack.close = function () { WandBack.want = false; if (WandFull.wide()) WandBack.sync(); else WandFull.settings(false); };
+WandBack.close = function () { WandBack.want = false; WandBack.sel = null; if (WandFull.wide()) WandBack.sync(); else WandFull.settings(false); WandCard.update(); };
 function _wbDown(e) {
 if (!_wb || e.button || e.target.closest('.hb-name') || _wb.held) return;      // one finger sets a hanger; a second one, or the heel of the hand, does nothing
 const f = _wb.f, r = _wb.pic.querySelector('.hb-back').getBoundingClientRect(), out = 24, side = _wb.side;

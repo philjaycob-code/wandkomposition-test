@@ -134,10 +134,10 @@ return r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante${nm}` : 
 };
 const _hmField = (id, label, cm) => `<label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" ${WandUnits.isImperial() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}"${cm == null ? '' : ` data-cm="${cm}"`}>`;
 const _hmForm = (act, html, button, back) => `<form data-hang-form="${act}" novalidate>${html}<p class="hm-error" role="alert"></p><div class="hm-foot${back ? ' is-row' : ''}">${back ? _hmBtn('cancel', 'Zurück') : ''}<button type="submit" class="is-main">${button}</button></div></form>`;
-const _hmAgain = function (s) {
+const _hmAgain = function (s, hint) {      // every hole first, then the hint: on a low screen the end of the text lies under the buttons
 const holes = WandMounting.get(state).marks[s.item.id].holes, n = holes.length;
-return n < 2 ? _hmFoot(_hmBtn('cross-moved', 'Kreuz versetzt'), _hmBtn('again-ok', 'Stimmt', true))
-: `${_hmMore(holes, s.item.z).map(t => `<p class="hm-say">${t}</p>`).join('')}${_hmFoot(_hmBtn('cross-moved', 'Loch 1 versetzt'), _hmBtn('again-other', n === 2 ? 'Loch 2 versetzt' : 'Anderes Loch'), _hmBtn('again-ok', 'Stimmt', true))}`;
+return n < 2 ? `${hint}${_hmFoot(_hmBtn('cross-moved', 'Kreuz versetzt'), _hmBtn('again-ok', 'Stimmt', true))}`
+: `${_hmMore(holes, s.item.z).map(t => `<p class="hm-say">${t}</p>`).join('')}${hint}${_hmFoot(_hmBtn('cross-moved', 'Loch 1 versetzt'), _hmBtn('again-other', n === 2 ? 'Loch 2 versetzt' : 'Anderes Loch'), _hmBtn('again-ok', 'Stimmt', true))}`;
 };
 const _hmPlanOr = (s, link = '') => (s.hung ? `${link}${_hmFoot(_hmBtn('plan-place', 'Im Plan ändern'), _hmBtn('go-on', 'Weiter nach diesem Plan', true))}` : `${link}${_hmFoot(_hmBtn('go-on', 'Weiter nach diesem Plan'), _hmBtn('plan-place', 'Im Plan ändern', true))}`);
 const _hmHanging = n => (!n ? '' : n === 1 ? ' 1 Bild hängt schon nach diesem Plan.' : ` ${n} Bilder hängen schon nach diesem Plan.`);
@@ -239,7 +239,7 @@ return `<h1>Kontrollier, bevor du bohrst.</h1>
       <p>Schau einmal von der Tür. Prüf jedes Kreuz mit dem Ortungsgerät. Meldet es etwas, bohr dort nicht und tipp die Zeile an.</p>
       ${_hmFoot(some ? '' : _hmBtn('check-later', 'Später'), s.more && !some ? _hmBtn('mark-on', 'Weiter anzeichnen') : '', _hmBtn('checked', some ? 'Weiter' : 'Alles stimmt', true))}`;
 },
-again: s => `${_hmHead(s.item)}<h1>Miss zuerst ${_hmThe(s.item)} nochmals.</h1><p>Alles andere geht vom${_hmAdj(s.item)} Kreuz aus. Miss nicht ab der Sockelleiste.</p>${_hmBoth(s.left, s.floor)}${_hmFig('hm-is-v', _hmBig(s.floor), _hmFromFloor(s.left))}${_hmHold(s.left, s.floor, true, true).map(t => `<p class="hm-say">${t}</p>`).join('')}${_hmAgain(s)}`,
+again: s => `${_hmHead(s.item)}<h1>Miss zuerst ${_hmThe(s.item)} nochmals.</h1>${_hmBoth(s.left, s.floor)}${_hmFig('hm-is-v', _hmBig(s.floor), _hmFromFloor(s.left))}${_hmHold(s.left, s.floor, true, true).map(t => `<p class="hm-say">${t}</p>`).join('')}${_hmAgain(s, `<p>Alles andere geht vom${_hmAdj(s.item)} Kreuz aus. Miss nicht ab der Sockelleiste.</p>`)}`,
 hungRight: s => `${_hmHead(s.item)}<h1>Hängt ${_hmThe(s.item)} genau nach Plan?</h1><p>${_hmEdges(s.item)}, nicht ab der Sockelleiste.${s.item.z ? ` ${_hmLip(s.item)}` : ''}</p>${_hmFoot(_hmBtn('hung-no', 'Nein'), _hmBtn('hung-yes', 'Ja', true))}`,
 drill: s => { const stop = _hmKnown(s.holes, true); return `${_hmHead(s.item)}${stop.length ? `<div class="hm-warn"><h1>Hier nicht bohren.</h1>${stop.map(t => `<p>${escHtml(t)}</p>`).join('')}</div>`
 : s.item.z ? `<h1>${s.holes.length > 1 ? 'Löcher bei den Kreuzen.' : 'Loch beim Kreuz.'}</h1><p>Zieh danach das Klebeband ab und schraub ${_hmThe(s.item)} an.</p>` : '<h1>Loch beim Kreuz.</h1><p>Zieh danach das Klebeband ab und häng das Bild auf.</p>'}${_hmKnown(s.holes, false).map(t => `<p class="hm-caution">${escHtml(t)}</p>`).join('')}${s.unchecked ? '<p class="hm-caution">Dieses Kreuz ist nicht kontrolliert.</p>' : ''}
@@ -290,8 +290,9 @@ const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}${rim.map(t => ` ${t}`).join('')}`;
 };
 WandHangMode.START = ['fastener', 'hook', 'hookForm', 'leveling', 'nothing', 'missing', 'width', 'place'];
+const _hmUpright = () => matchMedia('(orientation: portrait)').matches;      // a low, narrow window with a mouse is neither upright nor "sideways": there the mode keeps its own layout
 function _hmPlace(root) {
-const svg = root.querySelector('.hm-svg'), side = WandFull.sideways(), still = !!svg && (side || WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen));
+const svg = root.querySelector('.hm-svg'), side = WandFull.sideways(), still = !!svg && !svg.classList.contains('is-out') && (side || (_hmUpright() && (WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen))));
 if (still) root.dataset.still = side ? 'side' : 'up'; else delete root.dataset.still;
 if (!still) { if (svg) svg.removeAttribute('style'); return; }
 const v = WandFull.fit({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();
@@ -482,7 +483,7 @@ WandGuide.start();
 if (!WandGuide.blocked()) WandHangMode.save();
 else WandAutosave.flush();                                                  // a change of the last second is not written by any step
 const first = WandGuide.blocked() ? null : WandGuide.screen();
-WandHangMode._waits = !!first && !WandFull.sideways() && !WandHangMode.START.includes(first.kind) && !_hmAll(first);      // back in the middle of the work: the wall stands still until "Weiter"
+WandHangMode._waits = !!first && _hmUpright() && !WandFull.sideways() && !WandHangMode.START.includes(first.kind) && !_hmAll(first);      // back in the middle of the work: the wall stands still until "Weiter"
 WandHangMode.render('.is-main');
 _hmFade(root, true);
 _hmAwake();

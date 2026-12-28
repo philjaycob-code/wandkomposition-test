@@ -114,7 +114,7 @@ html[data-app="home"] .app-body { gap: 12px; padding: 0 16px 12px; }
 html[data-app="home"] .panel { border: 0; border-radius: calc(22px * var(--ecke, 1)); }
 @media (max-width: 359px) { html[data-app="home"] #room-page .rp-own-size#room-join-detail { display: none; } }      /* it is in the menu of the three dots there */
 /* Job 33: the corners of the chosen picture and what its picture measures while one is pulled. */
-html[data-app="home"] .size-corner { fill: var(--card); stroke: var(--blue); stroke-width: 1.5; pointer-events: none; }
+html[data-app="home"] .size-corner { fill: #fcfbf8; stroke: var(--blue); stroke-width: 1.5; pointer-events: none; }
 html[data-app="home"] :is(.size-grip, .size-grip *) { fill: transparent; }
 html[data-app="home"] #wall-svg [data-corner="nw"], html[data-app="home"] #wall-svg [data-corner="se"] { cursor: nwse-resize; }
 html[data-app="home"] #wall-svg [data-corner="ne"], html[data-app="home"] #wall-svg [data-corner="sw"] { cursor: nesw-resize; }
@@ -762,9 +762,12 @@ html[data-app="home"] :is(#home-many, #many-focus) { display: none; }
   /* What can I do: the bar */
   html[data-app="home"] #home-dock { display: flex; position: fixed; z-index: 78; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: calc(var(--bar-h) + var(--edge-b)); padding: 0 6px var(--edge-b); background: var(--foot); }
   html[data-app="home"] #home-dock > div { flex: 1 1 0; min-width: 0; display: none; height: 100%; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; background: none; border-radius: 0; }
-  html[data-app="home"] body[data-home-bar="tools"] .home-tools, html[data-app="home"] body[data-home-bar="picture"] #home-dock > .hc-tabs, html[data-app="home"] body[data-home-bar="zone"] .zone-tabs { display: grid !important; grid-template-columns: none; grid-auto-columns: var(--dock-cols); }      /* upright a long word ("Aufhänger") has a wider column and every word its air: the last place takes its share of the row */
+  html[data-app="home"] body[data-home-bar="tools"] #home-dock > .home-tools, html[data-app="home"] body[data-home-bar="picture"] #home-dock > .hc-tabs, html[data-app="home"] body[data-home-bar="zone"] .zone-tabs { display: grid !important; grid-template-columns: none; grid-auto-columns: var(--dock-cols); }      /* upright a long word ("Aufhänger") has a wider column and every word its air: the last place takes its share of the row */
   html[data-app="home"] #home-dock button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; height: 100%; padding: 0; border: 0; border-radius: calc(10px * var(--ecke, 1)); background: none; color: var(--text-muted); font: 400 12.5px/1 var(--font-ui); letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] #home-dock button svg { width: 24px; height: 24px; flex: none; }
+  /* Six places: the air beside a word is wished for, not demanded, so the longest word gets its share first and larger type still fits. */
+  html[data-app="home"] body[data-home-bar="tools"] #home-dock > .home-tools { display: flex !important; gap: 0; }
+  html[data-app="home"] #home-dock .home-tools button { flex: 1 1 auto; padding: 0 8px; }
   /* Its last place, after a fine line: the one button that says how to look (WandFull.lastPlace). Not for the tools, so it is there with every bar */
   html[data-app="home"] #home-dock > #view-switch { flex: none; position: relative; display: grid; margin-left: 4px; padding-left: 5px; }
   html[data-app="home"] #home-dock > #view-switch::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: var(--border); }
@@ -1288,7 +1291,7 @@ html[data-app="home"] .warn-list li > .home-link { flex: none; min-height: 44px;
 html[data-app="home"] .warn-sure { padding: 12px 0; } html[data-app="home"] .warn-sure p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
 html[data-app="home"] .warn-sure p b { display: block; font-weight: 500; } html[data-app="home"] .warn-sure div { display: flex; justify-content: flex-end; gap: 8px; } html[data-app="home"] .warn-sure .btn { min-height: 44px; white-space: nowrap; }
 html[data-app="home"] #warn-page footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hair); }
-html[data-app="home"] #warn-page footer p { flex: 1 1 auto; margin: 0; font-size: 15px; } html[data-app="home"] #warn-page footer .btn { min-height: 44px; white-space: nowrap; }
+html[data-app="home"] #warn-page footer p { flex: 1 1 auto; margin: 0; font-size: 15px; } html[data-app="home"] #warn-page footer .btn { min-width: min(140px, 41vw); min-height: 44px; white-space: nowrap; }
 @media (max-width: 600px) { html[data-app="home"] #warn-page footer p { flex-basis: 100%; } html[data-app="home"] #warn-page footer .btn { flex: 1 1 0; } }
 @media (max-width: 600px) { html[data-app="home"] #warn-page { width: 100vw; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -1580,8 +1583,27 @@ html[data-app="home"] #hang-mode[data-still="up"] h1 { margin: 6px 0 4px; font-s
 html[data-app="home"] #hang-mode[data-still="up"] .hm-body > p:not(.hm-caution, .hm-error, .hm-where) { margin: 2px 0; font-size: 15px; line-height: 1.35; }
 html[data-app="home"] #hang-mode[data-still="up"] .hm-choices { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 8px; margin-top: 10px; }
 html[data-app="home"] #hang-mode[data-still="up"] .hm-choices button { min-height: 60px; padding: 4px; font-size: 16px; white-space: nowrap; }
-@media (orientation: portrait) and (max-width: 350px) { html[data-app="home"] #hang-mode[data-still="up"] h1 { font-size: 20px; } html[data-app="home"] #hang-mode[data-still="up"] .hm-choices button { font-size: 15px; } }
+@media (orientation: portrait) and (max-width: 350px) { html[data-app="home"] #hang-mode[data-still="up"] h1 { font-size: 20px; } html[data-app="home"] #hang-mode[data-still="up"] .hm-choices button { font-size: 14px; } }
+@media (orientation: portrait) { html[data-app="home"] #hang-mode[data-still="up"][data-tape] .hm-pair b { font-size: min(34px, 8.6vw); } }
 @media (orientation: landscape) { html[data-app="home"] #hang-mode[data-still="side"] { grid-template-columns: minmax(0, 1fr) var(--hm-col); } }
+/* A phone on its side: the tabs take the whole head of the left column, so which wall and which idea stands at its foot, under the wall. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 800px) {
+  html[data-app="home"] #hang-mode .hm-top { position: static; }
+  html[data-app="home"] #hang-mode[data-tape] .hm-fig b { font-size: 28px; }
+  html[data-app="home"] #hang-mode[data-tape] .hm-fig { padding: 0; }
+  html[data-app="home"] #hang-mode[data-tape] .hm-fig span { font-size: 14px; }
+  html[data-app="home"] #hang-mode .hm-top .hm-where { position: absolute; left: var(--hm-l); bottom: max(12px, env(safe-area-inset-bottom)); max-width: 32vw; text-align: left; }
+}
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 690px) {
+  html[data-app="home"] #hang-mode .hm-steps button { padding: 0 4px; font-size: 13px; }
+  html[data-app="home"] #hang-mode .hm-steps button[aria-current]::after { left: 4px; right: 4px; }
+  html[data-app="home"] #hang-mode[data-screen="again"] .hm-foot button:nth-child(n) { font-size: 13px; padding: 4px 8px; }
+}
+/* Two hangers: "Loch 2" is as much a figure as the first hole and stays above the buttons (the header takes 52 px since it stays). */
+@media (orientation: portrait) and (max-height: 700px) {
+  html[data-app="home"] #hang-mode[data-screen="figures"]:has(.hm-caution, .hm-fig ~ .hm-say) .hm-svg { max-height: calc(18dvh - 66px); }
+  html[data-app="home"] #hang-mode[data-screen="again"] .hm-view { display: none; }
+}
 /* The end "Alles hängt" (data-done: everything hangs, nothing open, nothing put off): the wall in its real colour on the neutral board,
    below it a fir-green sheet. hang-mode.js renders no header here, so the row of the tabs is empty, and sets --hm-wall to the wall colour. */
 html[data-app="home"] #hang-mode[data-done] { background: var(--hm-board); }
@@ -2628,7 +2650,7 @@ html[data-app="home"] :is(#room-page, #home-dock > .room-tabs) { display: none; 
   html[data-app="home"] .rp-h h2 { font-size: 13px; }
   html[data-app="home"] .rp-scroll, html[data-app="home"] .rp-scroll[data-more], html[data-app="home"] #room-pane-masse .rp-scroll[data-more] { height: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   html[data-app="home"] #room-page .rp-tiles { gap: 6px; }      /* four in a row also here, so a row is a kind */
-  html[data-app="home"] #room-page .rp-tile { font-size: 11px; font-weight: 400; letter-spacing: -0.03em; }
+  html[data-app="home"] #room-page .rp-tile { font-size: 11px; font-weight: 400; letter-spacing: -0.05em; }
   @media (max-width: 690px) { html[data-app="home"] #room-page .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }      /* the column is 46 vw there: two and two */
   html[data-app="home"] #room-page .rp-size { grid-template-columns: minmax(0, 1fr); }
   html[data-app="home"] #room-page .rp-pick[data-stud-page] i { display: none; }

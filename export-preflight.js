@@ -115,7 +115,7 @@ else if (!q.hangs) issues.push({ severity: 'critical', type: 'frame-above-slope'
 const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
 if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went, ids: [...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.id) });
 const fr = model.frames, soft = WandChecks.onlyWarns();
-const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 });
+const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10, widthMm: f.widthMm });      // widthMm: it has its number already (WandChecks.title)
 if (soft) {
 const hangs = new Set(fr.filter(f => f.hangs).map(f => f.id));
 const src = WandExport.sourceOf(model), where = `${(window.WandRoom && WandRoom.idOf(src)) || ''}|${src.activeVariantId || ''}`;

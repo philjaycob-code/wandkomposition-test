@@ -488,7 +488,7 @@ if (!show && !whole) more._at = '';
 if (!room || (!show && !whole)) { if (!room && more.style.left) more.style.left = more.style.top = ''; return; }
 const i = WandFull.insets(true), r = document.getElementById('svg-wrapper').getBoundingClientRect(), w = more.offsetWidth, h = 44;
 const x = r.left + i.left + (r.width - i.left - i.right) / 2, up = Math.max(r.top + i.top, WandFull.headEnd() + 8), low = r.bottom - i.bottom + 14 - 8 - h, box = WandRoomPage.chosenBox();
-const on = y => !!box && box.left < x + w / 2 + 4 && box.right > x - w / 2 - 4 && box.top < y + h + 4 && box.bottom > y - 4;
+const on = y => !!box && box.left < x + w / 2 + 4 && box.right > x - w / 2 - 4 && box.top < y + h + 2 && box.bottom > y - 2;
 const corner = WandFocus.on && !WandRoomPage.walkRoom();
 const down = !WandFocus.on && low > up && (on(up) || (WandFull._aside && !on(low)));
 const at = corner ? `${Math.round(r.left + i.left + w / 2)}px ${Math.round(low)}px` : `${Math.round(x)}px ${Math.round(down ? low : up)}px`;
