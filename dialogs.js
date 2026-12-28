@@ -9,6 +9,7 @@ WandDialogs.REGISTRY = {
 'motifs-overlay':          { close: 'btn-motifs-close' },
 'pass-overlay':            { close: 'btn-pass-close' },
 'find-overlay':            { close: 'btn-find-close' },
+'alles-overlay':           { close: 'btn-alles-close' },
 'room-overlay':            { close: 'btn-room-close' },
 'stairs-overlay':          { close: 'btn-stairs-close' },
 'shape-overlay':           { close: 'btn-shape-close' },

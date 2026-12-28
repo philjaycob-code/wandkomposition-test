@@ -272,7 +272,7 @@ WandFeel.go(copy, { y: el.offsetHeight + 24 }, () => box.remove(), vel && { vel 
 WandFull.pull = function (el, grip, close) {
 let p = null;
 el.addEventListener('pointerdown', e => {
-if (!WandFull.on() || WandFull.sideways() || !e.target.closest(grip) || e.target.closest('input, .home-sheet-done, .hc-title .btn, .hc-done, .home-back')) return;
+if (!WandFull.on() || WandFull.sideways() || !e.target.closest(grip) || e.target.closest('input, .home-sheet-done, .hc-title .btn, .hc-done, .home-back, .bl-more')) return;
 const now = WandFeel.seen(el).y;
 p = { y: e.clientY, id: e.pointerId, from: now ? now.p : 0, dy: 0, moved: false, way: WandFeel.track() };
 if (now) WandFeel.hold(el);

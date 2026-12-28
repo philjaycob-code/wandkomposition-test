@@ -292,7 +292,7 @@ const l = state.frames.filter(f => !f.locked).slice(0, 12), first = chosen()[0];
 for (const a of first ? [first] : l) for (const b of l) if (a !== b && canCreateDistanceRule([a, b]).ok) return [a.id, b.id];
 return some(2, 2);
 }
-const zones = () => WandZones.list(state), loose = () => zones().filter(z => !WandZones.builtIn(z));
+const zones = () => WandZones.list(state), loose = () => zones().filter(z => !WandZones.builtIn(z) && (!(window.WandBlatt && WandBlatt.asks) || z.id === state.ui.selectedZoneId));      // "Alles" (home-blatt.js) is about the chosen piece only
 const held = () => (getEditMode() === 'zones' ? loose().find(z => z.id === state.ui.selectedZoneId) : null) || null;
 const params = z => (z.furniture && WandFurniture.OPTIONS[z.furniture.model]) || [];
 const piece = (ok = () => true) => { const h = held(); return h && ok(h) ? h : loose().find(ok) || null; };
