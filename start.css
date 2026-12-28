@@ -18,7 +18,7 @@ h1 { font-size: clamp(52px, 6.3vw, 104px); letter-spacing: -0.045em; line-height
 h2 { font-size: clamp(38px, 5.4vw, 76px); }
 h3 { font-size: clamp(25px, 2.4vw, 34px); line-height: 1.1; }
 p { text-wrap: pretty; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: calc(6px * var(--ecke, 1)); }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 20; background: #fff; color: var(--ink); padding: 12px; }
 
 .top { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
@@ -26,10 +26,10 @@ p { text-wrap: pretty; }
 .top nav { display: flex; gap: 28px; }
 .top nav a { text-decoration: none; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
 .top nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px; background: var(--blue); color: var(--light); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: calc(12px * var(--ecke, 1)); background: var(--blue); color: var(--light); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .btn:hover { transform: translateY(-2px); } .btn:active { transform: translateY(1px); }
 .btn-big { min-height: 58px; padding: 0 30px; font-size: 20px; }
-.pass-tag { display: inline-block; font-size: 15px; font-weight: 600; line-height: 1; letter-spacing: 0; padding: 7px 10px; border-radius: 8px; background: var(--blue); color: var(--light); }
+.pass-tag { display: inline-block; font-size: 15px; font-weight: 600; line-height: 1; letter-spacing: 0; padding: 7px 10px; border-radius: calc(8px * var(--ecke, 1)); background: var(--blue); color: var(--light); }
 
 /* The dark beginning and end */
 .dark-head, .end { background: var(--blue); color: var(--light); }
@@ -51,7 +51,7 @@ p { text-wrap: pretty; }
 .t:focus-visible{outline-color:#fff;border-radius:0}
 .gaps{position:absolute;inset:0;pointer-events:none;z-index:4}
 .gap{position:absolute;background:var(--red)}
-.gap b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:var(--night);font-size:19px;font-weight:700;line-height:1;padding:7px 9px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gap b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:var(--night);font-size:19px;font-weight:700;line-height:1;padding:7px 9px;border-radius:calc(7px * var(--ecke, 1));white-space:nowrap;font-variant-numeric:tabular-nums}
 .gap.ok{background:#fff}.gap.ok b{background:var(--blue);color:#fff}
 .landed .gap.ok b{animation:land .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes land{from{transform:translate(-50%,-50%) scale(1.5)}}
@@ -85,7 +85,7 @@ p { text-wrap: pretty; }
 .app{padding:clamp(80px,12vw,170px) 0 0 var(--pad);background:var(--shell)}
 .app-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:end;padding-right:var(--pad);margin-bottom:clamp(36px,5vw,64px)}
 .app-head p{max-width:30em;font-size:20px;color:var(--quiet)}
-.app picture img{width:100%;height:auto;border-radius:18px 0 0 0;box-shadow:0 0 0 1px var(--line)}
+.app picture img{width:100%;height:auto;border-radius:calc(18px * var(--ecke, 1)) 0 0 0;box-shadow:0 0 0 1px var(--line)}
 
 /* Streifen */
 .strip{background:var(--red);color:var(--night);padding:clamp(80px,11vw,160px) 0}
@@ -104,21 +104,21 @@ p { text-wrap: pretty; }
 .ab-head{display:flex;gap:20px 28px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
 .ab>p{max-width:32em;font-size:20px;color:var(--quiet)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,44px);margin-top:clamp(32px,4vw,56px)}
-.two figure{background:#fff;padding:12px 12px 16px;border-radius:12px;box-shadow:0 14px 34px rgba(20,40,30,.16);rotate:-2deg;transition:rotate .25s}.two figure+figure{rotate:1.8deg}.two figure:hover{rotate:0deg}
-.two svg{width:100%;height:auto;border-radius:5px}#idea-a svg{background:#cfe0d4}#idea-b svg{background:var(--yellow)}
+.two figure{background:#fff;padding:12px 12px 16px;border-radius:calc(12px * var(--ecke, 1));box-shadow:0 14px 34px rgba(20,40,30,.16);rotate:-2deg;transition:rotate .25s}.two figure+figure{rotate:1.8deg}.two figure:hover{rotate:0deg}
+.two svg{width:100%;height:auto;border-radius:calc(5px * var(--ecke, 1))}#idea-a svg{background:#cfe0d4}#idea-b svg{background:var(--yellow)}
 .two figcaption{margin:12px 6px 0;font-weight:600}
 
 /* Preise */
 .price-block{background:var(--shell);padding:clamp(80px,11vw,160px) var(--pad)}
 .offers{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(20px,2.4vw,36px);margin-top:clamp(36px,5vw,64px)}
-.offer{padding:clamp(26px,3.2vw,48px);border-radius:20px;background:var(--cream);display:flex;flex-direction:column;gap:24px}
+.offer{padding:clamp(26px,3.2vw,48px);border-radius:calc(20px * var(--ecke, 1));background:var(--cream);display:flex;flex-direction:column;gap:24px}
 .offer h3{font-size:40px}
 .offer ul{list-style:none;padding:0}
 .offer .has li{padding:12px 0;border-top:1px solid var(--line)}
 .offer .btn{margin-top:auto;align-self:flex-start}
 .offer{background:#fff}.offer.passcard .has{columns:2;column-gap:40px}.offer.passcard .has li{break-inside:avoid}
 .terms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.terms li{border-radius:12px;padding:16px 18px;color:var(--night)}
+.terms li{border-radius:calc(12px * var(--ecke, 1));padding:16px 18px;color:var(--night)}
 .terms li:nth-child(1){background:var(--pink)}.terms li:nth-child(2){background:var(--red)}.terms li:nth-child(3){background:var(--blue);color:var(--light)}
 .terms span{display:block;font-size:17px;font-weight:500}
 .terms strong{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.02em;white-space:nowrap}
@@ -141,14 +141,14 @@ details p{padding:0 48px 26px 0;max-width:40em;color:var(--quiet)}
 /* Dunkler Anfang und Schluss */
 
 /* Cards (partner.html, design/konto) */
-.card { position: relative; overflow: hidden; border-radius: 26px; padding: clamp(22px, 2.3vw, 34px); }
+.card { position: relative; overflow: hidden; border-radius: calc(26px * var(--ecke, 1)); padding: clamp(22px, 2.3vw, 34px); }
 .card > p { font-size: 18px; line-height: 1.42; margin-top: 10px; max-width: 21em; }
 .yellow { background: var(--yellow); } .red { background: var(--red); color: var(--night); } .blue { background: var(--blue); color: var(--light); }
 .lead { font-size: 20px; color: var(--quiet); margin-top: 22px; max-width: 22em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A small wall, 430 x 270 cm in per cent (design/konto) */
-.wall { position: relative; aspect-ratio: 430 / 270; border-radius: 26px; overflow: hidden; background: var(--wall, #f8d3df); container-type: inline-size; }
+.wall { position: relative; aspect-ratio: 430 / 270; border-radius: calc(26px * var(--ecke, 1)); overflow: hidden; background: var(--wall, #f8d3df); container-type: inline-size; }
 .wall::after { content: ""; position: absolute; inset: auto 0 0; height: 11%; background: var(--floor, #d9c9ab); }
 .wall .sofa { position: absolute; z-index: 1; left: 24.4%; width: 51.2%; bottom: 4.5%; color: var(--sofa, #2d6a4f); }
 .pic { position: absolute; z-index: 2; padding: 0; border: 0.36cqw solid var(--frame, #26262a); background: #fff center / cover; box-shadow: 0 0.2cqw 0.7cqw rgba(0, 0, 0, 0.28); font: inherit; }
@@ -204,7 +204,7 @@ footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; ali
  :is(.start-page,.partner-page) .hero .btn-big{width:auto}
 }
 @media(max-width:560px){
- .app{padding-left:0}.app-head{padding:0 var(--pad)}.app picture img{width:78%;margin:0 auto;border-radius:24px 24px 0 0}
+ .app{padding-left:0}.app-head{padding:0 var(--pad)}.app picture img{width:78%;margin:0 auto;border-radius:calc(24px * var(--ecke, 1)) calc(24px * var(--ecke, 1)) 0 0}
  .two{grid-template-columns:1fr;gap:32px}
  .price-block{padding-block:64px}.offer{padding:22px;gap:18px}.offer .has li{padding:9px 0}
  .terms{gap:8px}.terms li{padding:10px 8px}.terms span{font-size:16px}.terms strong{font-size:21px}
@@ -249,7 +249,7 @@ footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; ali
 .bar nav a { white-space: nowrap; font-size: 17px; }
 .bar-menu { display: none; flex: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .bar-menu:focus-visible { outline-offset: -3px; }      /* clear of the button beside it */
-.bar-menu span, .bar-menu span::before { content: ""; display: block; width: 22px; height: 2px; border-radius: 1px; background: currentColor; transition: transform 0.2s ease; }
+.bar-menu span, .bar-menu span::before { content: ""; display: block; width: 22px; height: 2px; border-radius: 1px; corner-shape: round; background: currentColor; transition: transform 0.2s ease; }
 .bar-menu span { margin: auto; transform: translateY(-4px); } .bar-menu span::before { transform: translateY(8px); }
 .bar:has(:popover-open) .bar-menu span { transform: rotate(45deg); } .bar:has(:popover-open) .bar-menu span::before { transform: rotate(-90deg); }
 
@@ -286,3 +286,11 @@ footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; ali
 @media (max-height: 260px) { :root { --bar: 0px; } .bar { position: static; height: 52px; } }
 @media (max-height: 260px) and (max-width: 680px) { .bar nav:popover-open { top: 52px; } }
 @media print { .bar { position: static; } .bar :is(nav, .btn, .bar-menu) { display: none; } }
+
+/* Corners as on an iPhone: the curve grows out of the straight line instead of starting with a jump (owner, 2026-12-28).
+   --ecke: 1.25 times the radius, so the corner looks as round as before. Without support everything stays as it was.
+   No weight (:where), so a circle says "corner-shape: round" in its own rule. The Galerie keeps its corners. */
+@supports (corner-shape: superellipse(1.4)) {
+  .start-page { --ecke: 1.25; }
+  :where(.start-page) *, :where(.start-page) *::before, :where(.start-page) *::after { corner-shape: superellipse(1.4); }
+}
