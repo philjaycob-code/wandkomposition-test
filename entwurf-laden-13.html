@@ -1,0 +1,30 @@
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Beim Laden · Entwurf</title><link rel="icon" type="image/svg+xml" href="brand/mark-small.svg">
+<style>
+@font-face{font-family:'Instrument Sans';font-weight:400 700;font-display:block;src:url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2')}
+:root{color-scheme:light;--bg:#d7d6d2;--ink:#141a16;--soft:#434c46;--card:#fcfbf8;--fill:#12472f;--on:#f3eee1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111211;--ink:#f3eee1;--soft:#b4bbb4;--card:#313732;--fill:#f3eee1;--on:#12472f}}
+*{box-sizing:border-box;margin:0}body{font:400 16px/1.4 'Instrument Sans',system-ui,sans-serif;word-spacing:.07em;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:auto;padding:24px 20px calc(32px + env(safe-area-inset-bottom))}h1{font-weight:500;font-size:28px;letter-spacing:-.03em;margin-bottom:22px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:26px 20px}figure{min-width:0}figcaption b{display:block;font-weight:500}figcaption{margin-top:12px;color:var(--soft);font-size:15px}figcaption b{color:var(--ink);font-size:17px}
+.s{position:relative;width:min(100%,150px);aspect-ratio:1}.s>*{position:absolute;display:block;transform-origin:0 0}.s svg{inset:0;width:100%;height:100%;overflow:visible}
+.b{display:block;margin:28px 0 0;border:0;border-radius:15px;corner-shape:superellipse(1.4);height:48px;padding:0 20px;font:500 16px/1 'Instrument Sans',sans-serif;word-spacing:.07em;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}.b:focus-visible{outline:3px solid var(--fill);outline-offset:3px}
+@media(min-width:680px){.g{grid-template-columns:repeat(4,1fr)}}
+</style></head><body><main><h1>Beim Laden von 3D</h1><div class="g"></div><button class="b" aria-pressed="false">Langsam ansehen</button></main><script>
+const S={ground:'#12472f',round:67,corner:5,pictures:[[42,42,118,128,'#f3eee1'],[180,42,78,78,'#f25232'],[42,190,118,68,'#f08bb4'],[180,140,78,118,'#f3eee1']]};
+const round=[0,1,3,2],E='cubic-bezier(.4,0,.2,1)';
+// Zusammengerückt: 8 und 5 Teile, 13 im Ganzen, ein Haar Luft, damit jedes Bild ein Bild bleibt
+const U=300/21,A=4,O=(300-13*U)/2,near=[[0,0,8,8],[8,0,5,5],[0,8,8,5],[8,5,5,8]].map(([x,y,w,h])=>[O+x*U+A/2,O+y*U+A/2,w*U-A,h*U-A]);
+const make=()=>{const el=document.createElement('div');el.className='s';const put=(t,[x,y,w,h,c],r)=>{const e=document.createElement(t);Object.assign(e.style,{left:x/3+'%',top:y/3+'%',width:w/3+'%',height:h/3+'%',borderRadius:`${r/w*100}% / ${r/h*100}%`,background:c});el.append(e);return e};put('b',[0,0,300,300,S.ground],S.round);el.t=S.pictures.map(p=>put('i',p,S.corner));return el};
+const to=(p,q)=>`translate(${(q[0]-p[0])/p[2]*100}%,${(q[1]-p[1])/p[3]*100}%) scale(${q[2]/p[2]},${q[3]/p[3]})`;
+const run=(el,steps,D)=>el.t.map((t,i)=>{let at=0;const sum=steps.reduce((a,s)=>a+s[1],0),keys=[];for(const [q,d] of steps){keys.push({transform:to(S.pictures[i],q(i)),offset:at/sum,easing:E});at+=d}keys.push({transform:to(S.pictures[i],steps[0][0](i)),offset:1});return t.animate(keys,{duration:D||sum*100,iterations:Infinity})});
+const far=S.pictures,place=(set,n)=>i=>set[round[(round.indexOf(i)+n)%4]];
+const V=[
+['Heute','Die Bilder tauschen die Plätze.',el=>{const st=[];for(let n=0;n<4;n++)st.push([place(far,n),2.7],[place(far,n),4.8]);return run(el,st)}],
+['1 Zusammenrücken','Sie rücken zum Quadrat und wieder auseinander.',el=>run(el,[[place(far,0),5],[place(far,0),5],[place(near,0),3],[place(near,0),8]])],
+['2 Zusammen und tauschen','Vor jedem Tausch treffen sie sich im Quadrat.',el=>{const st=[];for(let n=0;n<4;n++)st.push([place(far,n),2],[place(far,n),3],[place(near,n),1],[place(near,n),5]);return run(el,st)}],
+['3 Mit Spirale','Wie 1, dazu erscheint die Spirale.',el=>{const st=[[place(far,0),5],[place(far,0),5],[place(near,0),13],[place(near,0),8]],a=run(el,st),N='http://www.w3.org/2000/svg',s=document.createElementNS(N,'svg');s.setAttribute('viewBox','0 0 300 300');
+ ['M0 8A8 8 0 0 1 8 0','M8 0A5 5 0 0 1 13 5','M13 5A3 3 0 0 1 10 8','M10 8A2 2 0 0 1 8 6','M8 6A1 1 0 0 1 9 5A1 1 0 0 1 10 6'].forEach((d,i)=>{const p=document.createElementNS(N,'path');p.setAttribute('d',d);p.setAttribute('transform',`translate(${O} ${O}) scale(${U})`);p.setAttribute('fill','none');p.setAttribute('stroke',S.ground);p.setAttribute('stroke-width','.3');p.setAttribute('stroke-linecap','round');p.style.opacity=0;s.append(p);const o=t=>t/31;a.push(p.animate([{opacity:0,offset:0},{opacity:0,offset:o(9.5+i*1.5)},{opacity:1,offset:o(11+i*1.500)},{opacity:1,offset:o(21.500)},{opacity:0,offset:o(23.200)},{opacity:0,offset:1}],{duration:3100,iterations:Infinity}))});el.append(s);return a}]];
+const all=[],g=document.querySelector('.g'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+for(const [n,t,f] of V){const F=document.createElement('figure'),el=make(),c=document.createElement('figcaption');c.innerHTML=`<b>${n}</b>${t}`;F.append(el,c);g.append(F);if(!still)all.push(...f(el))}
+const b=document.querySelector('.b');b.onclick=()=>{const on=b.getAttribute('aria-pressed')==='false';b.setAttribute('aria-pressed',on);b.textContent=on?'Normal ansehen':'Langsam ansehen';all.forEach(a=>a.playbackRate=on?.35:1)};if(still)b.hidden=true;window.all=all;
+</script></body></html>
