@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Entwurf: Die Wand bleibt stehen</title><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:'Instrument Sans';font-weight:400 700;src:url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2')}
+html,body{margin:0;height:100%;background:#d7d6d2;font-family:'Instrument Sans',system-ui,sans-serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#sw{position:fixed;z-index:9;left:50%;translate:-50% 0;top:calc(58px + env(safe-area-inset-top));display:flex;gap:2px;padding:3px;border-radius:25px;background:#141a16;color:#fff;box-shadow:0 6px 20px #0004}
+#sw button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;height:44px;padding:0 18px;border-radius:22px;font-size:15px;white-space:nowrap;-webkit-tap-highlight-color:transparent}#sw button[aria-pressed=true]{background:#f3eee1;color:#141a16;font-weight:500}#sw button:focus-visible{outline:2px solid #ffd66b;outline-offset:2px}
+@media (orientation:landscape){#sw{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:14px;translate:none}}
+</style></head><body>
+<div id="sw" role="group" aria-label="Vergleich"><button data-k="0" aria-pressed="false">Heute</button><button data-k="1" aria-pressed="true">Neu</button></div>
+<script>
+'use strict';
+(async()=>{const F=document.createElement('iframe');F.title='Nokkou Zuhause';F.src='zuhause.html?test=1';document.body.prepend(F);await new Promise(r=>F.onload=r);const w=F.contentWindow;
+for(let i=0;i<80&&!(w.state&&w.createFrame&&w.WandHangMode&&w.WandRoomPage&&w.WandFull);i++)await new Promise(r=>setTimeout(r,100));
+w.state.wall={...w.state.wall,width:400,height:250};w.state.frames=[[90,60,50,70],[150,60,50,70],[210,60,70,50],[210,118,70,50]].map(([x,y,a,b],i)=>w.createFrame({name:['Abendsonne','Zweig','Küste','Hafen'][i],x,y,width:a,height:b}));w.applyAndCommit();w.saveToHistory();w.refreshUI();w.fitView();
+const s=F.contentDocument.createElement('script');s.src='entwurf-platz.js?2';await new Promise(r=>{s.onload=r;F.contentDocument.head.append(s)});
+addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;w.Platz.set(b.dataset.k==='1');document.querySelectorAll('[data-k]').forEach(q=>q.setAttribute('aria-pressed',q===b))});document.body.dataset.ready=''})();
+</script></body></html>
