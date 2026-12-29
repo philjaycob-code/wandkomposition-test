@@ -1703,7 +1703,7 @@ _pushStep(snap);
 }
 function _pushStep(snap) {
 if (_nextStep) _nextStep();
-if (state.history.splice(state.historyIndex + 1).length && window.WandRoomUI && WandRoomUI.forget) WandRoomUI.forget();      // drop redo future, and with it the walls only that way could bring back (room-ui.js)
+if (state.history.splice(state.historyIndex + 1).length && window.WandRoomUI && WandRoomUI.forgetAhead) WandRoomUI.forgetAhead();      // drop redo future, and with it the walls only that way could bring back (room-ui.js)
 state.history.push(snap);
 if (state.history.length > MAX_HISTORY) state.history.shift();
 else state.historyIndex++;

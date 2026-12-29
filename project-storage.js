@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 27;
+const SCHEMA_VERSION = 28;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -331,10 +331,10 @@ if (count > 0 && window.render) render();
 return true;
 };
 const _CF_ID = /^[A-Za-z0-9][\w.:-]{0,99}$/;
-const _CF_IS_ID = /^(id|frame[A-D]|motif|\w*Ids?)$/;
+const _CF_IS_ID = /^(id|frame[A-D]|motif|first|\w*Ids?)$/;
 const _CF_IS_COLOR = /^(color|\w+Color|\w*[hH]ex)$/;
 const _CF_IS_WORD = /^(type|kind|shape|orientation|edge|snapPoint|unitSystem|source|model|method|direction|inputMode|solver|profile|country|cables|mountPreset|mimeType)$/;
-const _CF_IS_NUMBER = /^(x|y|w|c|width|height|value|position|priority|rating|shortSide|longSide|from(Top|Left)|aspectRatio|sizeBytes|schemaVersion|dataVersion|next\w+Id|mountOffset\w*|\w+(Cm|Px|Mm|Kg|PerM|Percent))$/;
+const _CF_IS_NUMBER = /^(x|y|w|c|turn|width|height|value|position|priority|rating|shortSide|longSide|from(Top|Left)|aspectRatio|sizeBytes|schemaVersion|dataVersion|next\w+Id|mountOffset\w*|\w+(Cm|Px|Mm|Kg|PerM|Percent))$/;
 const _CF_IMAGE = /^data:image\/[a-z0-9.+-]+(;[\w=.-]+)*;base64,[A-Za-z0-9+/=\s]*$/i;
 const _cfIdOk = v => _CF_ID.test(v) && !(v in {});              // not "constructor" and the like
 WandProjects.isImageDataUrl = v => typeof v === 'string' && _CF_IMAGE.test(v);
@@ -632,6 +632,22 @@ SCHEMA_MIGRATIONS.push({
 to: 27,
 name: 'photo-part',
 up() {},
+});
+const _RD_READY = [90, 270, 135];
+SCHEMA_MIGRATIONS.push({
+to: 28,
+name: 'room-from-above',
+up(project) {
+for (const r of Array.isArray(project.state.rooms) ? project.state.rooms : []) {
+if (!r) continue;
+if (r.floor === undefined) r.floor = null;
+const row = r.row;
+if (!row || !Array.isArray(row.wallIds)) continue;
+if (row.first === undefined) row.first = row.wallIds[0];
+if (!Array.isArray(row.angleSure)) row.angleSure = row.wallIds.map((id, i) => i < row.wallIds.length - 1 && Number.isFinite((row.corners || [])[i]) && !_RD_READY.includes(row.corners[i]));
+}
+for (const w of Array.isArray(project.state.walls) ? project.state.walls : []) if (w && w.place === undefined) w.place = null;
+},
 });
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';

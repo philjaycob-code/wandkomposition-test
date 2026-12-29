@@ -118,7 +118,7 @@ einbau: [
 ['Löschen', 'trash', () => { const z = WandRoomPage.thing(); if (z) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); } else if (WandRoomPage.railOn()) WandRoomPage.dropRail(); else WandRoomPage.dropStairs(); }, { bad: true }],
 ],
 wand: [
-['Farbe', 'roller', 'wand/farbe'], ['Linien', 'align-middle', 'wand/linien'],
+['Aussehen', 'aussehen', 'wand/farbe'], ['Linien', 'align-middle', 'wand/linien'],
 ['Ansicht', 'layers', () => WandOrt.page('ansicht'), { when: () => WandFull.wide() }],
 ['Masse', 'tape', () => { B.close(); WandHome.act('figures'); }, { on: () => !!WandHome._figures }],
 ['Auswählen', 'cursor', () => { B.close(); WandHome.act('select'); }, { when: () => state.frames.length > 0 }],

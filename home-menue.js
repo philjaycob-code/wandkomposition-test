@@ -383,7 +383,7 @@ if (e.key !== 'Tab' || e.shiftKey || !M.on() || !e.target.closest('.bl-sign')) r
 const on = [...document.querySelectorAll('.app-body > .panel-right, #room-page, #home-sheet .home-sheet-body')].filter(q => q.checkVisibility()).flatMap(q => [...q.querySelectorAll('button, input, select, a[href], [tabindex="0"]')]).find(q => !q.disabled && q.tabIndex >= 0 && q.checkVisibility({ visibilityProperty: true }) && q.offsetHeight > 1);
 if (on) { e.preventDefault(); on.focus(); }
 });
-const WORDS = { wand: { Masse: 'Abstände', Farbe: 'Aussehen' }, messen: { Einbauen: 'Dazu' }, moebel: { Farbe: 'Aussehen' }, einbau: { Farbe: 'Aussehen', Masse: 'Grösse' }, bild: { Tauschen: 'Foto', Rahmen: 'Aussehen' } };
+const WORDS = { wand: { Masse: 'Abstände' }, messen: { Einbauen: 'Dazu' }, moebel: { Farbe: 'Aussehen' }, einbau: { Farbe: 'Aussehen', Masse: 'Grösse' }, bild: { Tauschen: 'Foto', Rahmen: 'Aussehen' } };
 M.sel = function (kind, word) {
 if (!M.on()) return '';
 const w = (WORDS[kind] || {})[word] || word;

@@ -5,7 +5,7 @@ s = s || window.state;
 const row = window.WandRoom ? WandRoom.row(s, s.activeWallId) : null;
 if (!row) return null;
 const rail = workflow ? WandExport.isRailFlow(workflow) : WandRail.isRail(s), walls = [], skipped = [];
-for (const id of row.wallIds) {
+for (const id of WandRoom.order(s, row.wallIds[0])) {      // the sheets lie as the letters go: A first, whatever was joined on its left
 const own = WandRoom.stateOf(s, id), src = rail ? own : WandExport.screwWall(own) || own, letter = WandRoom.letter(s, id), name = WandWalls.list(s).find(w => w.id === id).name;
 const model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} });
 if (!model) skipped.push({ wallId: id, letter, why: 'ohne Bilder' });

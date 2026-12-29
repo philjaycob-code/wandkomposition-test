@@ -184,10 +184,12 @@ this.scene.add(new THREE.HemisphereLight('#ffffff', '#f1ebe3', 1.22));
 this._shadowTex = { rect: contactShadowTexture(false), round: contactShadowTexture(true) };
 this._plaster = plasterTexture();
 this._fabric = plasterTexture();
-this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakReady = true; this._dressFloor(); this.invalidate(); }, undefined, () => { this._oakGone = true; });
+this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakReady = true; this._dressFloor(); this.invalidate(); }, undefined, () => { this._oakGone = true; this._dressFloor(); });
 this._oak.colorSpace = THREE.SRGBColorSpace;
 this._oak.wrapS = this._oak.wrapT = THREE.RepeatWrapping;
 this._oak.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+this._floor = null;                 // { kind, color } of the room (floor.js), null: the oak
+this._floors = new Map();           // its pictures, made in floor-look.js: this one and the one before
 this.room = new THREE.Group();      // wall, floor — rebuilt when the wall changes
 this.content = new THREE.Group();   // frames, zones, datums — rebuilt on every sync
 this.scene.add(this.room, this.content);
@@ -206,10 +208,23 @@ resize() {
 const w = this.container.clientWidth, h = this.container.clientHeight;
 if (w < 2 || h < 2) return;
 this.renderer.setSize(w, h, false);
-this.camera.aspect = w / h;
-this.camera.updateProjectionMatrix();
-if (this._model && !this._userMoved) this.resetView();
+this._leave(this._left);
+if (this._model && !this._userMoved && !this._look) this.resetView();
 this.renderOnce();
+}
+_leave(share) {
+const w = this.container.clientWidth, h = this.container.clientHeight, c = this.container._clear, s = c ? share || 0 : 0, cam = this.camera;
+this._left = s;
+if (!s) { cam.view = null; cam.aspect = w / h; cam.updateProjectionMatrix(); return; }
+const top = c.top * s;
+cam.setViewOffset(w, Math.max(60, h - top - c.bottom * s), 0, -top, w, h);
+}
+_covered() {
+const c = this.container._clear, m = this._model, h = this.container.clientHeight, v = new THREE.Vector3();
+if (!c) return false;
+const line = c.top * c.open();                            // open(): how far the page is open, 0 to 1, so the view comes and goes with it
+this.camera.updateMatrixWorld();
+return m.frames.some(f => [f.x, f.x + f.width].some(x => (1 - v.set(x, m.wall.height - f.y, 3).project(this.camera).y) / 2 * h < line));
 }
 start() {
 if (this._running) return;
@@ -229,7 +244,12 @@ if (moved && !this._glide) this._keepInRoom();
 if (moved || this._dirty) this.renderOnce();
 requestAnimationFrame(this._frame);
 }
-dressed() { return !!(this._oakReady || this._oakGone) && [...this._textures.values()].every(t => t.userData.there); }
+dressed() { return this.floored() && [...this._textures.values()].every(t => t.userData.there); }
+floored() {
+const f = this._floor, F = window.WandFloor;
+if (!f || F.isOak(f)) return !!(this._oakReady || this._oakGone);
+return this._floors.has(f.kind + f.color) || (F.needsOak(f) && !!this._oakGone);
+}
 invalidate() { this._dirty = true; }
 renderOnce() {
 this._dirty = false;
@@ -245,8 +265,15 @@ this.stats.renders++;
 if (this.onRender) this.onRender();
 }
 resetView() {
+if (!this._model) return;
+this._leave(0); this._fit();
+if (!this._covered()) return;
+let lo = 0, hi = 1;                                      // as little as is needed: it grows with the page that opens, nothing jumps
+for (let i = 0; i < 7; i++) { const s = (lo + hi) / 2; this._leave(s); this._fit(); if (this._covered()) lo = s; else hi = s; }
+this._leave(hi); this._fit();
+}
+_fit() {
 const m = this._model;
-if (!m) return;
 const W = m.wall.width, H = m.wall.height;
 const near = this._nearBox, depth = m.room.depth, inside = depth * 0.9;
 if (!this._fov) this._fov = this.camera.fov;
@@ -304,10 +331,10 @@ const h = this._home;
 return !h || (h.position.distanceTo(this.camera.position) < 3 && h.target.distanceTo(this.controls.target) < 3);
 }
 goHome(box, glide) {
-const from = { position: this.camera.position.clone(), target: this.controls.target.clone(), fov: this.camera.fov };
+const from = { position: this.camera.position.clone(), target: this.controls.target.clone(), fov: this.camera.fov, left: this._left || 0 };
 this._nearBox = box || null;
 this.resetView();
-this._glide = glide && this._running ? { from, fov: this.camera.fov, t0: performance.now() } : null;
+this._glide = glide && this._running ? { from, fov: this.camera.fov, left: this._left, t0: performance.now() } : null;
 if (this._glide) { this.camera.position.copy(from.position); this.controls.target.copy(from.target); }
 this.invalidate();
 }
@@ -316,7 +343,7 @@ const g = this._glide, t = Math.min(1, (performance.now() - g.t0) / 320), k = 1 
 this.camera.position.lerpVectors(g.from.position, this._home.position, k);
 this.controls.target.lerpVectors(g.from.target, this._home.target, k);
 this.camera.fov = g.from.fov + (g.fov - g.from.fov) * k;
-this.camera.updateProjectionMatrix();
+this._leave(g.from.left + (g.left - g.from.left) * k);
 this.camera.lookAt(this.controls.target);
 if (t >= 1) { this._glide = null; this.controls.update(); }
 return true;
@@ -335,6 +362,7 @@ if (on) {
 if (this._glide) this._glide = null;
 this._look = { enabled: this.controls.enabled, fov: this.camera.fov, base: null, ahead: null, from: null };
 this.controls.enabled = false;
+this._leave(0);
 this.lookAhead();
 } else {
 const l = this._look;
@@ -397,12 +425,41 @@ mt.dispose();
 group.clear();
 }
 _dressFloor() {
+const floor = this.room.getObjectByName('floor'), f = this._floor, F = window.WandFloor;
+if (!floor) return;
+const oak = !f || F.isOak(f), key = oak ? '' : f.kind + f.color;
+if (!oak && !floor.material.map) floor.material.color.set(f.color);
+if (!this._oakReady && (oak || F.needsOak(f))) return;
+const map = oak ? this._oak : this._floors.get(key);
+if (!map) { this._makeFloor(); return; }
+const look = oak ? { rough: 0.55, env: 0.8, bump: 0.12 } : F.LOOK[f.kind], m = floor.material;
+m.map = m.bumpMap = map;                                       // joints and pores are dark, so they lie deeper
+m.bumpScale = look.bump; m.roughness = look.rough; m.envMapIntensity = look.env;
+m.color.set('#ffffff');
+m.needsUpdate = true;
+}
+_makeFloor() {
+if (this._making) return;
+this._making = setTimeout(() => {
+this._making = 0;
+const f = this._floor, F = window.WandFloor, key = f && f.kind + f.color;
+if (!f || F.isOak(f) || (F.needsOak(f) && !this._oakReady)) return;
+if (!this._floors.has(key)) {
+const t = new THREE.CanvasTexture(F.picture(f, this._oak.image));
+t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this._oak.anisotropy; t.userData.shared = true;
+for (const k of [...this._floors.keys()].slice(0, -1)) { this._floors.get(k).dispose(); this._floors.delete(k); }      // the one before stays: undo, and to and fro between two
+this._floors.set(key, t);
+}
+this._dressFloor();
+this.invalidate();
+}, 30);
+}
+tintFloor(hex) {
 const floor = this.room.getObjectByName('floor');
-if (!floor || !this._oakReady) return;
-floor.material.map = floor.material.bumpMap = this._oak;       // joints and pores are dark, so they lie deeper
-floor.material.bumpScale = 0.12;
-floor.material.color.set('#ffffff');
-floor.material.needsUpdate = true;
+if (!floor || !floor.material.map) return;
+const c = floor.material.color.set(hex || '#ffffff');
+if (hex) { const was = new THREE.Color(this._floor ? this._floor.color : window.WandFloor.kind('dielen').tones[0].color); for (const k of ['r', 'g', 'b']) c[k] /= Math.max(was[k], 0.02); }
+this.invalidate();
 }
 _buildRoom(m) {
 this._disposeGroup(this.room);
@@ -979,14 +1036,15 @@ return g;
 }
 sync(model) {
 this._model = model;
-const H = model.wall.height, wasRow = this._isRow;
+const H = model.wall.height, wasRow = this._isRow, wasFloor = this._floor;
+this._floor = model.floor || null;
 this._isRow = !!model.row;
 const roomKey = JSON.stringify([model.wall, model.room, model.staircase, model.row && [model.row.closed, model.row.meets], model.row && model.row.walls.map(w => [w.wallId, w.x, w.z, w.dx, w.dz, w.width, w.height, w.open, w.color, w.staircase, w.outline, w.holes])]);
 if (roomKey !== this._roomKey) {
 this._roomKey = roomKey;
 this._buildRoom(model);
 this._fitted = false;
-}
+} else if (JSON.stringify(wasFloor) !== JSON.stringify(this._floor)) this._dressFloor();      // another floor is no other room: the camera stays
 this._disposeGroup(this.content);
 this.stats.frames = [];
 for (const f of model.frames) {
@@ -1065,6 +1123,9 @@ for (const tex of this._textures.values()) tex.dispose();
 this._textures.clear();
 if (this.scene.environment) this.scene.environment.dispose();
 this.controls.dispose();
+clearTimeout(this._making);
+for (const t of this._floors.values()) t.dispose();
+this._floors.clear();
 this._oak.dispose(); this._plaster.dispose(); this._fabric.dispose(); this.sun.map.dispose(); this.sun.dispose();
 this.renderer.dispose();
 this.renderer.domElement.remove();

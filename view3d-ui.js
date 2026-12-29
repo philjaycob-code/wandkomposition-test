@@ -91,6 +91,7 @@ const W = state.wall.width, H = state.wall.height;
 const model = {
 wall: { width: W, height: H, color: Wand3D.wallColor(), outline: Wand3D._outlineOf(state.wall), holes: Wand3D._holesOf(state.wall) },
 room: { depth: D.roomDepthCm, floorColor: D.floorColor },
+floor: window.WandFloor ? WandFloor.of(state) : null,      // of the room, for all its walls (floor.js); null: the oak
 staircase: null,
 frames: [], zones: [], datums: [],
 rail: null,             // gallery rail (rail.js): { y, cords: [{ x, length }] }
@@ -137,6 +138,7 @@ document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on)
 document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
 document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
 if (window.WandFocus) WandFocus.sync();
+if (window.WandFloorPage && WandFloorPage.lift) WandFloorPage.lift();                     // the room stands above an open sheet (home-floor.js)
 const host = document.getElementById('wall3d');
 if (host) { host.hidden = !on && !Wand3D._load; host.toggleAttribute('data-waiting', !!Wand3D._load); }      // on its way it has its size but is not seen (theme-home.css)
 const color = document.getElementById('wall3d-color');
@@ -320,7 +322,7 @@ view = new mod.Wall3D(box);
 view.renderer.setPixelRatio(1);
 view.resize();
 view.sync(Wand3D.buildSceneModel());
-const loaded = () => view._oakReady && [...view._textures.values()].every(t => t.image && t.image.complete);
+const loaded = () => view._oakReady && view.floored() && [...view._textures.values()].every(t => t.image && t.image.complete);
 for (let i = 0; i < 160 && !loaded(); i++) await new Promise(r => setTimeout(r, 50));     // at most 8 s, then as it is
 view.turn(0.4);                                         // from the right: the window in the left wall shows
 view.renderOnce();

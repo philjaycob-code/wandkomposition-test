@@ -195,6 +195,11 @@ if (window.mapVariantHistorySteps) mapVariantHistorySteps(stamp);
 const _ruKey = w => `${w.id}|${w.createdAt}`;
 WandRoomUI._gone = new Map();
 WandRoomUI.forget = () => WandRoomUI._gone.clear();
+WandRoomUI.forgetAhead = () => {
+if (!WandRoomUI._gone.size) return;
+const known = new Set((state.history || []).flatMap(s => JSON.parse(s).wallKeys || []));
+for (const key of [...WandRoomUI._gone.keys()]) if (!known.has(key)) WandRoomUI._gone.delete(key);
+};
 function _ruApart() {
 const me = WandWalls.active(state), room = me && !WandRoom.row(state, me.id) && WandWalls.rooms(state).find(r => r.id === me.roomId);
 return (room && room.row) || null;
@@ -206,10 +211,11 @@ const free = me && WandRoomUI.canAdd() ? WandWalls.wallsOf(state, me.roomId).fil
 return [...(WandRoomUI.canAdd() ? [{ key: 'new' }] : []), ...free.map(w => ({ key: 'free', wallId: w.id })), ...(WandRoomUI.canClose() ? [{ key: 'close', wallId: end(row, side === 'left' ? 'right' : 'left') }] : [])];
 };
 function _ruJoin(side, to, angle) {
-if (to.key === 'row') return WandRoom.join(state, to.wallId, side === 'left' ? 'right' : 'left', state.activeWallId, angle);
+if (to.key === 'row') return WandRoom.join(state, to.wallId, side === 'left' ? 'right' : 'left', state.activeWallId, angle, _ruTyped(angle));
 const row = WandRoom.row(state, state.activeWallId), at = row ? row.wallIds[side === 'left' ? 0 : row.wallIds.length - 1] : state.activeWallId;
-return WandRoom.join(state, at, side, to.wallId, angle);
+return WandRoom.join(state, at, side, to.wallId, angle, _ruTyped(angle));
 }
+const _ruTyped = a => !_RU_CORNERS.some(c => c[0] === a);
 WandRoomUI.addSide = function (side) {
 if (!WandRoomUI.canAdd() || !WandPlan.allow('walls')) return null;
 if (_ruApart() && _ruHome()) { WandRoomUI.openSheet({ mode: 'add', side }); return null; }      // the others keep their row
@@ -290,12 +296,31 @@ if (how === 'replace' && i >= 0) { state.history[i] = getSnapshot(); updateUndoR
 const _ruColours = () => { const out = {}; for (const w of WandWalls.list(state)) if (w.data && w.data.wall) out[_ruKey(w)] = w.data.wall.color || null; return out; };
 WandRoomUI.snapshotExtra = function () {
 if (!window.WandRoom || !state.activeWallId) return {};
-const row = WandRoom.row(state, state.activeWallId), wallKeys = WandWalls.list(state).map(_ruKey), colours = _ruColours();
-if (!row) return { wallId: state.activeWallId, wallKeys, colours };
+const row = WandRoom.row(state, state.activeWallId), wallKeys = WandWalls.list(state).map(_ruKey), colours = _ruColours(), room = _ruRoom();
+const more = { wallKeys, colours, floor: (room && room.floor) || null, ..._ruPlaces(), ..._ruIdeas() };
+if (!row) return { wallId: state.activeWallId, ...more };
 const walls = {};
 for (const id of row.wallIds) if (id !== state.activeWallId) { const data = _ruWall(id).data; walls[id] = data && { ...data, wall: WandMounting.without(data.wall) }; }      // no part of undo (mounting.js); a copy, not the wall itself
-return { wallId: state.activeWallId, wallKeys, colours, room: { row, walls } };
+return { wallId: state.activeWallId, ...more, room: { row, walls } };
 };
+const _ruRoom = () => { const me = WandWalls.active(state); return me && WandWalls.rooms(state).find(r => r.id === me.roomId); };
+const _ruPlaces = () => { const l = WandWalls.list(state).filter(w => w.place); return l.length ? { places: Object.fromEntries(l.map(w => [_ruKey(w), w.place])) } : {}; };
+WandRoomUI._ideasToo = new Set();
+function _ruIdeas() {
+const me = WandWalls.active(state);
+if (!me || !WandRoomUI._ideasToo.has(_ruKey(me))) return {};
+const ideas = {};
+for (const v of state.variants || []) if (v.layout) ideas[v.id] = { at: Object.fromEntries((v.layout.frames || []).map(f => [f.id, [f.x, f.y]])), off: (v.layout.constraints || []).filter(c => c.enabled === false).map(c => c.id) };
+return { ideas };
+}
+function _ruIdeasBack(ideas) {
+for (const v of state.variants || []) {
+const was = v.layout && ideas[v.id];
+if (!was) continue;
+for (const f of v.layout.frames || []) if (was.at[f.id]) [f.x, f.y] = was.at[f.id];
+for (const c of v.layout.constraints || []) if ((c.enabled === false) !== was.off.includes(c.id)) c.enabled = !was.off.includes(c.id);
+}
+}
 WandRoomUI.beforeRestore = function (d) {
 const then = Array.isArray(d.wallKeys) ? d.wallKeys : null;
 let changed = false;
@@ -307,19 +332,26 @@ if (d.wallId && d.wallId !== state.activeWallId && _ruWall(d.wallId)) {
 const flat = window.WandFull && WandFull.on() ? WandRoomUI.flat() : null, u = flat && flat.find(q => q.wallId === d.wallId), k = state.view.pxPerCm * state.view.zoom;
 if (WandWalls.switchTo(state, d.wallId) && u) _ruShift(u, k);                // as in `open`; undo and redo then bring the wall into view (`WandFull.arrive`)
 }
+const before = new Set(_ruTook.size ? state.history.slice(0, state.historyIndex).flatMap(s => JSON.parse(s).wallKeys || []) : []);
 const later = () => state.history.slice(state.historyIndex + 1).flatMap(s => JSON.parse(s).wallKeys || []);      // read only when a wall is in question
 let made = null;
 if (then && d.wallId === state.activeWallId) for (const w of WandWalls.list(state).slice()) {      // a step back: walls made since. Only with the step's own wall open, and only for a step that names its walls
 if (w.id === d.wallId || then.includes(_ruKey(w))) continue;
-if (!(made = made || later()).includes(_ruKey(w))) continue;                 // only a wall these steps made themselves: the steps of another idea know nothing of it
+if (!(_ruTook.has(_ruKey(w)) && before.has(_ruKey(w))) && !(made = made || later()).includes(_ruKey(w))) continue;                 // only a wall these steps made themselves: the steps of another idea know nothing of it
 WandRoomUI._gone.set(_ruKey(w), w);
 if (WandWalls.remove(state, w.id)) changed = true; else WandRoomUI._gone.delete(_ruKey(w));      // out of its row, too
 }
 if (changed && window.WandProjects) WandProjects.markProjectDirty();           // the wall list is saved: undo of it must be saved too
 };
+const _ruTook = new Set();
+WandRoomUI.took = w => { _ruTook.add(_ruKey(w)); WandRoomUI._gone.set(_ruKey(w), w); };
 WandRoomUI.afterRestore = function (d) {
 if (!window.WandRoom || !state.activeWallId) return;
 _ruRowBack(d);
+const room = _ruRoom();
+if (room && 'floor' in d && d.wallId === state.activeWallId) room.floor = d.floor;
+if (d.wallKeys) for (const w of WandWalls.list(state)) { const p = (d.places || {})[_ruKey(w)] || null; if (w.place || p) w.place = WandRoom.row(state, w.id) ? null : p; }
+if (d.ideas) _ruIdeasBack(d.ideas);
 for (const w of WandWalls.list(state)) if (w.data && w.data.wall && d.colours && _ruKey(w) in d.colours && (w.data.wall.color || null) !== (d.colours[_ruKey(w)] || null)) w.data.wall.color = d.colours[_ruKey(w)];      // only another one: written over a missing one, null made the step differ from itself
 _ruSheetAgain();
 };
@@ -908,7 +940,7 @@ const what = WandRoomUI.page(), c = what && what.mode === 'corner' && _ruCorner(
 if (!c) return false;
 what.other = false;
 if (c.angle === angle) { WandRoomPage.draw(); return true; }
-WandRoom.setAngle(state, what.wallId, 'right', angle);
+WandRoom.setAngle(state, what.wallId, 'right', angle, _ruTyped(angle));
 WandRoomUI._done(true);
 if (_ruGap()) showRuleToast(_ruGap());
 return true;
@@ -1010,7 +1042,7 @@ WandRoomUI.gap = () => WandRoom.closingGap(state, state.activeWallId);
 WandRoomUI.savedText = before => [Math.abs(WandRoomUI.gap() - before) > 0.05 && _ruGap(), 'Projekt gespeichert.'].filter(Boolean).join(' ');
 function _ruOtherAngle() {
 const what = WandRoomUI._sheet, row = what && what.mode === 'corner' && WandRoom.row(state, what.wallId);
-return !!row && _ruAngle() !== row.corners[row.wallIds.indexOf(what.wallId)];
+return !!row && _ruAngle() !== (WandRoom.neighbours(state, what.wallId).right || {}).angle;
 }
 WandRoomUI.pending = () => !!WandRoomUI._sheet && !!WandRoomUI._sheet.changed && !!document.getElementById('room-angle') && _ruOtherAngle();      // a step back may have taken the fields away
 WandRoomUI.apply = function () {
@@ -1020,7 +1052,7 @@ if (a == null) return _ruBad('Gib die Ecke an: eine der drei Formen, die Strecke
 if (what.mode === 'corner' && _ruHome()) return WandRoomUI.turn(a);
 if (what.mode === 'corner') {
 if (!_ruOtherAngle()) return WandRoomUI.closeSheet();                          // the same again is no step: it would end "Wiederholen"
-WandRoom.setAngle(state, what.wallId, 'right', a);
+WandRoom.setAngle(state, what.wallId, 'right', a, _ruTyped(a));
 } else {
 if (_ruHome() && !WandRoomPage.keep()) return false;                           // a size typed for the open wall counts first
 const which = document.getElementById('room-which').value;

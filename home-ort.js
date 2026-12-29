@@ -117,14 +117,15 @@ typ: ['plus', 'Rahmentyp', true, {
 html: () => (editingTypeId ? rows([row('type-copy', 'Kopie in dieses Projekt'), state.frameTypes.some(t => t.id === editingTypeId) && row('type-library', 'Kopie für alle Projekte')]) : ''),
 node: () => FORM,
 }, true],
-farbe: ['wand', 'Farbe', true, {
+farbe: ['wand', 'Aussehen', true, {
 before: () => { all = _rpSame(); },
 html: () => {
+if (WandFloorPage.on()) return WandFloorPage.tabs() + WandFloorPage.html();
 const now = state.wall.color || null, known = WandRoomPage.COLOURS.find(c => c[0] === now);
-return `${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}<button type="button" class="or-dot is-own" data-ort="tone-own" aria-label="Eigener Farbcode" title="Eigener Farbcode" aria-pressed="${!!now && !known}"><i${now && !known ? ` style="--c:${now}"` : ''}>${now && !known ? '' : WandIcons.svg('plus', 20)}</i></button></div>
+return `${WandFloorPage.tabs()}${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}<button type="button" class="or-dot is-own" data-ort="tone-own" aria-label="Eigener Farbcode" title="Eigener Farbcode" aria-pressed="${!!now && !known}"><i${now && !known ? ` style="--c:${now}"` : ''}>${now && !known ? '' : WandIcons.svg('plus', 20)}</i></button></div>
           <h3 class="or-h" role="status">${known ? known[1] : now ? 'Eigene Farbe' : 'Noch keine Farbe'}</h3>`;
 },
-after: () => module('farbe'),
+after: () => module('farbe'), gone: () => WandFloorPage.leave(),
 }],
 eigen: ['wand', 'Eigene Farbe', true, { html: () => '', after: () => module('eigen') }, true],
 linien: ['wand', 'Linien', true, {
@@ -157,14 +158,15 @@ Wand3D.setWallColor(hex, ids.length > 1 ? ids : false); refreshUI();
 if (new Set(were).size > 1) WandImagePool.showUndoToast('Alle Wände haben jetzt diese Farbe.', () => undo(), 7000);
 }
 function module(name) {
-const n = nodes[name], now = state.wall.color || WandHome.wallFill();
+const n = nodes[name], floor = WandFloorPage.on(), now = floor ? WandFloorPage.colour() : state.wall.color || WandHome.wallFill();
 if (name === 'farbe' && blatt().handy()) { n.querySelector('.or-colour')?.remove(); return; }
 let w = n.querySelector('.or-colour');
-if (!w) { w = document.createElement('div'); w.className = 'or-colour'; n.append(w); }
+if (w && w._floor !== floor) { w.remove(); w = null; }
+if (!w) { w = document.createElement('div'); w.className = 'or-colour'; w._floor = floor; n.append(w); }
 if (w._now === now) return;
 w._now = now;
-const pull = hex => document.querySelector('#wall-svg .wall-board')?.setAttribute('fill', hex || WandHome.wallFill());      // while the finger is on it: only seen
-if (w._colour) w._colour.set(now); else WandColour.mount(w, { value: now, label: 'Farbe der Wand', onInput: pull, onDone: hex => { pull(null); w._now = hex; paint(hex); }, onBack: () => pull(null) });
+const pull = floor ? WandFloorPage.tint : hex => document.querySelector('#wall-svg .wall-board')?.setAttribute('fill', hex || WandHome.wallFill());      // while the finger is on it: only seen
+if (w._colour) w._colour.set(now); else WandColour.mount(w, { value: now, label: floor ? 'Farbe des Bodens' : 'Farbe der Wand', onInput: pull, onDone: hex => { pull(null); w._now = hex; (floor ? WandFloorPage.paint : paint)(hex); }, onBack: () => pull(null) });
 }
 const nodes = {};
 const node = name => {
@@ -181,7 +183,7 @@ const box = document.createElement('template');
 function swap(was, now) {
 if (was.children.length !== now.children.length) { was.replaceChildren(...now.childNodes); return; }
 const next = [...now.children];
-[...was.children].forEach((e, i) => { const n = next[i]; if (e.outerHTML === n.outerHTML) return; if (e.className === 'or-rows') swap(e, n); else e.replaceWith(n); });
+[...was.children].forEach((e, i) => { const n = next[i]; if (e.outerHTML === n.outerHTML) return; if (e.className === 'or-rows' && n.className === 'or-rows') swap(e, n); else e.replaceWith(n); });
 }
 function fill(name) {
 const n = node(name), p = O.PAGES[name][3], body = n.querySelector('.or-body'), html = p.html();
@@ -203,7 +205,7 @@ if (!p || (name === 'pass' && !free()) || (p[2] && !toWall())) return false;
 if (name === 'pass') why = null;
 p[3].before?.();
 fill(name);
-if (!blatt().page(p[0], name === 'farbe' && blatt().handy() ? 'Aussehen' : p[1], node(name), { over: !!p[4] })) return false;
+if (!blatt().page(p[0], p[1], node(name), { over: !!p[4], gone: p[3].gone || null })) return false;
 fill(name);                                                    // what is only lent went back while the sheet changed
 const strip = node(name).querySelector('.hs-strip'), now = strip && strip.querySelector('.hs-card:has([aria-current])');
 if (now) { const r = now.getBoundingClientRect(), b = strip.getBoundingClientRect(); if (r.right > b.right - 16 || r.left < b.left) strip.scrollLeft += r.left - b.left - 16; }
@@ -309,6 +311,7 @@ Object.defineProperty(WandBlatt.TILES ||= {}, 'ort', { configurable: true, enume
 ] });
 blatt().TITLE.ort = () => { const n = state.project && state.project.currentProjectName; return !n || n === 'Unbenanntes Projekt' ? 'Dein Projekt' : n; };      // the long word for "no name yet" does not fit a phone on its side
 for (const [name, p] of Object.entries(O.PAGES)) blatt().PAGES[`${p[0]}/${name}`] = () => O.page(name);
+blatt().PAGES['wand/boden'] = () => WandFloorPage.show(true);
 WandHome.toneMark = () => { for (const b of document.querySelectorAll('.home-tone [data-home]')) b.setAttribute('aria-pressed', String(b.dataset.home === `tone-${WandTone.get()}`)); };
 WandHome.savedMark = () => { const p = el('home-saved'), now = p && savedText(); if (p && p.textContent !== now) p.textContent = now; };
 document.addEventListener('blatt', () => { O.draw(); btn.setAttribute('aria-expanded', String(isOpen())); });
