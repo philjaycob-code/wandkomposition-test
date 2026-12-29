@@ -1,0 +1,296 @@
+/* Landing page (start.html), the page for shops (partner.html), base of design/konto. docs/DESIGN.md
+   Colours "Tanne und Papier" (owner, 2026-12-24 and 25). A partner's file (brand.js) sets --ink, --shell, --blue,
+   --red, --yellow: --blue is the main colour (dark fields, buttons), --yellow the quiet coloured field. */
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; font-display: swap; src: url(fonts/instrument-sans-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Newsreader'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/newsreader-latin-400-italic.woff2) format('woff2'); }
+:root { --ink: #12472f; --shell: #faf7f0; --blue: #12472f; --red: #f25232; --yellow: #f8d3df; --pink: #f08bb4;
+  --night: #141a16; --light: #f3eee1; --say: #c5d3c9; --quiet: #4d5851; --cream: #f3eee3; --line: #d8d2c3; --redtext: #a8321c; --pad: max(clamp(20px, 5vw, 80px), env(safe-area-inset-left), env(safe-area-inset-right)); --bar: calc(72px + env(safe-area-inset-top)); }
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font: 400 18px/1.5 'Instrument Sans', system-ui, sans-serif; color: var(--ink); background: var(--shell); padding: 0 clamp(16px, 3vw, 44px); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+.start-page { padding: 0; background: var(--cream); }
+img { max-width: 100%; }
+.start-page :is(img, svg) { display: block; }
+a { color: inherit; }
+i { font-family: 'Newsreader', serif; font-weight: 400; font-size: 1.08em; line-height: 0.8; letter-spacing: -0.03em; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: clamp(52px, 6.3vw, 104px); letter-spacing: -0.045em; line-height: 0.96; }
+h2 { font-size: clamp(38px, 5.4vw, 76px); }
+h3 { font-size: clamp(25px, 2.4vw, 34px); line-height: 1.1; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: calc(6px * var(--ecke, 1)); }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 20; background: #fff; color: var(--ink); padding: 12px; }
+
+.top { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+.brand { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; font-size: 24px; font-weight: 600; letter-spacing: -0.05em; text-decoration: none; margin-right: auto; }
+.top nav { display: flex; gap: 28px; }
+.top nav a { text-decoration: none; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
+.top nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: calc(12px * var(--ecke, 1)); background: var(--blue); color: var(--light); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.btn:hover { transform: translateY(-2px); } .btn:active { transform: translateY(1px); }
+.btn-big { min-height: 58px; padding: 0 30px; font-size: 20px; }
+.pass-tag { display: inline-block; font-size: 15px; font-weight: 600; line-height: 1; letter-spacing: 0; padding: 7px 10px; border-radius: calc(8px * var(--ecke, 1)); background: var(--blue); color: var(--light); }
+
+/* The dark beginning and end */
+.dark-head, .end { background: var(--blue); color: var(--light); }
+:is(.dark-head, .end) .btn { background: var(--light); color: var(--blue); }
+
+/* Einstieg */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(28px,4vw,72px);align-items:center;padding:clamp(12px,2.5vh,32px) var(--pad) clamp(56px,9vh,104px);min-height:calc(100svh - var(--bar))}
+.start-page h1{font-size:clamp(56px,6.9vw,116px);line-height:.96;letter-spacing:-.045em}
+.hero-text p{margin:30px 0 28px;max-width:27em;font-size:20px;color:var(--say)}
+.hero-text small{display:block;margin-top:14px;font-size:16px;color:var(--say)}
+.end small{display:block;margin-top:14px;font-size:16px;color:var(--say)}
+.hang{position:relative}
+.hang-wall{position:relative;aspect-ratio:246/160;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.t{position:absolute;border:0;padding:0;border-radius:0;cursor:grab;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;transition:left .34s cubic-bezier(.2,1.3,.4,1),top .34s cubic-bezier(.2,1.3,.4,1),box-shadow .2s,scale .2s}
+.t.has-art{background:#fff}
+.t.has-art span{position:absolute;inset:7%;background-size:cover;background-position:center}
+.opening .t{transition:box-shadow .16s,scale .16s}
+.t.held{cursor:grabbing;z-index:3;transition:box-shadow .2s;box-shadow:0 18px 34px rgba(4,24,14,.5)}
+.t:focus-visible{outline-color:#fff;border-radius:0}
+.gaps{position:absolute;inset:0;pointer-events:none;z-index:4}
+.gap{position:absolute;background:var(--red)}
+.gap b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--red);color:var(--night);font-size:19px;font-weight:700;line-height:1;padding:7px 9px;border-radius:calc(7px * var(--ecke, 1));white-space:nowrap;font-variant-numeric:tabular-nums}
+.gap.ok{background:#fff}.gap.ok b{background:var(--blue);color:#fff}
+.landed .gap.ok b{animation:land .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes land{from{transform:translate(-50%,-50%) scale(1.5)}}
+.t.lifted{z-index:3;box-shadow:0 16px 30px rgba(4,24,14,.45);scale:1.03}
+.hint{margin-top:18px;min-height:1.5em;font-weight:600;padding-left:3.25%}
+
+/* Die Wand baut sich auf */
+.build{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,5vw,90px);padding:0 var(--pad)}
+.build ol{list-style:none;padding:0}
+.build li{min-height:92vh;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.build h2{font-size:clamp(36px,4.3vw,64px)}
+.build li p{max-width:25em;font-size:20px;color:var(--quiet)}
+.build .stage{position:sticky;top:var(--bar);height:calc(100vh - var(--bar));display:grid;align-items:center}
+.plan{width:100%;height:auto;overflow:visible}
+.plan .floor{stroke:var(--ink);stroke-width:2}
+.plan .wallbg{fill:var(--shell)}
+.plan text{font-family:"Instrument Sans";font-weight:700;font-variant-numeric:tabular-nums}
+.plan .dim{stroke:var(--red);stroke-width:1;fill:none}
+.plan .dimt{fill:var(--redtext);font-size:10.5px;text-anchor:middle}
+.plan g.l{opacity:0;transition:opacity .4s}
+.plan .p{opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .55s cubic-bezier(.2,1.35,.4,1);transition-delay:calc(var(--i)*55ms)}
+.plan .p image{transition:opacity .5s}
+.plan .p .o{fill:#fff;stroke:#26262a;stroke-width:2}
+.plan .g rect{fill:var(--red)}.plan .g text{fill:var(--night);font-size:7px;text-anchor:middle}
+.plan .n{stroke:var(--red);stroke-width:1.5;fill:none}
+[data-s="1"] .s1,[data-s="3"] .s3,[data-s="4"] .s4{opacity:1!important}
+[data-s="2"] .p,[data-s="3"] .p,[data-s="4"] .p{opacity:1;transform:none}
+[data-s="4"] .p image{opacity:.16}
+
+/* App */
+.app{padding:clamp(80px,12vw,170px) 0 0 var(--pad);background:var(--shell)}
+.app-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:end;padding-right:var(--pad);margin-bottom:clamp(36px,5vw,64px)}
+.app-head p{max-width:30em;font-size:20px;color:var(--quiet)}
+.app picture img{width:100%;height:auto;border-radius:calc(18px * var(--ecke, 1)) 0 0 0;box-shadow:0 0 0 1px var(--line)}
+
+/* Streifen */
+.strip{background:var(--red);color:var(--night);padding:clamp(80px,11vw,160px) 0}
+.strip h2{padding:0 var(--pad);margin-bottom:clamp(36px,5vw,64px)}
+.paper{background:#fff;color:var(--ink);width:min(94vw,1500px);padding:clamp(24px,4vw,56px) var(--pad) clamp(28px,4vw,52px)}
+.paper svg{width:100%;height:auto}
+.paper svg .k{stroke:var(--ink)}.paper svg .kf{fill:var(--ink)}.paper svg .x{stroke:var(--red)}
+.paper svg text{font-family:"Instrument Sans";font-weight:700;fill:var(--ink)}
+.paper div{display:grid;grid-template-columns:1fr 1fr;gap:20px 56px;margin-top:clamp(24px,3vw,44px)}
+.paper h3{font-size:24px;letter-spacing:-.015em;margin-bottom:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.paper p{max-width:34em;color:var(--quiet)}
+.start-page .narrow{display:none!important}
+
+/* Vergleich */
+.ab{padding:clamp(80px,11vw,160px) var(--pad)}
+.ab-head{display:flex;gap:20px 28px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.ab>p{max-width:32em;font-size:20px;color:var(--quiet)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,44px);margin-top:clamp(32px,4vw,56px)}
+.two figure{background:#fff;padding:12px 12px 16px;border-radius:calc(12px * var(--ecke, 1));box-shadow:0 14px 34px rgba(20,40,30,.16);rotate:-2deg;transition:rotate .25s}.two figure+figure{rotate:1.8deg}.two figure:hover{rotate:0deg}
+.two svg{width:100%;height:auto;border-radius:calc(5px * var(--ecke, 1))}#idea-a svg{background:#cfe0d4}#idea-b svg{background:var(--yellow)}
+.two figcaption{margin:12px 6px 0;font-weight:600}
+
+/* Preise */
+.price-block{background:var(--shell);padding:clamp(80px,11vw,160px) var(--pad)}
+.offers{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(20px,2.4vw,36px);margin-top:clamp(36px,5vw,64px)}
+.offer{padding:clamp(26px,3.2vw,48px);border-radius:calc(20px * var(--ecke, 1));background:var(--cream);display:flex;flex-direction:column;gap:24px}
+.offer h3{font-size:40px}
+.offer ul{list-style:none;padding:0}
+.offer .has li{padding:12px 0;border-top:1px solid var(--line)}
+.offer .btn{margin-top:auto;align-self:flex-start}
+.offer{background:#fff}.offer.passcard .has{columns:2;column-gap:40px}.offer.passcard .has li{break-inside:avoid}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.terms li{border-radius:calc(12px * var(--ecke, 1));padding:16px 18px;color:var(--night)}
+.terms li:nth-child(1){background:var(--pink)}.terms li:nth-child(2){background:var(--red)}.terms li:nth-child(3){background:var(--blue);color:var(--light)}
+.terms span{display:block;font-size:17px;font-weight:500}
+.terms strong{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.02em;white-space:nowrap}
+.soon,.terms-tax{color:var(--quiet)}
+
+/* design/konto has its own .faq, .stage and .narrow: ours only on the landing page */
+.start-page .faq{padding:clamp(80px,11vw,150px) var(--pad);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:36px clamp(28px,5vw,90px)}
+.start-page .faq h2{font-size:clamp(34px,4vw,56px)}
+summary{list-style:none;cursor:pointer;font-size:22px;font-weight:650;letter-spacing:-.01em;padding:22px 0;display:flex;justify-content:space-between;gap:24px}
+summary::-webkit-details-marker{display:none}
+summary svg{flex:none;width:24px;height:24px;margin-top:4px;transition:transform .25s}
+.start-page details[open] summary svg{transform:rotate(45deg)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+details p{padding:0 48px 26px 0;max-width:40em;color:var(--quiet)}
+.end{padding:clamp(90px,13vw,190px) var(--pad) calc(40px + env(safe-area-inset-bottom))}
+.end h2{font-size:clamp(46px,8.4vw,132px);margin-bottom:40px}
+.end footer{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:center;margin-top:clamp(90px,12vw,170px);color:var(--say);font-size:16px}
+.end footer img{width:110px;height:auto}.end footer a{margin-block:0;margin-left:auto;min-height:44px;display:flex;align-items:center}
+
+/* Dunkler Anfang und Schluss */
+
+/* Cards (partner.html, design/konto) */
+.card { position: relative; overflow: hidden; border-radius: calc(26px * var(--ecke, 1)); padding: clamp(22px, 2.3vw, 34px); }
+.card > p { font-size: 18px; line-height: 1.42; margin-top: 10px; max-width: 21em; }
+.yellow { background: var(--yellow); } .red { background: var(--red); color: var(--night); } .blue { background: var(--blue); color: var(--light); }
+.lead { font-size: 20px; color: var(--quiet); margin-top: 22px; max-width: 22em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A small wall, 430 x 270 cm in per cent (design/konto) */
+.wall { position: relative; aspect-ratio: 430 / 270; border-radius: calc(26px * var(--ecke, 1)); overflow: hidden; background: var(--wall, #f8d3df); container-type: inline-size; }
+.wall::after { content: ""; position: absolute; inset: auto 0 0; height: 11%; background: var(--floor, #d9c9ab); }
+.wall .sofa { position: absolute; z-index: 1; left: 24.4%; width: 51.2%; bottom: 4.5%; color: var(--sofa, #2d6a4f); }
+.pic { position: absolute; z-index: 2; padding: 0; border: 0.36cqw solid var(--frame, #26262a); background: #fff center / cover; box-shadow: 0 0.2cqw 0.7cqw rgba(0, 0, 0, 0.28); font: inherit; }
+
+/* The quiet door for shops and brands (job 15) and their page */
+.partner-line { padding: clamp(28px, 3vw, 44px) var(--pad) 0; font-size: 17px; color: var(--quiet); }
+.partner-line a { text-underline-offset: 4px; }
+.partner-page { padding: 0; }
+.partner-page main > section, .partner-page > footer { padding-inline: var(--pad); }
+.partner-page main > section { margin-top: clamp(80px, 10vw, 150px); scroll-margin-top: 24px; }
+.partner-page .partner-hero { background: var(--blue); color: var(--light); margin-top: 0; padding-block: clamp(36px, 6vw, 90px) clamp(64px, 9vw, 140px); }
+.partner-page .partner-hero .lead { color: var(--say); }
+.partner-hero .lead, .partner-page .final .lead { font-size: clamp(19px, 1.6vw, 23px); line-height: 1.4; max-width: 34em; margin-top: 26px; }
+.partner-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: clamp(28px, 4vw, 52px); }
+.partner-ways .card { min-height: 240px; }
+.partner-now, .partner-note { margin-top: 22px; font-size: 17px; color: var(--quiet); max-width: 40em; }
+.partner-need { margin-top: clamp(24px, 3vw, 40px); padding-left: 1.4em; display: grid; gap: 12px; font-size: 18px; line-height: 1.45; max-width: 40em; }
+.final { text-align: center; } .final h2 { margin-inline: auto; } .final .btn-big { margin-top: 32px; } .final small { display: block; margin-top: 18px; font-size: 16px; color: var(--quiet); }
+.partner-page .final .lead { margin-inline: auto; }
+.partner-page [hidden] { display: none !important; }      /* .btn sets its own display: no dead mail button while there is no address */
+body > footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 120px; padding-block: 24px 36px; border-top: 1px solid var(--line); font-size: 16px; color: var(--quiet); }
+footer a { color: inherit; text-underline-offset: 4px; display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }      /* 8a: a finger target, the line as high as before */
+/* A partner gives five colours; what is ours beside them follows those five. White on --blue is checked by build_tenant.py. */
+[data-partner] { --light: #fff; --say: #fff; --cream: var(--shell); --pink: var(--yellow); --night: var(--ink); --quiet: var(--ink); --redtext: var(--ink); --line: color-mix(in srgb, var(--ink) 22%, transparent); }
+
+@media(max-width:900px){
+ .start-page{font-size:17px}
+ .hero{grid-template-columns:1fr;min-height:0;padding-top:20px;gap:36px}
+ .start-page h1{font-size:clamp(58px,18.4vw,128px)}
+ .hero-text p{margin:22px 0;font-size:18px}
+ .hang{order:-1;margin:0 calc(var(--pad)*-.6)}
+ .hint{padding:0 calc(var(--pad)*.6)}
+ .gap b{font-size:15px;padding:4px 5px}
+ .hang-wall{max-width:max(280px,calc((100svh - 190px)*246/160));margin-inline:auto}
+ .build{display:block;padding:0}
+ .build .stage{height:auto;padding:16px var(--pad);z-index:1;background:var(--cream)}
+ .build li{min-height:58vh;padding:0 var(--pad);justify-content:flex-start;padding-top:28px;gap:12px}
+ .build li p{font-size:18px}
+ .app-head,.start-page .faq,.offers,.paper div{grid-template-columns:1fr}
+ .app-head p,.ab>p{font-size:18px}
+ .offer.passcard .has{columns:auto}
+ .start-page .wide{display:none!important}.start-page .narrow{display:block!important}
+}
+@media(min-width:561px) and (max-width:900px){.plan{max-height:46vh}}
+/* A phone held sideways, a strongly zoomed window: words and pictures side by side, both on the first screen */
+@media(max-width:1000px) and (max-height:500px) and (orientation:landscape){
+ .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:24px;min-height:0;padding-top:4px;padding-bottom:32px}
+ .gap b{font-size:15px;padding:4px 5px}
+ .hang{order:0;margin:0}.hang-wall{max-width:max(240px,calc((100svh - 130px)*246/160));margin-inline:0}.hint{max-width:max(240px,calc((100svh - 130px)*246/160));padding:0 0 0 calc(min(100%,max(240px,(100svh - 130px)*246/160))*.0325);margin-top:8px;font-size:15px}
+ .start-page h1{font-size:clamp(32px,5.6vw,50px)}
+ .hero-text p{margin:12px 0;font-size:15px;line-height:1.4}.hero-text small{margin-top:8px}
+ .hero .btn-big{min-height:48px;font-size:17px}
+ :is(.start-page,.partner-page) .hero .btn-big{width:auto}
+}
+@media(max-width:560px){
+ .app{padding-left:0}.app-head{padding:0 var(--pad)}.app picture img{width:78%;margin:0 auto;border-radius:calc(24px * var(--ecke, 1)) calc(24px * var(--ecke, 1)) 0 0}
+ .two{grid-template-columns:1fr;gap:32px}
+ .price-block{padding-block:64px}.offer{padding:22px;gap:18px}.offer .has li{padding:9px 0}
+ .terms{gap:8px}.terms li{padding:10px 8px}.terms span{font-size:16px}.terms strong{font-size:21px}
+ :is(.start-page,.partner-page) .btn-big{width:100%}
+}
+@media(max-width:760px){.end footer a{margin-left:0}}
+@media(max-width:359px){.offer{padding:18px}.terms{gap:6px}.terms li{padding:9px 5px}.terms span{font-size:14px}.terms strong{font-size:17px}}
+@media(max-width:359px){.hint{min-height:3em}}      /* two lines, so nothing below moves */
+/* On paper the wall stands complete, wherever the page was scrolled to */
+@media print{
+ .offer,.two figure,.build li,.strip section,details{break-inside:avoid}h2{break-after:avoid}
+ .plan .p,.plan .s3{opacity:1!important;transform:none!important;transition:none!important}.plan .p image{opacity:1!important;transition:none!important}.plan .s1,.plan .s4{opacity:0!important;transition:none!important}
+ .build .stage{position:static;height:auto}.build li{min-height:0;padding-block:20px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;scroll-behavior:auto!important}}
+@media (max-width: 900px) {
+  .top { gap: 16px; padding-block: 14px; } .top nav { display: none; }
+  .brand .word { width: 98px; height: 17px; }
+}
+@media (max-width: 860px) { .partner-ways { grid-template-columns: 1fr; } .partner-ways .card { min-height: 0; } }
+@media (max-width: 560px) { .brand { font-size: 18px; gap: 8px; } .brand img { width: 28px; height: 28px; } .brand .word { width: 87px; height: 15px; } .partner-page h1 { font-size: clamp(44px, 14vw, 60px); } }
+
+/* The header comes along (start.html, partner.html; start-head.js). Not on design/konto: no .bar there.
+   Green on green, cream on the light part. Without JavaScript it stays green, which can be read everywhere. */
+.bar { --bar-light: var(--cream); position: sticky; top: 0; z-index: 10; height: var(--bar); gap: 8px; padding: env(safe-area-inset-top) var(--pad) 0; background: var(--blue); color: var(--light); box-shadow: 0 1px 0 transparent; transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+.partner-page .bar { --bar-light: var(--shell); }
+.bar.on-light { background: var(--bar-light); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.bar .brand { margin-right: 28px; min-width: 44px; }
+.bar .brand > img { flex: none; }
+.bar .name { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.bar .word { display: block; transition: none; }
+.bar .word.ink { position: absolute; inset: 0; opacity: 0; }
+.bar.on-light .word { opacity: 0; } .bar.on-light .word.ink { opacity: 1; }
+.bar .btn { flex: none; min-height: 44px; padding: 0 18px; font-size: 17px; background: var(--light); color: var(--blue); transition: opacity 0.2s ease, visibility 0.2s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bar.on-light .btn { background: var(--blue); color: var(--light); }
+.bar.twice .btn:not(:focus-visible) { opacity: 0; visibility: hidden; }      /* the same button is on the screen: one is enough */
+.bar :focus-visible { outline-color: currentColor; }
+.bar .btn:focus-visible { outline-color: var(--light); } .bar.on-light .btn:focus-visible { outline-color: var(--blue); }
+.bar:not(.ready), .bar:not(.ready) * { transition: none; }
+.bar nav { position: static; display: block; width: auto; height: auto; margin: 0 auto 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.bar nav div { display: flex; gap: 28px; }
+.bar nav a { white-space: nowrap; font-size: 17px; }
+.bar-menu { display: none; flex: none; width: 44px; height: 44px; margin-right: -11px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.bar-menu:focus-visible { outline-offset: -3px; }      /* clear of the button beside it */
+.bar-menu span, .bar-menu span::before { content: ""; display: block; width: 22px; height: 2px; border-radius: 1px; corner-shape: round; background: currentColor; transition: transform 0.2s ease; }
+.bar-menu span { margin: auto; transform: translateY(-4px); } .bar-menu span::before { transform: translateY(8px); }
+.bar:has(:popover-open) .bar-menu span { transform: rotate(45deg); } .bar:has(:popover-open) .bar-menu span::before { transform: rotate(-90deg); }
+
+/* Jumps: the section starts right under the header; what gets the focus keeps 8 px. On the targets, not as scroll-padding
+   on html: with that the page jumps up as soon as something inside the sticky header gets the focus. */
+:is(.start-page, .partner-page) main :is(a, button, summary) { scroll-margin-top: calc(var(--bar) + 8px); }
+:is(.start-page, .partner-page) main :is(section, div)[id] { scroll-margin-top: var(--bar); }
+.start-page main :is(#preise, #fragen)[id] { scroll-margin-top: calc(var(--bar) - clamp(24px, 5vw, 72px)); }      /* less of the empty space above the heading */
+
+@media (max-width: 900px) { :root { --bar: calc(64px + env(safe-area-inset-top)); } }
+@media (max-width: 680px) {
+  .bar .brand { margin-right: auto; }
+  .bar-menu { display: block; }
+  .bar nav { display: none; }
+  .bar nav:popover-open { display: block; position: fixed; inset: var(--bar) 0 0; width: 100%; margin: 0; background: rgba(20, 26, 22, 0.4); overscroll-behavior: contain; overflow: auto; }
+  .bar nav div { display: grid; gap: 0; padding: 8px var(--pad) 20px; background: var(--blue); color: var(--light); }
+  .bar.on-light nav div { background: var(--bar-light); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+  .bar nav a { min-height: 56px; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+  html:has(.bar :popover-open) { overflow: hidden; }
+  @starting-style { .bar nav:popover-open { opacity: 0; } }
+  .bar nav:popover-open { transition: opacity 0.2s ease; }
+  @supports not selector(:popover-open) { .bar-menu { display: none; } }
+}
+@media (max-width: 560px) { .bar .btn { font-size: 16px; padding: 0 14px; } }
+@media (max-width: 359px) { .bar .name { display: none; } }      /* the sign alone, so that the button keeps its whole words */
+/* A phone on its side: lower header, wall and words side by side */
+@media (max-height: 500px) { :root { --bar: calc(52px + env(safe-area-inset-top)); } }
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  .start-page .build { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; padding-inline: var(--pad); }
+  .build .stage { order: 1; height: calc(100svh - var(--bar)); padding: 8px 0; } .plan { max-height: calc(100svh - var(--bar) - 16px); }
+  .build li { min-height: 88svh; padding: 0; justify-content: center; } .build h2 { font-size: 32px; } .build li p { font-size: 16px; }
+}
+/* Strongly zoomed: a header that stays would take the room for reading */
+@media (max-height: 260px) { :root { --bar: 0px; } .bar { position: static; height: 52px; } }
+@media (max-height: 260px) and (max-width: 680px) { .bar nav:popover-open { top: 52px; } }
+@media print { .bar { position: static; } .bar :is(nav, .btn, .bar-menu) { display: none; } }
+
+/* Corners as on an iPhone: the curve grows out of the straight line instead of starting with a jump (owner, 2026-12-28).
+   --ecke: 1.25 times the radius, so the corner looks as round as before. Without support everything stays as it was.
+   No weight (:where), so a circle says "corner-shape: round" in its own rule. The Galerie keeps its corners. */
+@supports (corner-shape: superellipse(1.4)) {
+  .start-page { --ecke: 1.25; }
+  :where(.start-page) *, :where(.start-page) *::before, :where(.start-page) *::after { corner-shape: superellipse(1.4); }
+}
