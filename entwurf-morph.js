@@ -143,7 +143,7 @@ function nav(r, o = {}) {
   const modusNeu = neu.modus !== S.modus;
   if (S.d3 && r) { S.d3 = false; dreh(); }
   Object.assign(S, { route: r, sel: neu.sel, viele: neu.viele, modus: neu.modus });
-  const ton = { messen: 'blau', haengen: 'tanne' }[S.modus] || 'papier'; app.dataset.ton = ton; blatt.dataset.ton = wurzel(r) === 'einbau' ? 'blau' : ton;
+  const ton = { messen: 'blau', haengen: 'tanne' }[S.modus] || 'papier'; app.dataset.ton = ton; blatt.dataset.ton = ton;
   if (S.nah && neu.sel === null) { S.nah = false; stelle(true); } else if (S.nah && !p?.zog) stelle(true);
   leiste(); zeichne();
   seite(0, o.licht, true);
