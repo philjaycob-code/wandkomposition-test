@@ -121,7 +121,7 @@ farbe: ['wand', 'Farbe', true, {
 before: () => { all = _rpSame(); },
 html: () => {
 const now = state.wall.color || null, known = WandRoomPage.COLOURS.find(c => c[0] === now);
-return `${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}${blatt().handy() ? `<button type="button" class="or-dot is-own" data-ort="tone-own" aria-label="Eigener Farbcode" title="Eigener Farbcode" aria-pressed="${!!now && !known}"><i${now && !known ? ` style="--c:${now}"` : ''}>${now && !known ? '' : WandIcons.svg('plus', 20)}</i></button>` : ''}</div>
+return `${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}<button type="button" class="or-dot is-own" data-ort="tone-own" aria-label="Eigener Farbcode" title="Eigener Farbcode" aria-pressed="${!!now && !known}"><i${now && !known ? ` style="--c:${now}"` : ''}>${now && !known ? '' : WandIcons.svg('plus', 20)}</i></button></div>
           <h3 class="or-h" role="status">${known ? known[1] : now ? 'Eigene Farbe' : 'Noch keine Farbe'}</h3>`;
 },
 after: () => module('farbe'),
@@ -176,7 +176,7 @@ n.addEventListener('click', onTap);
 n.addEventListener('change', e => { if (e.target.id === 'or-eye') { if (!WandUnits.sayUnread(e.target)) setCentreLine(e.target.value); WandUnits.setInputValue(e.target, WandCentreLine.get(state)); } });
 return n;
 };
-const home = q => q && { data: q.dataset.ort && `[data-ort="${q.dataset.ort}"]`, home: q.dataset.home && `[data-home="${q.dataset.home}"]` };
+const home = q => { const a = [...q.attributes].find(x => /^data-(ort|home)/.test(x.name)); return a && `[${a.name}="${CSS.escape(a.value)}"]`; };
 const box = document.createElement('template');
 function swap(was, now) {
 if (was.children.length !== now.children.length) { was.replaceChildren(...now.childNodes); return; }
@@ -190,7 +190,7 @@ if (body._html !== html) {
 const at = body.contains(document.activeElement) ? home(document.activeElement) : null;
 box.innerHTML = body._html = html;
 swap(body, box.content);
-if (at) (body.querySelector(at.data || at.home || '-') || n.querySelector('button'))?.focus({ preventScroll: true });
+if (at) body.querySelector(at)?.focus({ preventScroll: true });
 }
 const lent = p.node && p.node();
 if (lent && lent.parentElement !== n) { homes.set(lent, homes.get(lent) || lent.parentElement); n.append(lent); }
@@ -287,7 +287,7 @@ const DO = {
 tolerance: away(() => WandFind.go('ort/einstellungen:Prüftoleranz')), works: away(() => WandFind.go('ort/einstellungen:Werkliste')),
 tour: away(() => WandHome.act('tour')), example: () => press('btn-load-example'),
 'stud-find': () => WandFind.go('messen/material:Ständer suchen'),
-'tone-all': () => { all = !toneAll(); }, 'tone-own': () => { O.page('eigen'); }, figures: () => { if (!WandFull.wide()) blatt().close(); WandHome.act('figures'); },
+'tone-all': () => { all = !toneAll(); }, 'tone-own': () => { const own = !blatt().handy() && [...document.querySelectorAll('#ort-farbe input')].find(e => e.type !== 'color' && e.checkVisibility()); if (own) { own.focus(); own.select(); } else O.page('eigen'); }, figures: () => { if (!WandFull.wide()) blatt().close(); WandHome.act('figures'); },
 };
 function onTap(e) {
 const b = e.target.closest('[data-ort], [data-ort-wall], [data-ort-idea], [data-ort-project], [data-ort-colour], [data-ort-type]');

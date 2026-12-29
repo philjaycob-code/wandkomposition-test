@@ -2844,10 +2844,9 @@ html[data-app="home"] .or-page > .hs-strip { height: auto; margin: 0 -8px; paddi
 html[data-app="home"] .or-page .studs-opt[aria-pressed="true"] { box-shadow: 0 0 14px -1px var(--glow); }      /* a soft glow, no line */
 html[data-app="home"] .or-page > .toolbar-menu { display: none; }
 html[data-app="home"] .or-page > #hc-lines { padding: 0 8px; }
-html[data-app="home"] .or-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; margin: 0; }
-@container (min-width: 324px) { html[data-app="home"] .or-dots { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+html[data-app="home"] .or-dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; margin: 0; padding-top: 8px; }      /* room for the glow above */
 html[data-app="home"] .or-dot { display: grid; place-items: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; cursor: pointer; touch-action: manipulation; }
-html[data-app="home"] .or-dot i { width: 36px; height: 36px; border-radius: 50%; corner-shape: round; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+html[data-app="home"] .or-dot i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; corner-shape: round; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 html[data-app="home"] .or-dot[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
 html[data-app="home"] .or-dot:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] .or-colour { margin: 8px 8px 0; }
