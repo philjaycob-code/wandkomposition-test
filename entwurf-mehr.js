@@ -154,7 +154,7 @@ function nav(r, o = {}) {
 addEventListener('popstate', e => { finden(false, true); const s = e.state || { r: '', modus: 'gestalten' }; nav(s.r, { pop: 1, p: s.p && { ...s.p, feld: 0 }, sel: obj(s.sel) ? s.sel : null, viele: s.viele, modus: s.modus }); });
 function lage(gleiten) {
   const n = seiten.querySelector('.s'); if (!n || !F0) return; const klein = istKlein(), voll = X.an() && X.voll(), kh = klein ? 0 : 48, fh = ohneFuss() ? 0 : FH;
-  const w = klein ? S.zieh ? 0 : iw() * 5 + 10 : F0.w; n.style.cssText = `inset:auto;left:0;top:0;height:auto;overflow:visible;width:${w ? w + 'px' : 'max-content'}`; const bw = w || n.offsetWidth, nat = X.an() && !breit && !voll ? X.hoehe() - 52 : n.querySelector('.reg') ? 2000 : n.offsetHeight, h = Math.min(nat + kh + fh, voll ? F0.voll : F0.h);
+  const w = klein ? S.zieh ? 0 : F0.w : F0.w; n.style.cssText = `inset:auto;left:0;top:0;height:auto;overflow:visible;width:${w ? w + 'px' : 'max-content'}`; const bw = w || n.offsetWidth, nat = X.an() && !breit && !voll ? X.hoehe() - 52 : n.querySelector('.reg') ? 2000 : n.offsetHeight, h = Math.min(nat + kh + fh, voll ? F0.voll : F0.h);
   n.style.cssText = `width:${bw}px;left:50%;margin-left:${-bw / 2}px;right:auto;${klein ? `top:auto;bottom:0;height:${h - fh}px;overflow:hidden` : ''}`;
   if (!gleiten) blatt.classList.add('zieht');
   blatt.classList.toggle('klein', klein); Object.assign(blatt.style, { left: F0.cx + 'px', bottom: '14px', width: bw + 'px', height: h + 'px' }); blatt.style.setProperty('--fw', bw + 'px'); blatt.style.setProperty('--kh', kh + 'px'); blatt.style.setProperty('--fh', fh + 'px');
@@ -181,22 +181,22 @@ const wandNr = () => { const o = sel(), r = B - o.x - o.w; return r < o.x ? [run
 const FH = 62, DING = ['bild', 'moebel', 'einbau', 'mehrere'];
 const ohneFuss = () => !!S.zieh || S.route === 'haengen/los' || S.route === 'messen/start' || wurzel(S.route) === 'ort' || app.classList.contains('tippt');
 function platzKnopf(d, [t, i, z, tat]) {
-  const id = z === '3d' ? 'data-tun="3d"' : z[0] === '!' || z[0] === '?' ? `data-ka="${d}|${z}"` : `data-auf="${z}"`;
+  const id = z === '3d' ? 'data-tun="3d"' : z[0] === '#' ? `data-kurz="${esc(z.slice(1))}"` : z[0] === '!' || z[0] === '?' ? `data-ka="${d}|${z}"` : `data-auf="${z}"`;
   return `<button class="i${tat ? ' voll' : ''}${/Löschen|Leeren/.test(t) ? ' rot' : ''}" ${id}>${ic(tat && z === '!Loslegen' && gratis ? 'lock' : i, 22)}<span>${t}</span></button>`;
 }
 function gedr(d, [t, , z]) {
-  if (z === '3d') return S.d3; if (z[0] === '?') return !!wert(d + ':' + z.slice(1)); if (z[0] === '!') return !!gedrueckt(d, z.slice(1));
+  if (z === '3d') return S.d3; if (z[0] === '?') return !!wert(d + ':' + z.slice(1)); if (z[0] === '#') return false; if (z[0] === '!') return !!gedrueckt(d, z.slice(1));
   const r = S.route; return z === r || z === 'plus' && wurzel(r) === 'plus' || /\/(mehr|alles)$/.test(z) && (r === d + '/alles' || !DING.includes(d) && MEHR[d].some(m => m[2] === r));
 }
 /* Nur was sich ändert, wechselt. «Mehr» und die gleichen Fragen bleiben stehen. */
 function fuss() {
   const f = $('#fuss'), d = fuer(), aus = ohneFuss(); f.inert = aus; f.toggleAttribute('data-aus', aus);
-  const l = PLATZ[d]; f.style.setProperty('--iw', iw() + 'px');
+  const l = PLATZ[d]; 
   l.forEach((q, n) => { const key = d + q[0] + (q[3] && gratis ? 'g' : ''), alt = f.children[n]; if (alt?.dataset.key === key) return; const gleich = alt && alt.textContent === q[0]; const h = document.createElement('div'); h.innerHTML = platzKnopf(d, q); const e = h.firstChild; e.dataset.key = key; alt ? alt.replaceWith(e) : f.append(e); if (alt && !gleich) e.animate(ruhig.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: n * 18, fill: 'backwards', easing: OUT }); });
   l.forEach((q, n) => { const e = f.children[n], an = gedr(d, q); if (/^[!]/.test(q[2]) && !['!Fokus', '!Sperren'].includes(q[2])) e.removeAttribute('aria-pressed'); else if (e.dataset.auf) { e.setAttribute('aria-expanded', an); e.toggleAttribute('data-an', an); } else { e.setAttribute('aria-pressed', an); e.toggleAttribute('data-an', an); } });
 }
-const iw = () => Math.min(66, Math.floor((F0.w - 10) / 5));
-const mehrReihe = d => `<div class="mr" style="--iw:${iw()}px">${MEHR[d].map(q => { const b = platzKnopf(d, q), an = gedr(d, q); return an ? b.replace('<button ', '<button data-an aria-pressed="true" ') : b; }).join('')}</div>`;
+const iw = () => 0;
+const mehrReihe = d => `<div class="mr">${MEHR[d].map(q => { const b = platzKnopf(d, q), an = gedr(d, q); return an ? b.replace('<button ', '<button data-an aria-pressed="true" ') : b; }).join('')}</div>`;
 /* Klein steht über der Reihe nur, was gerade zu sagen ist: höchstens eine Zeile */
 const streifen = () => zeileOben() + (!S.zieh && !S.d3 && DING.includes(S.route) ? mehrReihe(S.route) : '');
 function zeileOben() {
@@ -235,9 +235,9 @@ const PLATZ = {
 const MEHR = {
   wand: [['Linien', 'align-middle', 'wand/linien'], ['Ansicht', 'ansicht', 'wand/ansicht'], ['Auswählen', 'mehrere', '!Mehrere wählen'], ['Leeren', 'trash', '!Wand leeren']],
   bild: [['Rückseite', 'rueckseite', 'bild/rueckseite'], ['Auswählen', 'mehrere', '!Mehrere'], ['Kopie', 'copy', '!Kopie'], ['Zoom', 'zoom-in', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
-  moebel: [['Kopie', 'copy', '!Kopie'], ['Zoom', 'zoom-in', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
-  einbau: [['Kopie', 'copy', '!Kopie'], ['Zoom', 'zoom-in', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
-  mehrere: [['Alle', 'for-all', '!Alle'], ['Kopie', 'copy', '!Kopie'], ['Sperren', 'lock', '!Sperren'], ['Löschen', 'trash', '!Löschen']],
+  moebel: [['Abstand', 'spacing', '#moebel/lage:Luft bis zum Bild'], ['Schrauben', 'womit', '#moebel/modell:Schrauben'], ['Kopie', 'copy', '!Kopie'], ['Zoom', 'zoom-in', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
+  einbau: [['Leitung', 'outlet', '#einbau/leitung:Leitung'], ['Name', 'edit', '#einbau/lage:Name'], ['Kopie', 'copy', '!Kopie'], ['Zoom', 'zoom-in', '!Fokus'], ['Löschen', 'trash', '!Löschen']],
+  mehrere: [['Treppe', 'stairs', '#mehrere/verteilen:Auf eine Treppe legen'], ['Alle', 'for-all', '!Alle'], ['Kopie', 'copy', '!Kopie'], ['Sperren', 'lock', '!Sperren'], ['Löschen', 'trash', '!Löschen']],
   messen: [['Decke', 'ceiling', 'messen/decke'], ['Einheit', 'ruler', 'messen/einheit']],
   haengen: [['Tabelle', 'table', 'haengen/masse'], ['Höhe', 'hoehe', 'haengen/hoehe'], ['Prüfen', 'check', 'haengen/vorher'], ['Ablauf', 'ablauf', 'haengen/reihenfolge'], ['Gerade?', 'gerade', '!Gerade?']]
 };
@@ -364,12 +364,12 @@ const KK = {
   rahmen: () => quer([[30, 40], [40, 50], [50, 70], [70, 100], [21, 30], [13, 18]].map(([w, h]) => fk(`data-neu="Rahmen,${w},${h}"`, maske(w, h), `${w}×${h}`)).join('') + fk('data-tut="Eigene Grösse"', `<span class="form">${ic('plus')}</span>`, 'Eigene')),
   poster: () => quer([[30, 40], [50, 70], [61, 91.5], [70, 100], [29.7, 42]].map(([w, h]) => fk(`data-neu="Poster,${w},${h}"`, maske(w, h).replace('class="leer"', 'class="leer" data-p style="--rf:#0002"'), w === 29.7 ? 'A3' : `${w}×${h}`)).join('')),
   leinwand: () => quer([[30, 30], [30, 40], [40, 60], [60, 80], [80, 120]].map(([w, h]) => fk(`data-neu="Leinwand,${w},${h}"`, maske(w, h), `${w}×${h}`)).join('')),
-  moebel: () => `<div class="kacheln" style="height:auto;max-height:none;grid-auto-rows:78px;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))">${MOEBEL.map(m => { const d = WandFurniture.MODELS[m], f = Math.min(50 / d.w, 30 / d.h); return `<button class="kachel" data-moebel="${m}" style="font-size:12.500px"><span class="mz">${zeichnung(m, d.w, d.h).replace(/width="[\d.]+" height="[\d.]+" preserve/, `width="${d.w * f}" height="${Math.max(4, d.h * f)}" preserve`)}</span>${d.label}</button>`; }).join('')}</div>`,
+  moebel: () => `<div class="kacheln" style="height:auto;max-height:none;grid-auto-rows:78px;grid-template-columns:repeat(3,minmax(0,1fr))">${MOEBEL.map(m => { const d = WandFurniture.MODELS[m], f = Math.min(50 / d.w, 30 / d.h); return `<button class="kachel" data-moebel="${m}" style="font-size:12.500px"><span class="mz">${zeichnung(m, d.w, d.h).replace(/width="[\d.]+" height="[\d.]+" preserve/, `width="${d.w * f}" height="${Math.max(4, d.h * f)}" preserve`)}</span>${d.label}</button>`; }).join('')}</div>`,
   oeffnung: () => quer([['Fenster', 'window'], ['Tür', 'door'], ['Nische', 'niche'], ['Treppe', 'stairs']].map(einb).join('')),
   technik: () => quer([['Steckdose', 'outlet'], ['Schalter', 'switch'], ['Heizkörper', 'radiator'], ['Lavabo', 'basin']].map(einb).join('')),
   weiteres: () => quer([['Cheminée', 'fireplace'], ['Schiene', 'rail'], ['Nicht bohren', 'no-drill'], ['Frei halten', 'keep-free']].map(einb).join('')),
   vorlagen: () => quer([['Reihe', [[8, 26, 24, 32], [38, 26, 24, 32], [68, 26, 24, 32]]], ['Zwei Reihen', [[14, 14, 20, 26], [40, 14, 20, 26], [66, 14, 20, 26], [14, 46, 20, 26], [40, 46, 20, 26], [66, 46, 20, 26]]], ['Wolke', [[30, 12, 22, 30], [56, 18, 26, 20], [10, 30, 16, 22], [30, 48, 26, 20], [60, 44, 18, 26]]], ['Grosse Mitte', [[34, 14, 32, 52], [12, 24, 16, 22], [12, 52, 16, 14], [72, 20, 16, 14], [72, 40, 16, 22]]], ['Treppe', [[6, 50, 20, 26], [30, 36, 20, 26], [54, 22, 20, 26], [78, 8, 20, 26]]]].map(([n, r], i) => fk(`data-vorlage="${i}"`, `<span class="form" style="width:104px"><svg viewBox="0 0 104 84" width="96" height="66" fill="currentColor" aria-hidden="true">${r.map(q => `<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}"/>`).join('')}</svg></span>`, n)).join('')),
-  wandfarbe: () => `<div class="farben">${WANDF.map(([h, n]) => `<button data-wf="${h}" aria-label="${n}" aria-pressed="${S.wf === h}"><i style="background:${h}"></i></button>`).join('')}</div><p id="wort">${(WANDF.find(w => w[0] === S.wf) || ['', 'Leinen'])[1]}</p>`,
+  wandfarbe: () => `<div class="farben">${WANDF.map(([h, n]) => `<button data-wf="${h}" aria-label="${n}" aria-pressed="${S.wf === h}"><i style="background:${h}"></i></button>`).join('')}<button data-k="wand/farbe:Farbcode" data-a="wand/farbe:Farbcode" aria-label="Eigener Farbcode"><i class="eigen">${ic('plus', 16)}</i></button></div><p id="wort">${(WANDF.find(w => w[0] === S.wf) || ['', 'Leinen'])[1]}</p>`,
   grundriss: () => `<svg viewBox="0 0 320 112" width="100%" height="112" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><path d="M60 14h200" stroke="var(--pick)"/><path d="M260 14v84"/><path d="M60 14v84M60 98h200" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/><g fill="currentColor" stroke="none" font-size="15" font-weight="500"><text x="155" y="38">A</text><text x="236" y="62">B</text></g></svg>`,
   waende: () => X.karten(),
   ideen: () => quer(['Idee A', 'Idee B'].map((w, i) => fk(`data-tut="${w}"`, `<span class="form" style="width:104px${i ? '' : ';background:var(--on)'}">${ic('template', 26)}</span>`, w)).join('') + fk('data-tut="Neue Idee"', `<span class="form" style="width:104px">${ic('plus')}</span>`, 'Neue Idee')),
@@ -397,7 +397,7 @@ function mehrSeite(d) {
   }
   if (FORM === 2) {
     if (S.det) return zeile({ ...voll(eintrag(S.det)) });
-    return G.map(([t, , l]) => (G.length > 1 && !(l.length === 1) && l[0] !== 'messen/decke:Decke' ? `<h3>${t}</h3>` : '<h3></h3>') + `<div class="kacheln">${l.map(k => { const f = eintrag(k), a = f.spec[0], w = (ZK[k] || [])[1] || f.name; return `<button class="kachel${offenKlasse(k)}" data-k="${esc(k)}" aria-label="${esc(voll(f).name)}" ${a === 'a' ? `data-a="${esc(k)}"` : a === 's' ? `data-s="${esc(k)}" aria-pressed="${!!wert(k)}"` : `data-det="${esc(k)}"`}>${zk(k, 24)}<span>${esc(w)}</span>${/[nc]/.test(a) && heute(f) ? `<small>${esc(heute(f))}</small>` : ''}</button>`; }).join('')}</div>`).join('');
+    return G.map(([t, , l]) => (G.length > 1 && !(l.length === 1) && l[0] !== 'messen/decke:Decke' ? `<h3>${t}</h3>` : '<h3></h3>') + `<div class="kacheln" style="--c:${[6, 9].includes(l.length) ? 3 : l.length === 8 ? 4 : l.length}">${l.map(k => { const f = eintrag(k), a = f.spec[0], w = (ZK[k] || [])[1] || f.name; return `<button class="kachel${offenKlasse(k)}" data-k="${esc(k)}" aria-label="${esc(voll(f).name)}" ${a === 'a' ? `data-a="${esc(k)}"` : a === 's' ? `data-s="${esc(k)}" aria-pressed="${!!wert(k)}"` : `data-det="${esc(k)}"`}>${zk(k, 24)}<span>${esc(w)}</span>${/[nc]/.test(a) && heute(f) ? `<small>${esc(heute(f))}</small>` : ''}</button>`; }).join('')}</div>`).join('');
   }
   return G.map(([t, , l]) => (G.length > 1 ? `<h3>${t}</h3>` : '') + l.map(k => { const f = voll(eintrag(k)), a = f.spec[0]; if (/[asi]/.test(a)) return mitZeichen(f); const auf = S.det === k; return `<div class="falt" data-k="${esc(k)}"><button class="zeile" data-det="${esc(k)}" aria-expanded="${auf}">${zk(k, 20)}<span>${esc(f.name)}</span><small>${auf ? '' : esc(heute(f))}</small>${ic('down', 16)}</button>${auf ? `<div class="innen">${zeile({ ...eintrag(k) }).replace(/data-k="[^"]*"/, '')}</div>` : ''}</div>`; }).join('')).join('');
 }
@@ -413,7 +413,7 @@ function inhalt(r) {
     return h;
   }
   if (!r.includes('/')) return `<div class="kacheln">${K[d].map(kachel(d)).join('')}</div>${d === 'haengen' ? '<button class="haupt" data-a="haengen:Loslegen">' + (gratis ? ic('lock', 18) : '') + 'Loslegen</button>' : ''}`;
-  return (TEILS[r] || [r]).flatMap(o => FUNKTIONEN.filter(f => f.ort === o && !ZIEHT.has(f.key))).concat(r === 'bild/lage' ? [eintrag('bild:Sperren')] : []).map(zeile).join('');
+  return (TEILS[r] || [r]).flatMap(o => FUNKTIONEN.filter(f => f.ort === o && !ZIEHT.has(f.key) && f.key !== 'wand/farbe:Farbcode')).concat(r === 'bild/lage' ? [eintrag('bild:Sperren')] : []).map(zeile).join('');
 }
 function seite(_, licht, ein) {
   if (!X) return; const r = S.route, klein = istKlein(), alt = seiten.querySelector('.s'), key = klein ? 'k' + (S.zieh ? 'z' : '') : r, gleich = alt && alt.dataset.r === key, rollt = gleich ? alt.scrollTop : 0, qs = gleich ? $$('#seiten .quer').map(q => q.scrollLeft) : [];
@@ -527,6 +527,7 @@ function finden(auf, leise) { const f = $('#finden'); if (f.hasAttribute('data-a
 /* ---------- Tippen ---------- */
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || wisch && b.closest('#blatt') || performance.now() < ruhig2) return; const d = b.dataset;
+  if (d.kurz) { const z = restVon(d.kurz); return eintrag(d.kurz).spec[0] === 'a' ? tu(d.kurz) : nav(z[0] + '/alles', { reg: z[1], det: FORM > 1 ? d.kurz : null, licht: d.kurz }); }
   if (d.reg) { const v = S.reg; if (+d.reg === v) return; S.reg = +d.reg; seite(0); seiten.firstElementChild.scrollTop = 0; $(`[data-reg="${S.reg}"]`).focus({ preventScroll: true }); if (!ruhig.matches) $('.reg i').animate([{ translate: v * 100 + '% 0' }, { translate: S.reg * 100 + '% 0' }], { duration: 220, easing: OUT }); $('.regs').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: OUT }); return; }
   if (d.det) { S.det = FORM === 3 && S.det === d.det ? null : d.det; seite(0, null, true); if (FORM === 3) { $(`[data-det="${CSS.escape(d.det)}"]`)?.focus({ preventScroll: true }); const i = $('.innen'); if (i) { i.scrollIntoView({ block: 'nearest' }); i.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: OUT }); } } return; }
   if (d.auf) { const q = fuer(); return b.closest('#fuss') && b.hasAttribute('data-an') ? nav(basis(q)) : nav(d.auf); }

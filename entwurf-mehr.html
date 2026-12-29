@@ -221,6 +221,20 @@ h3{margin:18px 0 0;font-size:14px;font-weight:600;color:var(--pick)}.s>h3:first-
 .zeile[data-a$=leeren],.zeile[data-a$=leeren] .icon{color:#b3341a}
 @media(max-width:350px){.reg button{font-size:13px;gap:4px}.reg[style*="4"] .icon{display:none}.reg .icon{width:16px;height:16px}}
 @media(max-width:350px){.reg .icon,.zeile:not(button)>.icon:first-child{display:none}}
+/* Ein Raster: fünf gleiche Spalten über die ganze Breite, in jeder Reihe dieselben */
+#fuss,.mr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:auto;margin:0}
+#fuss{left:0;right:0;translate:none;padding:5px 8px}.mr{padding:0 8px}
+#fuss .i,.mr .i{width:100%}
+#blatt:not(.klein) #fuss::before,#blatt:has(.kl>.mr) #fuss::before{left:16px;right:16px}
+.quer>.w{flex:1 1 0;min-width:max-content}
+.kacheln[style*="--c"]{grid-template-columns:repeat(var(--c),minmax(0,1fr))}
+.eigen{display:grid;place-items:center;background:var(--chip)!important;color:var(--pick)}
+.tab td:first-child,.tab th:first-child{padding-left:0}
+@media(max-width:350px){#fuss,.mr{gap:0}#fuss{padding:5px 6px}.mr{padding:0 6px}#blatt:not(.klein) #fuss::before{left:12px;right:12px}}
+@media(max-width:600px) and (orientation:landscape){.breit .kacheln:not([style*="--c"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:351px){.quer:has(>[data-einbau]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.quer>[data-einbau]{width:auto;min-width:0;font-size:12.500px;letter-spacing:-.02em}.quer>[data-einbau] .form{width:100%}}
+@media(max-width:600px) and (orientation:landscape),(max-height:480px){#fuss,.mr{gap:0}#fuss{padding:5px 6px}.mr{padding:0 6px}#fuss .i,.mr .i{font-size:11.500px;letter-spacing:-.025em}}
+.farben{justify-content:space-between;grid-template-columns:repeat(7,44px)}
 </style></head>
 <body><div id="app" class="t" data-ton="papier">
 <div id="buehne"><div id="raum"><div id="seite"></div><div id="boden" data-b="Parkett"></div><div id="wand" aria-label="Wand A"></div><div id="masse"></div></div></div>
