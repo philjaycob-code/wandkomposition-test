@@ -147,7 +147,6 @@ html[data-app="home"] .canvas-area { border-radius: calc(22px * var(--ecke, 1));
 html[data-app="home"] .canvas-toolbar { display: none; }      /* no second row: 3D sits at the wall, the colour in "Dein Raum", the figures in "Mehr" */
 html[data-app="home"] .wall-view { position: absolute; z-index: 70; right: 14px; bottom: 14px; display: flex; gap: 8px; }
 html[data-app="home"] .wall-view .btn { min-height: 44px; min-width: 52px; padding: 0 16px; justify-content: center; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); }
-html[data-app="home"] .canvas-area.is-3d #btn-home-select { display: none !important; }      /* nothing to choose in 3D */
 /* 3D on its way (view3d-ui.js _bring): laid out and drawn behind the wall, but not seen and not touched. */
 html[data-app="home"] .wall3d[data-waiting] { visibility: hidden; }
 /* The small sign meanwhile, under the 3D view (z 60), which fades in over it. */
@@ -226,7 +225,7 @@ html[data-app="home"] .fc-tool-toggle { background: none; gap: 3px; }
 html[data-app="home"] :is(.fc-tool-btn, .fc-helper-btn) { width: 34px; height: 34px; border-radius: calc(10px * var(--ecke, 1)); background: none; color: var(--inv-quiet); }
 html[data-app="home"] :is(.fc-btn, .fc-zoom-trigger) { font-size: 13px; font-weight: 500; color: var(--on-inv); border-radius: calc(10px * var(--ecke, 1)); min-height: 34px; padding: 4px 10px; }
 html[data-app="home"] :is(.fc-tool-btn, .fc-helper-btn, .fc-btn, .fc-zoom-trigger):hover { background: var(--inv-hover); color: var(--on-inv); }
-html[data-app="home"] :is(.fc-tool-btn, .fc-helper-btn, .fc-btn).active, html[data-app="home"] .fc-btn.fc-btn-active { background: var(--on-inv); color: var(--inv); }
+html[data-app="home"] :is(.fc-tool-btn, .fc-helper-btn, .fc-btn).active { background: var(--on-inv); color: var(--inv); }
 html[data-app="home"] .fc-sel-label { color: var(--on-inv); }
 html[data-app="home"] .ruler-corner { background: var(--raised); }
 html[data-app="home"] :is(.ruler-corner, .ruler-top, .ruler-left) { border-color: var(--hair); }
@@ -421,15 +420,7 @@ html[data-app="home"] .panel.is-collapsed .panel-content { display: contents; }
 html[data-app="home"] :is(.panel-collapse-bar, .panel-rail, #btn-toggle-left-inline, #btn-toggle-right-inline) { display: none !important; }
 
 html[data-app="home"] .home-start { overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
-html[data-app="home"] .home-card { position: relative; overflow: hidden; display: block; width: 100%; min-height: 134px; border: 0; border-radius: calc(20px * var(--ecke, 1)); padding: 16px 18px; text-align: left; color: var(--on-fill); cursor: pointer; font-size: 13px; font-weight: 500; line-height: 1.4; }
-html[data-app="home"] .home-card b { display: block; font-size: 21px; font-weight: 500; letter-spacing: -0.03em; margin-bottom: 2px; }
-html[data-app="home"] .home-card.is-red { background: var(--red); color: var(--on-loud); }
-html[data-app="home"] .home-card.is-blue { background: var(--fill); }
-html[data-app="home"] .home-card.is-yellow { background: var(--yellow); color: var(--on-loud); }
-html[data-app="home"] .home-card:hover { filter: brightness(1.05); }
-html[data-app="home"] :is(.home-card, .home-idea, .home-link):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-html[data-app="home"] .home-card svg { position: absolute; right: -14px; bottom: -8px; width: 104px; fill: none; stroke: var(--on-fill); stroke-width: 3; }
-html[data-app="home"] .home-card.is-yellow svg { fill: var(--on-loud); stroke: none; width: 116px; right: -24px; bottom: 12px; }
+html[data-app="home"] :is(.home-idea, .home-link):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 html[data-app="home"] .home-wall { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); background: var(--raised); border-radius: calc(14px * var(--ecke, 1)); padding: 2px 10px 2px 16px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; margin-bottom: 2px; }
 html[data-app="home"] .home-wall > span > span { font-weight: 400; color: var(--text-muted); margin-left: 3px; white-space: nowrap; }
 html[data-app="home"] .home-wall > span { min-width: 0; } html[data-app="home"] .home-wall > .home-link { flex-shrink: 0; }
@@ -448,7 +439,6 @@ html[data-app="home"] .home-wall input[aria-invalid="true"] { border-color: var(
 html[data-app="home"] .home-wall .btn { grid-column: 1 / -1; }
 /* Studs behind a drywall (studs.js): questions in the open wall box, cards below it */
 html[data-app="home"] .studs { grid-column: 1 / -1; display: grid; gap: var(--s2); }
-html[data-app="home"] .studs-q { margin: var(--s2) 0 0; font-size: 13px; font-weight: 500; color: var(--ink); }
 html[data-app="home"] .studs-seg { display: flex; flex-wrap: wrap; gap: 6px; }
 html[data-app="home"] .studs-opt { flex: 1 1 0; min-width: max-content; min-height: 44px; padding: 6px; white-space: nowrap; border: 0; border-radius: calc(10px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 500 13px/1.2 var(--font-ui); cursor: pointer; display: grid; place-content: center; text-align: center; }
 html[data-app="home"] .studs-opt[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
@@ -458,12 +448,11 @@ html[data-app="home"] .studs .studs-field input, html[data-app="home"] .studs-ca
 html[data-app="home"] .studs-field input:focus { outline: none; border-color: var(--blue); background: var(--raised); }
 html[data-app="home"] .studs-edges, html[data-app="home"] .studs-edges-head { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 html[data-app="home"] .studs-edges-head { font-size: 12px; color: var(--text-muted); }
-html[data-app="home"] .studs-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
 html[data-app="home"] .studs-steps { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; gap: var(--s2); }
 html[data-app="home"] .studs-steps li { counter-increment: st; display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; font-size: 13px; }
 html[data-app="home"] .studs-steps li::before { content: counter(st); grid-row: span 2; width: 20px; height: 20px; border-radius: 50%; corner-shape: round; background: var(--inv); color: var(--on-inv); font-size: 12px; display: grid; place-content: center; }
 html[data-app="home"] .studs-steps b { font-weight: 500; } html[data-app="home"] .studs-steps span { color: var(--text-muted); line-height: 1.4; }
-html[data-app="home"] .studs .home-link, html[data-app="home"] .studs .studs-wide { justify-self: start; grid-column: auto; }
+html[data-app="home"] .studs .home-link { justify-self: start; grid-column: auto; }
 html[data-app="home"] .studs-card { background: var(--raised); border-radius: calc(14px * var(--ecke, 1)); padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); }
 html[data-app="home"] .studs-card.is-warn { background: var(--warn-bg); }
 html[data-app="home"] .studs-card h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
@@ -495,8 +484,6 @@ html[data-app="home"]:has(.canvas-area.is-3d) .home-tour { display: none; }   /*
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] .home-tour { transition: none; } }
 
 /* ---- Calm by default: rulers, helpers and rare buttons only with "Masse" ---- */
-html[data-app="home"] .home-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
-html[data-app="home"] .home-card b { margin-bottom: 0; }
 /* "Masse" on a phone (home-list.js): numbers on the wall, the figures below. */
 html[data-app="home"] .home-list { display: none; }
 html[data-app="home"] .list-no circle { fill: var(--inv); stroke: var(--on-inv); stroke-width: 2; } html[data-app="home"] .list-no text { fill: var(--on-inv); font: 500 13px var(--font-ui); }
@@ -534,8 +521,6 @@ html[data-app="home"] #hc-sub { color: var(--text-muted); line-height: 1.35; mar
 html[data-app="home"] .hc-stage { height: 168px; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); display: grid; place-items: center; padding: 14px; }
 html[data-app="home"] .hc-stage:has(#hc-img[hidden]) { display: none; }      /* no picture yet: no empty box */
 html[data-app="home"] #hc-img { max-width: 100%; max-height: 140px; min-height: 0; object-fit: cover; border: 4px solid #26262a; box-shadow: 0 3px 10px rgba(20, 26, 22, 0.22); }
-html[data-app="home"] .hc-row { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 var(--s6); }
-html[data-app="home"] .hc-row[hidden] { display: none; }      /* a row with nothing to offer takes no room (job 6, H6) */
 /* The nail (home-nail.js): yellow while it is not measured, then large. */
 html[data-app="home"] .nail-box { margin-top: var(--s3); padding: var(--s4); border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); }
 html[data-app="home"] .nail-box.is-open { background: var(--warn-bg); }
@@ -546,7 +531,6 @@ html[data-app="home"] .nail-box p { margin: 0; line-height: 1.4; }
 html[data-app="home"] :is(.nail-say, .nail-acts) { display: contents; }      /* boxes of their own only on an upright phone (job 37) */
 html[data-app="home"] :is(.nail-box, .nail-acts) > .btn { margin-top: var(--s3); width: 100%; }
 html[data-app="home"] .nail-form { display: flex; gap: var(--s2); margin-top: var(--s3); }
-html[data-app="home"] .nail-form.is-two { flex-wrap: wrap; } html[data-app="home"] .nail-form.is-two .nail-field { flex-basis: 120px; } html[data-app="home"] .nail-form.is-two .btn { flex-basis: 100%; }
 html[data-app="home"] .nail-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s1); padding: 0 12px; border: 1px solid transparent; border-radius: calc(10px * var(--ecke, 1)); background: var(--raised); cursor: text; }
 html[data-app="home"] .nail-field:focus-within { border-color: var(--blue); } html[data-app="home"] .nail-field:has([aria-invalid="true"]) { border-color: var(--bad); }
 html[data-app="home"] .panel-right #frame-editor .nail-field input { all: unset; width: 100%; min-width: 0; min-height: 44px; font-size: 18px; -moz-appearance: textfield; } html[data-app="home"] .nail-field input::-webkit-inner-spin-button { display: none; }
@@ -1082,7 +1066,6 @@ html[data-app="home"][data-partner] { --on-loud: var(--ink); --fill: var(--blue)
   html[data-app="home"][data-partner] { --inv-hover: color-mix(in srgb, var(--ink) 86%, #fff); --inv-line: color-mix(in srgb, var(--ink) 78%, #fff); --accent-hover: color-mix(in srgb, var(--blue) 82%, #000); }
 }
 html[data-app="home"] .panel-right #frame-editor .hc-title #hc-name { min-height: 44px; }      /* a finger target (F4) */
-html[data-app="home"] #home-card .hc-row .btn { flex: none; width: calc(50% - var(--s2) / 2); min-width: max-content; padding-inline: 8px; text-align: center; line-height: 1.2; }      /* one line each (owner): a label longer than its half takes a row of its own, never past the card */
 
 /* A wide touch screen: every small button of dialogs and links made for a finger (P1) */
 html[data-app="home"] .fc-touch-zone { display: none; }
@@ -1090,7 +1073,6 @@ html[data-app="home"] .fc-touch-zone { display: none; }
   html[data-app="home"] .home-link { display: inline-flex; align-items: center; min-height: 44px; }
   html[data-app="home"] .tpl-item [data-action] { min-height: 44px; }
 }
-html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Duplizieren, Löschen, Quer drehen: finger targets (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
 
 /* The first start (home-first.js): a page of the one sheet. 224 px upright: head 52, the figures 48, the material 60, "Weiter" 44, 10 to the bar. */
@@ -1198,7 +1180,7 @@ html[data-app="home"] .warn-list li + li { border-top: 1px solid var(--hair); }
 html[data-app="home"] .warn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; }
 html[data-app="home"] button.warn-row { cursor: pointer; }
 html[data-app="home"] .warn-row span { min-width: 0; overflow-wrap: anywhere; }
-html[data-app="home"] :is(.warn-note, .warn-none) { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
+html[data-app="home"] .warn-note { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
 html[data-app="home"] #home-warn[data-done] { background: var(--fill); color: var(--on-fill); padding: 0 16px; white-space: nowrap; }
 html[data-app="home"] #home-warn[data-done] svg { display: none; }
 html[data-app="home"] .warn-list li:not(.warn-sure) { display: flex; align-items: center; gap: 12px; }
@@ -1661,8 +1643,6 @@ html[data-app="home"] .hc-value [data-unit] { flex: none; font-size: 13px; color
 html[data-app="home"] .hc-value [data-unit]:empty { display: none; }
 html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) { align-self: center; margin: 0; font-size: 14px; line-height: 1.35; text-align: center; font-variant-numeric: tabular-nums; }
 html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) b { font-weight: 500; }
-html[data-app="home"] .hc-say { margin: 8px 0 0; font-size: 14px; line-height: 1.35; color: var(--text-muted); }
-html[data-app="home"] .field-error ~ .hc-say { display: none; }
 html[data-app="home"] :is(.hc-look-sum, .hc-own-sum) span { display: block; color: var(--text-muted); font-size: 13px; }
 /* The head of a topic: "Für alle", the way back from "Eigene" */
 html[data-app="home"] .hc-sec > h2 { margin: 0; font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -1741,16 +1721,11 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   }
   html[data-app="home"] .hc-body { max-width: 640px; margin: 0 auto; }
   html[data-app="home"] .hc-pane { position: relative; box-sizing: border-box; height: 224px; padding-bottom: 16px; }
-  /* "Details" stands in the place of the page, right under the head: below 224 px of page nobody would see it open. */
-  html[data-app="home"] #frame-editor.is-exact .hc-pane { height: 48px; padding-bottom: 0; }
-  html[data-app="home"] #frame-editor.is-exact .hc-pane .hc-sec { display: none; }
-  html[data-app="home"] #frame-editor.is-exact > #fe-single-content { padding-bottom: 16px; }
   html[data-app="home"] .hc-pane > .hc-sec { flex: none; box-sizing: border-box; height: 160px; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   html[data-app="home"] .hc-pane > .hc-sec::-webkit-scrollbar, html[data-app="home"] #hc-look > .hc-sec::-webkit-scrollbar { display: none; }
   html[data-app="home"] #hc-look > .hc-sec { flex: none; height: 160px; }
   html[data-app="home"] #home-card [data-sec].hc-off { display: none !important; }
   html[data-app="home"] .hc-subs { flex: none; display: flex; align-items: center; box-sizing: border-box; height: 48px; margin: 0 -8px; padding: 0; touch-action: none; }
-  html[data-app="home"] .hc-subs.is-title { padding-left: 8px; font-size: 14px; font-weight: 500; color: var(--ink); }
   html[data-app="home"] .hc-subs button { flex: none; min-width: 44px; height: 44px; margin: 0; padding: 0 8px; border: 0; border-radius: calc(10px * var(--ecke, 1)); background: none; color: var(--text-muted); font: 400 14px/1 var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
   html[data-app="home"] .hc-subs button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
   html[data-app="home"] .hc-subs button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
@@ -1797,9 +1772,6 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] #hc-hang .nail-form { flex: none; flex-wrap: nowrap; margin-top: 4px; }
   html[data-app="home"] #hc-hang .nail-form .btn { flex: none; padding: 0 12px; }
   html[data-app="home"] #hc-hang .nail-field { margin: -1px 0; }      /* 44 px with its line */
-  html[data-app="home"] #hc-hang .nail-form.is-two { gap: 6px; }
-  html[data-app="home"] #hc-hang .nail-form.is-two .nail-field { flex: 1 1 0; padding: 0 8px; font-size: 13px; }
-  html[data-app="home"] .panel-right #frame-editor #hc-hang .is-two input { font-size: 16px; }
   html[data-app="home"] #hc-hang .nail-acts { display: flex; flex: none; gap: 8px; margin-top: 8px; }
   html[data-app="home"] #hc-hang .nail-acts > * { flex: 1 1 0; min-width: 0; height: 44px; margin: 0; padding: 0 8px; white-space: nowrap; text-align: center; }
   html[data-app="home"] #hc-hang .nail-box > .nail-more-link { flex: none; align-self: flex-start; height: 44px; padding: 0 8px 0 0; }
@@ -1829,7 +1801,7 @@ html[data-app="home"] .wc-hue::-moz-range-thumb { width: 22px; height: 22px; bor
   html[data-app="home"] .hc-tile { font-size: 13px; }
   html[data-app="home"] :is(.hc-tile.is-number, .hc-number) { font-size: 14px; }
   html[data-app="home"] #hc-formats .hc-tile { font-size: 13px; }
-  html[data-app="home"] .hc-value [data-unit], html[data-app="home"] #hc-hang .is-two .nail-field > span:last-child { display: none; }
+  html[data-app="home"] .hc-value [data-unit] { display: none; }
   html[data-app="home"] #hc-hang .nail-say .nail-said { font-size: 12px; letter-spacing: -0.02em; }
   html[data-app="home"] .wc { grid-template-columns: minmax(0, 1fr) 176px; gap: 8px; }      /* four signs of 44 px; the rest is the field's */
   html[data-app="home"] .hc-strip { margin: 0 -12px; padding-inline: 12px; }
@@ -2025,8 +1997,8 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
   html[data-app="home"][data-tone="dark"] :is(.distance-rules-warning, .distance-rule-row-tag, .inspector-warning-chip, .fe-multi-warning.warn-locked, .inspector-pill.pill-warn, .stairs-odd) { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
   html[data-app="home"][data-tone="dark"] .distance-rule-row-boundary { background: var(--quiet); border-color: var(--warn-ink); }
   html[data-app="home"][data-tone="dark"] .inspector-warning-chip.warn-error, html[data-app="home"][data-tone="dark"] .error-banner { background: var(--bad-bg); color: var(--ink); }
-  html[data-app="home"][data-tone="dark"] :is(.zone-item, .type-editor, .mount-row, .constraint-item, .constraint-form) { background: var(--quiet); border-color: var(--hair); }
-  html[data-app="home"][data-tone="dark"] :is(.zone-item, .mount-row, .constraint-form) :is(input:not([type="checkbox"]), select) { background: var(--raised); color: var(--ink); border-color: var(--border); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-item, .type-editor, .mount-row, .constraint-item) { background: var(--quiet); border-color: var(--hair); }
+  html[data-app="home"][data-tone="dark"] :is(.zone-item, .mount-row) :is(input:not([type="checkbox"]), select) { background: var(--raised); color: var(--ink); border-color: var(--border); }
   html[data-app="home"][data-tone="dark"] .orient-badge { background: var(--raised); }
   html[data-app="home"][data-tone="dark"] #insight-view td { border-color: var(--hair); }
   html[data-app="home"][data-tone="dark"] .nail-mark { color: var(--bad); }
@@ -3511,7 +3483,7 @@ html[data-app="home"] #mn { display: none; }
 @media screen {
   html[data-app="home"] .bi[hidden], html[data-app="home"]:not([data-handy]) #home-card .bi { display: none; }
   html[data-app="home"][data-handy] #home-card .hc-pane:not([hidden]) { display: block; height: auto; padding: 0 0 4px; }
-  html[data-app="home"][data-handy] #home-card .hc-pane > :not(.bi, #hc-own-page), html[data-app="home"][data-handy] #home-card #hc-exact, html[data-app="home"][data-handy] #home-card .has-own > .bi, html[data-app="home"][data-handy] #frame-editor.is-exact .hc-pane { display: none !important; }
+  html[data-app="home"][data-handy] #home-card .hc-pane > :not(.bi, #hc-own-page), html[data-app="home"][data-handy] #home-card #hc-exact, html[data-app="home"][data-handy] #home-card .has-own > .bi { display: none !important; }
   html[data-app="home"][data-handy] #home-card .hc-body { max-width: none; }
   html[data-app="home"][data-handy] #home-card .has-own > #hc-own-page { height: auto; margin-top: 12px; overflow: visible; }
   html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi h3 { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin: 0; padding: 4px 0 0; color: var(--text-muted); font: 500 14px/1.2 var(--font-ui); letter-spacing: -0.02em; text-transform: none; }
@@ -3544,6 +3516,9 @@ html[data-app="home"] #mn { display: none; }
   html[data-app="home"][data-handy] .bi .bi-row > svg { flex: none; width: 20px; height: 20px; color: var(--blue); }
   html[data-app="home"][data-handy] .bi .bi-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html[data-app="home"][data-handy] .bi .bi-row > small { flex: none; max-width: 50%; overflow: hidden; color: var(--text-muted); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-app="home"][data-handy] #mn-box .bi .bi-row.is-nail { align-items: flex-start; padding: 14px 0; }
+  html[data-app="home"][data-handy] .bi .is-nail > div { flex: 1; min-width: 0; }
+  html[data-app="home"][data-handy] .bi .is-nail p { margin: 4px 0 0; color: var(--text-muted); font-size: 15px; line-height: 1.3; }
   html[data-app="home"][data-handy] .bi button.bi-row { cursor: pointer; touch-action: manipulation; }
   html[data-app="home"][data-handy] .bi button.bi-row:disabled { opacity: 0.4; cursor: default; }
   html[data-app="home"][data-handy] #home-card .bi .hc-figures { display: block; }
@@ -3844,7 +3819,7 @@ html[data-app="home"] #mn { display: none; }
   html[data-app="home"][data-handy] #home-sheet .home-sheet-body:has(.hs-pool) { margin-inline: -8px; padding-inline: 8px; }      /* the glow of a chosen picture is not cut */
   /* Everything in "Mehr" begins at one line, and the glow at its edges is not cut */
   html[data-app="home"][data-handy] #mn-box { margin-inline: -8px; padding-inline: 8px; }
-  html[data-app="home"][data-handy] #mn-box > .or-page :is(.or-h, .or-body, .hc-lines, p) { margin-inline: 0; padding-inline: 0; }
+  html[data-app="home"][data-handy] #mn-box > .or-page :is(.or-h, .or-body, p) { margin-inline: 0; padding-inline: 0; }
   html[data-app="home"][data-handy] #mn-box .or-rows > .hf-row { padding-inline: 0; }
   /* "Hängen": a button alone in its line fills it */
   html[data-app="home"][data-handy] #hang-mode .hm-foot > button:only-child { grid-column: 1 / -1; }
@@ -3890,4 +3865,109 @@ html[data-app="home"] #mn { display: none; }
     html[data-app="home"][data-handy] #room-page .has-pic .dg-pick > svg { height: 28px; }
     html[data-app="home"][data-handy] #room-page #room-pane-farbe .rp-dot { height: 50px; min-height: 0; }
   }
+}
+
+/* ==== Job 110: low screens. As much as possible stands without scrolling, and what goes on is cut in the middle of a line (home-menue.js, --air) ==== */
+@media screen {
+  html[data-app="home"][data-handy] #home-card .bi .hc-step { grid-template-rows: calc(52px + var(--air, 0px)); }
+  html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi :is(.bi-row, .hb-f) { min-height: calc(52px + var(--air, 0px)); }
+  html[data-app="home"][data-handy] #blatt .bl-own .hf-row { min-height: calc(48px + var(--air, 0px)); }
+  html[data-app="home"][data-handy] #blatt .ways-list > .way { min-height: calc(48px + var(--air, 0px)); }
+  html[data-app="home"][data-handy] #hs-part-vorlagen .pl-rows > :is(.pl-row, .hf-row) { height: auto; min-height: calc(50px + var(--air, 0px)); }
+  @media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+    /* "Mit Rahmen" stands under the word it is about, not in a line of its own */
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"][hidden] { display: none; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > h3[data-bi-framed]:not([hidden]) { grid-area: 4 / 1; z-index: 1; align-self: start; min-height: 0; height: 18px; margin: calc(26px + var(--air, 0px) / 2) 0 0; padding: 0; line-height: 18px; pointer-events: none; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > .hc-figures { grid-area: 4 / 1; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > h3[data-bi-framed]:not([hidden]) + .hc-figures > .hc-step:first-child label > span:first-child { align-self: start; margin-top: calc(5px + var(--air, 0px) / 2); }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .hs-tap > i { height: 60px; }
+    /* "Linien" */
+    html[data-app="home"][data-handy] #mn-box .or-page > #hc-lines { padding: 0; }
+    html[data-app="home"][data-handy] #mn-box #ort-linien .hc-line { min-height: 0; height: calc(48px + var(--air, 0px)); padding: 0; align-items: center; }
+    html[data-app="home"][data-handy] #mn-box #ort-linien .hc-value { height: 44px; }
+    html[data-app="home"][data-handy] #mn-box #hc-lines .hc-places { width: auto; height: auto; margin: 0; padding: 0; gap: calc(6px + var(--air, 0px) / 2) 8px; }
+    html[data-app="home"][data-handy] #mn-box #hc-lines .hc-places > .btn { height: 44px; min-height: 44px; margin: 0; }
+  }
+  @media (max-height: 640px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+    html[data-app="home"][data-handy] #home-card .bi .hc-step { grid-template-rows: calc(46px + var(--air, 0px)); min-height: 0; height: calc(46px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi :is(.bi-row, .hb-f) { min-height: calc(44px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > h3[data-bi-framed]:not([hidden]) { margin-top: calc(23px + var(--air, 0px) / 2); }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > h3[data-bi-framed]:not([hidden]) + .hc-figures > .hc-step:first-child label > span:first-child { margin-top: calc(2px + var(--air, 0px) / 2); }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi :is(.bi-wahl, .hc-tiles) { margin-bottom: 6px; }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi :is(.bi-chip, .hc-tile, .hb-btn, .btn, button[id^="hc-"]) { height: 44px; min-height: 44px; }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi :is(#hc-colors, #hc-mat-colors, #hc-kind, .is-acts, .is-high, #hc-nail .bi-wahl:first-of-type) > button { gap: 3px; height: 50px; }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi h3 { min-height: 26px; padding-top: 0; }
+    html[data-app="home"][data-handy] :is(#home-card, #mn-box, #blatt) .bi > h3:first-child, html[data-app="home"][data-handy] #home-card .bi #hc-look > h3:first-child { min-height: 24px; }
+    /* The four sizes say themselves what they are */
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > h3:not([data-bi-framed]) { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > :is(#hc-formats, .hc-figures + .bi-wahl) { margin-block: 0 4px; }
+    /* "Art" and "Form": the word beside its answers */
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="groesse"] > :is(h3[data-bi-framed]:not([hidden]), .hc-figures) { grid-row: 3; }      /* the heading of the sizes takes no row here */
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"] { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"][hidden] { display: none; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"] > :not(h3, #hc-kind) { grid-column: 1 / -1; }
+    html[data-app="home"][data-handy] #home-card .bi > [data-bi-framed]:not([hidden], [data-bi-others], h3) { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"] h3:nth-of-type(n) { min-height: 20px; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"] .bi-wahl:nth-of-type(n) { margin-bottom: 4px; }
+    html[data-app="home"][data-handy] #home-card .bi[data-bi="aussehen"] :is(#hc-colors, #hc-mat-colors) > button { height: 48px; }
+    /* "Projekte": the two ways on in one line under smaller cards */
+    html[data-app="home"][data-handy] #ort-projekte { padding-bottom: 0; }
+    html[data-app="home"][data-handy] #ort-projekte .or-strip { height: auto; margin-bottom: 0; padding-bottom: 6px; }
+    html[data-app="home"][data-handy] #ort-projekte .hs-tap > i { height: 72px; }
+    html[data-app="home"][data-handy] #ort-projekte .or-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    html[data-app="home"][data-handy] #ort-projekte .or-rows > .hf-row { justify-content: center; min-height: 44px; padding: 0 8px; background: var(--quiet); border-radius: calc(14px * var(--ecke, 1)); font-size: 15px; }
+    /* "Vorlagen" */
+    html[data-app="home"][data-handy] #hs-part-vorlagen .hs-mode { padding-top: 0; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .hs-strip { padding-block: 4px; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .hs-tap > i { height: 52px; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .pl-rows { margin-top: 0; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .pl-rows > :is(.pl-row, .hf-row) { height: auto; min-height: calc(44px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] #hs-part-vorlagen #hs-where { padding-block: 0 4px; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen #hs-where > span { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    /* "Wände": walls and both buttons */
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .mn-tabs { margin-bottom: 6px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand { --wall-h: 50px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .rp-scroll:has(> .rp-pair) > .rp-ends { flex: 1 0 auto; min-height: 88px; height: calc(88px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .rp-wall { gap: 4px; padding-block: 4px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .rp-pair { margin-top: 6px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .rp-pair .rp-own-size { height: 44px; line-height: 44px; }
+    html[data-app="home"][data-handy] #room-page .rp-scroll:has(> .rp-part > .dg) { padding-bottom: 4px; }
+    /* "Drucken" */
+    html[data-app="home"][data-handy] #blatt .ways-list > .way { min-height: calc(44px + var(--air, 0px)); }
+  }
+  @media (max-height: 640px) and (orientation: portrait) {
+    html[data-app="home"][data-handy] #room-page #room-pane-wand { --wall-h: 42px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-wand .rp-scroll:has(> .rp-pair) > .rp-ends { min-height: 80px; height: calc(80px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] #ort-projekte .hs-tap > i { height: 66px; }
+    html[data-app="home"][data-handy] #hs-part-vorlagen .hs-tap > i { height: 56px; }
+    html[data-app="home"][data-handy] .mn-tabs { margin-bottom: 4px; }
+    html[data-app="home"][data-handy] #mn-box #ort-linien .hc-line { height: calc(44px + var(--air, 0px)); }
+    html[data-app="home"][data-handy] #mn-box #hc-lines .hc-places { gap: calc(4px + var(--air, 0px) / 2) 8px; }
+  }
+}
+
+/* ==== Job 110: 44 px to hit for every wall colour ==== */
+@media screen {
+  @media (orientation: landscape) and (max-height: 500px) {
+    html[data-app="home"][data-handy] #ort-farbe .or-dots { margin-inline: -4px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-farbe .rp-dots { margin-inline: -12px; }
+    html[data-app="home"][data-handy] #room-page #room-pane-farbe .rp-scroll:has(> .rp-dots, .rp-dots) { margin-inline: -12px; padding-inline: 12px; }
+  }
+  @media (max-width: 350px) and (orientation: portrait) {
+    html[data-app="home"][data-handy] #ort-farbe { padding-bottom: 0; }
+    html[data-app="home"][data-handy] #blatt .bl-own:has(> #ort-farbe) { padding-bottom: 4px; }
+    /* Seven of 41 px: three rows of five instead, "Eigene Farbe" takes two places, so no slot is empty */
+    html[data-app="home"][data-handy] #ort-farbe .or-dots { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 0; max-height: none; padding-top: 2px; }
+    html[data-app="home"][data-handy] #ort-farbe .or-dot.is-own { grid-column: span 2; }
+    html[data-app="home"][data-handy] #ort-farbe .or-dot.is-own > i { width: calc(100% - 20px); height: 40px; aspect-ratio: auto; border-radius: 20px; }
+  }
+}
+
+/* ==== Job 110: a computer in 3D, no page open: the room takes the empty column (home-boden.js, data-floor-open). Only the 3D view grows, the flat wall's area stays as it is ==== */
+@media (min-width: 1000px) and (orientation: landscape) and (min-height: 501px) {
+  html[data-app="home"] body[data-floor-open] .app-body > .canvas-area.is-3d, html[data-app="home"] body[data-floor-open] .canvas-area.is-3d :has(.wall3d) { overflow: visible; }
+  html[data-app="home"] body[data-floor-open] .canvas-area.is-3d .wall3d { right: calc(-1 * var(--col-w)); }
+  html[data-app="home"] body[data-floor-open] .app-body::after { display: none; }
+  html[data-app="home"] body[data-floor-open] .view-more { left: calc((100% - var(--bar-w) - var(--edge-r)) / 2); }
 }

@@ -13,7 +13,7 @@ const toWall = () => !WandRoomPage.on || WandRoomPage.leave() !== false;
 O.open = function () {
 if (WandRoomPage.on) { WandRoomPage.take(); if (!WandRoomPage.keep()) return false; }
 if (WandHome._sheet && !WandHome._atRest) WandHome.tool(null, true);
-if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (window.setEditMode && (getEditMode() === 'zones' || WandRoomPage.guest())) setEditMode('frames');
 if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
 return blatt().show('ort');
 };

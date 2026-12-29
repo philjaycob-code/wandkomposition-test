@@ -12,7 +12,7 @@ function setEditMode(mode) {
 mode = mode === 'zones' ? 'zones' : 'frames';
 if (mode === 'frames' && !_inRoom() && _aboutRoom()) WandRoomPage.take();      // a figure half typed counts, as on the way out of "Messen"
 state.ui = state.ui || {};
-const changed = getEditMode() !== mode;
+const changed = getEditMode() !== mode, forgot = mode === 'frames' && !!window.WandRoomPage && !!WandRoomPage.forget && WandRoomPage.forget();      // the rail and the stairs are no zones, and are let go of the same way
 state.ui.editMode = mode;
 state.zoneDrag = null;
 if (changed && mode === 'zones') {
@@ -23,7 +23,7 @@ selectFrame(null);
 }
 if (changed && mode === 'frames') state.ui.selectedZoneId = null;
 _syncEditModeUI();
-if (changed) { render(); renderZonesPanel(); }
+if (changed || forgot) { render(); renderZonesPanel(); }
 }
 function letGoOfZone() {
 if (!state.ui) return;
@@ -405,8 +405,9 @@ if (_inRoom()) { if (WandRoomPage.tinted()) return false; WandRoomPage.take(); c
 else if (_aboutRoom()) { WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }
 if (_inRoom() && WandRoomPage.seeking() && WandRoomPage.seekPress(e)) return true;      // a stud is looked for: the whole wall is for its line
 const grip = e.target.closest('[data-zone-handle]'), z = grip || e.target.closest('[data-frame-id]') ? null : _zoneAt(getSvgPoint(e));
-if (_inRoom() && !grip && WandRoomPage.railAt(getSvgPoint(e), z)) return WandRoomPage.railPress(e);      // the rail is no zone (room-page.js)
-if (_inRoom() && !grip && !z && WandRoomPage.stairsAt(getSvgPoint(e))) return WandRoomPage.stairsPress(e);      // nor are the stairs; a door on the landing comes first
+const built = _inRoom() || (!!window.WandRoomPage && WandRoomPage.hosts() && !e.target.closest('[data-frame-id], .gap-label-click') && !e.shiftKey && !e.altKey);      // a picture, and the figure beside it, come first
+if (built && !grip && WandRoomPage.railAt(getSvgPoint(e), z)) return WandRoomPage.railPress(e);      // the rail is no zone (room-page.js)
+if (built && !grip && !z && WandRoomPage.stairsAt(getSvgPoint(e))) return WandRoomPage.stairsPress(e);      // nor are the stairs; a door on the landing comes first
 const sel = _zoneChosen();
 if (sel && z === sel && _inRoom() && WandRoomPage.coloured()) {            // at its colour it is not moved; in the column, where all parts are to be seen, a press on it leads back to its figures
 if (!WandRoomPage.column()) return false;
@@ -426,7 +427,7 @@ return true;
 }
 if (z && !e.shiftKey && !e.altKey) { state.zonePress = { id: z.id, x: e.clientX, y: e.clientY }; return _zoneFinger(); }      // with a mouse a pull from here still draws the frame around pictures
 if (sel || getEditMode() === 'zones') setEditMode('frames');
-else if (_inRoom()) WandRoomPage.unpick();                                  // beside everything: the rail, too
+else if (_inRoom() || _aboutRoom()) WandRoomPage.unpick();                                  // beside everything: the rail, too
 return false;
 }
 function onZoneSvgMouseDown(e) {
@@ -572,7 +573,7 @@ if (_inRoom() && WandRoomPage.tinted()) return;
 if (_inRoom() && WandRoomPage.coloured() && !((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('.zone-key'))) return;      // at its colour nothing is moved or taken away by a key; another thing, the rail, the stairs are chosen as with a tap
 if (!_inRoom() && _aboutRoom() && WandRoomPage.part === 'farbe' && WandBlatt.level() === 'page' && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // the same for a guest at its colour
 if (_inRoom() && WandRoomPage.seekKey(e)) return;                                      // the line that looks for a stud
-if (_inRoom() && (WandRoomPage.railKey(e) || WandRoomPage.stairsKey(e))) return;       // the rail or the stairs have the focus, or are chosen
+if (home && (_inRoom() || WandRoomPage.hosts()) && (WandRoomPage.railKey(e) || WandRoomPage.stairsKey(e))) return;       // the rail or the stairs have the focus, or are chosen
 if (home && t && t.closest && t.closest('.frame-key')) return;                       // a picture has the focus: its own keys
 const key = t && t.closest && t.closest('.zone-key'), fixed = key && WandZones.list(state).find(x => x.id === key.dataset.keyFor && _isFixed(x));
 const del = e.key === 'Delete' || e.key === 'Backspace', own = e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow') || del;      // the keys a thing with the focus takes for itself

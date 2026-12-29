@@ -591,7 +591,7 @@ if (!card) return;
 const f = WandCard.frame();
 if (!f) WandCard.closeOwn();                               // while its field is still there: a figure half typed is taken over
 const other = !!f && WandCard._for !== f.id;
-if ((other || !f) && WandCard._upright()) WandCard._exact = false;
+if (((other || !f) && WandCard._upright()) || (window.WandMenue && WandMenue.on())) WandCard._exact = false;      // phone and tablet have no "Details": all of it stands in "Mehr" (home-bild.js)
 card.hidden = !f;
 editor.classList.toggle('has-card', !!f);
 editor.classList.toggle('is-exact', WandCard._exact);

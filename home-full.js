@@ -323,7 +323,7 @@ WandFull.bar = function () {
 const dock = document.getElementById('home-dock');
 if (!dock) return;
 if (window.WandRoomPage && WandRoomPage.on) { document.body.dataset.homeBar = dock.dataset.kind = 'room'; return; }      // what is chosen in there stands in its own sheet; the rest is as it was left
-const t = WandHome.view() === 'picture' && (getEditMode() === 'zones' ? (state.ui && state.ui.selectedZoneId ? 'zone' : null) : WandCard.frame() ? 'picture' : null), kind = t || 'tools';
+const t = WandHome.view() === 'picture' && (getEditMode() === 'zones' ? (state.ui && state.ui.selectedZoneId ? 'zone' : null) : window.WandRoomPage && WandRoomPage.guest() ? 'zone' : WandCard.frame() ? 'picture' : null), kind = t || 'tools';
 document.body.dataset.homeBar = kind;
 const many = !t && WandHome.view() === 'picture' && getEditMode() !== 'zones' && state.selectedFrameIds.size > 1, wasMany = 'homeMany' in document.body.dataset;
 if (many !== wasMany) {

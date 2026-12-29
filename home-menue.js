@@ -10,7 +10,7 @@ const chosen = () => getSelectedFrames(), many = n => () => chosen().length >= n
 const do_ = word => () => WandSchnell.act(word, { treppe: 'einbau', schiene: 'einbau' }[M.thing()] || M.thing());
 const flat = () => !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
 const part = id => () => WandRoomPage.live() && WandRoomPage.parts().includes(id);
-const stairs = () => WandRoomPage.on && WandRoomPage.stairsOn();
+const stairs = () => WandRoomPage.stairsOn();
 const tile = (thing, word) => B.TILES[thing].find(t => t[0] === word), locked = t => () => !!(t && t[3] && t[3].lock && t[3].lock());
 const zoom = ['Zoom', 'zoom-in', do_('Zoom'), { on: () => !!WandFocus.on || WandFull.nearOn() }];
 const gone = ['Löschen', 'trash', do_('Löschen'), { bad: true }];
@@ -305,10 +305,11 @@ say.hidden = !said;
 if (said) { const [t, w, act] = said; if (say.firstChild.textContent !== t) say.firstChild.textContent = t; if (say.lastChild.textContent !== w) say.lastChild.textContent = w; say._act = act; }
 if (moreOpen()) { if (of !== thing) B.drop(true); else fill(); }
 snug();
+cut();
 ends();
 };
 M.SNUG = /^(ort$|own ort |own haengen |own messen |messen (material|size)|own mehrere |bild )/;
-const grown = new ResizeObserver(() => requestAnimationFrame(snug)); let seenIn = '';
+const grown = new ResizeObserver(() => requestAnimationFrame(() => { snug(); cut(); ends(); })); let seenIn = '';
 function snug() {
 if ('typing' in body.dataset || !geo.mh) return;
 const it = !('mnPage' in body.dataset) || 'mnFull' in body.dataset || (moreOpen() && !tabs.hidden) || !M.SNUG.test(B.at()) || (WandCard._own && thing === 'bild') ? null : moreOpen() ? (rowsOf(tabsOf(of)[0]) ? box : null) : /^bild /.test(B.at()) ? $('.app-body > .panel-right') : B.level() === 'page' && !B.own() ? $('#room-page .rp-pane[data-on] > .rp-scroll') : $('#blatt > :is(.bl-own, .bl-panes):not([hidden])');
@@ -327,6 +328,22 @@ const isFull = () => !!byId('blatt') && (byId('blatt').hasAttribute('data-tall')
 const SCROLLS = '#blatt .bl-own, .mn-box, #home-sheet .home-sheet-body, .app-body > .panel, .app-body > .panel > .panel-content, #room-page, #room-page .rp-scroll, #home-list, #home-list .hl-body, #inspector-empty-zone';
 let late = 0;
 const ends = () => { if (!late) late = requestAnimationFrame(() => { late = 0; flag(body, 'mnEnds', 'mnPage' in body.dataset && [...document.querySelectorAll(SCROLLS)].some(e => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight - e.scrollTop - e.clientHeight > 6)); }); };
+let cutFor = '';
+function cut() {
+if (!('mnPage' in body.dataset) || 'typing' in body.dataset) return;
+const e = [...document.querySelectorAll(SCROLLS)].find(q => q.checkVisibility() && /auto|scroll/.test(getComputedStyle(q).overflowY) && q.scrollHeight - q.clientHeight > 6), key = [laid, B.at(), at, e && e.scrollHeight, e && e.clientHeight].join();
+if (key === cutFor || (e && e.scrollTop > 0)) return;
+const air = n => root.style.setProperty('--air', `${n}px`);
+air(0);
+if (e && e.scrollHeight - e.clientHeight > 6) {
+const lines = [...e.querySelectorAll('button, select, .bi-row, .hf-row, .hc-step, .dg-line, .way, .pl-row, .hc-line, .hc-look-sum > b')].filter(q => q.checkVisibility() && (q.offsetHeight >= 36 || q.localName === 'b') && q.offsetHeight < 110);
+const good = () => { const edge = e.getBoundingClientRect().top + e.clientTop + e.clientHeight; return lines.some(q => { const r = q.getBoundingClientRect(), part = (edge - r.top) / r.height; return part > 0.58 && part < (r.height > 48 && q.localName === 'button' ? 0.86 : 0.8); }); };
+let n = 0;
+while (n <= 14 && !good()) air(++n);
+if (n > 14) air(0);
+}
+cutFor = [laid, B.at(), at, e && e.scrollHeight, e && e.clientHeight].join();
+}
 addEventListener('scroll', ends, { capture: true, passive: true });
 M.ends = ends;
 let lately = null, dead = 0;
@@ -370,7 +387,7 @@ const WORDS = { wand: { Masse: 'Abstände', Farbe: 'Aussehen' }, messen: { Einba
 M.sel = function (kind, word) {
 if (!M.on()) return '';
 const w = (WORDS[kind] || {})[word] || word;
-if (kind === 'einbau' && WandRoomPage.on && !WandRoomPage.thing()) kind = stairs() ? 'treppe' : WandRoomPage.railOn() ? 'schiene' : kind;
+if (kind === 'einbau' && WandRoomPage.live() && !WandRoomPage.thing()) kind = stairs() ? 'treppe' : WandRoomPage.railOn() ? 'schiene' : kind;
 if (all(kind).some(p => p[0] === w)) { if (B.level()) B.close(); return `#mn [data-mn="${w}"]`; }
 const made = tabsOf(kind).find(t => t[2].sel && t[2].sel(w));
 if (made && M.more(kind, made[0])) return made[2].sel(w);
@@ -431,7 +448,7 @@ for (const b of document.querySelectorAll('#btn-blatt-close, #blatt-kopf > .bl-s
 if (on) { header.prepend(steps); acts.after(place); dock.prepend(nav); plus.hidden = true; }
 else {
 delete root.dataset.handy; laid = '';
-for (const n of ['--mx', '--mw', '--mb', '--mh', '--mv']) root.style.removeProperty(n);
+for (const n of ['--mx', '--mw', '--mb', '--mh', '--mv', '--air']) root.style.removeProperty(n);
 for (const n of ['mn', 'mnPage', 'mnFull', 'mnEnds']) delete body.dataset[n];
 dock.prepend(steps); plus.hidden = false; nav.remove(); header.querySelector('.header-left').querySelector('h1').after(place);
 if (moreOpen()) B.drop(true);

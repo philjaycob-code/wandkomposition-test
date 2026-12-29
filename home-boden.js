@@ -23,7 +23,7 @@ B.low = () => (handy() && (pile.hidden || quer()) ? null : B.at === 'rest' && !W
 B.column = () => (B.at === 'rest' && WandFull.sideways() ? pills.getBoundingClientRect().left : null);
 B.place = function () {
 const was = B._key, side = WandFull.sideways() || quer(), row = handy() ? 0 : B.ROW, wide = WandFull.wide(), css = document.body.style;
-let at = design() ? 'rest' : '', room = 0, high = 0;
+let at = design() ? 'rest' : '', room = 0, high = 0, quiet = true;
 if (at) {
 const ask = document.getElementById('home-ask'), w = document.getElementById('svg-wrapper').getBoundingClientRect(), b = box(), v = state.view, k = v.pxPerCm * v.zoom;
 const end = side && !handy() ? innerHeight - (parseFloat(getComputedStyle(pills).marginBottom) || 0) : document.getElementById('home-dock').getBoundingClientRect().top;
@@ -36,6 +36,7 @@ let asks = ask.checkVisibility() ? ask.offsetHeight : 0;
 const warns = !side && (WandWarn.open_().length || WandWarn._done) ? 56 : 0;      // the sign with the number stands between wall and pictures
 if (asks && pile._kind === 'pics' && room - asks - warns - 14 < B.LOW && room - warns - 14 >= B.LOW) { document.body.dataset.floorLater = ''; asks = 0; }
 css.setProperty('--floor-ask', `${asks}px`);
+quiet = !asks;
 high = room - asks - warns - 14;
 if (pile._kind === 'start') { high -= 52; high = Math.min(92, side && !handy() && innerWidth <= 660 ? Math.floor((high - 8) / 2) : high); }
 else high = Math.min(wide && pile.childElementCount > 6 ? B.MANY : B.HIGH, high);
@@ -50,6 +51,7 @@ if (at === 'view' && !wide) document.body.dataset.floorLater = '';      // the q
 }
 B.at = at;
 if (at) document.body.dataset.floor = at; else delete document.body.dataset.floor;
+document.body.toggleAttribute('data-floor-open', at === 'view' && wide && quiet);      // a computer in 3D with nothing in the column: the room reaches up to the bar (theme-home.css)
 B._key = [at, pile.hidden, high, room].join();
 if (B._key === was) return;
 const note = document.querySelector('.wand-pool-toast.show');

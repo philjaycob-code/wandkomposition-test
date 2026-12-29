@@ -200,7 +200,7 @@ const h = $('#room-page .rp-pane[data-on] h2');
 return [(h && h.textContent) || '', ''];
 }
 const t = things(), sub = WandCard.sub[WandCard.tab], f = WandCard.frame();
-if (t === 'bild' && B.handy() && !WandCard._own && f) return [WandCard._exact ? 'Details' : WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name, ''];
+if (t === 'bild' && B.handy() && !WandCard._own && f) return [WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name, ''];
 if (t === 'bild') return [WandCard._own ? WandCard.OWN[WandCard._own] : WandCard.tab === 'rahmen' ? (sub === 'groesse' ? 'Grösse' : word(t, 'bild/rahmen')) : word(t, { bild: 'bild/tauschen', haengen: 'bild/rueckseite', lage: 'bild/lage' }[WandCard.tab]), f ? (WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name) : ''];
 if (t === 'moebel') return [body.dataset.homeZoneTab === 'place' ? 'Lage' : 'Grösse', TITLE.moebel()];
 if (t === 'mehrere' && B.handy()) return [TITLE.mehrere(), ''];
@@ -227,7 +227,7 @@ try {
 if (!WandRoomPage.on && 'gast' in document.body.dataset && !WandRoomPage.guest()) WandRoomPage.draw();      // from a window to the sofa: its page goes with it
 if (!WandRoomPage.live()) rm = 'tiles';
 if (!WandRoomPage.on) { if (own && own.thing === 'messen') own = null; }      // the back gesture led out of the room: its page goes with it
-const now = WandRoomPage.live() ? (WandRoomPage.thing() || {}).id || (WandRoomPage.picked() ? 'x' : '') : [things(), zone() ? zone().id : [...state.selectedFrameIds].join()].filter(Boolean).join(' ');
+const now = WandRoomPage.live() ? (WandRoomPage.thing() || {}).id || (WandRoomPage.railOn() ? 'rail' : WandRoomPage.stairsOn() ? 'stairs' : '') : [things(), zone() ? zone().id : [...state.selectedFrameIds].join()].filter(Boolean).join(' ');
 if (now !== sel) { sel = now; if (now) root = own = null; }              // something was chosen: it is about that now
 if (own && ['bild', 'mehrere', 'moebel'].includes(own.thing) && things() !== own.thing) own = null;      // a step back let go of them: a page about nothing would have dead buttons
 if (WandSelect.on) WandSelect.follow();
@@ -286,7 +286,7 @@ if (window.WandMenue && WandMenue.draw) WandMenue.draw();
 };
 B.up = () => was !== '';
 const settled = popped => { if (!WandRoomPage.live() || rm !== 'page') return true; WandRoomPage.take(); WandRoomPage.colourTake(); return WandRoomPage.keep(popped) !== false; };
-const letGo = () => { WandBack.want = false; WandFull.settings(false); if (getEditMode() === 'zones') setEditMode('frames'); if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null); };
+const letGo = () => { WandBack.want = false; WandFull.settings(false); if (getEditMode() === 'zones' || WandRoomPage.guest()) setEditMode('frames'); if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null); };
 const calm = f => { WandFull._still = true; try { return f(); } finally { WandFull._still = false; } };      // one sheet takes the place of the other: nothing glides away or rises
 let entering = false;                        // the way into "Messen" by its button: its tiles, no page
 B.show = function (thing) {
@@ -433,7 +433,10 @@ document.addEventListener('click', e => { if (e.target.closest('.bl-back')) { co
 const sign = () => { const t = document.createElement('template'); t.innerHTML = backSign(); return t.content.firstChild; };
 for (const h of document.querySelectorAll('.hc-title, .hc-subs, .home-sheet-head, .app-body > .panel-right, #room-page .rp-h, #room-page > .rp-top')) h.prepend(sign());
 WandFull.pull(sheet, '.bl-top', v => { if (B.lower && B.lower()) return; WandFull._vel = v; B.close(); WandFull._vel = null; }, () => { if (!own) B.all(); else if (B.higher) B.higher(); });
+const FIGURE = '.app-body > .panel-right :is(input[inputmode], input[type="number"]):not(.wc *)';
+addEventListener('focusin', e => { if (e.target.matches?.(FIGURE)) e.target._before = e.target.value; }, true);
 addEventListener('keydown', e => {
+if (e.key === 'Escape' && B.handy() && e.target.matches?.(FIGURE)) { const i = e.target; e.preventDefault(); e.stopImmediatePropagation(); i.value = i.defaultValue || i._before || ''; B.toPage(); if (document.activeElement === i) i.blur(); WandCard.update(); return; }      // the card writes what counts now: a figure given with Enter stays
 if (e.key !== 'Escape' || WandRoomPage.on && !root && !own || WandDialogs.top() || byId('wand-ask') || e.target.closest?.('input, select, textarea, .wand-pool-toast')) return;
 if (root || own) { e.preventDefault(); e.stopImmediatePropagation(); if (own) B.back(); else B.close(); return; }
 if (B.handy() && toolOpen()) { e.preventDefault(); e.stopImmediatePropagation(); B.back(); return; }

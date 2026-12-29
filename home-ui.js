@@ -5,7 +5,7 @@ WandHome.view = function () {
 if (window.WandRoomPage && WandRoomPage.on) return 'start';      // what is chosen in "Dein Raum" has its figures in that sheet
 const zone = window.getEditMode && getEditMode() === 'zones';
 if (window.WandSelect && WandSelect.on) return WandSelect._view || 'start';
-if (zone || (state.selectedFrameIds && state.selectedFrameIds.size) || state.selectedFrameId) return 'picture';
+if (zone || (window.WandRoomPage && WandRoomPage.guest()) || (state.selectedFrameIds && state.selectedFrameIds.size) || state.selectedFrameId) return 'picture';
 return WandHome._settings ? 'settings' : 'start';
 };
 WandHome.wallFill = function (d) {
@@ -200,7 +200,7 @@ WandHome._swapFor = null;
 if (WandHome.poolFind && !(kind === 'pictures' && WandHome._sheet === kind)) { WandHome.poolFind = ''; WandImagePool.renderStrip(); }      // the field is made anew, the pool is whole again
 if (kind !== 'pictures') WandHome._fillFor = null;
 else if (empty) WandHome._fillFor = empty.id;
-if (kind && window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (kind && window.setEditMode && (getEditMode() === 'zones' || (window.WandRoomPage && WandRoomPage.guest()))) setEditMode('frames');
 if (window.WandArrange && (kind !== 'ideas' || WandHome._sheet !== 'ideas')) WandArrange._only = kind === 'ideas' && state.selectedFrameIds.size > 1 ? [...state.selectedFrameIds] : null;
 if (kind && (state.selectedFrameIds.size || state.selectedFrameId)) selectFrame(null);
 if (!kind && WandHome._sheet) WandFull.leave(sheet, WandFull._vel);
@@ -430,7 +430,7 @@ if (window.WandBlatt) WandBlatt.rest();
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;
 if (WandHome._sheet) WandHome.tool(null);
 WandHome._settings = what === 'start' ? null : what.slice(5);
-if (window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (window.setEditMode && (getEditMode() === 'zones' || (window.WandRoomPage && WandRoomPage.guest()))) setEditMode('frames');
 if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
 WandHome.update();
 document.querySelector(what === 'start' ? '#btn-ort' : '#btn-home-back')?.focus({ preventScroll: true });

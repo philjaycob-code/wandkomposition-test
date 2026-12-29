@@ -15,9 +15,9 @@ WandRoomPage.plan = () => WandRoomPage.on;
 WandRoomPage.coloured = () => WandRoomPage.on && WandRoomPage.part === 'farbe' && (WandRoomPage.thing() || {}).id === _rpChosen;
 WandRoomPage.tinted = () => WandRoomPage.on && WandRoomPage.tab === 'farbe';
 WandRoomPage.fromAbove = () => WandRoomPage.on && WandRoomPage.tab === 'wand';
-const _rpHands = () => WandRoomPage.plan() && !WandRoomPage.tinted();
-WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandBlatt && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
-WandRoomPage.guest = () => WandRoomPage.hosts() && !!WandRoomPage.thing();
+const _rpHands = () => (WandRoomPage.plan() ? !WandRoomPage.tinted() : WandRoomPage.hosts());
+WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandHome && WandHome.on() && !!window.WandBlatt && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
+WandRoomPage.guest = () => WandRoomPage.hosts() && WandRoomPage.picked();
 WandRoomPage.live = () => WandRoomPage.on || WandRoomPage.guest();
 WandRoomPage.thing = () => ((WandRoomPage.on || WandRoomPage.hosts()) && getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId && WandZones.builtIn(z))) || null;
 WandRoomPage.order = zones => [...zones].sort((a, b) => WandZones.builtIn(a) - WandZones.builtIn(b) || b.width * b.height - a.width * a.height);
@@ -237,25 +237,31 @@ return over && holes ? `Bei ${names} sind jetzt Bilder und Löcher im Weg.` : ov
 };
 let _rpPicked = null;                        // { what, wall }: the rail ('rail') or the stairs ('stairs') of that wall are chosen; both are no zones
 const _RP_RAIL = 'wall-rail';                // what its place in the order of Tab is called (render() finds the focus again by it)
-const _rpIs = what => WandRoomPage.on && !!_rpPicked && _rpPicked.what === what && _rpPicked.wall === state.activeWallId && !WandRoomPage.thing();
+const _rpIs = what => !!_rpPicked && _rpPicked.what === what && _rpPicked.wall === state.activeWallId && !WandRoomPage.thing() && (WandRoomPage.on || (WandRoomPage.hosts() && getEditMode() !== 'zones' && !state.selectedFrameId && !state.selectedFrameIds.size && !(window.WandSelect && WandSelect.on)));      // in "Gestalten" a picture, too, and a sofa
 WandRoomPage.railOn = () => _rpIs('rail') && WandRail.isRail(state);
 WandRoomPage.picked = () => !!WandRoomPage.thing() || WandRoomPage.railOn() || WandRoomPage.stairsOn();
 WandRoomPage.chooseRail = function () {
-if (!WandRoomPage.on || !WandRail.isRail(state)) return;
+if (!(WandRoomPage.on || WandRoomPage.hosts()) || !WandRail.isRail(state)) return;
 _rpChoose('rail');
 };
 function _rpChoose(what) {
+if (!WandRoomPage.on) {                                                     // on the wall of "Gestalten": what was chosen there is let go of first
+if (WandRoomPage.guest()) WandRoomPage.take();
+if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
+}
 _rpPicked = { what, wall: state.activeWallId };                             // first, so "Fokus" goes on to it and does not end in between
 if (getEditMode() === 'zones') setEditMode('frames');
 WandRoomPage.draw(); render();
 }
 function _rpUnpick() {
 const own = !!_rpPicked;
+if (own && WandRoomPage.guest()) WandRoomPage.take();                       // a figure half typed counts, as with a window (setEditMode)
 if (state.zoneDrag && (own || state.zoneDrag.pull)) cancelZoneDrag();
 _rpPicked = null;
 if (getEditMode() === 'zones') setEditMode('frames'); else if (own) { WandRoomPage.draw(); render(); }
 }
 WandRoomPage.unpick = _rpUnpick;
+WandRoomPage.forget = () => { const had = !WandRoomPage.on && !!_rpPicked; if (had) _rpPicked = null; return had; };
 function _rpHang(to) { state.wall.hanging = { ...WandRail.kept(state.wall.hanging), ...to }; _commitZones(); }
 const _rpRailY = cm => Math.max(0, Math.min(state.wall.height - 10, Math.round(cm * 10) / 10));
 function _rpRailStep(by) {
@@ -288,7 +294,7 @@ const pt = getSvgPoint(e), y = WandRail.get(state).railYCm;
 e.preventDefault();
 if (WandRoomPage.railOn() && !WandRoomPage.held('rail')) state.zoneDrag = { rail: true, start: toWall(pt.x, pt.y), orig: y, moved: false };
 else state.zonePress = { rail: true, held: WandRoomPage.railOn(), x: e.clientX, y: e.clientY };
-return true;
+return WandRoomPage.on || WandRoomPage.railOn() || _zoneFinger();      // in "Gestalten" a pull with the mouse from here still draws the frame around pictures
 };
 WandRoomPage.railMove = function (e) {
 const d = state.zoneDrag, pt = getSvgPoint(e), dy = toWall(pt.x, pt.y).y - d.start.y;
@@ -329,7 +335,7 @@ return `${on && window.WandGlow ? WandGlow.thing({ x: a.x, y: a.y - 2, w, h: 4 }
 };
 const _RP_STAIRS = 'wall-stairs';            // what their place in the order of Tab is called
 WandRoomPage.stairsOn = () => _rpIs('stairs') && WandStairs.on();
-WandRoomPage.chooseStairs = function () { if (WandRoomPage.on && WandStairs.on()) _rpChoose('stairs'); };
+WandRoomPage.chooseStairs = function () { if ((WandRoomPage.on || WandRoomPage.hosts()) && WandStairs.on()) _rpChoose('stairs'); };
 function _rpStairsShape() {
 const s = WandStairs.shape(state.wall);
 if (!s) return null;
@@ -348,7 +354,7 @@ const pt = getSvgPoint(e), { startXcm, endXcm } = state.wall.staircase;
 e.preventDefault();
 if (WandRoomPage.stairsOn() && !WandRoomPage.held('stairs')) state.zoneDrag = { stairs: true, start: toWall(pt.x, pt.y), orig: { startXcm, endXcm }, moved: false };
 else state.zonePress = { stairs: true, held: WandRoomPage.stairsOn(), x: e.clientX, y: e.clientY };
-return true;
+return WandRoomPage.on || WandRoomPage.stairsOn() || _zoneFinger();
 };
 function _rpStairsShift(orig, by) {
 const left = Math.min(orig.startXcm, orig.endXcm), end = Math.max(0, left, state.wall.width - Math.abs(orig.endXcm - orig.startXcm)), to = Math.max(0, Math.min(end, Math.round((left + by) * 10) / 10));
@@ -906,7 +912,7 @@ const s = _rpSum;
 clearTimeout(_rpSumTimer);
 if (_rpHold && !on) { clearTimeout(_rpHold.timer); if (_rpHold.n) _rpNoClick(); _rpHold = null; }
 _rpSum = null;
-if (!s || !WandRoomPage.on || s.wall !== state.activeWallId || (s.what === 'rail' && !WandRail.isRail(state))) return true;
+if (!s || !WandRoomPage.live() || s.wall !== state.activeWallId || (s.what === 'rail' && !WandRail.isRail(state))) return true;
 if (s.cm !== s.was) return _RP_PM[s.what].done(s.cm, s.was);
 _RP_PM[s.what].show(s.was);
 updateUndoRedoButtons();
@@ -1151,9 +1157,13 @@ if (WandProjects._opened !== _rpOpened) for (const q of Object.values(_rpFresh))
 _rpProject = project; _rpOpened = WandProjects._opened;
 }
 function _rpGuest() {
-const z = WandRoomPage.thing(), b = document.body.dataset, pane = _rpEl('room-pane-ein');
+if (!WandRoomPage.railOn() && !WandRoomPage.stairsOn()) {                     // as in the room: a picture was chosen after it, another wall is open, or a step back took it away
+_rpPicked = null;
+if (state.zoneDrag && (state.zoneDrag.rail || state.zoneDrag.stairs)) state.zoneDrag = null;
+}
+const z = WandRoomPage.thing(), it = z ? z.id : _rpPicked && { rail: _RP_RAIL, stairs: _RP_STAIRS }[_rpPicked.what], b = document.body.dataset, pane = _rpEl('room-pane-ein');
 if (!pane) return;
-if (!z) {
+if (!it) {
 if (!('gast' in b)) return;
 delete b.gast;
 _rpWriting = true;                                                        // a field that goes with its thing was not left
@@ -1166,8 +1176,8 @@ return;
 }
 _rpWhose();
 if (!('gast' in b)) { b.gast = ''; if (b.homeSettings) WandFull.settings(false); }      // the page of a sofa that was chosen before
-WandRoomPage.tab = 'ein'; _rpEl('room-page').setAttribute('aria-label', z.label);
-if (z.id !== _rpChosen) { const had = !!_rpChosen; _rpChosen = z.id; if (!_rpStay) WandBlatt.chose(true, had); WandRoomPage.part = 'mass'; WandRoomPage.own = false; _rpEl('room-page').scrollTop = 0; }
+WandRoomPage.tab = 'ein'; _rpEl('room-page').setAttribute('aria-label', z ? z.label : WandRoomPage.railOn() ? 'Schiene' : 'Treppe');
+if (it !== _rpChosen) { const had = !!_rpChosen; _rpChosen = it; if (!_rpStay) WandBlatt.chose(true, had); WandRoomPage.part = 'mass'; WandRoomPage.own = false; _rpEl('room-page').scrollTop = 0; }
 if (state.zoneDrag && state.zoneDrag.moved) { if (!state.zoneDrag.pull) _rpPut('ein'); return; }
 for (const id of Object.keys(_rpHtml)) _rpEl(`room-pane-${id}`).toggleAttribute('data-on', id === 'ein');
 _rpPut('ein');
@@ -1479,6 +1489,7 @@ if (e.target.matches(_RP_STUD) && !e.target.matches('[data-seek]')) WandHome.fie
 if (i && side in WandStuds.draft(i)) { delete WandStuds.draft(i)[side]; const box = _rpEl('room-pane-masse').querySelector('.rp-scroll'); box._html = null; WandRoomPage.draw(); }       // half typed: as it was saved
 if ('defaultValue' in e.target && (e.target.value !== e.target.defaultValue || e.target.dataset.typed)) { e.target.value = e.target.defaultValue; delete e.target.dataset.typed; if (WandRoomUI._sheet) WandRoomUI._sheetChanged(e.target.id); }
 _rpBar(WandRoomPage.tab).focus({ preventScroll: true });
+if (document.activeElement === e.target) { WandBlatt.toPage(); if (document.activeElement === e.target) e.target.blur(); }      // phone and tablet: the title stands in the head of the page, not in here. The field is left with the first press, else no other one ever comes further
 } else if (state.zoneDrag) cancelZoneDrag();
 else if (WandRoomPage.part === 'rule' && !WandRoomPage.column()) { WandRoomPage.showPart('mass'); _rpEl('room-pane-ein').querySelector('[data-part-go="rule"]')?.focus({ preventScroll: true }); }
 else if (WandRoomPage.picked() && WandBlatt.level() === 'page') WandBlatt.back();

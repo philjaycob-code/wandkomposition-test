@@ -5,7 +5,7 @@ WandTouch.LONG_MS = 500;
 (function initTouch() {
 const plan = document.getElementById('wall-svg');
 if (!plan) return;
-const OBJECT = '[data-frame-id], [data-corner], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-room-add], [data-room-seam], [data-room-strip]';
+const OBJECT = '[data-frame-id], [data-corner], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-rail], [data-stairs], [data-room-add], [data-room-seam], [data-room-strip]';
 const ROOM = '[data-room-add], [data-room-seam], [data-room-strip]', inRoom = () => !!window.WandRoomPage && WandRoomPage.on;      // "Dein Raum": pictures and furniture do not react, the chosen built-in thing does
 const inPlan = ROOM + ', [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
@@ -32,11 +32,12 @@ if (window.WandHome && WandHome._sheet) WandHome.tool(null);
 WandSelect.start(); WandSelect.tap(t.target.isConnected ? t.target : plan.querySelector(`[data-frame-id="${CSS.escape(id)}"]`));
 if (navigator.vibrate) navigator.vibrate(12);
 };
-const chosen = () => ({ zone: getEditMode() === 'zones' ? state.ui.selectedZoneId : null, ids: [...state.selectedFrameIds], id: state.selectedFrameId, group: state.selectedGroupId, whole: WandFull.wholeGroup });
+const chosen = () => ({ zone: getEditMode() === 'zones' ? state.ui.selectedZoneId : null, ids: [...state.selectedFrameIds], id: state.selectedFrameId, group: state.selectedGroupId, whole: WandFull.wholeGroup, built: WandRoomPage.railOn() ? 'rail' : WandRoomPage.stairsOn() ? 'stairs' : null });
 const keepChosen = () => {
 const was = before; before = null;
-if (!was || (!was.zone && !was.ids.length) || JSON.stringify(was) === JSON.stringify(chosen())) return;
+if (!was || (!was.zone && !was.built && !was.ids.length) || JSON.stringify(was) === JSON.stringify(chosen())) return;
 if (was.zone) { selectZone(was.zone); return; }
+if (was.built) { if (was.built === 'rail') WandRoomPage.chooseRail(); else WandRoomPage.chooseStairs(); return; }
 if (getEditMode() === 'zones') setEditMode('frames');
 state.selectedFrameIds = new Set(was.ids.filter(getFrame)); state.selectedFrameId = getFrame(was.id) ? was.id : null; state.selectedGroupId = was.group; WandFull.wholeGroup = was.whole;
 refreshUI();

@@ -17,6 +17,7 @@ if (getEditMode() === 'zones') {
 const z = WandZones.list(state).find(q => q.id === (state.ui && state.ui.selectedZoneId));
 return z && (!WandZones.builtIn(z) || (window.WandRoomPage && WandRoomPage.guest())) ? { id: z.id, box: z, zone: true } : null;
 }
+if (window.WandRoomPage && WandRoomPage.guest()) return WandRoomPage.aim();      // the stairs, or the rail, which has nothing to enlarge
 const f = WandCard.frame();
 return f ? { id: f.id, box: f, zone: false } : null;
 };

@@ -131,7 +131,8 @@ else if (q('[data-bi-asset]')) {
 const id = q('[data-bi-asset]').dataset.biAsset;
 if (id !== f.imageAssetId && WandImagePool.applyAssetToFrame(id, f.id)) { refreshUI(); WandImagePool.showUndoToast(`Das Bild ist jetzt in ${WandChecks.called(f)}.`, () => undo(), 6000); }
 } else if (q('[data-bi-group]')) { B.close(); WandFull.groupPress(); }
-else if (q('[data-bi-details]')) P.details();
+else if (q('[data-bi-tied]')) selectEntireDistanceCluster();
+else if (q('[data-bi-tied-group]')) saveDistanceClusterAsGroup();
 }
 function typed(e) {
 const i = e.target, f = frame();
@@ -147,27 +148,24 @@ setFigure(f, key, WandUnits.getInputValueOr(i, NaN));
 if (i.isConnected) back();                                      // refused, or the same: the figure in force again
 }
 card.addEventListener('click', clicked); card.addEventListener('change', typed);
-P.details = function () {
-B.drop(true); B.go('bild/groesse');
-WandCard._exact = true; WandCard.update(); B.sync();
-};
 const plain = document.createElement('div');
 plain.className = 'bi';
 plain.innerHTML = `<div class="bi-row">${ic('edit')}<span>Name</span><b data-mn-name></b></div><div></div>`;
 plain.addEventListener('click', clicked); plain.addEventListener('change', typed);
-const SEL = { Umbenennen: '#mn-box #hc-name', Sperren: '#mn-box [data-bi-lock]', Rahmentyp: '#bi-type', Tiefe: '#bi-depth', Gewicht: '#bi-weight', 'Ganze Gruppe': '#mn-box [data-bi-group]' };
+const SEL = { Umbenennen: '#mn-box #hc-name', Sperren: '#mn-box [data-bi-lock]', Rahmentyp: '#bi-type', Tiefe: '#bi-depth', Gewicht: '#bi-weight', 'Ganze Gruppe': '#mn-box [data-bi-group]', 'Verbundene auswählen': '#mn-box [data-bi-tied]', Nagel: '#mn-box .is-nail' };
 P.general = {
 sel: word => SEL[word] || '',
 node() { plain.querySelector('[data-mn-name]').append(byId('hc-name')); this.draw(); return plain; },
 draw() {
-const f = frame(), paper = f && WandKind.of(f) === 'poster', a = document.activeElement;
+const f = frame(), paper = f && WandKind.of(f) === 'poster', a = document.activeElement, tied = f && frameHasDistanceRule(f.id) ? getDistanceClusterForFrame(f.id) : [];
 if (!f || (plain.contains(a) && a.id !== 'hc-name' && a.matches('input') && a.value !== a.defaultValue)) return;      // a figure half typed stays
 const types = [...byId('fe-type').options].map(o => `<option value="${escHtml(o.value)}"${o.value === (f.frameTypeId || '') ? ' selected' : ''}>${escHtml(o.textContent)}</option>`).join('');
 write(plain.lastElementChild, toggle('data-key="lock" data-bi-lock', 'Sperren', f.locked, 'lock')
-+ (paper ? '' : `<label class="bi-row">${ic('sheets')}<span>Rahmentyp</span><select id="bi-type" data-key="type" aria-label="Rahmentyp">${types}</select></label>${figure('depth', 'Tiefe', 'Tiefe', WandKind.depth(f), { lo: 0.5, hi: WandBack.MAX_DEPTH, sign: 'leinwand', id: 'bi-depth' })}
-          <label class="bi-row">${ic('weight')}<span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg).replace('.', ',') : ''}"><small>kg</small></b></label>`)
++ `<label class="bi-row">${ic('sheets')}<span>Rahmentyp</span><select id="bi-type" data-key="type" aria-label="Rahmentyp">${types}</select></label>${paper ? '' : figure('depth', 'Tiefe', 'Tiefe', WandKind.depth(f), { lo: 0.5, hi: WandBack.MAX_DEPTH, sign: 'leinwand', id: 'bi-depth' })}
+          <label class="bi-row">${ic('weight')}<span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg).replace('.', ',') : ''}"><small>kg</small></b></label>`
 + (getGroupForFrame(f.id) ? `<button type="button" class="bi-row" data-key="group" data-bi-group>${ic('group')}<span>Ganze Gruppe</span></button>` : '')
-+ `<button type="button" class="bi-row" data-key="details" data-bi-details data-mn-lead>${ic('settings')}<span>Details</span></button>`);
++ (tied.length < 2 ? '' : `<button type="button" class="bi-row" data-key="tied" data-bi-tied>${ic('fixed')}<span>Verbundene auswählen</span><small>${tied.length}</small></button>${tied.some(id => getGroupForFrame(id)) ? '' : `<button type="button" class="bi-row" data-key="tied-group" data-bi-tied-group>${ic('group')}<span>Als Gruppe speichern</span></button>`}`)
++ `<div class="bi-row is-nail">${ic('drill-card')}<div><span>Nagel an der Wand</span>${byId('fe-drill-info').innerHTML}</div></div>`);
 },
 };
 const behind = document.createElement('div'), pane = byId('hc-pane-haengen');
