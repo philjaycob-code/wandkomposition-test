@@ -81,6 +81,7 @@ Breite und Höhe ; b71 ; n:180 cm ; gruppe grösse
 Bild dazunehmen ; b70 ; a ; hinzufügen entfernen`],
 'moebel': ['Möbel', 'Direkt', `
 Fokus ; r47 ; a ; gross zeigen
+Kopie ; neu ; a ; duplizieren verdoppeln
 Löschen ; r46 ; a ; entfernen`],
 'moebel/groesse': ['Möbel', 'Grösse', `
 Breite ; r44 ; n:210 cm ; sofa breit
@@ -101,6 +102,7 @@ Bis zum Boden ; r45 ; n:0 cm ; hängend
 Luft bis zum Bild ; r45 ; n:15 cm ; bildabstand`],
 'einbau': ['Fenster, Tür und mehr', 'Direkt', `
 Fokus ; r27 ; a ; gross zeigen
+Kopie ; neu ; a ; duplizieren verdoppeln
 Löschen ; r25 ; a ; entfernen`],
 'einbau/groesse': ['Fenster, Tür und mehr', 'Grösse', `
 Breite ; r25 ; n:90 cm ; fensterbreite

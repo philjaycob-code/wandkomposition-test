@@ -88,6 +88,18 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 #kante span{font-size:14px;color:#4b534d}
 #leer3{position:absolute;z-index:5;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;opacity:0;visibility:hidden;transition:opacity 200ms ease,visibility 200ms}
 .d3 #leer3{opacity:1;visibility:visible}
+/* Schnellmenü am Objekt */
+#schnell{position:absolute;z-index:4;left:0;top:0;height:54px;padding:3px;display:flex;background:var(--desk);color:var(--ink);border-radius:17px;corner-shape:superellipse(1.6);box-shadow:0 1px 2px #0002,0 10px 24px -8px #0007;visibility:hidden;opacity:0;scale:.96;transition:opacity 120ms ease,scale 120ms var(--out),visibility 0s 120ms}
+#schnell[data-auf]{visibility:visible;opacity:1;scale:1;transition:opacity 160ms ease,scale 180ms var(--out)}
+#schnell button{width:var(--sw,54px);height:48px;display:grid;place-content:center;justify-items:center;gap:3px;font-size:12px;letter-spacing:-.01em;border-radius:14px;corner-shape:superellipse(1.6)}
+#schnell .icon{color:var(--pick)}
+#schnell [aria-pressed=true]{background:var(--on)}
+#schnell .rot,#schnell .rot .icon{color:#b3341a}.t[data-ton=blau] #schnell .rot,.t[data-ton=blau] #schnell .rot .icon{color:#ffb4a2}
+#schnell .offen{color:var(--ink)}#schnell .offen .icon{color:#141a16;background:#ffc93c;border-radius:50%;width:22px;height:22px;padding:3px;margin:-1px}
+.warnt{position:absolute;z-index:2;transform:translate(-100%,0);width:var(--wz,20px);height:var(--wz,20px);display:grid;place-items:center;border-radius:50%;background:#ffc93c;color:#141a16;box-shadow:0 0 10px 3px #ffc93c73}
+.warnt .icon{width:66%;height:66%}
+#schnell.knapp{height:50px}#schnell.knapp button{width:44px;height:44px}#schnell.knapp button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(hover:hover) and (pointer:fine){#schnell button:hover{background:var(--chip)}#schnell [aria-pressed=true]:hover{background:var(--on)}}
 /* Blatt */
 #blatt{position:absolute;z-index:5;background:var(--desk);color:var(--ink);transform:translateY(calc(100% + 80px));visibility:hidden;transition:transform 460ms var(--drawer),visibility 0s 460ms;border-radius:22px 22px 0 0;corner-shape:superellipse(1.6);box-shadow:0 -10px 26px -18px #0006;display:flex;flex-direction:column}
 #blatt[data-auf]{visibility:visible;transition:transform 460ms var(--drawer),visibility 0s}
@@ -162,6 +174,7 @@ h3{margin:18px 0 0;font-size:14px;font-weight:600;color:var(--pick)}.s>h3:first-
 #meldung{position:absolute;z-index:8;left:50%;top:calc(60px + env(safe-area-inset-top));max-width:calc(100% - 32px);height:46px;padding:0 6px 0 16px;display:flex;align-items:center;gap:6px;background:#141a16;color:#f3eee1;border-radius:14px;corner-shape:superellipse(1.6);transform:translate(-50%,-12px);opacity:0;visibility:hidden;transition:opacity 200ms ease,transform 240ms var(--out),visibility 0s 240ms}
 #meldung[data-auf]{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity 200ms ease,transform 240ms var(--out)}
 #meldung span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#meldung button{height:44px;padding:0 12px;font-weight:600;color:#f08bb4}#meldung button[hidden]+*{}#meldung:has(button[hidden]){padding-right:16px}
+#app:has(#schnell[data-auf]) #meldung{top:calc(3px + env(safe-area-inset-top))}
 /* Zeichen beim Warten */
 #zeichen{position:absolute;z-index:8;width:84px;height:84px;margin:-42px;border-radius:19px;corner-shape:superellipse(1.6);background:#12472f;box-shadow:0 14px 34px -8px #0007;opacity:0;visibility:hidden;scale:.95;transition:opacity 220ms ease,scale 220ms var(--out),visibility 0s 220ms}
 #zeichen[data-auf]{opacity:1;visibility:visible;scale:1;transition:opacity 220ms ease,scale 220ms var(--out)}
@@ -178,10 +191,12 @@ h3{margin:18px 0 0;font-size:14px;font-weight:600;color:var(--pick)}.s>h3:first-
 .breit #griff::before{display:none}.breit .kachel{font-size:13px}@media(max-width:1100px){.breit .kachel{font-size:12.5px;letter-spacing:-.02em}.breit .s{padding-left:12px;padding-right:12px}.breit .kacheln{gap:7px}.breit .quer{margin:0 -12px;padding:2px 12px}}.breit #stapel{flex-wrap:wrap;align-content:flex-start;max-height:calc(100% - 60px);overflow:auto;gap:16px 12px}
 .breit #kante{background:#cccac4}
 @media(max-height:430px){.breit #stapel{flex-wrap:nowrap}.breit #leiste .m{flex-basis:62px}.breit #griff{height:46px;padding-top:2px}}
-@media(prefers-reduced-motion:reduce){#raum,#blatt,#blatt[data-auf],#finden,#meldung,.schalter::after{transition-property:opacity,visibility;transition-duration:160ms}button:active{scale:1}#plus .icon{transition:none}}
+@media(prefers-reduced-motion:reduce){#schnell,#schnell[data-auf]{scale:1;transition-property:opacity,visibility}#raum,#blatt,#blatt[data-auf],#finden,#meldung,.schalter::after{transition-property:opacity,visibility;transition-duration:160ms}button:active{scale:1}#plus .icon{transition:none}}
+.warnt.fest{background:var(--desk);color:var(--ink);box-shadow:0 1px 4px #0003}
 </style></head>
 <body><div id="app" class="t" data-ton="papier">
 <div id="buehne"><div id="raum"><div id="seite"></div><div id="boden" data-b="Parkett"></div><div id="wand" aria-label="Wand A"></div><div id="masse"></div></div></div>
+<div id="schnell" role="toolbar"></div>
 <button id="nachbar"></button>
 <div id="ruhe"><div id="stapel" aria-label="Noch nicht aufgehängt"></div><div id="kante"><button class="pille" data-go="wand"></button><button class="pille" data-tun="3d"></button></div></div>
 <div id="leer3"><button class="pille" data-tun="umschauen">Umschauen</button><button class="pille" data-tun="2d"></button></div>
