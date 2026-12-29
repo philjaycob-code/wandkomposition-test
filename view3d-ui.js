@@ -291,7 +291,7 @@ _w3SignTimer = setTimeout(() => { el.hidden = true; still(); }, WandFeel.ms('nor
 Wand3D.signPlace = function () {
 const el = document.getElementById('load-sign'), i = el && !el.hidden && window.WandFull && WandFull.insets(true);
 if (!i) return;
-const w = document.getElementById('svg-wrapper'), size = el.offsetHeight, end = w.clientHeight - i.bottom + (WandFull.task(true) ? 0 : WandFull.taskRoom()) + 8, floor = Math.max(i.top, toSvg(0, state.wall.height).y), room = end - floor;
+const w = document.getElementById('svg-wrapper'), size = el.offsetHeight, low = window.WandBoden && WandBoden.low ? WandBoden.low() : null, end = low == null ? w.clientHeight - i.bottom + (WandFull.task(true) ? 0 : WandFull.taskRoom()) + 8 : low - w.getBoundingClientRect().top - 4, floor = Math.max(i.top, toSvg(0, state.wall.height).y), room = end - floor;
 el.style.left = `${Math.round(i.left + (w.clientWidth - i.left - i.right - size) / 2)}px`;
 el.style.top = `${Math.round(Math.max(i.top, room >= size + 8 ? floor + (room - size) / 2 : end - size - 4))}px`;
 };

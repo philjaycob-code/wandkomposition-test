@@ -1,7 +1,7 @@
 window.WandFind = window.WandFind || {};
 WandFind.PLACES = {
 'bild': ['Bild', ''], 'bild/tauschen': ['Bild', 'Tauschen'], 'bild/rahmen': ['Bild', 'Rahmen'], 'bild/groesse': ['Bild', 'Grösse'], 'bild/lage': ['Bild', 'Lage'], 'bild/regeln': ['Bild', 'Zwei Regeln'], 'bild/rueckseite': ['Bild', 'Rückseite'],
-'mehrere': ['Mehrere Bilder', ''], 'mehrere/ausrichten': ['Mehrere Bilder', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere Bilder', 'Verteilen'], 'mehrere/abstand': ['Mehrere Bilder', 'Abstand'], 'mehrere/gruppe': ['Mehrere Bilder', 'Gruppe'],
+'mehrere': ['Mehrere Bilder', ''], 'mehrere/ausrichten': ['Mehrere Bilder', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere Bilder', 'Verteilen'], 'mehrere/abstand': ['Mehrere Bilder', 'Abstand'], 'mehrere/gruppe': ['Mehrere Bilder', 'Gruppe'], 'mehrere/mehr': ['Mehrere Bilder', 'Ort und Typ'],
 'moebel': ['Möbel', ''], 'moebel/groesse': ['Möbel', 'Grösse'], 'moebel/modell': ['Möbel', 'Modell'], 'moebel/farbe': ['Möbel', 'Farbe'], 'moebel/lage': ['Möbel', 'Lage'],
 'einbau': ['Fenster, Tür und mehr', ''], 'einbau/groesse': ['Fenster, Tür und mehr', 'Grösse'], 'einbau/lage': ['Fenster, Tür und mehr', 'Lage'], 'einbau/form': ['Fenster, Tür und mehr', 'Form'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Farbe'], 'einbau/leitung': ['Fenster, Tür und mehr', 'Leitung'],
 'plus': ['Neu an die Wand', ''], 'plus/bilder': ['Neu an die Wand', 'Bilder'], 'plus/museum': ['Neu an die Wand', 'Museum'], 'plus/rahmen': ['Neu an die Wand', 'Rahmen'], 'plus/typ': ['Neu an die Wand', 'Rahmentyp'], 'plus/poster': ['Neu an die Wand', 'Poster'], 'plus/leinwand': ['Neu an die Wand', 'Leinwand'], 'plus/moebel': ['Neu an die Wand', 'Möbel'], 'plus/einbauen': ['Neu an die Wand', 'Einbauen'], 'plus/vorlagen': ['Neu an die Wand', 'Vorlagen'],
@@ -73,7 +73,7 @@ list.scrollTop = 0;
 if (matchMedia('(pointer: fine)').matches) input.focus();      // on a phone the keyboard would cover what is asked most
 };
 F.close = () => { page.style.display = 'none'; };
-F.clear = () => {
+F.clear = keeps => {
 if ($('#home-first')) WandFirst.close();
 $('#wand-ask')?._answer('cancel');
 if ($('#warn-page')) $('#warn-page').close();
@@ -85,14 +85,15 @@ WandHome.dotsShut();
 closeContextMenu(); closeFloatingMenus(); closeNudgeModal();
 if (window.WandTour && WandTour.running()) WandTour.stop();
 if ($('#home-ready')) WandReady.close();
-if (WandRoomPage.on && WandRoomPage.picked() && WandRoomPage.take() !== false) WandRoomPage.unpick();
+if (!keeps && WandRoomPage.on && WandRoomPage.picked() && WandRoomPage.take() !== false) WandRoomPage.unpick();
+if (window.WandBlatt) WandBlatt.rest();
 WandImagePool._toastDismiss();
 };
 let turn = 0;
 F.go = async key => {
 const r = F.rows().find(q => q.key === key), mine = ++turn;
 if (!r) return null;
-F.close(); F.clear();
+F.close(); F.clear(/^einbau/.test(key));                     // a row of the chosen window or door is about that one
 const el = await r.go();
 if (mine !== turn) return el;                                // another one was asked for meanwhile
 if (el) glow(el);

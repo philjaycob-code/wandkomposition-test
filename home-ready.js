@@ -126,7 +126,7 @@ if (h.i.kind) { selectZone(h.i.id); WandCard.toSlope('#inspector-empty-zone'); r
 setEditMode('frames'); selectFrame(h.i.id);
 if (h.by === 'slope' && WandCard.toSlope()) return;        // one press puts it right, as from the plan
 const at = document.getElementById('hc-left');
-if (at) { WandCard.reveal(at); document.getElementById('hc-tab-lage')?.focus({ preventScroll: true }); }
+if (at) { WandCard.reveal(at); WandBlatt.toPage(); }
 if (h.whole) { state.view.userAdjusted = true; bringIntoView([h.i]); }      // "Ganz" shows the wall only
 };
 WandReady.ask = function () {

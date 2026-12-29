@@ -30,6 +30,12 @@ if (!g) return;
 const id = g.dataset.frameId, now = WandSelect.ids();
 _wsSet(now.includes(id) ? now.filter(x => x !== id) : [...now, id]);
 };
+WandSelect.follow = function () {
+const now = WandSelect.ids().map(getFrame).map(f => f.id + !!f.locked).join();
+if (now === WandSelect._seen) return;
+WandSelect._seen = now;
+WandSelect._bar();
+};
 WandSelect.rect = function (a, b) {
 const r = { left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) };
 const hit = [...document.querySelectorAll('#wall-svg [data-frame-id]')].filter(g => {
@@ -84,7 +90,7 @@ WandSelect.act = function (what) {
 const n = WandSelect.ids().length;
 if (what === 'all') return _wsSet(state.frames.map(f => f.id));
 if (what === 'done') return WandSelect.stop();
-if (n < 2 && what !== 'delete') return showRuleToast('Dafür braucht es mindestens zwei Bilder.');
+if (n < 2 && !['delete', 'copy', 'lock'].includes(what)) return showRuleToast('Dafür braucht es mindestens zwei Bilder.');
 if (what === 'align') {
 const m = document.getElementById('home-select-align'); m.hidden = !m.hidden;
 document.querySelector('[data-select="align"]').setAttribute('aria-expanded', String(!m.hidden));
@@ -98,6 +104,9 @@ return distributeSelectedFramesOnce(wide ? 'h' : 'v');
 }
 if (what === 'size') return WandSelect.sameSize();
 if (what === 'group') { createGroupFromSelection(); return WandSelect._bar(); }
+if (what === 'gap') return WandBlatt.go('mehrere/abstand');               // its page in the one sheet, over the card
+if (what === 'copy') return duplicateSelectedFrames();
+if (what === 'lock') return toggleSelectedFramesLocked();
 if (what === 'delete') { if (!n) return; deleteSelectedFrames(); return _wsSet([]); }
 };
 WandSelect._place = function () {
@@ -115,6 +124,7 @@ if (!bar) return;
 const n = WandSelect.ids().length;
 bar.querySelector('.hs-count').textContent = n ? `${n} ausgewählt` : 'Bilder antippen';
 for (const b of bar.querySelectorAll('[data-select]')) if (!['all', 'done'].includes(b.dataset.select)) b.disabled = !n;
+bar.querySelector('[data-select="lock"]').setAttribute('aria-pressed', String(n > 0 && getSelectedFrames().every(f => f.locked)));
 WandSelect._place(); requestAnimationFrame(WandSelect._place);
 };
 (function initSelect() {
@@ -131,7 +141,7 @@ zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? Wa
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
 bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>
-    <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich', 'fit'], ['group', 'Gruppe', 'grid'], ['delete', 'Löschen', 'trash']]
+    <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich', 'fit'], ['group', 'Gruppe', 'grid'], ['gap', 'Abstand', 'fixed'], ['copy', 'Kopie', 'copy'], ['lock', 'Sperren', 'lock'], ['delete', 'Löschen', 'trash']]
 .map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'size' ? ' aria-label="Gleich gross" title="Gleich gross"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
     <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i, name]) => `<button type="button" data-sel-align="${k}" aria-label="${name}" title="${name}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;
 document.body.append(bar);

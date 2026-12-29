@@ -290,7 +290,7 @@ if (_wb.name._t !== t) { _wb.name._t = t; _wb.name.innerHTML = `<span>${t}</span
 WandBack.sync = function () {
 const card = document.getElementById('home-card'); if (!card) return;
 const f = WandCard.frame(), b = document.body.dataset;
-if (!f || WandCard.tab !== 'haengen' || WandHome.view() !== 'picture' || (window.WandRoomPage && WandRoomPage.on) || (window.Wand3D && Wand3D.active) || (window.WandHangMode && WandHangMode.on()) || !(WandFull.wide() || b.homeSettings === 'open')) WandBack.want = false;
+if (!f || WandCard.tab !== 'haengen' || WandHome.view() !== 'picture' || (window.WandRoomPage && WandRoomPage.on) || (window.Wand3D && Wand3D.active) || (window.WandHangMode && WandHangMode.on()) || b.homeSettings !== 'open') WandBack.want = false;
 if (!f || WandBack._of !== f.id) { WandBack._of = f ? f.id : null; WandBack.sel = null; }
 if (!WandBack.want || WandKind.of(f) === 'poster' || !(WandBack.has(f) || WandCard.sub.haengen === 'tiefe')) return _wbClose();
 if (_wb && _wb.f.id !== f.id) { const old = _wb; _wb = null; old.el.dataset.gone = 'over'; setTimeout(() => old.el.remove(), 260); }
@@ -323,7 +323,7 @@ if (still || !state.frames.includes(f) || (window.Wand3D && Wand3D.active)) { el
 el.dataset.gone = 'back'; pic.style.transform = _wbPose(_wbOnWall(f)); _wb = null;
 setTimeout(() => el.remove(), 480);
 }
-WandBack.close = function () { WandBack.want = false; WandBack.sel = null; if (WandFull.wide()) WandBack.sync(); else WandFull.settings(false); WandCard.update(); };
+WandBack.close = function () { WandBack.want = false; WandBack.sel = null; WandFull.settings(false); WandBack.sync(); WandCard.update(); };
 function _wbDown(e) {
 if (!_wb || e.button || e.target.closest('.hb-name') || _wb.held) return;      // one finger sets a hanger; a second one, or the heel of the hand, does nothing
 const f = _wb.f, r = _wb.pic.querySelector('.hb-back').getBoundingClientRect(), out = 24, side = _wb.side;
@@ -423,7 +423,7 @@ pts[i] = { x: cut(pts[i].x - d[0], f.width), y: cut(pts[i].y + d[1], f.height) }
 if (pts.length === 1 && !known[i].x) pts[0].x = _wbBeside(f, pts[0].x);
 WandBack._of = f.id; WandBack.sel = i; _wbWrite(f, pts, known);
 }
-} else if (['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && !e.target.closest('input, #home-card, .hc-tabs')) e.stopPropagation();      // the wall behind it gets no keys
+} else if (['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && !e.target.closest('input, #home-card, #blatt')) e.stopPropagation();      // the wall behind it gets no keys
 }, true);
 const again = () => { if (_wb || WandBack.want) WandBack.sync(); };
 new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['data-home-settings', 'data-home-view', 'data-home-bar', 'data-room', 'data-3d'] });

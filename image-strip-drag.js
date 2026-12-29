@@ -6,7 +6,7 @@ if (e.target.closest('.image-asset-star, .image-asset-stars')) {
 e.preventDefault();
 return;
 }
-const card = e.target.closest('.image-asset-card');
+const card = e.target.closest('.image-asset-card, .bo-pic');      // .bo-pic: a picture on the floor (home-boden.js)
 if (!card) return;
 e.dataTransfer.effectAllowed = 'copy';
 try { e.dataTransfer.setData('application/x-wand-asset-id', card.dataset.assetId); } catch {}

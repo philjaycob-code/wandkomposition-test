@@ -3,10 +3,10 @@ WandTour.STEPS = [
 { text: 'Zieh ein Bild an eine andere Stelle.', target: () => document.querySelector('#wall-svg [data-frame-id]'),
 mark: () => state.frames.map(f => `${f.id}:${f.x.toFixed(1)}:${f.y.toFixed(1)}`).join('|'),
 done: (now, before) => now !== before && !state.drag },
-{ text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('[data-home="furniture"]'), home: true,      // a radiator, fireplace or basin is part of the room
+{ text: 'Stell ein Möbel unter die Bilder.', target: () => document.querySelector('#btn-plus') || document.querySelector('[data-home="tool:furniture"]'), home: true,      // a radiator, fireplace or basin is part of the room
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture' && !WandZones.builtIn(z)).length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Messen» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe' : '#room-tab-wand'), home: true,
+{ text: 'Tipp auf «Messen» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandBlatt.level() !== 'page' ? '#room-tab-wand' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe' : `#room-pane-${WandRoomPage.tab} .bl-back`), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];
@@ -65,7 +65,11 @@ let x = stage.left + (stage.width - w) / 2, y = stage.top + 64;
 if (r && r.width) {
 if (r.right < stage.left) { x = r.right + 14; y = r.top + r.height / 2 - h / 2; }
 else { x = r.left + r.width / 2 - w / 2; y = r.bottom + 14; }
-const page = WandRoomPage.on ? document.getElementById('room-page').getBoundingClientRect() : null;
+if (t.closest('#home-dock')) {                       // a place in the bar: beside it, or above it and above what stands on the floor
+const bar = document.getElementById('home-dock').getBoundingClientRect(), low = window.WandBoden && WandBoden.low ? WandBoden.low() : null;
+if (WandFull.sideways()) { x = (WandBoden.column() ?? bar.left) - w - 14; y = r.top + r.height / 2 - h / 2; } else y = (low ?? bar.top) - h - 8;
+}
+const page = WandRoomPage.on ? [document.getElementById('room-page'), document.getElementById('blatt')].map(e => e.getBoundingClientRect()).find(q => q.width) : null;
 if (page && page.width) { if (WandRoomPage.column()) { x = page.left - w - 14; y = page.top + 14; } else y = page.top - h - 14; }
 }
 el.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, x))}px`;

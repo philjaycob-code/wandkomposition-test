@@ -4,7 +4,7 @@ WandPoolDrag.HOLD_MS = 350;       // or held this long without moving
 (function initPoolDrag() {
 const pool = document.getElementById('image-strip');
 if (!pool || !(window.WandHome && WandHome.on())) return;
-let press = null, drag = null, held = null;
+let press = null, drag = null, held = null, from = pool;      // from: where the picture was taken
 const frameAt = (x, y) => {
 const el = document.elementFromPoint(x, y);
 return el && el.closest && el.closest('#wall-svg [data-frame-id]');
@@ -38,7 +38,7 @@ if (!drag) return;
 const d = drag; drag = null;
 d.ghost.remove(); hover(null);
 document.body.classList.remove('wand-asset-dragging');
-pool._wandSwallowClick = true; setTimeout(() => { pool._wandSwallowClick = false; }, 0);
+const src = from; src._wandSwallowClick = true; setTimeout(() => { src._wandSwallowClick = false; }, 0);
 if (cancel) return;
 const g = frameAt(x, y);
 if (g) {
@@ -53,19 +53,25 @@ const r = document.getElementById('wall-svg').getBoundingClientRect();
 WandHang.one(d.id, { at: toWall(x - r.left, y - r.top) });
 }
 }
-pool.addEventListener('pointerdown', e => {
+WandPoolDrag.bind = (root, sel, across = () => false) => {
+root.addEventListener('pointerdown', e => {
 if (e.pointerType !== 'touch' || drag) return;
-const card = e.target.closest('.image-asset-card');
-if (!card || e.target.closest('.image-asset-star, .image-asset-hang, button')) return;
-press = { card, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId };
+const card = e.target.closest(sel);
+if (!card || e.target.closest('.image-asset-star, .image-asset-hang, button:not(.bo-pic)')) return;
+from = root;
+press = { card, across: across(), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId };
 card.draggable = false; held = card;                       // the browser's own drag would take the long press
 press.timer = setTimeout(() => { if (press && !drag) begin(press); }, WandPoolDrag.HOLD_MS);
 });
+root.addEventListener('click', e => { if (root._wandSwallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+};
+WandPoolDrag.bind(pool, '.image-asset-card');
 addEventListener('pointermove', e => {
 if (!press || e.pointerId !== press.id) return;
 press.x = e.clientX; press.y = e.clientY;
 if (drag) { e.preventDefault(); move(e.clientX, e.clientY); return; }
-const dx = Math.abs(e.clientX - press.x0), dy = Math.abs(e.clientY - press.y0);
+let dx = Math.abs(e.clientX - press.x0), dy = Math.abs(e.clientY - press.y0);
+if (press.across) [dx, dy] = [dy, dx];
 if (dy > WandPoolDrag.MOVE_PX && dy > dx) { clearTimeout(press.timer); press = null; return; }      // the list scrolls
 if (dx > WandPoolDrag.MOVE_PX && dx > dy) { clearTimeout(press.timer); begin(press); }
 }, { passive: false });
@@ -73,5 +79,4 @@ addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (held && e.pointerType === 'touch') { held.draggable = true; held = null; } });      // the card stays the same element: a mouse can drag it again
 addEventListener('pointerup', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, false); });
 addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) end(e.clientX, e.clientY, true); });
-pool.addEventListener('click', e => { if (pool._wandSwallowClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();

@@ -38,7 +38,7 @@ const half = _waDrag();
 if (field && !half) _waTake(field === 'all');
 if (WandProjects.hasUnsavedChanges()) _waSave(false, half);
 };
-const _WA_FIGURES = '#home-wall-width, #home-wall-height, #home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
+const _WA_FIGURES = '#home-size-all, #ready-width, #hc-drop, #hc-side, #studs-next, #hang-mode [data-hang-field]';
 const _waCovered = i => (!!window.WandRoomPage && WandRoomPage.on && !i.closest('#room-page'))
 || [window.WandDialogs && WandDialogs.top(), document.querySelector('#hang-mode:not([data-gone])')].some(o => o && !o.contains(i) && WandDialogs.isOpen(o));
 const _waOpenFigures = () => [...document.querySelectorAll(_WA_FIGURES)].filter(i => i._waTyped && (i.value || i.defaultValue) && i.checkVisibility() && !_waCovered(i));
@@ -153,7 +153,7 @@ if (!b || b.hidden === !failed) return;
 const had = document.activeElement === b;
 b.hidden = !failed;
 document.getElementById('save-state-say').textContent = failed ? 'Deine letzten Änderungen sind nicht gespeichert.' : '';
-if (had) document.getElementById('btn-header-more').focus({ preventScroll: true });
+if (had) document.getElementById(document.getElementById('btn-ort') ? 'btn-ort' : 'btn-header-more').focus({ preventScroll: true });
 WandProjects.updateStorageInfo();                                              // the open list says "Voll" exactly as long
 if (window.WandHome && WandHome.fitSign) WandHome.fitSign();                     // beside the idea, or under the header where that is too narrow
 if (window.WandFull) WandFull.task();                                          // the small bar and a message keep clear of it

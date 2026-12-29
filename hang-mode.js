@@ -298,9 +298,9 @@ if (!still) { if (svg) svg.removeAttribute('style'); return; }
 const v = WandFull.fit({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();
 Object.assign(svg.style, { position: 'absolute', maxHeight: 'none', left: `${w.left + v.panX + vb.x * k - o.left}px`, top: `${w.top + v.panY + vb.y * k - o.top}px`, width: `${vb.width * k}px`, height: `${vb.height * k}px` });
 root.style.setProperty('--hm-under', `${Math.round(w.top + v.panY + state.wall.height * k - o.top + 14)}px`);
-root.style.setProperty('--hm-col', `${Math.round(innerWidth - w.left - v.panX - state.wall.width * k - 14)}px`);
+root.style.setProperty('--hm-col', `${Math.round(o.right - w.left - v.panX - state.wall.width * k - 14)}px`);
 }
-const _hmPlaced = () => { const root = _hmRoot(); if (root) _hmPlace(root); };
+const _hmPlaced = () => { const root = _hmRoot(); if (root) { _hmPlace(root); _hmDraw(root); } };
 WandHangMode.render = function (focus) {
 const root = _hmRoot();
 if (!root) return;
@@ -329,7 +329,11 @@ const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHt
 const waits = WandHangMode._waits, it = s.item;
 const go = waits && `<h1>${it ? `Weiter mit ${_hmName(it)}.` : 'Weiter, wo du warst.'}</h1>${_hmFoot(_hmBtn('go-on', 'Weiter', true))}`;
 root.innerHTML = `${done ? '' : `<header class="hm-top">${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${go || `${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}`}</section>`;
+_hmSeat(root);
 _hmPlace(root);
+_hmDraw(root);
+_hmRoomy(root);
+_hmCramped(root);
 const svg = root.querySelector('.hm-svg');
 if (svg && from && from.width && WandFeel.gliding()) {      // from the plan's place to the one for the work, and back
 const now = svg.querySelector('.hm-wall').getBoundingClientRect(), o = svg.getBoundingClientRect(), z = from.width / now.width;
@@ -337,13 +341,53 @@ if (Math.abs(z - 1) > 0.01 || Math.abs(from.top - now.top) > 1 || Math.abs(from.
 }
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
-const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-foot').getBoundingClientRect().top;
+const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-low').getBoundingClientRect().top;
 if (under > 0) body.scrollTop += under;                                    // the two answers of a tapped row, not under the buttons
 body.addEventListener('scroll', _hmMoreBelow, { passive: true }); _hmMoreBelow();
 const field = body.querySelector('input');
-if (field && !same) field.focus({ preventScroll: true });
+if (field && !same) { field.focus({ preventScroll: true }); _hmSeen(field); }
 else if (focus) (root.querySelector(focus) || body.querySelector('.is-main') || root.querySelector('button')).focus({ preventScroll: true });
 };
+function _hmSeat(root) {
+const body = root.querySelector('.hm-body'), foot = body.querySelector('.hm-foot'), all = q => foot.parentElement.querySelectorAll(q);
+if (!foot) return;
+const low = document.createElement('div');
+low.className = 'hm-low';
+foot.before(low);
+low.append(...[...all(':scope > .hm-pair:not(.hm-fig), :scope > p:has(> .hm-link:not([data-hang="hanger-middle"])), :scope > .hm-error'), foot, body.querySelector(':scope > .is-notes')].filter(Boolean));
+}
+function _hmDraw(root) {
+root.style.removeProperty('--hm-draw');
+const svg = root.querySelector('.hm-svg'), body = root.querySelector('.hm-body'), over = body.scrollHeight - body.clientHeight;
+const asks = !!body.querySelector('input');
+if (!svg || over <= 0 || (innerHeight > 800 && !asks)) return;
+const high = svg.getBoundingClientRect().height - over;
+root.style.setProperty('--hm-draw', `${Math.round(asks ? Math.max(84, high) : high >= 150 ? high : innerHeight * 0.28 - 40)}px`);      // a long list scrolls all the same: it does not take more than that
+}
+function _hmSeen(field) {
+const low = field.closest('.hm-body')?.querySelector('.hm-low'), under = low ? field.getBoundingClientRect().bottom + 8 - low.getBoundingClientRect().top : 0;
+if (under > 0) field.closest('.hm-body').scrollTop += under;
+}
+function _hmRoomy(root) {
+const low = root.querySelector('.hm-low'), notes = low && low.querySelector('.is-notes'), tools = root.querySelector('.is-fastener'), where = root.querySelector('.hm-top .hm-where'), top = e => e.getBoundingClientRect().top;
+const last = [...root.querySelectorAll('.hm-body > :is(.hm-item, .hm-fig, h1)')].pop(), over = () => low.offsetHeight > low.parentElement.clientHeight / 2 || (last && last.getBoundingClientRect().bottom > top(low) + 1);
+if (tools && low && tools.offsetHeight && getComputedStyle(tools).position !== 'absolute' && low.parentElement.scrollHeight > low.parentElement.clientHeight) {
+const at = tools.nextSibling;
+low.prepend(tools);
+if (over()) low.parentElement.insertBefore(tools, at);
+}
+if (!notes) return;
+if (tools && root.dataset.still === 'side' && getComputedStyle(tools).position === 'absolute') {
+low.after(notes); notes.classList.add('is-aside');
+if (notes.getBoundingClientRect().bottom <= Math.min(root.getBoundingClientRect().bottom - 4, where && top(where) > top(tools) ? top(where) + 2 : Infinity)) return;
+notes.classList.remove('is-aside'); low.append(notes);
+}
+if (over()) low.after(notes);
+}
+function _hmCramped(root) {
+const body = root.querySelector('.hm-body'), low = body.querySelector(':scope > .hm-low'), last = [...body.querySelectorAll(':scope > .hm-fig')].pop();
+if (low && last && last.getBoundingClientRect().bottom > low.getBoundingClientRect().top + 1) body.classList.add('is-cramped');
+}
 function _hmMoreBelow() { const b = document.querySelector('#hang-mode .hm-body'); if (b) b.classList.toggle('is-more', b.scrollHeight - b.clientHeight - b.scrollTop > 4); }
 const _hmHeld = () => performance.now() < WandHangMode._until;
 function _hmLeave() {
@@ -384,7 +428,7 @@ WandHangMode.save();
 WandHangMode.render(act.startsWith('row-') ? '.hm-rows button' : act === 'tab' ? '.hm-steps [aria-current]' : '.is-main');
 }
 function _hmSubmit(form) {
-const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.querySelector('.hm-error').textContent = text; input.setAttribute('aria-invalid', 'true'); input.focus(); return false; };
+const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.querySelector('.hm-error').textContent = text; input.setAttribute('aria-invalid', 'true'); input.focus(); _hmSeen(input); return false; };
 const f = s.item && s.item.f, max = { hook: WandMounting.MAX_HOOK_CM, width: 5000, left: 5000, right: 5000, ceiling: 5000 };
 for (const i of form.querySelectorAll('input')) i.removeAttribute('aria-invalid');
 for (const i of form.querySelectorAll('input')) {
@@ -401,8 +445,8 @@ if (act === 'hanger') WandGuide.hangers(f, Object.keys(val).filter(k => k[0] ===
 WandHangMode.save(); WandHangMode.render('.is-main');
 }
 function _hmKeys(e) {
-const root = _hmRoot();
-if (!root || document.getElementById('home-level')) return;
+const root = _hmRoot(), find = document.getElementById('find-overlay');
+if (!root || document.getElementById('home-level') || (find && find.style.display !== 'none')) return;
 e.stopImmediatePropagation();
 const g = e.type === 'keydown' && e.target.closest && e.target.closest('g[data-hang-item]');
 if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!_hmHeld()) _hmPick(g.dataset.hangItem); }
@@ -459,7 +503,7 @@ selectFrame(null);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Hängen');
 document.querySelector('#hang-mode[data-gone]')?.remove();
-const steps = document.getElementById('home-steps'), rest = el => [...el.children].flatMap(q => (q === steps ? [] : q.contains(steps) ? rest(q) : [q]));
+const stay = ['home-steps', 'btn-find', 'find-overlay'].map(id => document.getElementById(id)).filter(Boolean), rest = el => [...el.children].flatMap(q => (stay.includes(q) ? [] : stay.some(k => q.contains(k)) ? rest(q) : [q]));
 WandHangMode._behind = rest(document.body).filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
 for (const el of WandHangMode._behind) el.inert = true;
 document.body.append(root);

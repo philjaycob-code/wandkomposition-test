@@ -91,12 +91,18 @@ return WandFocus.on && window.WandRoomPage ? { ...i, top: i.top + WandRoomPage.w
 };
 WandFocus._drawn = '';
 WandFocus.stale = () => WandHome.calm() && !!WandFocus.thing() && WandFocus._drawn !== JSON.stringify(WandFocus.insets());
+const _wfoTaken = wrap => {
+const b = document.querySelector('.view-more #view-switch:not([data-spare]) button:not([hidden])');
+if (!b || (window.WandRoomPage && WandRoomPage.on) || !b.checkVisibility()) return [];
+const r = b.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+return [{ l: r.left - w.left, r: r.right - w.left, t: r.top - w.top, b: r.bottom - w.top }];
+};
 WandFocus.svg = function () {
 const t = WandFocus.thing(), wrap = document.getElementById('svg-wrapper'), near = WandHome.calm() && WandFocus._nearer(t);
 WandFocus._fresh = near !== WandFocus.near; WandFocus.near = near;
 if (!t || !WandHome.calm() || (window.WandRoomPage && WandRoomPage.on && (WandRoomPage.tinted() || WandRoomPage.coloured())) || (t.dirs && !WandFocus.on)) return '';      // at a colour: no lines
 const p = t.box, large = WandFocus.on || near, VW = wrap.clientWidth, VH = wrap.clientHeight, H = state.wall.height, X = v => toSvg(v, 0).x, Y = v => toSvg(0, v).y;
-const ink = 'var(--ink, #111)', gap = 5, size = large ? 15 : 13, room = WandFocus.insets(), low = large ? VH - room.bottom : Math.min(VH, Math.max(Y(H) + 4, VH - room.bottom)), used = [];      // outside Fokus: above the small bar's strip, or inside the wall where it reaches further down (LAY-6)
+const ink = 'var(--ink, #111)', gap = 5, size = large ? 15 : 13, room = WandFocus.insets(), low = large ? VH - room.bottom : Math.min(VH, Math.max(Y(H) + 4, VH - room.bottom)), used = _wfoTaken(wrap);      // outside Fokus: above the small bar's strip, or inside the wall where it reaches further down (LAY-6)
 WandFocus._drawn = JSON.stringify(room);
 const hung = window.WandRoomPage && WandRoomPage.on ? [] : state.frames.filter(f => f.id !== t.id);      // in "Dein Raum" the pictures are faint outlines: they hide no line and are in no figure's way
 const boxes = hung.concat([p]).map(q => ({ l: X(q.x), t: Y(q.y), r: X(q.x + q.width), b: Y(q.y + q.height) }));
@@ -283,10 +289,8 @@ WandFocus.toggle();
 return true;
 };
 WandFocus.button = function () {
-const b = document.getElementById('btn-focus');
-if (!b) return;
-const chosen = !!WandFocus.thing(), on = String(WandFocus.on);
-if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);      // furniture; the picture's own is set by WandFull.task
+const chosen = !!WandFocus.thing();
+if (window.WandBlatt && WandBlatt.sync) WandBlatt.sync();                   // its tile and its sign say whether it is on
 if (document.body.dataset.homeChosen !== (chosen ? 'on' : 'off')) document.body.dataset.homeChosen = chosen ? 'on' : 'off';
 };
 WandFocus._along = function () {
@@ -306,7 +310,6 @@ WandFocus._raf = requestAnimationFrame(WandFocus._along);
 };
 (function initFocus() {
 if (!window.WandHome || !WandHome.on()) return;
-document.getElementById('btn-focus').addEventListener('click', () => WandFull.look(WandFocus.on ? 'ganz' : 'fokus'));      // pressed: a second tap leads back
 document.addEventListener('mousemove', e => {
 WandFocus._move = { x: e.clientX, y: e.clientY, alt: e.altKey };
 if (WandFocus.on && !WandFocus._raf && (state.drag || state.zoneDrag)) WandFocus._raf = requestAnimationFrame(WandFocus._along);

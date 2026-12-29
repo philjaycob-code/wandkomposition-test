@@ -47,6 +47,7 @@ const was = JSON.stringify(WandWarn._list);
 WandWarn._list = state.frames.length ? WandWarn.read() : [];
 WandWarn._done = !!WandWarn._list && !WandWarn.open_().length && WandReady.status().ready === true;
 if (JSON.stringify(WandWarn._list) !== was) { render(); if (WandWarn._page()) WandWarn._fill(); }
+if (window.WandBoden && WandBoden.place) WandBoden.place();      // the pictures on the floor leave the button its room
 WandWarn.place();
 };
 WandWarn._marked = function () {
@@ -77,16 +78,21 @@ b.querySelector('span').textContent = done ? 'Plan abschliessen' : n;
 if (done) b.removeAttribute('aria-label'); else b.setAttribute('aria-label', n === 1 ? 'Einen Punkt vor dem Bohren ansehen' : `${n} Punkte vor dem Bohren ansehen`);
 }
 let bottom = innerHeight, right = innerWidth;
-for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #home-ask, #home-list, #home-ready, #home-dock, #view-float')) {
+for (const e of document.querySelectorAll('.app-body > .panel-right, #home-sheet, #blatt, #room-page, #home-ask, #home-list, #home-ready, #home-dock, #view-float, #blatt-boden, #blatt-stapel')) {
 if (!e.checkVisibility() || 'leaving' in e.dataset) continue;
 const q = _wfPlace(e);                                                      // where it stands in the end: read on its way, the button lay over the open sheet and took its taps
 if (!q.width || !q.height) continue;
-if (e.id === 'view-float') { if (q.right > innerWidth / 2 && q.top > innerHeight / 2) bottom = Math.min(bottom, q.top); }
+if (/^blatt-/.test(e.id) && WandFull.sideways()) right = Math.min(right, q.left);      // the floor stands beside the wall there
+else if (e.id === 'view-float') { if (q.right > innerWidth / 2 && q.top > innerHeight / 2) bottom = Math.min(bottom, q.top); }
 else if (q.width > innerWidth * 0.6 || q.height < innerHeight * 0.6 && q.left < innerWidth / 2) bottom = Math.min(bottom, q.top); else right = Math.min(right, q.left);
 }
-const air = 12, w = b.offsetWidth, x = Math.round(right - air - w), t = window.WandFull && WandFull.task(true);
-let y = Math.round(bottom - air - 44);
-if (t && t.right + 6 > x && t.top < y + 44 && t.bottom > y) y = Math.round(t.top - 8 - 44);
+const air = 12, w = b.offsetWidth;
+let x = Math.round(right - air - w), y = Math.round(bottom - air - 44);
+const col = window.WandBoden && WandBoden.column && !WandFull.wide() ? WandBoden.column() : null, pile = col != null && document.getElementById('blatt-stapel');
+if (pile) {
+const up = Math.min(pile.checkVisibility() ? pile.getBoundingClientRect().top : innerHeight - WandBoden.ROW, ...[document.getElementById('home-ask')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().top)) - 8 - 44;
+if (up >= document.querySelector('.app-header').getBoundingClientRect().bottom + 8) { x = Math.round(document.getElementById('blatt-boden').getBoundingClientRect().right - 14 - w); y = Math.round(up); }
+}
 b.style.left = `${x}px`; b.style.top = `${y}px`;
 };
 WandWarn._page = () => document.getElementById('warn-page');
@@ -162,7 +168,7 @@ if (!f) { selectZone(id); return; }
 setEditMode('frames'); selectFrame(id);
 if (WandCard.toSlope()) return;                                        // above the slope: one press there puts it right
 const at = document.getElementById('hc-left');
-if (at) { WandCard.reveal(at); document.getElementById('hc-tab-lage')?.focus({ preventScroll: true }); }
+if (at) { WandCard.reveal(at); WandBlatt.toPage(); }
 bringIntoView([f]);
 };
 (function initWarn() {
