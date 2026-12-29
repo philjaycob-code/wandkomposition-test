@@ -71,7 +71,7 @@ shape(0, 0.8, 1.4, '#000000', 'opacity="0.16"'); shape(0, 0, 0, wood); shape(bar
 const url = typeof getFrameImageUrl === 'function' ? getFrameImageUrl(live) : null;
 const mat = window.WandCard && !round ? WandCard.board(live) : null, in_ = mat ? Math.min(mat.inset * 10 * k, w / 2 - 2, h / 2 - 2) : bar, edge = mat ? Math.min(mat.bar * 10 * k, in_) : bar;
 if (mat) { shape(0, 0, 0, wood); shape(edge, 0, 0, mat.colour); shape(in_, 0, 0, '#ffffff'); }
-if (url) return kit.picture(page, url, x + in_, y + in_, w - 2 * in_, h - 2 * in_, { round });
+if (url) return kit.picture(page, url, x + in_, y + in_, w - 2 * in_, h - 2 * in_, { round, crop: WandCrop.clean(live.crop) });
 kit.text(page, kit.fit(f.name, w - 2 * in_ - 4, { size: 7 }), x + w / 2, y + h / 2 + 2.5, { size: 7, color: WandExport.SHEET.quiet, align: 'center' });
 return false;
 };

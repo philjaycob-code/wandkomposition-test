@@ -1182,7 +1182,6 @@ if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
 WandHome.update();                                                       // the settings of what was chosen close
 WandFull._guard(null);                                                   // the small bar's place on the wall is not kept in here
 WandRoomPage.on = true; WandBlatt.paged(); _rpProject = null; _rpOpened = WandProjects._opened;
-try { history.pushState({ raum: 1 }, ''); } catch { /* a page that may not: the room has its other ways out */ }
 }
 WandRoomUI.leavePage();
 WandRoomPage.mark = tab === 'ein' ? null : mark; WandRoomUI._sheet = null;
@@ -1199,14 +1198,15 @@ if (thing) _rpStays(() => selectZone(thing.id));
 return true;
 };
 WandRoomPage.keep = function (back) {
-return (_rpSumDone() || !!back) && _rpKeepStuds(back) && _rpKeepSize(back);
+if (back) { _rpSumDone(); _rpKeepSize(true); _rpKeepStuds(true); return true; }      // the size first: what the studs draw anew would drop it
+return _rpSumDone() && _rpKeepStuds() && _rpKeepSize();
 };
 function _rpKeepStuds(back) {
 if (!WandRoomPage.on) return true;
 const open = WandStuds.unsettled(_rpEl('room-pane-masse'));
 if (!open) return true;
 const [field, text, box] = open;
-if (back) { WandStuds._draft = {}; showRuleToast(`${text} Die Ständer bleiben, wie sie waren.`); return true; }
+if (back) { WandStuds._draft = {}; showRuleToast(`${text} Die Ständer bleiben, wie sie waren.`); const b = _rpEl('room-pane-masse').querySelector('.rp-scroll'); b._html = null; WandRoomPage.draw(); return true; }
 WandRoomPage.page = 'gefunden';                                            // where the fields are
 WandRoomPage.show('masse');
 const pane = _rpEl('room-pane-masse'), i = pane.querySelector(field), page = WandRoomPage.column() ? _rpEl('room-page') : pane.querySelector('.rp-scroll');
@@ -1221,7 +1221,7 @@ for (const k of ['width', 'height']) {
 if (_rpTakeSize(k)) continue;
 const i = _rpEl(`room-wall-${k}`);
 if (!i.hasAttribute('aria-invalid')) return !!back;                       // Gratis said no in its own notice; what counts stands in the field, so the way out is free again
-if (back) { showRuleToast(`${document.querySelector('#room-pane-masse .rp-size + .field-error').textContent} Die Wand bleibt, wie sie war.`); return true; }
+if (back) { showRuleToast(`${document.querySelector('#room-pane-masse .rp-size + .field-error').textContent} Die Wand bleibt, wie sie war.`); WandHome.fieldError(i, null, '.rp-size'); i.value = i.defaultValue; delete i.dataset.typed; continue; }
 WandRoomPage.show('masse');
 _rpEl(`room-wall-${k}`).select();
 return false;
@@ -1251,7 +1251,7 @@ WandRoomUI.leavePage();
 WandRoomUI._sheet = null;
 cancelZoneDrag();
 if (window.WandFocus && WandFocus.on) WandFocus.stop();
-WandRoomPage.on = false; WandRoomPage.mark = null;     // first, so a late popstate finds the room closed
+WandRoomPage.on = false; WandRoomPage.mark = null;     // first, so whoever asks finds the room closed
 delete document.body.dataset.room; delete document.body.dataset.tint; delete document.body.dataset.rpLook; delete document.body.dataset.above;
 for (const e of document.querySelectorAll('#room-page :is(.rp-tools, .rp-scroll)')) { e.textContent = ''; e._html = e._of = null; }
 setEditMode('frames');                                                     // what was chosen in the room is not chosen on the wall
@@ -1261,21 +1261,10 @@ WandHome.stepMark();
 WandReady.back();                                                          // the card "Bereit" may have come while the room was open
 if (near) render(); else WandFull.glideTo(computeFitView());
 _rpEl('btn-step-room').focus({ preventScroll: true });
-if (!popped) _rpTakeBack();
 return true;
 };
-let _rpLate = false, _rpTimer = 0;
-const _rpHere = () => !!(history.state && history.state.raum);
-function _rpTakeBack() {
-if (!_rpHere()) return;
-_rpLate = true;
-clearTimeout(_rpTimer); _rpTimer = setTimeout(() => { _rpLate = false; }, 1000);
-history.back();
-}
-const _rpPush = () => { try { history.pushState({ raum: 1 }, ''); } catch { /* see enter() */ } };
 (function initRoomPage() {
 if (!window.WandHome || !WandHome.on() || !_rpEl('home-dock')) return;
-if (_rpHere()) try { history.replaceState(null, ''); } catch { /* nothing to clear */ }      // the page was loaded anew in the room
 const page = document.createElement('section');
 page.id = 'room-page'; page.className = 'room-page'; page.setAttribute('aria-label', 'Messen');
 page.innerHTML = '<div class="rp-top"><span aria-hidden="true">Messen</span></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['wand', 'Wände'], ['farbe', 'Wände']]
@@ -1435,22 +1424,6 @@ else if (WandRoomPage.tab === 'wand' && WandRoomUI.page()) WandRoomUI.back();
 else if (WandBlatt.level() === 'page') WandBlatt.back();
 else WandRoomPage.leave();
 }, true);
-window.addEventListener('popstate', () => {
-if (_rpLate) {                                        // our own step back
-_rpLate = false;
-if (WandRoomPage.on && !_rpHere()) _rpPush();        // the room was opened again in the meantime
-else if (!WandRoomPage.on && _rpHere()) _rpTakeBack();
-return;
-}
-if (!WandRoomPage.on) { if (_rpHere()) _rpTakeBack(); return; }        // "Vorwärts" to a visit that is over
-if (_rpHere()) return;
-if (asked()) {                                        // first what lies over the room
-if (_rpEl('wand-ask')) _rpEl('wand-ask')._answer('cancel'); else WandDialogs.close(WandDialogs.top());
-_rpPush();
-return;
-}
-WandRoomPage.leave(true);
-});
 })();
 const _rpNum = v => +(+v).toFixed(2);
 const _rpRect = (x, y, w, h) => `<rect x="${_rpNum(x)}" y="${_rpNum(y)}" width="${_rpNum(w)}" height="${_rpNum(h)}"/>`;

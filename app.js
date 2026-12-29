@@ -1726,7 +1726,7 @@ for (let i = at; i < h.length; i++) h[i] = add(h[i]);
 return h[at];
 }
 function restoreSnapshot(snap) {
-const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : null;
+const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null;
 if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
 state.frames      = d.frames;
 state.constraints = d.constraints;
@@ -1759,7 +1759,7 @@ state.groups           = d.groups || [];
 state.nextGroupId      = d.nextGroupId || 1;
 state.projectSettings  = d.projectSettings || { unitSystem: 'metric' };
 state.imageAssets      = Array.isArray(d.imageAssets) ? d.imageAssets : [];
-state.selectedFrameId  = back && state.frames.some(f => f.id === back) ? back : null;      // its back is open (home-back.js): a step back or forth stays with it
+state.selectedFrameId  = back && state.frames.some(f => f.id === back) ? back : null;      // its back (home-back.js) or "Ausschnitt" (home-crop.js) is open: a step back or forth stays with it
 state.selectedFrameIds = new Set(state.selectedFrameId ? [state.selectedFrameId] : []);
 state.selectedGuideId  = null;
 state.selectedGroupId  = null;
@@ -2164,12 +2164,11 @@ const at = isCirc ? `cx="${cx}" cy="${cy}" rx="${rx + o}" ry="${ry + o}"` : `x="
 return `<${tag} class="sel-ring" ${at} fill="none" stroke="#4361ee" stroke-width="1" opacity="0.55" pointer-events="none"/>`;
 };
 if (imageUrl && state.showImages) {
-const inner = look && !isCirc, seenUrl = window.WandWallPhoto ? WandWallPhoto.url(imageUrl, inner ? w - 2 * inset : w, inner ? h - 2 * inset : h, f) : imageUrl;      // Zuhause: a copy no larger than the screen needs (wall-photo.js); everything else asks for the original
+const inner = look && !isCirc, cut = WandCrop.clean(f.crop), whole = (iw, ih) => (cut ? WandCrop.box(cut, 0, 0, iw, ih) : { width: iw, height: ih }), need = inner ? whole(w - 2 * inset, h - 2 * inset) : whole(w, h), seenUrl = window.WandWallPhoto ? WandWallPhoto.url(imageUrl, need.width, need.height, f) : imageUrl;      // Zuhause: a copy no larger than the screen needs (wall-photo.js); everything else asks for the original
 if (look && !isCirc) {                                                   // the picture inside moulding and passepartout
 html += outlineSvg(`fill="${look.mat ? WandCard.mat(f) : '#26262a'}"`);
-html += `<image href="${attrUrl(seenUrl)}" x="${x + inset}" y="${y + inset}" width="${Math.max(1, w - 2 * inset)}" height="${Math.max(1, h - 2 * inset)}" preserveAspectRatio="xMidYMid slice"/>`;
-} else html += `<image href="${attrUrl(seenUrl)}" x="${x}" y="${y}" width="${w}" height="${h}"
-      clip-path="url(#clip-${escHtml(f.id)})" preserveAspectRatio="xMidYMid slice"/>`;
+html += WandCrop.svg(f, attrUrl(seenUrl), x + inset, y + inset, Math.max(1, w - 2 * inset), Math.max(1, h - 2 * inset), { id: `crop-${f.id}` });
+} else html += WandCrop.svg(f, attrUrl(seenUrl), x, y, w, h, { clip: `clip-${f.id}` });
 html += outlineSvg('fill="none"') + selRing();
 } else {
 html += outlineSvg(`fill="${hexToRgba(f.color, 0.15)}"`) + selRing();
@@ -3331,6 +3330,7 @@ box.dataset.unit = now;
 function _showTypeEditor() {
 const box = document.getElementById('frame-type-editor');
 box.style.display = 'block'; box.dataset.unit = WandUnits.getSystem();
+if (window.WandOrt && WandOrt.typeOpen) WandOrt.typeOpen();      // Zuhause: a page of the sheet
 }
 function _syncHardwareEditorRows() {
 const type = document.getElementById('fte-hw-type').value;
@@ -3420,6 +3420,7 @@ function closeTypeEditor() {
 editingTypeId = null;
 document.getElementById('frame-type-editor').style.display = 'none';
 updateFrameTypeList();
+if (window.WandOrt && WandOrt.typeDone) WandOrt.typeDone();
 }
 document.getElementById('btn-add-type').onclick = openNewTypeEditor;
 document.getElementById('btn-type-cancel').onclick = closeTypeEditor;
@@ -3795,6 +3796,7 @@ f.imageAssetId     = null;
 f.imageId          = meta.id;
 f.thumbnailDataUrl = thumb;
 f.imageDataUrl     = null;
+delete f.crop;                             // another photo: seen as it comes
 saveToHistory();
 render(); updateFrameEditor();
 return;
@@ -3808,6 +3810,7 @@ f.imageDataUrl     = ev.target.result;
 f.imageAssetId     = null;                 // the picture before: it would be asked for first (getFrameImageUrl)
 f.imageId          = null;
 f.thumbnailDataUrl = null;
+delete f.crop;
 saveToHistory();
 render(); updateFrameEditor();
 };
@@ -3817,11 +3820,12 @@ fileInput.addEventListener('change', e => { WandAutosave.hold(1); readIn(e).fina
 function _removeImageFromCurrentFrame() {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f) return;
-const removedImageId = f.imageId;
+const removedImageId = f.imageId, inPool = !!(window.WandImagePool && (WandImagePool.getAsset(f.imageAssetId) || WandImagePool.getAssetByImageId(f.imageId)));
 f.imageDataUrl     = null;
 f.imageId          = null;
 f.imageAssetId     = null;
 f.thumbnailDataUrl = null;
+delete f.crop;
 if (removedImageId && window.WandLocalImages) {
 const stillUsed = state.frames.some(fr =>
 fr.imageId === removedImageId ||
@@ -3833,7 +3837,8 @@ saveToHistory();
 render(); updateFrameEditor();
 if (window.WandImagePool) {
 WandImagePool.renderStrip();
-WandImagePool._toast && WandImagePool._toast('Bild aus Rahmen entfernt.');
+if (window.WandHome && WandHome.on()) WandImagePool.showUndoToast(inPool ? 'Herausgenommen. Das Bild bleibt in deinen Bildern.' : 'Das Bild ist herausgenommen.', () => undo(), 7000);
+else WandImagePool._toast && WandImagePool._toast('Bild aus Rahmen entfernt.');
 }
 }
 document.getElementById('fe-image-clear').addEventListener('click', _removeImageFromCurrentFrame);
@@ -5579,6 +5584,7 @@ if (window.WandHangMode && WandHangMode.on()) { WandHangMode.conflict = true; re
 const newestId = state.ui._conflict ? state.ui._conflict.newestId : null;
 const { base, options } = WandConflicts.buildOptions(state, ids, newestId);
 state.ui._conflictOptions = { ids, options };
+if (window.WandRulePage && WandRulePage.open(ids, options, newestId)) return;      // Zuhause: a page of the sheet, the wall shows what a choice does
 const label = id => { const c = state.constraints.find(x => x.id === id); return c ? (c.userLabel || describeConstraint(c)) : id; };
 document.getElementById('conflict-intro').textContent =
 `Diese ${ids.length} harten Regeln können nicht gleichzeitig gelten:`;
@@ -5601,6 +5607,7 @@ function closeConflictDialog() {
 const ov = document.getElementById('conflict-overlay');
 if (ov) ov.style.display = 'none';
 if (state.ui) state.ui._conflictOptions = null;
+if (window.WandRulePage) WandRulePage.close();
 }
 function chooseConflictOption(index) {
 const pending = state.ui && state.ui._conflictOptions;
@@ -6192,6 +6199,7 @@ weightKg:    src.weightKg != null ? src.weightKg : null,
 work:        src.work ? { ...src.work } : null,
 ...(src.mouldingHex ? { mouldingHex: src.mouldingHex } : {}),
 ...(src.matHex ? { matHex: src.matHex } : {}),
+...(src.crop ? { crop: { ...src.crop } } : {}),
 x:           src.x + OFFSET,
 y:           src.y + OFFSET,
 color:       src.color,

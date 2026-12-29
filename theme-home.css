@@ -324,9 +324,7 @@ html[data-app="home"] .vc-card .btn { margin-top: var(--s2); }
 
 /* "Plan zum Aufhängen" (home-export.js): its ways first, all formats one tap away in the same window. */
 html[data-app="home"] .export-modal .print-header { flex-wrap: wrap; }
-html[data-app="home"] .export-modal .print-header h1 i { font-family: var(--font-accent); font-weight: var(--accent-weight); letter-spacing: -0.02em; word-spacing: 0; }
-html[data-app="home"] #ways-back { flex: 1 0 100%; width: fit-content; padding-top: 0; }
-html[data-app="home"] #ways-back[hidden], html[data-app="home"] .export-modal[data-view="more"] #export-ways { display: none; }
+html[data-app="home"] .export-modal[data-view="more"] #export-ways { display: none; }
 html[data-app="home"] .export-modal[data-view="ways"] > :is(.export-section, .export-warning):not(#export-scope, .is-error),
 html[data-app="home"] .export-modal[data-view="ways"] :is(#btn-export-go, #btn-export-close2),
 html[data-app="home"] .export-modal[data-view="more"] .export-rest summary,
@@ -353,7 +351,6 @@ html[data-app="home"] .ways-notes summary { width: fit-content; padding: 6px 0; 
 html[data-app="home"] .ways-notes ul { margin: 0; padding-left: 18px; }
 html[data-app="home"] .ways-list { list-style: none; margin: var(--s4) 0 var(--s3); padding: 0; border-top: 1px solid var(--hair); }
 html[data-app="home"] .way { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: 11px 0; border-bottom: 1px solid var(--hair); }
-html[data-app="home"] .way-icon { width: 64px; height: 48px; padding: 5px 8px; box-sizing: border-box; border-radius: calc(10px * var(--ecke, 1)); background: var(--quiet); }
 html[data-app="home"] .way-text h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 html[data-app="home"] .way-text p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 html[data-app="home"] .way .btn { min-height: 40px; padding-inline: 14px; }
@@ -1114,66 +1111,61 @@ html[data-app="home"] .fc-touch-zone { display: none; }
 html[data-app="home"] #home-card .hc-row .btn { min-height: 44px; }      /* Duplizieren, Löschen, Quer drehen: finger targets (P1) */
 html[data-app="home"] body[data-home-select="on"] #floating-controls :is(#fc-sel-zone, #fc-sel-divider) { display: none !important; }      /* the bar below has these actions */
 
-/* Job 3: the first start, the wall asked once (home-first.js, wireframe 1) */
-html[data-app="home"] #home-first { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--shell); display: flex; justify-content: center; }
-html[data-app="home"] body.has-first { overflow: hidden; }
-html[data-app="home"] .first-page { width: 100%; max-width: 520px; box-sizing: border-box; padding: max(32px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
-html[data-app="home"] .first-eyebrow { margin: 24px 0 0; font-size: 17px; color: var(--text-muted); }
-html[data-app="home"] #first-title { margin: 0 0 6px; font-size: clamp(32px, 9vw, 44px); line-height: 1.05; letter-spacing: -0.04em; font-weight: 600; outline: none; }
-html[data-app="home"] .first-picture { background: var(--raised); border-radius: calc(22px * var(--ecke, 1)); padding: 18px 12px 8px; }
-html[data-app="home"] .first-drawing { display: block; width: 100%; height: auto; }
-html[data-app="home"] .first-drawing text { font: 500 12px var(--font-ui); fill: var(--blue); }
-html[data-app="home"] .first-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-html[data-app="home"] .first-field { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: calc(16px * var(--ecke, 1)); background: var(--raised); border: 1px solid transparent; }      /* on the ground of the first start a field is white, the quiet tone would vanish */
-html[data-app="home"] .first-field:focus-within { background: var(--raised); border-color: var(--blue); }
-html[data-app="home"] .first-field > span:first-child { font-size: 14px; color: var(--text-muted); }
-html[data-app="home"] .first-value { display: flex; align-items: baseline; gap: 6px; }
-html[data-app="home"] .first-value input { all: unset; width: 3.6ch; max-width: 100%; min-width: 0; min-height: 36px; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
-html[data-app="home"] .first-value input::-webkit-inner-spin-button { display: none; }
-html[data-app="home"] .first-value > span { font-size: 22px; font-weight: 500; }
-html[data-app="home"] .first-value input[type="text"] { font-size: 18px; }      /* feet and inches: 13′ 1 1/2″ */
-html[data-app="home"] .first-page h2 { margin: 10px 0 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
-html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-html[data-app="home"] .first-seg button, html[data-app="home"] .first-starts button { min-height: 52px; border: 0; border-radius: calc(14px * var(--ecke, 1)); font: 600 16px/1.1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-html[data-app="home"] .first-seg button { padding: 0 4px; white-space: nowrap; background: var(--raised); color: var(--ink); }      /* three equal buttons, one line each (owner) */
-html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
-html[data-app="home"] .first-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-html[data-app="home"] .first-starts button { min-height: 60px; padding: 0 4px; }
-/* Where the columns are narrow (a 320 or 360 px phone, a small one on its side) both groups are written smaller: "Gipskarton" keeps 9 px of air, "Rahmen" and "Vorlage" stay inside */
-@media (max-width: 374px), (max-width: 660px) and (max-height: 500px) and (orientation: landscape) { html[data-app="home"] :is(.first-seg, .first-starts) button { font-size: 13px; } }
-@media (max-width: 340px) and (orientation: portrait) { html[data-app="home"] .first-page { padding-inline: 16px; } html[data-app="home"] .first-starts { gap: 6px; } html[data-app="home"] .first-starts button { letter-spacing: -0.01em; } }      /* "Rahmen" keeps 8 px of air at 320 */
-html[data-app="home"] .first-starts .is-ink { background: var(--fill); color: var(--on-fill); }
-html[data-app="home"] .first-starts .is-red { background: var(--red); color: var(--on-loud); }
-html[data-app="home"] .first-starts .is-blue { background: var(--fill); color: var(--on-fill); }
-html[data-app="home"] .first-starts .is-yellow { background: var(--yellow); color: var(--on-loud); }
-html[data-app="home"] .first-hint { margin: -4px 0 0; font-size: 14px; color: var(--text-muted); }
-html[data-app="home"] .first-go { min-height: 56px; margin-top: 10px; border-radius: calc(16px * var(--ecke, 1)); font-size: 18px; }
-html[data-app="home"] .first-later { align-self: center; min-height: 44px; }
-html[data-app="home"] :is(.first-seg, .first-starts) button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-html[data-app="home"] :is(.first-a, .first-b) { display: contents; }
-/* 3a: a phone on its side. The drawing left, the figures and the choices right, the sizes on screen at once. */
-@media (max-height: 500px) and (orientation: landscape) {
-  html[data-app="home"] #home-first { align-items: flex-start; }
-  html[data-app="home"] .first-page { max-width: 860px; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 28px; align-items: start;
-    padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-  html[data-app="home"] :is(.first-a, .first-b) { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  html[data-app="home"] .first-a { position: sticky; top: 0; }
-  html[data-app="home"] .first-eyebrow { margin: 0; font-size: 15px; }
-  html[data-app="home"] #first-title { font-size: clamp(24px, 4vw, 32px); margin: 0; }
-  html[data-app="home"] .first-picture { padding: 12px 10px 4px; }
-  html[data-app="home"] .first-drawing { max-height: calc(100dvh - 150px); }
-  html[data-app="home"] .first-page h2 { margin: 4px 0 0; font-size: 16px; }
-  html[data-app="home"] .first-field { padding: 6px 14px; }
-  html[data-app="home"] .first-value input { font-size: 22px; }
-  html[data-app="home"] .first-value > span { font-size: 18px; }
-  html[data-app="home"] .first-seg button { min-height: 44px; }
-  html[data-app="home"] .first-starts button { min-height: 48px; }
-  html[data-app="home"] .first-b { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
-  html[data-app="home"] .first-b > * { grid-column: 1 / -1; }
-  html[data-app="home"] .first-b > :is(.first-go, .first-later) { grid-column: auto; margin-top: 4px; }
-  html[data-app="home"] .first-go { min-height: 48px; }
-  html[data-app="home"] .first-later { align-self: center; }
+/* The first start (home-first.js): a page of the one sheet. 224 px upright: head 52, the figures 48, the material 60, "Weiter" 44, 10 to the bar. */
+html[data-app="home"] body[data-first] #blatt .bl-top > .bl-back { display: none; }      /* nothing lies before it; the cross leads on */
+html[data-app="home"] #blatt:has(#home-first) .bl-own { padding-bottom: 8px; }
+html[data-app="home"] #home-first { container: first / inline-size; display: flex; flex-direction: column; gap: 4px; }
+html[data-app="home"] .first-sizes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+html[data-app="home"] .first-field { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 48px; padding: 0 11px; border: 1.5px solid transparent; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); cursor: text; }
+html[data-app="home"] .first-field[data-assumed] { border: 1.5px dashed var(--line-strong); background: none; }      /* nobody measured it: it looks like that */
+html[data-app="home"] .first-field:focus-within { border-style: solid; border-color: transparent; background: var(--quiet); box-shadow: 0 0 14px -1px var(--glow); }
+html[data-app="home"] .first-field > span { overflow: hidden; color: var(--text-muted); font: 400 12px/16px var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; }
+html[data-app="home"] .first-field i { font-style: normal; }
+html[data-app="home"] .first-field i > b { font-weight: inherit; }
+html[data-app="home"] .first-field i > b:last-child { display: none; }
+@container first (max-width: 340px) { html[data-app="home"] .first-field i > b:first-child { display: none; } html[data-app="home"] .first-field i > b:last-child { display: inline; } html[data-app="home"] .first-field[data-tape] input { font-size: 17px; } }
+html[data-app="home"] .first-field input { all: unset; box-sizing: border-box; width: 100%; height: 25px; color: var(--ink); font: 500 20px/25px var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+html[data-app="home"] #blatt .first-field input:focus-visible { outline: none; }      /* the whole field glows */
+html[data-app="home"] .first-field[data-assumed] input { color: var(--text-muted); }
+html[data-app="home"] .first-unit { min-width: 52px; height: 48px; margin: 0; padding: 0 8px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 500 15px/1 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .first-made { height: 60px; }
+html[data-app="home"] .first-made p { margin: 0; padding: 0 2px; color: var(--text-muted); font: 400 12px/16px var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; }
+html[data-app="home"] #home-first > .field-error { box-sizing: border-box; min-height: 60px; margin: 0; padding: 8px 2px; font-size: 14px; line-height: 1.3; }
+html[data-app="home"] #home-first > .field-error + .first-made { display: none; }      /* the message stands in its place: "Weiter" stays under the finger */
+html[data-app="home"] .first-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html[data-app="home"] .first-seg button { height: 44px; margin: 0; padding: 0 4px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 15px/1 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .first-seg button[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
+html[data-app="home"] .first-acts { display: grid; grid-auto-flow: column; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 2px; }
+html[data-app="home"] .first-acts:has(> :nth-child(2)) { grid-template-columns: auto minmax(0, 1fr); }      /* a second button stands before "Weiter" and takes the width of its word */
+html[data-app="home"] .first-go { min-width: 88px; height: 44px; min-height: 44px; margin: 0; padding: 0 16px; border-radius: calc(12px * var(--ecke, 1)); background: var(--blue); color: var(--on-inv); font: 600 16px/1 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; }
+html[data-app="home"] .first-go:hover { background: var(--blue); }
+html[data-app="home"] :is(.first-seg button, .first-unit, .first-go):focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+@media (max-width: 350px) and (orientation: portrait) { html[data-app="home"] #blatt #home-first .first-field { padding: 0 8px; } html[data-app="home"] .first-unit { min-width: 44px; padding: 0 4px; } }
+/* In the column there is room: the figures below each other where it is narrow, air between the questions. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] #home-first { gap: 12px; }
+  html[data-app="home"] .first-made p { font-size: 13px; }
 }
+@media (max-height: 340px) and (orientation: landscape) and (pointer: coarse) { html[data-app="home"] #home-first { gap: 6px; } }
+/* The narrow column of a small phone on its side. */
+@container first (max-width: 260px) { html[data-app="home"] .first-field.first-field { padding: 0 7px; } html[data-app="home"] .first-unit { min-width: 44px; padding: 0 4px; } html[data-app="home"] .first-seg { gap: 6px; } html[data-app="home"] .first-seg button { padding: 0; font-size: 12.5px; letter-spacing: -0.03em; } }
+@media (max-width: 660px) and (max-height: 500px) and (orientation: landscape) { html[data-app="home"] body[data-first] #blatt #blatt-title { font-size: 16px; letter-spacing: -0.04em; } }
+
+/* Typing upright (home-typing.js): the sheet stands on the keyboard, as high as its head and one row. */
+@media screen {
+  html[data-app="home"] .app-body > [data-typing]:nth-child(n) { top: auto; bottom: var(--typing-low) !important; height: var(--typing-high) !important; max-height: none !important; }
+  /* The first start: both figures and "Weiter" are that row. */
+  html[data-app="home"] #blatt[data-typing] #home-first { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  html[data-app="home"] #blatt[data-typing] .first-sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-app="home"] #blatt[data-typing] :is(.first-unit, .first-made, .first-acts > :not(.first-go)) { display: none; }
+  html[data-app="home"] #blatt[data-typing] .first-field i > b:first-child { display: none; } html[data-app="home"] #blatt[data-typing] .first-field i > b:last-child { display: inline; }
+  html[data-app="home"] #blatt[data-typing] .first-acts { grid-template-columns: auto; margin-top: 0; }
+  html[data-app="home"] #blatt[data-typing] .first-go { height: 48px; }
+  html[data-app="home"] #blatt[data-typing] #home-first > .field-error { grid-row: 2; grid-column: 1 / -1; min-height: 0; padding: 0 2px; }
+}
+/* The way back from "Womit fängst du an?" to the size of the wall. */
+html[data-app="home"] #blatt-stapel p:has(> .bo-back) { display: flex; align-items: center; white-space: nowrap; gap: 0 0.25em; }
+html[data-app="home"] #blatt-stapel .bo-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -4px -10px -12px; padding: 0; border: 0; border-radius: 22px; corner-shape: round; background: none; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 html[data-app="home"] body[data-home-select="on"] #home-ask { display: none !important; }      /* never over the bar (owner: "Frage nie über Knöpfen") */
 
 /* H2: the picture in the hand lifts off the wall (app.js renderFrame); the look only, place and figures stay exact. */
@@ -1219,19 +1211,6 @@ html[data-app="home"] #home-warn[hidden] { display: none; }
 html[data-app="home"] #home-warn svg { color: var(--glow-warn); flex: none; }
 html[data-app="home"] #home-warn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 html[data-app="home"]:is(.is-hanging) #home-warn { display: none; }
-html[data-app="home"] #warn-page { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 32px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: calc(20px * var(--ecke, 1)); background: var(--card); color: var(--ink); overflow: hidden; }
-html[data-app="home"] #warn-page[open] { display: flex; flex-direction: column; }
-html[data-app="home"] #warn-page::backdrop { background: rgba(20, 26, 22, 0.45); }
-html[data-app="home"] #warn-page header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px 20px; }
-html[data-app="home"] #warn-page h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; outline: none; }
-html[data-app="home"] #warn-page header .btn { min-height: 44px; white-space: nowrap; }
-html[data-app="home"] .warn-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-html[data-app="home"] .warn-body > svg { flex: none; overflow: visible; width: calc(100% - 40px); height: 26%; margin: 0 20px 8px; }
-html[data-app="home"] .wm-wall { fill: var(--prev-wall); }
-html[data-app="home"] .wm-thing { fill: var(--line-strong); opacity: 0.6; }
-html[data-app="home"] .wm-pic { fill: var(--raised); stroke: var(--secondary); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-html[data-app="home"] :is(.wm-pic, .wm-thing).is-on { fill: var(--glow-warn); opacity: 1; }
-html[data-app="home"] .warn-body text { fill: var(--on-loud); font-weight: 500; }
 html[data-app="home"] .warn-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
 html[data-app="home"] .warn-list h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 500; color: var(--secondary); }
 html[data-app="home"] .warn-list ul { list-style: none; margin: 0; padding: 0; }
@@ -1239,7 +1218,6 @@ html[data-app="home"] .warn-list li + li { border-top: 1px solid var(--hair); }
 html[data-app="home"] .warn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.4; text-align: left; }
 html[data-app="home"] button.warn-row { cursor: pointer; }
 html[data-app="home"] .warn-row span { min-width: 0; overflow-wrap: anywhere; }
-html[data-app="home"] .warn-row svg { flex: none; transform: rotate(-90deg); color: var(--secondary); }
 html[data-app="home"] :is(.warn-note, .warn-none) { margin: 14px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
 html[data-app="home"] #home-warn[data-done] { background: var(--fill); color: var(--on-fill); padding: 0 16px; white-space: nowrap; }
 html[data-app="home"] #home-warn[data-done] svg { display: none; }
@@ -1248,15 +1226,6 @@ html[data-app="home"] .warn-list li > .warn-row { flex: 1; min-width: 0; }
 html[data-app="home"] .warn-list li > .home-link { flex: none; min-height: 44px; padding: 8px; white-space: nowrap; }
 html[data-app="home"] .warn-sure { padding: 12px 0; } html[data-app="home"] .warn-sure p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
 html[data-app="home"] .warn-sure p b { display: block; font-weight: 500; } html[data-app="home"] .warn-sure div { display: flex; justify-content: flex-end; gap: 8px; } html[data-app="home"] .warn-sure .btn { min-height: 44px; white-space: nowrap; }
-html[data-app="home"] #warn-page footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hair); }
-html[data-app="home"] #warn-page footer p { flex: 1 1 auto; margin: 0; font-size: 15px; } html[data-app="home"] #warn-page footer .btn { min-width: min(140px, 41vw); min-height: 44px; white-space: nowrap; }
-@media (max-width: 600px) { html[data-app="home"] #warn-page footer p { flex-basis: 100%; } html[data-app="home"] #warn-page footer .btn { flex: 1 1 0; } }
-@media (max-width: 600px) { html[data-app="home"] #warn-page { width: 100vw; height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); } }
-@media (max-height: 500px) and (orientation: landscape) {
-  html[data-app="home"] #warn-page { width: min(860px, 100vw); height: 100dvh; border-radius: 0; }
-  html[data-app="home"] .warn-body { flex-direction: row; }
-  html[data-app="home"] .warn-body > svg { width: 38%; height: auto; margin: 0 0 16px 20px; }
-}
 
 /* H7: "Bereit zum Aufhängen" (home-ready.js), a card at the bottom of the wall's area */
 html[data-app="home"] #home-ready { position: fixed; z-index: 190; left: 16px; top: 80px; width: min(420px, calc(100vw - 32px)); box-sizing: border-box;      /* home-ready.js places it */
@@ -1667,7 +1636,7 @@ html[data-app="home"] .hc-grid, html[data-app="home"] .hc-figures { display: gri
 html[data-app="home"] #hc-size:empty { display: none; }
 html[data-app="home"] .hc-tiles { display: grid; gap: 8px; min-width: 0; }
 html[data-app="home"] .hc-tiles.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html[data-app="home"] .hc-tiles.is-2:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+html[data-app="home"] .hc-tiles.is-2:has(> [hidden]):not(#hc-photos), html[data-app="home"] #hc-photos[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
 html[data-app="home"] .hc-tiles.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html[data-app="home"] .hc-tiles.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 html[data-app="home"] .hc-tiles.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -2043,7 +2012,7 @@ html[data-app="home"] .wall-room-name { color: var(--ink); } html[data-app="home
     --inv: #3a413b; --on-inv: #fff; --inv-hover: #4a524c; --inv-line: #5a635c; --inv-quiet: #c4cbc5;
     --bad: #ff9d86; --bad-bg: #4a2620; --warn-bg: #4a3b14; --warn-ink: #f0c060; --ok: #8fd19e;
     --warning-text: #f0c060; --surface-soft: #313732; --border-soft: #2f3630; }
-  html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .way-icon, .conflict-preview) { color-scheme: light; color: #141a16;
+  html[data-app="home"][data-tone="dark"] :is(#wall-svg, #measure-layer, #inline-edit-overlay, .tpl-thumb, .conflict-preview) { color-scheme: light; color: #141a16;
     --ink: #141a16; --text: #141a16; --text-muted: #4d5851; --blue: #12472f; --accent: #12472f; --on-fill: #f3eee1; --raised: #fff; --quiet: #f1efe9; --bad: #b3261e; }
   /* The sheet that is printed stays paper (audit T1): what is written on it has the colours of the print (export-no-print.js, rail.js). Every role, and the names that stand for one, as in the light tone. */
   html[data-app="home"][data-tone="dark"] #print-overlay .print-content { color-scheme: light;
@@ -3010,3 +2979,253 @@ html[data-app="home"] body #home-select-bar .hs-acts button[aria-expanded="true"
 html[data-app="home"] body #home-select-bar .hs-acts button:is([aria-pressed="true"], [aria-expanded="true"]):nth-child(n) { background: var(--pick); color: var(--ink); box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
 html[data-app="home"] #home-select-bar button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] #home-select-bar .hs-done:focus-visible { outline-offset: 2px; }
+/* ---- Furniture, museum, all templates, IKEA: pages of the sheet (home-seiten.js, job 107) ----
+   The page rolls as a whole under the sheet's head; what one searches or filters with stays at its top. */
+html[data-app="home"] .bl-window { flex-direction: column; }
+html[data-app="home"] .bl-window > .print-content { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; overflow: visible; border-radius: 0; background: none; box-shadow: none; color: var(--ink); }
+html[data-app="home"] #blatt .bl-window > .print-content { background: none; }
+html[data-app="home"] .bl-window .print-header { display: none; }      /* the sheet has the name and the way back */
+html[data-app="home"] .bl-window :is(.ikea-list, .motif-grid) { max-height: none; padding: 0; overflow: visible; }
+html[data-app="home"] .bl-window :is(.btn, select, input:not([type="checkbox"]), .furniture-tab) { min-height: 44px; margin: 0; }
+html[data-app="home"] .bl-window .btn { min-width: 44px; padding: 0 12px; white-space: nowrap; }
+html[data-app="home"] .bl-window :is(select, input:not([type="checkbox"])) { font-size: 16px; padding-block: 0; text-overflow: ellipsis; }
+html[data-app="home"] .bl-window summary { display: flex; align-items: center; min-height: 44px; padding: 0; }
+html[data-app="home"] .bl-window :is(.ikea-item, .tpl-item) { padding: 10px 12px; }
+html[data-app="home"] .bl-window :is(.dialog-filters, .ikea-filters) { display: grid; gap: 8px; margin: 0 0 8px; }
+html[data-app="home"] .bl-window .dialog-filters label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+html[data-app="home"] .bl-window .dialog-filters label > span { flex: none; white-space: nowrap; }
+html[data-app="home"] .bl-window label:has(> #furniture-kind, > #tpl-counts, > #tpl-where) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }      /* the choice says it itself */
+html[data-app="home"] .bl-window :is(.ikea-note, .dialog-more) { margin: 12px 0 0; }
+/* furniture */
+html[data-app="home"] .bl-window .furniture-palette { height: auto; min-height: 44px; }
+html[data-app="home"] .bl-window .furniture-palette .furniture-colours { flex-wrap: nowrap; justify-content: space-between; }
+html[data-app="home"] .bl-window .furniture-palette .furniture-colour { flex: 0 1 44px; width: auto; min-width: 0; height: 44px; }
+html[data-app="home"] .bl-window .furniture-item { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; }
+html[data-app="home"] .bl-window .furniture-item > .btn { grid-column: auto; }
+html[data-app="home"] .bl-window .furniture-pic { width: 76px; height: 50px; }
+html[data-app="home"] .bl-window .furniture-room { order: 1; margin: 12px 0 0; font-size: 14px; }
+html[data-app="home"] .bl-window #furniture-note { order: 2; }
+/* museum: the picture itself is what one taps */
+html[data-app="home"] .bl-window .furniture-tabs { position: sticky; z-index: 3; top: 0; flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; background: var(--desk); }
+html[data-app="home"] .bl-window .furniture-tab { flex: none; }
+html[data-app="home"] .bl-window .motifs-bar > .btn { flex: none; }
+html[data-app="home"] .bl-window .motifs-bar { min-height: 44px; margin: 0 0 6px; font-size: 13px; line-height: 1.3; }
+html[data-app="home"] .bl-window .motifs-bar:has(> .btn:disabled) { order: 1; margin: 12px 0 0; }
+html[data-app="home"] .bl-window .motifs-bar > .btn:disabled { display: none; }
+html[data-app="home"] .bl-window .ikea-note { order: 2; }
+html[data-app="home"] .bl-window .motif-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 12px; }
+html[data-app="home"] .bl-window .motif-card { position: relative; gap: 2px; }
+html[data-app="home"] .bl-window .motif-card img { height: 84px; margin: 0 0 4px; }
+html[data-app="home"] .bl-window .motif-title { overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+html[data-app="home"] .bl-window .motif-meta { overflow: hidden; margin: 0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+html[data-app="home"] .bl-window .motif-meta a { min-height: 44px; }
+html[data-app="home"] .bl-window .motif-card .btn { position: absolute; inset: 0 0 auto; width: 100%; height: 124px; padding: 0; border: 0; border-radius: calc(10px * var(--ecke, 1)); background: none; color: transparent; font-size: 0; box-shadow: none; opacity: 1; }
+html[data-app="home"] .bl-window .motif-card .btn:active { background: color-mix(in srgb, var(--pick) 45%, transparent); }
+html[data-app="home"] .bl-window .motif-card .btn:disabled svg { position: absolute; top: 56px; right: 6px; box-sizing: border-box; width: 22px; height: 22px; margin: 0; padding: 4px; border-radius: 50%; corner-shape: round; background: var(--fill); color: var(--on-fill); }
+html[data-app="home"] .bl-window .motif-card:has(.btn:disabled) img { opacity: 0.55; }
+/* all templates */
+html[data-app="home"] .bl-window .tpl-dialog .dialog-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+html[data-app="home"] .bl-window .tpl-dialog .dialog-filters label:not(.is-short) { grid-column: 1 / -1; order: 1; }
+html[data-app="home"] .bl-window .tpl-check { min-height: 44px; margin: 0; font-size: 15px; }
+html[data-app="home"] .bl-window .tpl-check[hidden] { display: none; }
+html[data-app="home"] .bl-window :is(.tpl-check, .toggle-label) input { width: 20px; height: 20px; margin: 0 8px 0 0; flex: none; }
+html[data-app="home"] .bl-window .tpl-band { margin: 4px 0 12px; }
+html[data-app="home"] .bl-window .tpl-item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+html[data-app="home"] .bl-window .tpl-thumb { grid-row: 1 / 3; width: 84px; height: 58px; }
+html[data-app="home"] .bl-window .tpl-item > .btn { position: relative; justify-self: end; margin-top: -48px; }      /* beside "Mehr dazu" */
+html[data-app="home"] .bl-window .tpl-item:has(details[open]) > .btn { margin-top: 0; }
+html[data-app="home"] .bl-window .zone-empty { list-style: none; }
+/* IKEA */
+html[data-app="home"] .bl-window .toggle-label { display: flex; align-items: center; min-height: 44px; font-size: 15px; }
+html[data-app="home"] .bl-window .ikea-filters { position: sticky; z-index: 3; top: -52px; grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding-bottom: 6px; background: var(--desk); }      /* rolled on, the first row goes and the search stays */
+html[data-app="home"] .bl-window #ikea-search { grid-column: 1 / -1; order: 1; box-sizing: border-box; width: 100%; }
+html[data-app="home"] .bl-window #ikea-series { width: 100%; min-width: 0; }
+html[data-app="home"] .bl-window #ikea-count { margin: 0 0 8px; font-size: 14px; }
+html[data-app="home"] .bl-window .ikea-item:not(.furniture-item) { grid-template-columns: 22px minmax(0, 1fr) auto; }
+/* as high as "Alles" */
+html[data-app="home"] #blatt[data-tall] { height: calc(100dvh - var(--header-h) - var(--edge-t) - var(--bar-h) - var(--edge-b) - 8px); max-height: none; }
+html[data-app="home"] #btn-blatt-tall[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (orientation: landscape), (min-width: 1100px) { html[data-app="home"] #btn-blatt-tall { display: none; } }      /* the column has all the height there is */
+/* "Vorlagen" alone: its name in the place of the tabs */
+html[data-app="home"] #home-sheet[data-kind="ideas"][data-alone] .home-sheet-title { position: static; width: auto; height: auto; margin-left: 10px; clip-path: none; font-weight: 600; white-space: nowrap; }
+html[data-app="home"] #home-sheet[data-alone] .hs-part-head { display: none; }
+@media (orientation: portrait) { html[data-app="home"] body[data-home-sheet="ideas"] #home-sheet[data-alone] .home-sheet-head .bl-back { margin-left: -4px; } }
+@media (prefers-reduced-motion: no-preference) { html[data-app="home"] #btn-blatt-tall svg { transition: transform 200ms ease-out; } }
+html[data-app="home"] .bl-window .ikea-art a { padding-block: 14px; }      /* a finger target, the lines stay where they are */
+
+/* ---------- "Hängen": Offen and Drucken as pages of the sheet (job 107, home-warn.js, home-export.js) ---------- */
+/* The number of each picture, as the sentences and all sheets call it. */
+html[data-app="home"] .hang-no circle { fill: #12472f; stroke: #f3eee1; stroke-width: 1.5; }
+html[data-app="home"] .hang-no text { fill: #f3eee1; font: 600 14px/1 var(--font-ui); }
+html[data-app="home"] body[data-blatt="haengen"] :is(.app-header, #blatt, .bl-all) .btn-primary:hover { background: color-mix(in srgb, var(--fill) 88%, var(--on-fill)); }      /* the accent of the light app would swallow the words on the green ground */
+html[data-app="home"] #blatt .way .btn:hover { background: none; }
+html[data-app="home"] body[data-blatt="haengen"] #wall-svg :is(.focus-figures, .size-corner) { visibility: hidden; }      /* a chosen picture stays chosen for "Nur ausgewählte Bilder", nothing is changed on it here */
+/* Offen: the points scroll, what goes on stands below them. */
+html[data-app="home"] #blatt .bl-own:has(> #warn-page) { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+html[data-app="home"] #warn-page { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html[data-app="home"] .warn-list { flex: 0 1 auto; margin: 0 -16px; padding: 0 16px 16px; }
+html[data-app="home"] .warn-list h3:first-child { margin-top: 0; }
+html[data-app="home"] .warn-row { min-height: 48px; padding: 6px 0; }
+html[data-app="home"] #warn-page footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0 12px; border-top: 1px solid var(--hair); }
+html[data-app="home"] #warn-page footer p { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; line-height: 1.3; }
+html[data-app="home"] #warn-page footer .btn { flex: 1 1 0; min-width: min(132px, 40vw); min-height: 44px; padding: 0 8px; white-space: nowrap; }
+html[data-app="home"] #warn-page footer:has(.btn + .btn) p { flex-basis: 100%; }
+html[data-app="home"] #warn-page[data-open] footer { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+/* Drucken: rows like those of "Alles", the whole row is the button. */
+html[data-app="home"] #blatt #export-modal-overlay { display: block !important; position: static; z-index: auto; background: none; }
+html[data-app="home"] #blatt .export-modal { box-sizing: border-box; display: block; width: auto; max-width: none; height: auto; min-height: 100%; max-height: none; padding: 0; border-radius: 0; background: none; overflow: visible; animation: none; }
+html[data-app="home"] #blatt .export-modal:focus { outline: none; }
+html[data-app="home"] #blatt .export-modal > .print-header { display: none; }
+html[data-app="home"] #blatt .export-section { padding: 0; border: 0; margin: 0; }
+html[data-app="home"] #blatt .ways-state { border-radius: calc(12px * var(--ecke, 1)); padding: 10px 12px; }
+html[data-app="home"] #blatt .ways-state.is-ready { padding: 0 0 6px; background: none; color: var(--text-muted); }
+html[data-app="home"] #blatt .ways-state.is-ready .ways-title { font-weight: 400; font-size: 14px; }
+html[data-app="home"] #blatt .ways-state.is-open { background: var(--quiet); color: var(--ink); }
+html[data-app="home"] #blatt .ways-state.is-open:not(:has(.btn ~ .btn)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }      /* the button beside what it is about: the first format stays in sight below */
+html[data-app="home"] #blatt .ways-state.is-open:not(:has(.btn ~ .btn)) > p { grid-column: 1; }
+html[data-app="home"] #blatt .ways-state.is-open:not(:has(.btn ~ .btn)) > .btn { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; }
+html[data-app="home"] #blatt .ways-state.is-open .btn { padding: 0 12px; background: var(--fill); color: var(--on-fill); white-space: nowrap; }
+html[data-app="home"] #blatt :is(.ways-state, .ways-warn) .btn { margin-top: 8px; }
+html[data-app="home"] #blatt .ways-list { margin: 4px 0 0; border: 0; }
+html[data-app="home"] #blatt .way { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; }
+html[data-app="home"] #blatt .way-text { flex: 1; min-width: 0; }
+html[data-app="home"] #blatt .way-text h2 { flex: none; overflow: visible; font: 400 16px/1.2 var(--font-ui); letter-spacing: -0.02em; white-space: normal; }
+html[data-app="home"] #blatt .way:not(.is-said) .way-text p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-app="home"] #blatt .way.is-said { padding: 6px 0; }
+html[data-app="home"] #blatt .way .btn { flex: none; min-width: 44px; min-height: 44px; margin: 0; padding: 0 0 0 8px; border: 0; background: none; color: var(--text-muted); box-shadow: none; font: 400 14px/1.2 var(--font-ui); white-space: nowrap; }
+html[data-app="home"] #blatt .way .btn-primary { color: var(--blue); font-weight: 500; }
+html[data-app="home"] #blatt .way .btn::after { content: ""; position: absolute; inset: 0 -8px; border-radius: calc(10px * var(--ecke, 1)); }
+html[data-app="home"] #blatt .way .btn:active::after { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (hover: hover) { html[data-app="home"] #blatt .way .btn:enabled:hover::after { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+html[data-app="home"] #blatt .way .btn:focus-visible { outline: none; }
+html[data-app="home"] #blatt .way .btn:focus-visible::after { outline: 3px solid var(--blue); outline-offset: -3px; }
+html[data-app="home"] #blatt :is(.ways-warn, .ways-notes) { margin: 12px 0; }
+html[data-app="home"] #blatt .ways-warn { padding: 10px 12px; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); }
+html[data-app="home"] #blatt .ways-notes summary { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: 15px; }
+@media (max-width: 350px) { html[data-app="home"] #blatt .way-text h2 { font-size: 15px; letter-spacing: -0.03em; } }
+/* Which walls, which pictures, which country: below the formats, one line each. */
+html[data-app="home"] #blatt .export-modal[data-view="ways"] > :is(#export-safety:not([hidden]), .export-section:has(#export-sel-only)) { display: block !important; border-top: 1px solid var(--hair); }
+html[data-app="home"] #blatt .export-modal[data-view="ways"]:not([data-picked]) > .export-section:has(#export-sel-only), html[data-app="home"] #blatt .export-modal[data-view="ways"] > .export-section:has(#export-sel-only) > :not(.export-check),
+html[data-app="home"] #blatt .export-modal[data-view="ways"] > #export-safety > :not(.safety-country, .safety-more) { display: none !important; }
+html[data-app="home"] #blatt .export-check { box-sizing: border-box; display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; font-size: 16px; letter-spacing: -0.02em; }
+html[data-app="home"] #blatt .export-check input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--fill); }
+html[data-app="home"] #blatt .safety-country { display: flex; justify-content: space-between; min-height: 48px; margin: 0; font-size: 16px; letter-spacing: -0.02em; }
+html[data-app="home"] #blatt .safety-country select { width: auto; min-width: 0; max-width: 70%; height: 44px; margin: 0; font-size: 16px; }
+html[data-app="home"] #blatt .safety-more { margin: 0; font-size: 14px; line-height: 1.45; }
+html[data-app="home"] #blatt :is(.safety-more summary, .safety-more a) { display: inline-flex; align-items: center; min-height: 44px; }
+html[data-app="home"] #blatt .export-scope:not([hidden]) { border-top: 1px solid var(--hair); padding: 10px 0; }
+html[data-app="home"] #blatt .export-scope .export-section-title { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 400 16px/1.2 var(--font-ui); }
+html[data-app="home"] #blatt .export-scope-row { clear: both; gap: 8px; }
+html[data-app="home"] #blatt .export-scope-row label { position: relative; justify-content: center; flex: 1 1 auto; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); font-size: 14px; white-space: nowrap; }
+html[data-app="home"] #blatt .export-scope-row label:has(:checked) { background: var(--pick); box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
+html[data-app="home"] #blatt .export-scope-row label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 1px; }
+html[data-app="home"] #blatt .export-scope-row input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; }
+html[data-app="home"] #blatt #export-scope-note:empty { display: none; }
+/* The file is there, or why not: always in sight at the lower edge. */
+html[data-app="home"] #blatt .export-modal[data-view="ways"] > .export-actions { display: contents; }
+html[data-app="home"] #blatt .export-modal[data-view="ways"] .export-remind { padding: 8px 0 0; color: var(--text-muted); }
+html[data-app="home"] #blatt .export-modal[data-view="ways"] .export-actions .btn { display: none; }
+html[data-app="home"] #blatt .export-modal[data-view="ways"] :is(.export-saved:not([hidden]), .export-warning.is-error) { position: sticky; z-index: 1; bottom: -16px; margin: 8px 0 -16px; padding: 10px 12px; border-radius: calc(12px * var(--ecke, 1)) calc(12px * var(--ecke, 1)) 0 0; background: var(--pick); color: var(--ink); font-size: 14px; }
+html[data-app="home"] #blatt .export-modal[data-view="ways"] .export-warning.is-error { background: var(--warn-bg); color: var(--warn-ink); }
+/* Schablone 1:1: the one format that is chosen, its options, and its button below them. */
+html[data-app="home"] #blatt .export-modal[data-view="more"] { display: flex; flex-direction: column; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-workflow-card:not(:has(input:checked)) { display: none !important; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-workflow-card { padding: 0 0 8px; background: none; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] :is(.export-workflow-card input, .ewc-title, .export-section:has(.export-workflows) > .export-section-title, #export-opts-printshop > .export-section-title) { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] #export-opts-printshop { order: -1; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] #export-print-preview { order: 1; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] > .export-section + .export-section { padding-top: 12px; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-section-title { margin-bottom: 4px; font-size: 16px; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .form-grid { max-width: none !important; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: 16px; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] :is(select, input[type="number"]) { box-sizing: border-box; width: 100%; height: 44px; margin: 0; font-size: 16px; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-warning { margin-top: 12px; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-remind { display: none; }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-actions { order: 2; bottom: -16px; margin: auto 0 -16px; padding: 8px 0 12px; background: var(--desk); }
+html[data-app="home"] #blatt .export-modal[data-view="more"] :is(#btn-export-close2, #btn-export-done) { display: none; }      /* the head of the sheet does both */
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-saved { flex-basis: 100%; }
+html[data-app="home"] #blatt .export-print-preview-caption :is(.ep-row, .ep-do-not-scale) { color: var(--text-muted); }
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-actions .btn { flex: 1 1 0; min-height: 44px; padding: 0 8px; white-space: nowrap; }
+/* What is read or printed from the screen: the sheet pulled up, between header and bar; on its side and on a computer it is the column. */
+@media screen {
+  html[data-app="home"] #print-overlay { z-index: 120; background: none; }
+  html[data-app="home"] #print-overlay .print-content { position: absolute; left: 0; right: 0; top: calc(var(--header-h) + var(--edge-t) + 8px); bottom: calc(var(--bar-h) + var(--edge-b)); box-sizing: border-box; width: auto; max-width: none; max-height: none; padding: 0 max(16px, calc((100vw - 640px) / 2)) 24px; border-radius: calc(14px * var(--ecke, 1)) calc(14px * var(--ecke, 1)) 0 0; box-shadow: 0 -8px 32px rgb(0 0 0 / .14); animation: bl-up 280ms cubic-bezier(.3, .9, .3, 1); }
+  html[data-app="home"] #print-overlay .print-header { position: sticky; z-index: 2; top: 0; align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 4px 0; background: var(--sheet); }
+  html[data-app="home"] #print-overlay .print-header h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 20px/1.2 var(--font-ui); letter-spacing: -0.03em; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-app="home"] #print-overlay .print-header .btn { flex: none; min-height: 44px; }
+  html[data-app="home"] #print-overlay .btn-close { order: 2; width: 44px; height: 44px; margin-right: -12px; padding: 0; background: none; }
+}
+@media screen and (prefers-reduced-motion: reduce) { html[data-app="home"] #print-overlay .print-content { animation-name: hf-fade; } }
+@media screen and (max-height: 500px) and (orientation: landscape) and (pointer: coarse), screen and (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] #print-overlay .print-content { left: auto; right: calc(var(--bar-w) + var(--edge-r)); top: calc(var(--header-h) + var(--edge-t)); bottom: 0; width: var(--col-w, min(320px, 46vw)); padding: 0 16px 24px; border-radius: 0; box-shadow: none; animation-name: hf-fade; animation-duration: 160ms; }
+}
+
+/* ---------- Pages for what were windows: all projects, own frames, the Pass, two rules (job 107, home-ort.js, home-rule.js) ---------- */
+html[data-app="home"] #ort-alle { padding: 0; }
+html[data-app="home"] .or-page > .pm-list { max-height: none; margin: 0; padding: 0; overflow: visible; }
+html[data-app="home"] .or-page .pm-item { flex-wrap: wrap; gap: 12px; margin: 0 0 12px; padding: 12px; border: 0; cursor: default; }
+html[data-app="home"] .or-page .pm-item-current { box-shadow: 0 0 14px -1px var(--glow); background: var(--pick); }      /* a soft glow, no line */
+html[data-app="home"] .or-page .pm-item-info { flex: 1; min-width: 0; }
+html[data-app="home"] .or-page .pm-item-name { overflow: hidden; font-size: 16px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+html[data-app="home"] .or-page .pm-item-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; width: 100%; }
+html[data-app="home"] .or-page .pm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; margin: 0; padding: 0 8px !important; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--raised); color: var(--ink); font-size: 15px !important; font-weight: 400; white-space: nowrap; }
+html[data-app="home"] .or-page .pm-btn.btn-danger { color: var(--bad); }
+/* The form of a frame type: word left, field right, as large as a finger. */
+html[data-app="home"] #ort-typ { display: flex; flex-direction: column; }
+html[data-app="home"] #ort-typ > .or-body { order: 2; }
+html[data-app="home"] #ort-typ > .type-editor { margin: 0; padding: 0 8px; border: 0; background: none; }
+html[data-app="home"] #ort-typ .form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+html[data-app="home"] #ort-typ .form-grid > label { color: var(--ink); font-size: 15px; line-height: 1.25; white-space: normal; }
+html[data-app="home"] #ort-typ .form-grid > :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 16px/1.2 var(--font-ui); }
+html[data-app="home"] #ort-typ .toggle-label { min-height: 44px; font-size: 15px; white-space: normal; }
+html[data-app="home"] #ort-typ .mount-row :is(input, button) { min-width: 44px; min-height: 44px; font-size: 16px; }
+html[data-app="home"] #ort-typ .fte-mounts-section > button { min-height: 44px; font-size: 15px; }
+html[data-app="home"] #ort-typ :is(#fte-short, #fte-long)::placeholder { color: transparent; }      /* the word beside it says the same */
+html[data-app="home"] #ort-typ .fte-hw-note { font-size: 14px; }
+html[data-app="home"] #ort-typ .lt-helper { margin: 12px 0 !important; color: var(--text-muted) !important; font-size: 14px !important; line-height: 1.4; }
+html[data-app="home"] #ort-typ .form-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0 0 8px; border: 0; }
+html[data-app="home"] #ort-typ .form-actions .btn { min-width: 0; min-height: 48px; margin: 0; padding: 0 4px; font-size: 14px; white-space: nowrap; }
+/* What is locked in Gratis says so before it is pressed. */
+html[data-app="home"] .hc-tile > .hc-lock { display: inline-flex; color: var(--text-muted); }
+/* Which rule gives way: a sentence each, so it may take two lines. */
+html[data-app="home"] .rg-page { padding: 0 0 8px; color: var(--ink); }
+html[data-app="home"] .rg-row { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0 0 8px; padding: 8px 12px; border: 0; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); text-align: left; font: 400 15px/1.3 var(--font-ui); letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .rg-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+html[data-app="home"] .rg-row small { flex: none; color: var(--text-muted); font-size: 14px; }
+html[data-app="home"] .rg-row[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
+html[data-app="home"] :is(.rg-row, .rg-go):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+html[data-app="home"] .rg-go { width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: calc(14px * var(--ecke, 1)); background: var(--fill); color: var(--on-fill); font: 500 16px/1 var(--font-ui); cursor: pointer; }
+
+/* "Ausschnitt" (home-crop.js): the photo in its frame, beside it slider, arrows and "Mitte"; in the column the keys stand below. */
+html[data-app="home"] .cr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(188px, 1fr); gap: 12px; height: 100%; min-height: 156px; color: var(--ink); }
+html[data-app="home"] .cr-stage { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+html[data-app="home"] .cr-view { position: relative; overflow: hidden; background: var(--quiet); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html[data-app="home"] .cr-view.is-round { border-radius: 50%; corner-shape: round; }
+html[data-app="home"] .cr-view.is-held { cursor: grabbing; }
+html[data-app="home"] .cr-view.is-still { cursor: default; }
+html[data-app="home"] .cr-view img { position: absolute; max-width: none; margin: 0; pointer-events: none; object-fit: cover; }
+html[data-app="home"] .cr-tools { display: grid; grid-auto-rows: 44px; gap: 12px; align-content: center; min-width: 0; }
+html[data-app="home"] .cr-row { display: flex; gap: 4px; min-width: 0; }
+html[data-app="home"] .cr-row:has(> [data-crop="left"]) > .cr-key { flex: 1; }
+html[data-app="home"] .cr-row input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--blue); cursor: pointer; touch-action: pan-y; }
+html[data-app="home"] .cr-key { display: grid; place-items: center; box-sizing: border-box; min-width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 500 15px/1 var(--font-ui); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .cr-key svg { width: 20px; height: 20px; margin: 0; }
+html[data-app="home"] .cr-key.is-left svg { transform: rotate(90deg); }
+html[data-app="home"] .cr-key.is-right svg { transform: rotate(-90deg); }
+html[data-app="home"] .cr-key.is-up svg { transform: rotate(180deg); }
+html[data-app="home"] .cr-key[aria-disabled="true"] { color: var(--faint); cursor: default; }
+html[data-app="home"] .cr-key:active:not([aria-disabled="true"]) { background: var(--pick); }
+html[data-app="home"] :is(.cr-key, .cr-row input):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] .cr { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(72px, 280px) auto; align-content: start; }
+}
+/* The field over "Deine Bilder" (home-ui.js). */
+html[data-app="home"] .hs-find { box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 48px; margin: 8px 0; padding: 0 12px; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); }
+html[data-app="home"] .hs-find[hidden] { display: none; }
+html[data-app="home"] .hs-find:focus-within { box-shadow: 0 0 14px 0 color-mix(in srgb, var(--glow) 40%, transparent); }
+html[data-app="home"] .hs-find .icon { flex: none; width: 20px; height: 20px; }
+html[data-app="home"] .hs-find input { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 400 16px/1 var(--font-ui); appearance: none; -webkit-appearance: none; box-shadow: none; }
+html[data-app="home"] .hs-find input:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }      /* the whole field glows instead */
+html[data-app="home"] .hs-find input::placeholder { color: var(--text-muted); opacity: 1; }
+html[data-app="home"] .image-strip-empty p { margin: 0 0 12px; overflow-wrap: anywhere; }
+html[data-app="home"] .image-strip-empty .btn { min-height: 44px; }
+html[data-app="home"] body:has(#blatt:not([hidden]) .bl-own:not([hidden]) .rg-page) #home-ready { visibility: hidden; }      /* two rules that do not go together: that question first, the card waits (its size stays, so it stands right afterwards) */

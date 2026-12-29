@@ -16,6 +16,7 @@ WandDialogs.REGISTRY = {
 'conflict-overlay':        { close: 'btn-conflict-later', ownEscape: true },
 'variant-compare-overlay': { close: 'btn-variant-compare-close', ownEscape: true },
 };
+for (const id of (window.WandBlatt && WandBlatt.windows) || []) delete WandDialogs.REGISTRY[id];      // Zuhause, Gratis: pages of the sheet (home-seiten.js)
 WandDialogs._openers = new Map();   // overlay → element focused before it opened
 WandDialogs._stubbed = () => typeof window.confirm === 'function' && !/\[native code\]/.test(Function.prototype.toString.call(window.confirm));
 WandDialogs.CALM_MS = 600;
@@ -83,14 +84,14 @@ return !!ov && getComputedStyle(ov).display !== 'none';
 WandDialogs.openOverlays = function () {
 return Object.keys(WandDialogs.REGISTRY)
 .map(id => document.getElementById(id))
-.filter(WandDialogs.isOpen)
+.filter(ov => WandDialogs.isOpen(ov) && !ov.closest('#blatt'))      // a page of the one sheet (home-blatt.js) lies over nothing
 .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 };
 WandDialogs.top = function () {
 const open = WandDialogs.openOverlays();
 return open[open.length - 1] || null;
 };
-WandDialogs.overWall = () => !!(window.WandHome && WandHome.on() && (WandDialogs.top() || document.getElementById('wand-ask')));
+WandDialogs.overWall = () => !!(window.WandHome && WandHome.on() && (WandDialogs.top() || document.getElementById('wand-ask') || (window.WandSeiten && WandSeiten.tall && WandSeiten.tall()) || (!!window.WandBlatt && WandBlatt.route && WandBlatt.route() === 'haengen')));      // while "Hängen" is open a chosen picture only says what is printed
 WandDialogs._focusable = function (ov) {
 return [...ov.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
 .filter(el => !el.disabled && el.offsetParent !== null);
@@ -106,6 +107,7 @@ if (WandDialogs._openers.has(ov)) return;
 ov._holdUntil = performance.now() + WandDialogs.HOLD_MS;
 if (window.WandInsight) WandInsight.dialog(ov.id, true);
 if (window.WandHome && WandHome.on()) WandImagePool._toastDismiss();      // the message belongs to the wall
+if (ov.closest('#blatt')) { WandDialogs._openers.set(ov, null); return; }      // it has the head, the focus and the way back of the sheet
 const active = document.activeElement;
 WandDialogs._openers.set(ov, active && active !== document.body && !ov.contains(active) ? active : null);
 if (ov.contains(document.activeElement)) return;

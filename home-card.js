@@ -424,6 +424,11 @@ saveToHistory();
 refreshUI();
 return true;
 };
+WandCard.fromPool = function () {
+const f = WandCard.frame();
+WandHome.tool('pictures');
+if (f) { WandHome._fillFor = WandHome._swapFor = f.id; WandHome._fillNote(); }
+};
 function _hcPicture(f) {
 const a = f.imageAssetId && window.WandImagePool ? WandImagePool.getAsset(f.imageAssetId) : null;
 const m = a && a.motifId ? WandMotifs.find(a.motifId) : null;
@@ -605,7 +610,10 @@ const eye = document.getElementById('hc-eye-cm');
 if (eye !== document.activeElement) WandUnits.setInputValue(eye, WandCentreLine.get(state));
 document.getElementById('hc-eye').disabled = !!f.locked;
 document.getElementById('hc-turn').disabled = !!f.locked || f.width === f.height;
-document.getElementById('hc-pool').hidden = frameHasImage(f) || !(state.imageAssets || []).length;
+document.getElementById('hc-pool').hidden = !(state.imageAssets || []).length;
+for (const b of card.querySelectorAll('#hc-crop, #hc-out')) b.hidden = !frameHasImage(f);
+document.getElementById('hc-photos').dataset.n = document.querySelectorAll('#hc-photos > :not([hidden])').length;
+if (window.WandCrop && WandCrop.sync) WandCrop.sync();
 for (const el of card.querySelectorAll('[data-unit]')) el.textContent = WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel();      // 4′ 9″ carries its own signs
 card.toggleAttribute('data-tape', _hcTape());
 const look = document.getElementById('hc-look'), lookHtml = WandCard._lookHtml(f);
@@ -681,7 +689,7 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       ${subs('bild')}
       <div class="hc-stage"><img id="hc-img" alt=""></div>
       ${sec('museum', 'Museum', `<div class="hc-strip" id="hc-museum"><button type="button" class="hc-pic is-all" id="hc-swap" aria-label="Alle Museumsbilder nach Themen">${WandIcons.svg('motif', 22)}<span>Alle</span></button></div>`)}
-      ${sec('fotos', 'Deine Fotos', `<div class="hc-tiles is-2"><button type="button" class="hc-tile" id="hc-own">${WandIcons.svg('photo', 22)}<span>Eigenes Foto</span></button><button type="button" class="hc-tile" id="hc-pool" hidden>${WandIcons.svg('pool', 22)}<span>Aus deinen Bildern</span></button></div>`)}
+      ${sec('fotos', 'Deine Fotos', `<div class="hc-tiles is-2" id="hc-photos"><button type="button" class="hc-tile" id="hc-own">${WandIcons.svg('photo', 22)}<span>Eigenes Foto</span>${WandPlan.isFree() ? `<i class="hc-lock" role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 13)}</i>` : ''}</button><button type="button" class="hc-tile" id="hc-pool" hidden>${WandIcons.svg('pool', 22)}<span>Aus deinen Bildern</span></button><button type="button" class="hc-tile" id="hc-crop" hidden>${WandIcons.svg('zoom-in', 22)}<span>Ausschnitt</span></button><button type="button" class="hc-tile" id="hc-out" hidden>${WandIcons.svg('niche', 22)}<span>Herausnehmen</span></button></div>`)}
     </div>
     <div class="hc-pane" id="hc-pane-rahmen" role="group" aria-label="Rahmen">
       ${subs('rahmen')}
@@ -765,7 +773,9 @@ WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]
 if (document.querySelector('#hc-nail .nail-box.is-open')) WandCard.showTab('haengen');      // the next question: the nail
 });
 on('hc-swap', 'click', () => WandMotifs.open());
-on('hc-pool', 'click', () => WandHome.tool('pictures'));
+on('hc-pool', 'click', () => WandCard.fromPool());
+on('hc-out', 'click', () => { const kept = document.activeElement === document.getElementById('hc-out'); document.getElementById('fe-image-remove').click(); if (kept) document.getElementById('hc-own').focus({ preventScroll: true }); });
+on('hc-crop', 'click', () => WandCrop.open());
 card.addEventListener('click', e => {
 const b = e.target.closest('[data-step]'), s = e.target.closest('[data-sub]');
 if (b) { noWrong(); WandHome.fieldError(document.getElementById(b.dataset.for), null, '.hc-figures'); WandFull.step(b.dataset.for, Number(b.dataset.step)); }

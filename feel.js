@@ -23,7 +23,7 @@ const STEPS = 46, DAMP = 7.636;                               // a spring that n
 const asked = new URLSearchParams(location.search);
 let wanted = asked.has('glide') ? asked.get('glide') !== '0' : asked.get('test') !== '1';
 const home = () => root.dataset.app === 'home';
-const moves = () => wanted && home() && !reduced() && document.visibilityState !== 'hidden';
+const moves = () => wanted && !WandFeel.still && home() && !reduced() && document.visibilityState !== 'hidden';
 const look = o => ({ ...('x' in o || 'y' in o ? { transform: `translate(${o.x || 0}px, ${o.y || 0}px)` } : {}), ...('o' in o ? { opacity: Math.min(1, Math.max(0, 1 + o.o)) } : {}) });
 function spot(c, t, T) {
 const w = DAMP / T, e = Math.exp(-w * t), rest = (c.a + c.b * T) * Math.exp(-DAMP);
@@ -133,7 +133,8 @@ return p.length < 2 || b.t - a.t < 8 ? { x: 0, y: 0 } : { x: (b.x - a.x) / (b.t 
 },
 };
 },
-wanted: () => wanted && home(),                             // also with "Bewegung reduzieren", for what only fades
+still: false,                                               // the browser glides itself (the back gesture, home-zurueck.js): nothing of ours on top of it
+wanted: () => wanted && !WandFeel.still && home(),                             // also with "Bewegung reduzieren", for what only fades
 gliding(on) { if (on !== undefined) { wanted = !!on; if (!wanted) finish(); } return moves(); },
 tick() {
 if (ios || reduced() || typeof navigator.vibrate !== 'function') return false;

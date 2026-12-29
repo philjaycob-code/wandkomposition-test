@@ -115,9 +115,19 @@ showRuleToast('Gruppe und Bilder gelöscht.');
 function renameGroup(groupId, newName) {
 const g = getGroupById(groupId);
 if (!g) return;
-g.name = newName.trim() || g.name;
+const name = newName.trim();
+if (!name || name === g.name) return;
+g.name = name;
 saveToHistory();
 refreshUI();
+}
+function askGroupName(groupId) {
+const g = getGroupById(groupId);
+if (!g) return;
+WandDialogs.ask(`„${g.name}“ umbenennen`, {
+buttons: [{ id: 'ok', label: 'Speichern', kind: 'primary' }],
+field: { label: 'Name', value: g.name, max: 60, check: t => (t && state.groups.some(q => q !== g && q.name === t) ? 'Diesen Namen hat schon eine andere Gruppe.' : '') },
+}, (answer, typed) => { if (answer === 'ok') renameGroup(groupId, typed || ''); });
 }
 function toggleGroupLocked(groupId) {
 const g = getGroupById(groupId);
@@ -343,6 +353,7 @@ window.ungroupSelected                     = ungroupSelected;
 window.getGroupMatchingSelection           = getGroupMatchingSelection;
 window.deleteGroupWithFrames               = deleteGroupWithFrames;
 window.renameGroup                         = renameGroup;
+window.askGroupName                        = askGroupName;
 window.toggleGroupLocked                   = toggleGroupLocked;
 window.selectGroup                         = selectGroup;
 window.clearSelectedGroup                  = clearSelectedGroup;

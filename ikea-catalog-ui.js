@@ -118,8 +118,8 @@ if (ov) ov.style.display = 'none';
 (function initIkeaCatalogUI() {
 const btn = document.getElementById('btn-ikea-catalog');
 if (!btn) return;
-btn.addEventListener('click', WandIkea.openDialog);
-document.getElementById('btn-ikea-close').addEventListener('click', WandIkea.closeDialog);
+btn.addEventListener('click', () => WandIkea.openDialog());
+document.getElementById('btn-ikea-close').addEventListener('click', () => WandIkea.closeDialog());
 for (const id of ['ikea-search', 'ikea-series', 'ikea-with-mat']) {
 document.getElementById(id).addEventListener(id === 'ikea-search' ? 'input' : 'change', WandIkea._renderList);
 }

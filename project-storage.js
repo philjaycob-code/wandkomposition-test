@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 26;
+const SCHEMA_VERSION = 27;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -320,7 +320,9 @@ if (wh) wh.value = s.wall.height;
 if (window.updateWallTypeUI) updateWallTypeUI();
 if (typeof cleanupInvalidGroups === 'function') cleanupInvalidGroups();
 if (window.WandLocalImages) {
-WandLocalImages.preloadProjectImages(s.frames)
+const photos = WandLocalImages.preloadProjectImages(s.frames);
+if (window.Wand3D && Wand3D.waits) Wand3D.waits(photos, 'Das Projekt wird geöffnet.');      // our sign, when it takes longer than a moment (job 107)
+photos
 .then(count => {
 if (count > 0 && window.render) render();
 })
@@ -626,6 +628,11 @@ to: 26,
 name: 'picture-depth',
 up() {},
 });
+SCHEMA_MIGRATIONS.push({
+to: 27,
+name: 'photo-part',
+up() {},
+});
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';
 if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -818,6 +825,8 @@ const lk = f.look;
 if (lk && typeof lk === 'object' && Number(lk.barCm) >= 0.5 && Number(lk.barCm) <= 20 && Number(lk.matCm) >= 0 && Number(lk.matCm) <= 30) f.look = { barCm: Number(lk.barCm), matCm: Number(lk.matCm), round: !!lk.round }; else delete f.look;
 const as = f.assumedSize;
 if (as && as.width > 0 && as.width <= 500 && as.height > 0 && as.height <= 500) f.assumedSize = { width: Number(as.width), height: Number(as.height) }; else delete f.assumedSize;
+const cut = window.WandCrop ? WandCrop.clean(f.crop) : null;
+if (cut) f.crop = cut; else delete f.crop;
 if (window.WandKind) WandKind.sanitize(f);              // poster, canvas; absent = framed (kind.js)
 if (!f.orientation || !['portrait','landscape'].includes(f.orientation)) {
 f.orientation = 'portrait';
@@ -1320,6 +1329,7 @@ btnSave.disabled = !p.isDirty && !!p.currentProjectId;
 WandProjects.openProjectManagerModal = function() {
 let overlay = document.getElementById('project-manager-overlay');
 if (!overlay) return;
+if (window.WandOrt && WandOrt.projects && WandOrt.projects()) return;      // Zuhause: a page of the sheet
 overlay.style.display = 'flex';                             // first: a question of the saving then waits for the list to close
 if (window.WandAutosave) WandAutosave.flush();              // the list shows, and copies, the present state
 WandProjects.renderProjectManagerList();
@@ -1335,6 +1345,7 @@ if (!container) return;
 const index = WandProjects.getProjectIndex();
 WandProjects.ensureProjectState();
 const currentId = state.project.currentProjectId;
+const had = container.contains(document.activeElement) && document.activeElement.closest('.pm-item'), nth = had ? [...had.querySelectorAll('button')].indexOf(document.activeElement) : -1;      // the keyboard stays where it was
 if (index.length === 0) {
 container.innerHTML = '<div class="pm-empty">Noch keine gespeicherten Projekte.</div>';
 return;
@@ -1358,13 +1369,14 @@ html += `<div class="pm-item${isCurrent ? ' pm-item-current' : ''}" data-project
       </div>
       <div class="pm-item-actions">
         ${!isCurrent ? `<button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmOpen(${jsArg(entry.id)})">Öffnen</button>` : ''}
-        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate(${jsArg(entry.id)})">Duplizieren</button>
+        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate(${jsArg(entry.id)})">${WandPlan.isFree() && index.length >= WandPlan.FREE.projects ? WandIcons.svg('lock', 14) + ' ' : ''}Duplizieren</button>
         <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmRename(${jsArg(entry.id)})">Umbenennen</button>
         <button class="btn btn-small btn-danger pm-btn" onclick="WandProjects._pmDelete(${jsArg(entry.id)})">Löschen</button>
       </div>
     </div>`;
 }
 container.innerHTML = html;
+if (had) container.querySelectorAll(`[data-project-id="${CSS.escape(had.dataset.projectId)}"] button`)[nth]?.focus({ preventScroll: true });
 };
 WandProjects._pmOpen = function(id) {
 WandProjects.confirmDiscardChanges('Laden', result => {
@@ -1445,7 +1457,11 @@ a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
 WandProjects._showToast('Projekt exportiert.');
 };
-WandProjects._readFile = async function(file) {
+WandProjects._readFile = function(file) {
+const read = WandProjects._read(file);
+return window.Wand3D && Wand3D.waits ? Wand3D.waits(read, 'Die Datei wird gelesen.') : read;
+};
+WandProjects._read = async function(file) {
 let text;
 try { text = await file.text(); }
 catch (err) { throw new Error('Die Datei lässt sich nicht lesen. Prüfe, ob sie noch da ist, und wähle sie noch einmal aus.', { cause: err }); }
@@ -1558,7 +1574,7 @@ if (!v.valid) {
 alert('Ungültige Projektdaten im Backup: ' + v.reason);
 return;
 }
-const project = await WandLocalImages.importProjectBackup(backup, stored);
+const put = WandLocalImages.importProjectBackup(backup, stored), project = await (window.Wand3D && Wand3D.waits ? Wand3D.waits(put, 'Die Bilder werden gespeichert.') : put);
 const migrated = WandProjects.migrateProjectData(project);
 const sanitizeResult = WandProjects.sanitizeProjectState(migrated.state);
 if (sanitizeResult.warnings.length > 0) {

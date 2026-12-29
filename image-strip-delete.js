@@ -13,6 +13,7 @@ f.imageAssetId    = null;
 f.imageId         = null;
 f.imageDataUrl    = null;
 f.thumbnailDataUrl = null;
+delete f.crop;
 }
 state.imageAssets = state.imageAssets.filter(a => a.id !== assetId);
 if (opts.commitHistory !== false && typeof saveToHistory === 'function') saveToHistory();
@@ -42,6 +43,7 @@ f.imageAssetId    = null;
 f.imageId         = null;
 f.imageDataUrl    = null;
 f.thumbnailDataUrl = null;
+delete f.crop;
 }
 }
 const before = state.imageAssets.length;

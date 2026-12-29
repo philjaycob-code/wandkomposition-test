@@ -8,7 +8,7 @@ WandImagePool.toggleStrip();
 return;
 }
 const hang = e.target.closest('.image-asset-hang');
-if (hang) { WandHang.one(hang.closest('.image-asset-card').dataset.assetId); return; }
+if (hang && !(window.WandHome && WandHome._swapFor)) { WandHang.one(hang.closest('.image-asset-card').dataset.assetId); return; }
 const starBtn = e.target.closest('.image-asset-star');
 if (starBtn) {
 e.preventDefault();

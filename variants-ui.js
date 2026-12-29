@@ -251,17 +251,17 @@ out += `<rect x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" fill
 drawOrder(layout.frames || []).forEach((f, i) => {
 const id = `${prefix}-${i}`, imageId = _vcImageId(f);
 const full = (imageId && window.WandLocalImages && WandLocalImages.getCachedObjectUrl(imageId)) || null;
-const small = full && px && Math.max(f.width, f.height) / W * px * (window.devicePixelRatio || 1) <= 100 && _vcSmall(f, full);
+const small = full && px && Math.max(f.width, f.height) * (WandCrop.clean(f.crop) || { zoom: 1 }).zoom / W * px * (window.devicePixelRatio || 1) <= 100 && _vcSmall(f, full);
 const url = small || full || f.imageDataUrl || f.thumbnailDataUrl || null;
 const round = f.shape === 'circle' || f.shape === 'oval';
 const shape = attrs => round
 ? `<ellipse cx="${f.x + f.width / 2}" cy="${f.y + f.height / 2}" rx="${f.width / 2}" ry="${f.height / 2}" ${attrs}/>`
 : `<rect x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" ${attrs}/>`;
 const mat = url && !round && window.WandCard && WandCard.board(f);          // job 37: a passepartout in its own colour
-if (mat) out += `${shape(`fill="${mat.colour}"`)}<image href="${escHtml(url)}" x="${f.x + mat.inset}" y="${f.y + mat.inset}" width="${f.width - 2 * mat.inset}" height="${f.height - 2 * mat.inset}" preserveAspectRatio="xMidYMid slice"/>`;
+if (mat) out += `${shape(`fill="${mat.colour}"`)}${WandCrop.svg(f, escHtml(url), f.x + mat.inset, f.y + mat.inset, f.width - 2 * mat.inset, f.height - 2 * mat.inset, { id })}`;
 else if (url) {
 out += `<clipPath id="${id}">${shape('')}</clipPath>`
-+ `<image href="${escHtml(url)}" x="${f.x}" y="${f.y}" width="${f.width}" height="${f.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`;
++ WandCrop.svg(f, escHtml(url), f.x, f.y, f.width, f.height, { clip: id });
 } else out += shape('fill="#fff"');
 out += shape(WandKind.bare(f) ? `fill="none" stroke="#b9b4aa" stroke-width="${line * 0.8}"` : `fill="none" stroke="#2b2b2b" stroke-width="${line * 1.6}"`);
 });

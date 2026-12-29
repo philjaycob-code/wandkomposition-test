@@ -121,8 +121,8 @@ if (WandMotifs.isOpen()) WandMotifs._render();
 }
 (function initMotifsUI() {
 if (!document.getElementById('motifs-overlay')) return;
-document.getElementById('btn-motifs-close').addEventListener('click', WandMotifs.close);
-document.getElementById('btn-motifs')?.addEventListener('click', WandMotifs.open);
+document.getElementById('btn-motifs-close').addEventListener('click', () => WandMotifs.close());
+document.getElementById('btn-motifs')?.addEventListener('click', () => WandMotifs.open());
 document.getElementById('motifs-tabs').addEventListener('click', e => {
 const t = e.target.closest('[data-cat]');
 if (!t) return;

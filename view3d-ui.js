@@ -31,6 +31,7 @@ id: f.id, name: f.name, color: f.color, shape: f.shape || 'rectangle',
 x: f.x, y: f.y, width: f.width, height: f.height,
 imageWidth: iw || null, imageHeight: ih || null,
 imageUrl: (state.showImages !== false && typeof getFrameImageUrl === 'function') ? (getFrameImageUrl(f) || null) : null,
+crop: WandCrop.clean(f.crop),                                          // the part of the photo that is seen (crop.js)
 sizeLabel: WandUnits.formatDimensions(f.width, f.height),
 ledgeDepth: (l => l ? l.furniture.depthCm : null)(window.WandLedge ? WandLedge.under(f, d) : null),
 back: (n => (n ? n.niche.depthCm : 0))(window.WandShape ? WandShape.nicheOf(f, d.wall) : null),          // hangs at the back of a niche (W2)
@@ -197,7 +198,7 @@ return _w3Picked() !== load.picked && !!(state.selectedFrameId || (state.selecte
 Wand3D._stopLoading = function () {
 if (!Wand3D._load) return;
 Wand3D._load = null;
-_w3Sign(false);
+_w3Sign(load3D, false);
 Wand3D._syncUI();
 };
 Wand3D._bring = function () {
@@ -205,7 +206,7 @@ const load = Wand3D._load = { stale: false, busy: _w3Busy(), picked: _w3Picked()
 const here = () => Wand3D._load === load, wait = ms => new Promise(r => setTimeout(r, ms));      // between the steps a tap comes through
 const finger = () => !!(state.drag || state.zoneDrag || (window.WandFull && WandFull._down));
 Wand3D._syncUI();
-_w3Sign(true);
+_w3Sign(load3D, true, 'Die 3D-Ansicht wird geladen.');
 load.done = (async () => {
 try {
 const mod = await Wand3D.ensureModule(); await wait(0);
@@ -227,7 +228,7 @@ Wand3D._syncUI();
 const room = WandFeel.fade(document.getElementById('wall3d')), look = document.getElementById('btn-look');
 if (room && look && !look.hidden) look.animate([{ opacity: 0 }, { opacity: 1 }], room.effect.getTiming());                         // it comes with the room, not before it (VX-4)
 v.start();
-_w3Sign(false);
+_w3Sign(load3D, false);
 return true;
 } catch (err) {
 console.warn('[3D] could not start:', err);
@@ -240,6 +241,7 @@ return false;
 return load.done;
 };
 const _W3_ROUND = 3000, _W3_REST = 0.09;      // once around, and the share of it every place is held (the draft "Umhängen", owner, 26.12.2026)
+const load3D = {}, _w3Waits = new Map();                                       // who waits, and its words for a screen reader: the sign goes with the last of them
 let _w3Moves = [], _w3SignTimer = 0, _w3SayTimer = 0;
 function _w3SignMake() {
 const el = document.createElement('div'), say = document.createElement('p'), sign = WandBrand.sign, part = 100 / 300;
@@ -271,7 +273,11 @@ if (n < 4) keys.push({ transform, offset: n / 4 + _W3_REST, easing });
 _w3Moves.push(tiles[me].animate(keys, { duration: _W3_ROUND, delay: Wand3D.SIGN_MS, iterations: Infinity }));
 });
 }
-function _w3Sign(on) {
+function _w3Sign(who, begins, words) {
+const was = _w3Waits.size;
+if (begins) _w3Waits.set(who, words); else _w3Waits.delete(who);
+const on = _w3Waits.size > 0;
+if (on === was > 0) { if (on && begins === false && document.getElementById('load-say').textContent) document.getElementById('load-say').textContent = [..._w3Waits.values()].pop(); return; }      // it goes on for somebody else
 const el = document.getElementById('load-sign') || (on && _w3SignMake()), say = document.getElementById('load-say');
 if (!el) return;
 clearTimeout(_w3SignTimer); clearTimeout(_w3SayTimer);
@@ -282,12 +288,19 @@ el.hidden = false; Wand3D.signPlace();
 void el.offsetWidth;                                                     // from nothing: the style must have been there once
 el.classList.add('is-on');                                               // seen after SIGN_MS (theme-home.css), also while the page is busy
 _w3SignMove(el);
-_w3SayTimer = setTimeout(() => { say.textContent = 'Die 3D-Ansicht wird geladen.'; }, Wand3D.SIGN_MS);
+_w3SayTimer = setTimeout(() => { say.textContent = [..._w3Waits.values()].pop() || ''; }, Wand3D.SIGN_MS);
 } else {
 el.classList.remove('is-on'); say.textContent = '';
 _w3SignTimer = setTimeout(() => { el.hidden = true; still(); }, WandFeel.ms('normal') + 40);
 }
 }
+Wand3D.waits = function (work, words) {
+if (!work || !work.then || !(window.WandHome && WandHome.on()) || !document.getElementById('svg-wrapper')) return work;
+const who = {}, done = () => _w3Sign(who, false);
+_w3Sign(who, true, words);
+work.then(done, done);
+return work;
+};
 Wand3D.signPlace = function () {
 const el = document.getElementById('load-sign'), i = el && !el.hidden && window.WandFull && WandFull.insets(true);
 if (!i) return;

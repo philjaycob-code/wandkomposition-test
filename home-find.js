@@ -12,7 +12,7 @@ WandFind.PLACES = {
 'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
 };
 WandFind.OFTEN = ['bild/rahmen:Farbe', 'wand/farbe:Wandfarbe', 'haengen/drucken:Plan mit allen Massen', 'bild/lage:Abstand halten', 'mehrere/ausrichten:In der Höhe', 'ort/waende:Wand'];
-WandFind.LATER = new Set(['bild/tauschen:Ausschnitt', 'bild/tauschen:Herausnehmen', 'mehrere/gruppe:Name der Gruppe', 'plus/bilder:Suchen', 'plus/bilder:Mehrere wählen', 'wand/boden:Boden', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
+WandFind.LATER = new Set(['plus/bilder:Mehrere wählen', 'wand/boden:Boden', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
 WandFind.PASS = new Set(['bild/tauschen:Neues Foto', 'bild/rueckseite:Bohrdaten kopieren', 'plus/bilder:Neue Fotos', 'messen/waende:Wand dazu']);
 (function () {
 if (!window.WandHome || !WandHome.on()) return;
@@ -76,7 +76,6 @@ F.close = () => { page.style.display = 'none'; };
 F.clear = keeps => {
 if ($('#home-first')) WandFirst.close();
 $('#wand-ask')?._answer('cancel');
-if ($('#warn-page')) $('#warn-page').close();
 for (let i = 0, ov; i < 6 && (ov = WandDialogs.top()); i++) WandDialogs.close(ov);
 if ($('#wand-quicklook-overlay')?.style.display === 'flex') WandImagePool.closeQuickLook();
 if ($('#wand-asset-ctxmenu')) WandImagePool._closeContextMenu();
@@ -126,7 +125,7 @@ else if (e.key === 'ArrowUp') { e.preventDefault(); (at > 0 ? rows[at - 1] : inp
 document.addEventListener('keydown', e => {
 if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
 e.preventDefault();
-if (WandHangMode.on() || (WandDialogs.top() && WandDialogs.top() !== page) || $('#wand-ask, #home-first, #warn-page')) return;      // a question comes first, and nobody is led away from the drill
+if (WandHangMode.on() || (WandDialogs.top() && WandDialogs.top() !== page) || $('#wand-ask, #home-first')) return;      // a question comes first, and nobody is led away from the drill
 F.open();
 }, true);
 })();

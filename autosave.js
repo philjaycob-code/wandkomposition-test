@@ -110,7 +110,7 @@ WandAutosave._stopped = why;
 WandProjects.updateProjectHeader();
 _waTell();
 }
-const _waBusy = () => document.hidden || _waHeld() || _waTyping() || !!document.querySelector('#wand-ask, #home-first') || !!(window.WandDialogs && WandDialogs.top());
+const _waBusy = () => document.hidden || _waHeld() || _waTyping() || !!document.querySelector('#wand-ask, #home-first') || !!(window.WandDialogs && WandDialogs.top()) || !!document.getElementById('ort-alle')?.checkVisibility();
 WandAutosave.CALM_MS = 1200;
 const _waTouched = () => !!window.WandDialogs && WandDialogs._press.down > 0 && performance.now() - Math.max(WandDialogs._press.down, WandDialogs._press.up) < WandAutosave.CALM_MS;
 function _waTell() {

@@ -116,8 +116,8 @@ if (ov) ov.style.display = 'none';
 (function initFurnitureUI() {
 const btn = document.getElementById('btn-furniture-library');
 if (!btn) return;
-btn.addEventListener('click', WandFurnitureUI.open);
-document.getElementById('btn-furniture-close').addEventListener('click', WandFurnitureUI.close);
+btn.addEventListener('click', () => WandFurnitureUI.open());
+document.getElementById('btn-furniture-close').addEventListener('click', () => WandFurnitureUI.close());
 if (_fuHome()) {                                                          // what is built in is not furniture: the way to where it is
 const p = document.createElement('p');
 p.className = 'furniture-room';

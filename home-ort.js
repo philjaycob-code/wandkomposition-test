@@ -2,6 +2,7 @@ window.WandOrt = window.WandOrt || {};
 (function () {
 if (!window.WandHome || !WandHome.on()) return;
 const O = WandOrt, el = id => document.getElementById(id), blatt = () => WandBlatt;
+const LIST = el('project-manager-list'), FORM = el('frame-type-editor');      // lent to a page, and for a moment in no document
 const btn = document.createElement('button');
 btn.type = 'button'; btn.id = 'btn-ort'; btn.className = 'btn-ort'; btn.title = 'Wand, Idee und Projekt';
 btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
@@ -25,6 +26,7 @@ const fresh = (act, name, lock) => _wiCard({ key: `+${act}`, cls: ' is-new', nam
 const wall = () => WandWalls.active(state), room = () => { const w = wall(); return w && WandWalls.rooms(state).find(r => r.id === w.roomId); };
 const ideaNow = () => { const l = WandVariants.list(state), i = l.findIndex(v => v.id === state.activeVariantId); return i < 0 ? 'Idee A' : WandHome.ideaName(l[i], i); };
 const projectName = () => (state.project && state.project.currentProjectName) || 'Unbenanntes Projekt', projectId = () => state.project && state.project.currentProjectId;
+const full = () => free() && WandProjects.getProjectIndex().length >= WandPlan.FREE.projects;      // plan.js says no to another one
 const savedText = () => WandProjects.savedText() || (WandAutosave.on() ? 'Dein Plan wird von selbst gespeichert.' : '');
 const tone = () => {
 if (!window.WandTone || !WandTone.on()) return '';
@@ -70,12 +72,20 @@ const live = () => variantLookSvg(state, 'or-project', 124), card = p => {
 const name = p.id === now ? projectName() : p.name || 'Unbenannt';
 return _wiCard({ key: `project-${p.id}`, now: p.id === now, name, look: p.id === now ? live() : p.thumbnailDataUrl ? `<img src="${escHtml(p.thumbnailDataUrl)}" alt="">` : WandIcons.svg('plan', 24), attrs: `data-ort-project="${escHtml(p.id)}" data-insight="project-card" title="${escHtml(name)}"` });
 };
-return [...(all.some(p => p.id === now) ? [] : [card({ id: now, name: projectName() })]), ...all.map(card), fresh('project-new', 'Neues Projekt', free() && all.length > 0)];
+return [...(all.some(p => p.id === now) ? [] : [card({ id: now, name: projectName() })]), ...all.map(card), fresh('project-new', 'Neues Projekt', full())];
 },
-html: () => rows([projectId() && row('project-rename', 'Umbenennen', projectName()), projectId() && row('project-copy', 'Kopie daneben'), row('project-save-as', 'Als Kopie weiter'),
+html: () => rows([projectId() && row('project-rename', 'Umbenennen', projectName()), projectId() && row('project-copy', 'Kopie daneben', '', { lock: full() }), row('project-save-as', 'Als Kopie weiter', '', { lock: !!projectId() && full() }),
 row('project-list', 'Alle Projekte'), projectId() && row('project-delete', 'Projekt löschen', '', { bad: true })]),
 after: loadPictures,
 }],
+alle: ['ort', 'Alle Projekte', true, {
+html: () => '', node: () => LIST,
+after: () => {
+if (!LIST.isConnected) return;
+const key = JSON.stringify([projectId(), WandProjects.getProjectIndex().map(p => [p.id, p.name, p.updatedAt, p.frameCount])]);
+if (LIST._key !== key) { LIST._key = key; WandProjects.renderProjectManagerList(); }
+},
+}, true],
 sichern: ['ort', 'Sichern', false, {
 before: () => WandProjects.updateStorageInfo().then(() => O.draw()),
 html: () => `<p class="home-saved" id="home-saved">${escHtml(savedText())}</p>${rows([row('save-now', 'Jetzt speichern'), row('save-file', 'Als Datei sichern'), row('save-all', 'Mit allen Bildern sichern'), row('save-open', 'Datei öffnen'), row('save-tidy', 'Platz für Bilder', el('pm-storage-text').textContent.trim())])}`,
@@ -88,8 +98,22 @@ hilfe: ['ort', 'Hilfe', true, {
 html: () => `${rows([!WandTour.running() && row('tour', 'Ausprobieren'), row('example', 'Beispiel laden')])}<p class="home-brand"><i aria-hidden="true"></i>${escHtml(WandBrand.name)}</p>`,
 }],
 pass: ['ort', 'Pass', false, {
-html: () => `<p class="or-say">${escHtml(document.querySelector('#pass-overlay .pass-terms').textContent)}</p>${PASS.map(k => WandPlan.TEXT[k]()).map(([t, s]) => `<h3 class="or-h">${escHtml(t)}</h3><p class="or-say">${escHtml(s)}</p>`).join('')}`,
+html: () => {
+const part = k => { const [t, s] = WandPlan.TEXT[k](); return `<h3 class="or-h">${escHtml(t)}</h3><p class="or-say">${escHtml(s)}</p>`; };
+return `${why ? part(why) : ''}<p class="or-say">${escHtml(document.querySelector('#pass-overlay .pass-terms').textContent)}</p>${PASS.filter(k => k !== why).map(part).join('')}`;      // what was just asked for comes first
+},
 }],
+eigene: ['plus', 'Eigene Rahmen', true, {
+html: () => {
+const own = _whTypes(), begun = typeUp() && editingTypeId === null && ['fte-name', 'fte-short', 'fte-long'].some(k => FORM.querySelector(`#${k}`).value);
+return `${own.length ? '' : '<p class="or-say">Ein Rahmen, den du öfter brauchst: einmal ausmessen, dann mit einem Tipp an die Wand.</p>'}${rows([row('type-new', 'Neuer Rahmentyp', begun ? 'Angefangen' : ''),
+...own.map(t => `<button type="button" class="hf-row" data-ort-type="${escHtml(t.id)}"><span>${escHtml(t.name)}</span><small>${escHtml(WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide))}</small></button>`)])}`;
+},
+}, true],
+typ: ['plus', 'Rahmentyp', true, {
+html: () => (editingTypeId ? rows([row('type-copy', 'Kopie in dieses Projekt'), state.frameTypes.some(t => t.id === editingTypeId) && row('type-library', 'Kopie für alle Projekte')]) : ''),
+node: () => FORM,
+}, true],
 farbe: ['wand', 'Farbe', true, {
 before: () => { all = _rpSame(); },
 html: () => {
@@ -156,13 +180,49 @@ p.after?.();
 O.page = function (name) {
 const p = O.PAGES[name];
 if (!p || (name === 'pass' && !free()) || (p[2] && !toWall())) return false;
+if (name === 'pass') why = null;
 p[3].before?.();
 fill(name);
-blatt().page(p[0], p[1], node(name));
+if (!blatt().page(p[0], p[1], node(name), { over: !!p[4] })) return false;
 fill(name);                                                    // what is only lent went back while the sheet changed
 const strip = node(name).querySelector('.hs-strip'), now = strip && strip.querySelector('.hs-card:has([aria-current])');
 if (now) { const r = now.getBoundingClientRect(), b = strip.getBoundingClientRect(); if (r.right > b.right - 16 || r.left < b.left) strip.scrollLeft += r.left - b.left - 16; }
 return true;
+};
+const up = name => !!nodes[name] && nodes[name].isConnected && nodes[name].checkVisibility();
+const covered = O.covered = () => WandHangMode.on() || !!WandDialogs.top() || !!document.querySelector('#wand-ask, #home-first, dialog[open]') || ['wand-quicklook-overlay', 'nudge-modal-overlay'].some(k => el(k)?.checkVisibility());
+let why = null;                                                  // what was refused
+O.pass = function (kind) {
+if (!free() || covered()) return false;
+why = kind;
+fill('pass');
+if (!up('pass')) blatt().page(blatt().route(), 'Pass', node('pass'), { over: true, stays: true });      // about where one is: a chosen picture stays chosen, a figure being typed stays there
+return up('pass');
+};
+O.projects = function () {
+if (covered() || (!up('projekte') && !up('alle') && !O.page('projekte')) || !O.page('alle')) return false;
+WandAutosave.flush();                                          // the list shows, and a copy takes, the present state
+WandProjects.updateStorageInfo();
+O.draw();
+return true;
+};
+const typeUp = () => FORM.style.display === 'block';
+O.types = function () {
+if (up('eigene')) return true;
+if (WandHome._sheet !== 'frames' || WandHome._atRest) WandHome.tool('frames');
+return WandHome._sheet === 'frames' && O.page('eigene');
+};
+O.newType = () => { if (typeUp() && editingTypeId === null) O.typeOpen(); else openNewTypeEditor(); };
+O.typeOpen = () => { if (up('typ')) fill('typ'); else if (!covered() && O.types()) O.page('typ'); };
+O.typeDone = () => {
+if (up('typ')) blatt().back();
+const kinds = document.querySelector('#home-sheet .hs-kinds');
+if (WandHome._sheet !== 'frames' || !kinds) return;
+const now = document.createElement('template'), was = kinds.parentElement.querySelector('.hs-types');
+now.innerHTML = _whSheet('frames');
+const types = now.content.querySelector('.hs-types');
+if (was) was.remove();
+if (types) kinds.before(types);
 };
 O.rest = function () {
 for (const [e, at] of homes) if (e.parentElement !== at && !(e.isConnected && e.parentElement.checkVisibility())) at.append(e);
@@ -196,7 +256,8 @@ const DO = {
 'idea-compare': () => WandHome.act('compare'),
 'project-new': () => WandProjects.confirmDiscardChanges('Erstellen', r => { if (r !== 'cancel') { WandProjects.createNewProject(); O.draw(); } }),
 'project-rename': () => WandProjects._pmRename(projectId()), 'project-copy': () => { WandAutosave.flush(); WandProjects._pmDuplicate(projectId()); },
-'project-save-as': () => WandProjects.saveCurrentProjectAs(), 'project-list': () => press('btn-project-manager'), 'project-delete': () => WandProjects._pmDelete(projectId()),
+'project-save-as': () => WandProjects.saveCurrentProjectAs(), 'project-list': () => WandProjects.openProjectManagerModal(),
+'type-new': () => O.newType(), 'type-copy': () => { copyFrameTypeToProject(editingTypeId); WandProjects._showToast('Die Kopie ist in diesem Projekt.'); }, 'type-library': () => saveFrameTypeToUserLibrary(editingTypeId), 'project-delete': () => WandProjects._pmDelete(projectId()),
 'save-now': () => WandProjects.saveNow(), 'save-file': () => WandProjects.exportProjectFile(), 'save-all': () => WandProjects.exportBackup(), 'save-open': () => WandProjects.importProjectFile(), 'save-tidy': () => WandProjects.cleanupUnusedImages(),
 insight: away(() => WandHome.act('part:insight')), nudge: () => openNudgeModal(),
 tolerance: away(() => WandFind.go('ort/einstellungen:Prüftoleranz')), works: away(() => WandFind.go('ort/einstellungen:Werkliste')),
@@ -205,10 +266,11 @@ tour: away(() => WandHome.act('tour')), example: () => press('btn-load-example')
 'tone-all': () => { all = !toneAll(); }, figures: () => { if (!WandFull.wide()) blatt().close(); WandHome.act('figures'); },
 };
 function onTap(e) {
-const b = e.target.closest('[data-ort], [data-ort-wall], [data-ort-idea], [data-ort-project], [data-ort-colour]');
+const b = e.target.closest('[data-ort], [data-ort-wall], [data-ort-idea], [data-ort-project], [data-ort-colour], [data-ort-type]');
 if (!b) return;
 const d = b.dataset;
 if ('ortColour' in d) paint(d.ortColour);
+else if ('ortType' in d) { if (typeUp() && editingTypeId === d.ortType) O.typeOpen(); else openTypeEditor(d.ortType); }      // half changed: goes on where it was
 else if ('ortWall' in d) { if (d.ortWall) WandRoomUI.go(d.ortWall); }
 else if ('ortIdea' in d) { if (d.ortIdea && d.ortIdea !== state.activeVariantId) switchVariant(d.ortIdea); }
 else if ('ortProject' in d) { if (d.ortProject && d.ortProject !== projectId()) WandProjects._pmOpen(d.ortProject); }
@@ -225,7 +287,7 @@ blatt().TITLE.ort = () => { const n = state.project && state.project.currentProj
 for (const [name, p] of Object.entries(O.PAGES)) blatt().PAGES[`${p[0]}/${name}`] = () => O.page(name);
 WandHome.toneMark = () => { for (const b of document.querySelectorAll('.home-tone [data-home]')) b.setAttribute('aria-pressed', String(b.dataset.home === `tone-${WandTone.get()}`)); };
 WandHome.savedMark = () => { const p = el('home-saved'), now = p && savedText(); if (p && p.textContent !== now) p.textContent = now; };
-document.addEventListener('blatt', () => { O.rest(); btn.setAttribute('aria-expanded', String(isOpen())); });
+document.addEventListener('blatt', () => { O.draw(); btn.setAttribute('aria-expanded', String(isOpen())); });
 new ResizeObserver(() => requestAnimationFrame(() => WandHome.fitSign())).observe(btn);
 O.draw();
 blatt().sync();

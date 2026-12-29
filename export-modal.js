@@ -374,7 +374,7 @@ try {
 if (workflow === 'rail') {
 document.getElementById('print-body').innerHTML = all ? WandExport.roomWalls(state, workflow).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandRail.sheetHtml(w.src, { units })}`).join('') : WandRail.sheetHtml(state, { units });
 if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Galerieschiene`);
-WandExport.closeExportModal();
+WandExport.closeExportModal(true);                                       // true: the sheet comes over it; in Zuhause it stays behind (home-export.js)
 document.getElementById('btn-print-go').hidden = false;
 document.getElementById('print-overlay').style.display = 'flex';
 return;
@@ -401,7 +401,7 @@ const go = { installOrder, country: WandSafety.country(state) };
 const html = all ? WandExport.roomWalls(state, workflow).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandExport.renderNoPrintGuideHtml(w.model, go)}`).join('') : WandExport.renderNoPrintGuideHtml(model, go);
 document.getElementById('print-body').innerHTML = html;
 if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Bohrpositionen`);
-WandExport.closeExportModal();
+WandExport.closeExportModal(true);
 document.getElementById('btn-print-go').hidden = true;      // made for working without a printer
 document.getElementById('print-overlay').style.display = 'flex';
 _trackEvent('export.completed', { format });

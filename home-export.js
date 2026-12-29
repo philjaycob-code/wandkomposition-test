@@ -3,14 +3,9 @@ window.WandWays = window.WandWays || {};
 const modal = document.querySelector('.export-modal');
 if (!modal || !window.WandHome || !WandHome.on()) return;
 const phone = matchMedia('(max-width: 760px)'), esc = s => escHtml(String(s));
-const head = modal.querySelector('.print-header h1'), box = document.createElement('div');
+const ov = document.getElementById('export-modal-overlay'), print = document.getElementById('print-overlay'), box = document.createElement('div');
 box.id = 'export-ways';
 modal.querySelector('.print-header').after(box);
-const ICON = {
-plan: '<rect x="13" y="4" width="22" height="30" rx="1.5"/><path d="M17 15v-5h4v5zM22.500 15v-7h4v7zM28 15v-5h3v5zM17 20h14M17 24h14M17 28h8"/>',
-screen: '<rect x="15" y="4" width="18" height="30" rx="3"/><path d="M19 12h1M23 12h6M19 19h1M23 19h6M19 26h1M23 26h6"/>',
-};
-const icon = n => `<svg class="way-icon" viewBox="0 0 48 38" width="48" height="38" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</g></svg>`;
 modal.querySelector('[value="cards"]').closest('.export-workflow-card').querySelector('.ewc-desc').textContent = 'Eine A4-Seite pro Loch: wo das Bild hängt, wo das Loch hinkommt und die Masse gross.';
 const models = workflow => {
 const quiet = { onWarn() {}, onError() {} }, m = WandExport._allWalls() ? WandExport.roomWalls(state, workflow).walls.map(w => w.model) : [WandExport.createExportModelFromState(workflow ? WandExport.sheetWall(state, workflow) : state, quiet)];
@@ -27,7 +22,7 @@ const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wa
 const _yes = new Set();             // confirmed in this visit: every two pictures, by wall and idea (`pairs`, export-preflight.js)
 WandWays.forget = () => _yes.clear();
 WandWays.overlapOk = function (go = 'Trotzdem drucken', workflow) {
-if (!WandExport._allWalls()) { const ok = WandWarn.gate(); if (ok !== true) return ok; } else WandMounting.fixNumbers(true);      // the open wall: every point that is still open, on one page (home-warn.js)
+if (!WandExport._allWalls()) { const ok = WandWarn.gate(ov.closest('#blatt') ? again : undefined); if (ok !== true) return ok; } else WandMounting.fixNumbers(true);      // the open wall: every point that is still open, on one page (home-warn.js)
 const pf = WandExport._runPreflightForModal(window.WandRail && WandRail.isRail(state) ? workflow : undefined);      // with a rail the chosen format can be another wall's half
 const open_ = (pf ? pf.issues : []).filter(i => i.type === 'frames-overlap' && i.pairs.some(p => !_yes.has(p)));
 if (!open_.length) return true;
@@ -71,35 +66,49 @@ const state_ = empty && both ? `<p class="ways-title">Noch kein Bild an der Gale
 : `<p class="ways-title">Noch nicht bereit zum Bohren</p><p>${missing}.</p>${hung}${off}<button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>`;
 const no = empty ? 'Zuerst ein Bild platzieren' : stop.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
 const noD = !both ? no : stopD.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
-const ways = [...(rail ? [{ id: 'rail', icon: 'plan', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }] : []),
+const ways = [...(rail ? [{ id: 'rail', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }] : []),
 ...(rail && !both ? [] : [
-{ id: 'plan', icon: 'plan', title: both ? 'Plan zum Bohren' : 'Plan mit allen Massen', text: noD || (all ? 'Alle Wände in einer Datei, A4 zum Mitnehmen' : 'A4 zum Mitnehmen: Ansicht, Masse und Sicherheits-Check'), go: (both ? !sd.size && !sd.hanger : ready) ? 'PDF laden' : 'PDF mit Lücken', off: !!noD, main: ready && !both },
-{ id: 'screen', icon: 'screen', title: 'Ohne Drucker', text: noD || (phone.matches && !both ? 'Die Masse am Handy, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!noD },
-])];
+{ id: 'plan', title: both ? 'Plan zum Bohren' : 'Plan mit allen Massen', text: noD || (all ? 'Alle Wände in einer Datei, A4 zum Mitnehmen' : 'A4 zum Mitnehmen: Ansicht, Masse und Sicherheits-Check'), go: (both ? !sd.size && !sd.hanger : ready) ? 'PDF laden' : 'PDF mit Lücken', off: !!noD, main: ready && !both },
+{ id: 'screen', title: 'Ohne Drucker', text: noD || (phone.matches && !both ? 'Die Masse am Handy, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!noD },
+{ id: 'cards', title: 'Bohrkarten', text: noD || 'Eine A4-Seite pro Loch', go: 'PDF', off: !!noD },
+{ id: 'printshop', title: 'Schablone 1:1', text: noD || 'Für die Druckerei, in echter Grösse', go: 'Wählen', off: !!noD },
+{ id: 'noprintpdf', title: 'Messanleitung', text: noD || 'Schritt für Schritt messen', go: 'PDF', off: !!noD },
+{ id: 'csv', title: 'Tabelle', text: noD || 'Alle Löcher für Excel oder Numbers', go: 'CSV', off: !!noD },
+]), ...(rail ? [{ id: 'railcsv', title: 'Liste der Seile', text: no || (all ? 'Nur diese Wand' : 'Für Excel oder Numbers'), go: 'CSV', off: !!no, note: all }] : [])];
+modal.toggleAttribute('data-picked', state.selectedFrameIds.size > 0 || document.getElementById('export-sel-only').checked);      // "Nur ausgewählte Bilder" is about something
 const helps = i => i.measured && !i.also, byWidth = state_.includes('id="ways-width"') ? null : (stop.length || stopD.length ? [...stop, ...stopD] : [...issues, ...own, ...notes]).find(helps), toWidth = byWidth ? widthButton.replace('<button ', `<button data-wall="${esc(byWidth.wallId || '')}" `).replace('Breite bestätigen', 'Breite wählen') : '', inSoft = !!byWidth && soft.includes(byWidth.message);
+const danger = notes.some(i => i.severity === 'danger'), hints = text.length ? `<details class="ways-notes"${danger ? ' open' : ''}><summary>${n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : '';      // what is dangerous stands before the sheets
 const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : 'is-open'}" role="status">${state_}${inSoft ? '' : toWidth}</div>
+      ${danger ? hints : ''}
+      <ul class="ways-list">${ways.map(w => `<li class="way${w.note || w.off ? ' is-said' : ''}"><div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
+        <button type="button" class="btn ${w.main ? 'btn-primary' : 'btn-secondary'}"${w.id === 'printshop' ? ' id="ways-more"' : ''} data-way="${w.id}" aria-label="${w.title}: ${w.go}" aria-describedby="way-${w.id}-text"${w.off ? ' disabled' : ''}>${w.go}</button></li>`).join('')}</ul>
       ${soft.length ? `<div class="ways-warn" role="note">${soft.map(t => `<p>${esc(t)}</p>`).join('')}${stop.length ? '' : '<p>Der Plan geht trotzdem.</p>'}${inSoft ? toWidth : ''}</div>` : ''}
-      ${text.length ? `<details class="ways-notes"${notes.some(i => i.severity === 'danger') ? ' open' : ''}><summary>${n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
-      <ul class="ways-list">${ways.map(w => `<li class="way">${icon(w.icon)}<div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
-        <button type="button" class="btn ${w.main ? 'btn-primary' : 'btn-secondary'}" data-way="${w.id}" aria-label="${w.title}: ${w.go}" aria-describedby="way-${w.id}-text"${w.off ? ' disabled' : ''}>${w.go}</button></li>`).join('')}</ul>
-      <button type="button" class="home-link" id="ways-more">${rail && !both ? 'Weitere Formate' : 'Druckerei und weitere Formate'}</button>`;
+      ${danger ? '' : hints}`;
 if (box._html !== html) box.innerHTML = box._html = html;
 };
-WandWays.show = function (view) {
+const again = () => WandWays.show(modal.dataset.view, 'printshop');
+const home = () => { ov.style.display = 'none'; print.before(ov); };
+function lay(view) {
+if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return false;
+ov.style.display = 'flex';
+if (WandBlatt.page('haengen', view === 'more' ? 'Schablone 1:1' : 'Drucken', ov, {
+back: view === 'more' ? () => { WandWays.show('ways'); document.getElementById('ways-more')?.focus({ preventScroll: true }); } : null,
+gone: home, rests: home, again: () => { ov.style.display = 'flex'; WandWays.render(); },
+})) return true;
+ov.style.display = 'none';
+return false;
+}
+WandWays.show = function (view, format) {
+if (!lay(view)) return;
 modal.dataset.view = view;
-head.innerHTML = view === 'ways' ? 'Plan zum <i>Aufhängen</i>' : 'Druckerei und weitere Formate';
-back.hidden = view === 'ways';
 const chosen = document.querySelector('input[name="export-workflow"]:checked')?.value, rail = !!(window.WandRail && WandRail.isRail(state));
-const want = view === 'ways' ? (rail ? 'rail' : 'plan') : ['plan', 'noprint', 'rail'].includes(chosen) ? (rail ? 'railcsv' : 'cards') : chosen;
+const want = view === 'ways' ? (rail ? 'rail' : 'plan') : format && document.querySelector(`input[name="export-workflow"][value="${format}"]`).closest('.export-workflow-card').style.display !== 'none' ? format : ['plan', 'noprint', 'rail'].includes(chosen) ? (rail ? 'railcsv' : 'cards') : chosen;
 if (want !== chosen) { const r = document.querySelector(`input[name="export-workflow"][value="${want}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
 document.getElementById('export-rest').open = view === 'more';
-modal.scrollTop = 0;
 WandExport._refreshScope();                              // it names other walls here than beside the formats
 WandWays.render();
 };
-const back = document.createElement('button');
-back.type = 'button'; back.id = 'ways-back'; back.className = 'home-link'; back.textContent = 'Zurück'; back.hidden = true;
-modal.querySelector('.print-header').prepend(back);
+WandWays.follow = () => { if (ov.closest('#blatt')) WandExport._refreshModalEstimates(); };
 WandWays.toWall = function () {
 WandExport.closeExportModal();
 return !(window.WandRoomPage && WandRoomPage.on) || WandRoomPage.leave();
@@ -139,13 +148,21 @@ if (!b) return;
 if (b.id === 'ways-measure') WandWays.measure();
 else if (b.id === 'ways-width') WandWays.width(b.dataset.wall || null);
 else if (b.id === 'ways-slope') WandWays.slope();
-else if (b.id === 'ways-more') { WandWays.show('more'); back.focus(); }
+else if (b.id === 'ways-more') WandWays.show('more', 'printshop');
 else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls() && !(window.WandRail && WandRail.isRail(state))) { const ok = WandWays.overlapOk('Trotzdem öffnen'); if (ok !== true && !(await ok)) return; if (!WandWays.toWall()) return; selectFrame(null); if (getEditMode() === 'zones') setEditMode('frames'); WandHome._figures = true; WandHome.update(); render(); }
-else if (b.dataset.way) WandExport._doExport(b.dataset.way === 'screen' ? 'noprint' : b.dataset.way, b);
+else if (b.dataset.way) {
+const w = b.dataset.way === 'screen' ? 'noprint' : b.dataset.way, warn = document.getElementById('export-warning');
+warn.classList.remove('is-error');
+if (!w.endsWith('csv')) { const ok = WandWays.overlapOk(['noprint', 'rail'].includes(w) ? 'Trotzdem öffnen' : 'Trotzdem drucken', w); if (ok !== true && !(await ok)) return; }
+await WandExport._doExport(w, box.querySelector(`[data-way="${b.dataset.way}"]`) || b);
+const pf = WandExport._runPreflightForModal(w);
+if (pf && pf.hasCritical) { WandExport._renderPreflight(pf); warn.classList.add('is-error'); }      // this format alone can not be made: said at once
+}
 });
-back.addEventListener('click', () => { WandWays.show('ways'); document.getElementById('ways-more').focus(); });
-const open = WandExport.openExportModal, refresh = WandExport._refreshModalEstimates;
-WandExport.openExportModal = function () { open(); if (document.getElementById('export-modal-overlay').style.display !== 'none') WandWays.show('ways'); };
+modal.addEventListener('pointerdown', () => { if (modal.dataset.view === 'ways' && WandExport._saved.length) WandExport._showSaved(WandExport._saved = []); });      // the next touch takes the message away
+const open = WandExport.openExportModal, close = WandExport.closeExportModal, refresh = WandExport._refreshModalEstimates;
+WandExport.openExportModal = function () { open(); if (ov.style.display !== 'none') WandWays.show('ways'); };
+WandExport.closeExportModal = function (over) { if (over === true) return; if (ov.closest('#blatt')) WandBlatt.rest(); else close(); };
 WandExport._refreshModalEstimates = function () { refresh(); WandWays.render(); };
 phone.addEventListener('change', () => WandWays.render());
 modal.dataset.view = 'ways';

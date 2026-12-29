@@ -11,8 +11,9 @@ if (_wiCountBox) _wiEl('hs-side').append(_wiCountBox);        // on its side it 
 _wiEl('hs-tabs').hidden = _wiEl('hs-side').hidden = !on;
 WandIdeas._seen = null;
 };
-WandIdeas.show = function (tab, quiet) {
-WandIdeas.tab = tab;
+WandIdeas.alone = false;
+WandIdeas.show = function (tab, quiet, both) {
+WandIdeas.tab = tab; WandIdeas.alone = tab === 'vorlagen' && !both;
 if (WandIdeas.open()) WandHome.update(); else WandHome.tool('ideas', quiet);
 if (WandHome._sheet !== 'ideas') return;                      // "Dein Raum" kept a figure that can not be
 const part = _wiEl(`hs-part-${tab}`), body = part.parentElement;
@@ -64,19 +65,21 @@ WandLocalImages.preloadProjectImages(ids.map(imageId => ({ imageId })))
 }
 WandIdeas.draw = function () {
 if (WandHome._sheet !== 'ideas' || document.body.dataset.homeView !== 'start' || state.drag || !window.WandFull) return;
-const up = _wiUp(), many = WandVariants.list(state).length > 1;
+const alone = WandIdeas.alone, up = _wiUp(), many = WandVariants.list(state).length > 1, title = _wiEl('home-sheet-title'), word = alone ? 'Vorlagen' : 'Ideen';
+if (title.textContent !== word) title.textContent = word;
+_wiEl('home-sheet').toggleAttribute('data-alone', alone);
 for (const [id] of WandIdeas.TABS) {
 const on = WandIdeas.tab === id, t = _wiEl(`hs-tab-${id}`), part = _wiEl(`hs-part-${id}`);
 t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
-part.hidden = up && !on;
-part.setAttribute('role', up ? 'tabpanel' : 'group');
-part.setAttribute('aria-labelledby', up ? `hs-tab-${id}` : id === 'ideen' ? 'home-sheet-title' : `hs-part-title-${id}`);
+part.hidden = (up || alone) && !on;
+part.setAttribute('role', up && !alone ? 'tabpanel' : 'group');
+part.setAttribute('aria-labelledby', alone ? 'home-sheet-title' : up ? `hs-tab-${id}` : id === 'ideen' ? 'home-sheet-title' : `hs-part-title-${id}`);
 }
-_wiEl('hs-tabs').hidden = !up;
-_wiEl('hs-compare').hidden = !many || (up && WandIdeas.tab !== 'ideen');
-if (!up || WandIdeas.tab === 'ideen') _wiFill(_wiEl('hs-strip-ideen'), _wiIdeas());
+_wiEl('hs-tabs').hidden = !up || alone;
+_wiEl('hs-compare').hidden = !many || ((up || alone) && WandIdeas.tab !== 'ideen');
+if (!(up || alone) || WandIdeas.tab === 'ideen') _wiFill(_wiEl('hs-strip-ideen'), _wiIdeas());
 const t = WandTemplatesUI.cards();
-_wiCount(t, up);
+_wiCount(t, up || alone);
 if (!up || WandIdeas.tab === 'vorlagen') _wiFill(_wiEl('hs-strip-vorlagen'), WandIdeas.own() ? _wiArranged() : _wiTemplates(t));
 _wiReveal();
 _wiLoad();
@@ -187,12 +190,12 @@ side.innerHTML = '<button type="button" id="hs-compare" data-home="compare">Verg
 _wiCountBox = side.querySelector('#hs-count');
 tabs.hidden = side.hidden = true;
 title.after(tabs, side);
-tabs.addEventListener('click', e => { const b = e.target.closest('[data-ideas-tab]'); if (b) WandIdeas.show(b.dataset.ideasTab); });
+tabs.addEventListener('click', e => { const b = e.target.closest('[data-ideas-tab]'); if (b) WandIdeas.show(b.dataset.ideasTab, false, true); });
 tabs.addEventListener('keydown', e => {
 const ids = WandIdeas.TABS.map(t => t[0]), i = ids.indexOf(WandIdeas.tab), to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: ids.length - 1 }[e.key];
 if (to === undefined) return;
 e.preventDefault(); e.stopPropagation();                    // the arrows would move a picture on the wall
-WandIdeas.show(ids[(to + ids.length) % ids.length]);
+WandIdeas.show(ids[(to + ids.length) % ids.length], false, true);
 _wiEl(`hs-tab-${WandIdeas.tab}`).focus({ preventScroll: true });
 });
 sheet.addEventListener('click', e => {

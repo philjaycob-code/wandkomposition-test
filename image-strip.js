@@ -21,6 +21,7 @@ const asset = WandImagePool.getAsset(assetId);
 if (!asset) return false;
 const f = state.frames.find(fr => fr.id === frameId);
 if (!f) return false;
+if (f.imageId !== asset.imageId) delete f.crop;          // another photo: seen as it comes (crop.js)
 f.imageAssetId    = asset.id;
 f.imageId         = asset.imageId;
 f.imageDataUrl    = null;

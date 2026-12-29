@@ -22,7 +22,9 @@ if (WandRoomPage.on) return rm === 'page' || (rm === 'none' && !WandRoomPage.col
 if (toolOpen() || WandHome.view() === 'settings' || settingsOpen()) return null;
 return things();
 }
-B.level = () => (due() ? 'tiles' : own || (!WandHangMode.on() && !WandSelect.on && ((WandRoomPage.on && rm === 'page') || (!WandRoomPage.on && (toolOpen() || (settingsOpen() && things()))))) ? 'page' : null);
+B.level = () => (due() ? 'tiles' : own || B.today() ? 'page' : null);
+B.today = () => !root && !WandHangMode.on() && !WandSelect.on && (WandRoomPage.on ? rm === 'page' : toolOpen() || (settingsOpen() && !!things()));
+B.deep = () => (due() ? 0 : pile().reduce((n, p) => n + (p.back ? 2 : 1), 0) + (B.today() ? 1 : 0));
 const leaf = t => () => {
 WandCard.showSub(t[0], t[1]); WandCard.tapTab(t[0]);
 if (!WandFull.sideways()) return;                                         // the column shows all topics below each other: the one that was asked for comes under the head
@@ -65,6 +67,7 @@ B.PAGES = {
 'einbau/groesse': part('mass'), 'einbau/form': part('form'), 'einbau/farbe': part('farbe'), 'einbau/leitung': part('lane'), 'einbau/name': part('name'), 'einbau/richtung': part('way'), 'einbau/podest': part('landing'), 'einbau/regel': part('rule'),
 'messen/groesse': goRoom('masse'), 'messen/einbauen': goRoom('ein'), 'messen/decke': goRoom('decke'), 'messen/waende': goRoom('wand'),
 'plus/einbauen': () => WandRoomPage.enter('ein'), 'plus/leinwand': () => { WandHome._bare = 'canvas'; WandHome.tool('poster'); }, 'plus/museum': () => WandMotifs.open(),
+'haengen/drucken': () => WandExport.openExportModal(), 'haengen/offen': () => WandWarn.tile(),
 };
 B.TILES = {
 bild: [
@@ -124,12 +127,13 @@ messen: [
 ['Material', 'layers', 'messen/material:Woraus ist die Wand'], ['Einheit', 'tape', 'messen/einheit:Einheit'], ['Ständer', 'spacing', () => (WandStuds.cardsHtml() ? WandOrt.page('staender') : F.go('messen/material:Ständer suchen')), { when: () => can('messen/material:Ständer suchen') || !!WandStuds.cardsHtml() }], ['Ecke', 'room', 'messen/waende:Ecke'],
 ],
 haengen: [
-['Drucken', 'print', 'haengen/drucken:Plan mit allen Massen'], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', 'haengen/womit:Befestigung'], ['Höhe', 'align-middle', 'haengen/hoehe:Höhe mit'],
-['Prüfen', 'check', 'haengen/vorher:Breite der Wand'], ['Offen', 'warning', 'haengen/offen:Offene Punkte'], ['Gerade?', 'minus', 'haengen:Gerade?'],
-['Loslegen', 'drill-card', () => WandHome.step('hang'), { wide: true, lock: () => !WandPlan.canHang() }],
+['Drucken', 'print', 'haengen/drucken', { when: () => can('haengen/drucken:Plan mit allen Massen') || can('haengen/drucken:Seile und Haken'), lock: () => WandPlan.isFree() }], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', 'haengen/womit:Befestigung'], ['Höhe', 'align-middle', 'haengen/hoehe:Höhe mit'],
+['Prüfen', 'check', 'haengen/vorher:Breite der Wand'], ['Offen', 'warning', () => (WandConflicts.current(state).length ? openConflictDialog() : B.go('haengen/offen')), { when: () => state.frames.length > 0, dot: () => WandConflicts.current(state).length > 0 }], ['Gerade?', 'minus', 'haengen:Gerade?'],
+['Loslegen', 'drill-card', () => (WandPlan.canHang() ? WandHome.step('hang') : WandPlan.refuse('hang')), { wide: true, lock: () => !WandPlan.canHang() }],
 ],
 };
-const TITLE = { mehrere: () => `${state.selectedFrameIds.size} Bilder`, moebel: () => (zone() || {}).label || 'Möbel', einbau: () => (WandRoomPage.thing() || {}).label || (WandRoomPage.railOn() ? 'Schiene' : 'Treppe'), wand: () => 'Diese Wand', messen: () => 'Diese Wand', plus: () => 'Neu an die Wand', ort: () => 'Projekt', haengen: () => 'Hängen' };
+const groupName = () => { const g = getGroupMatchingSelection(); return g && !/^Gruppe \d+$/.test(g.name) ? g.name : ''; };
+const TITLE = { mehrere: () => groupName() || `${state.selectedFrameIds.size} Bilder`, moebel: () => (zone() || {}).label || 'Möbel', einbau: () => (WandRoomPage.thing() || {}).label || (WandRoomPage.railOn() ? 'Schiene' : 'Treppe'), wand: () => 'Diese Wand', messen: () => 'Diese Wand', plus: () => 'Neu an die Wand', ort: () => 'Projekt', haengen: () => 'Hängen' };
 B.TITLE = TITLE;
 const line = d => `<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const backSign = () => `<button type="button" class="bl-back" aria-label="Zurück" title="Zurück">${line('M15 4.5 7.5 12l7.500 7.500')}</button>`;
@@ -171,7 +175,7 @@ B.sync = function () {
 if (busy || !state || !byId('home-dock')) return;
 busy = true;
 try {
-if (!WandRoomPage.on) rm = 'tiles';
+if (!WandRoomPage.on) { rm = 'tiles'; if (own && own.thing === 'messen') own = null; }      // the back gesture led out of the room: its page goes with it
 const now = WandRoomPage.on ? (WandRoomPage.thing() || {}).id || (WandRoomPage.picked() ? 'x' : '') : [things(), zone() ? zone().id : [...state.selectedFrameIds].join()].filter(Boolean).join(' ');
 if (now !== sel) { sel = now; if (now) root = own = null; }              // something was chosen: it is about that now
 if (own && ['bild', 'mehrere', 'moebel'].includes(own.thing) && things() !== own.thing) own = null;      // a step back let go of them: a page about nothing would have dead buttons
@@ -225,9 +229,10 @@ if (document.querySelector('.wand-pool-toast.show')) requestAnimationFrame(() =>
 document.dispatchEvent(new CustomEvent('blatt', { detail: { route: B.route(), level } }));
 }
 } finally { busy = false; }
+parted();
 };
 B.up = () => was !== '';
-const settled = () => { if (!WandRoomPage.on || rm !== 'page') return true; WandRoomPage.take(); WandRoomPage.colourTake(); return WandRoomPage.keep() !== false; };
+const settled = popped => { if (!WandRoomPage.on || rm !== 'page') return true; WandRoomPage.take(); WandRoomPage.colourTake(); return WandRoomPage.keep(popped) !== false; };
 const letGo = () => { WandBack.want = false; WandFull.settings(false); if (getEditMode() === 'zones') setEditMode('frames'); if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null); };
 const calm = f => { WandFull._still = true; try { return f(); } finally { WandFull._still = false; } };      // one sheet takes the place of the other: nothing glides away or rises
 let entering = false;                        // the way into "Messen" by its button: its tiles, no page
@@ -252,30 +257,51 @@ if (WandSelect.on) WandSelect.stop();
 if (thing !== 'ort' && window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');
 if (toolOpen()) WandHome.tool(null, true);
 WandHome._settings = null;
-if (!WandRoomPage.on && !(thing === 'plus' && WandHome._emptyChosen())) letGo();      // an empty frame stays chosen: the next picture fills it
+if (thing === 'haengen' && !WandRoomPage.on && ['bild', 'mehrere'].includes(things())) { WandBack.want = false; WandFull.settings(false); }      // chosen pictures stay: "Nur ausgewählte Bilder" is about them
+else if (!WandRoomPage.on && !(thing === 'plus' && WandHome._emptyChosen())) letGo();      // an empty frame stays chosen: the next picture fills it
 });
 root = thing; own = null; if (rm === 'page') rm = 'tiles';
 WandHome.update();
 return true;
 };
-B.page = function (thing, name, what) {
-if (root !== thing && B.route() !== thing && !B.show(thing)) return false;
+const pile = () => { const all = []; for (let p = own; p; p = p.under) all.push(p); return all; };
+let stood = [];
+const parted = () => {
+const had = stood, now = stood = pile();
+for (const p of had) if (!now.some(q => q === p || q.what === p.what)) { if (p.gone) p.gone(); } else if (had[0] === p && now.indexOf(p) > 0 && p.rests) p.rests();
+};
+B.page = function (thing, name, what, { back = null, gone = null, over = false, stays = false, rests = null, again = null } = {}) {
+if (over ? WandHangMode.on() : root !== thing && B.route() !== thing && !B.show(thing)) return false;
 B.shut();
-root = B.TILES[thing] && !['bild', 'mehrere', 'moebel', 'einbau', 'messen'].includes(thing) ? thing : root;
-own = { thing, title: name, what };
-const made = typeof what === 'function' ? what(ownBox) : what;
-own.live = typeof made === 'string' && typeof what === 'function' ? made : null;      // a page written as text says what is so now (sync)
-if (typeof made === 'string') ownBox.innerHTML = made; else if (made instanceof Node) ownBox.replaceChildren(made);
-ownBox.scrollTop = 0;
+const under = !over || !own ? null : own.what === what ? own.under : own, at = document.activeElement;
+if (!over) root = !root && toolOpen() ? null : B.TILES[thing] && !['bild', 'mehrere', 'moebel', 'einbau', 'messen'].includes(thing) ? thing : root;      // a page over a tool's sheet leads back to that sheet
+own = { thing, title: name, what, back, gone, under, stays, rests, again, at: over ? at : null };
+parted();
+put();
 B.sync();
 title.focus({ preventScroll: true });
 return true;
 };
+function put() {
+const what = own.what, made = typeof what === 'function' ? what(ownBox) : what;
+own.live = typeof made === 'string' && typeof what === 'function' ? made : null;      // a page written as text says what is so now (sync)
+if (typeof made === 'string') ownBox.innerHTML = made; else if (made instanceof Node) ownBox.replaceChildren(made);
+ownBox.scrollTop = 0;
+}
 let led = null;                              // the tile that led to the page: the focus comes back to it
 const toTile = () => { const e = led && panes.querySelector(`[data-tile="${led}"]`); (e && e.checkVisibility() ? e : title).focus({ preventScroll: true }); };
-B.back = function () {
+B.back = function (popped) {
 if (B.shut()) return true;
-if (own) { own = null; B.sync(); toTile(); return true; }
+if (popped && !own) settled(true);
+if (own && own.back) { own.back(); return true; }
+if (own) {
+const { under, at } = own;
+own = under;
+if (own) { put(); if (own.again) own.again(); }
+B.sync();
+if (at && at !== body && at.isConnected && at.checkVisibility()) at.focus({ preventScroll: true }); else toTile();
+return true;
+}
 if (B.level() !== 'page') return false;
 if (WandRoomPage.on) {
 if (WandRoomPage.tab === 'masse' && WandRoomPage.page && !WandRoomPage.column()) { WandRoomPage.showPage(WandRoomPage.page === 'hilfe' ? 'suchen' : null); return true; }
@@ -289,10 +315,11 @@ if (toolOpen()) { const to = from || 'plus'; calm(() => { WandHome.tool(null, tr
 WandBack.want = false; calm(() => WandFull.settings(false)); WandBack.sync(); WandCard.update(); B.sync(); toTile();
 return true;
 };
-B.close = function () {
+B.close = function (popped) {
 B.shut();
+if (own && own.stays) return B.back(popped);
 const had = sheet.contains(document.activeElement) || !!document.activeElement?.closest('.bl-back'), to = root || from;
-if (!settled()) return false;
+if (!settled(popped)) return false;
 root = own = null;
 if (WandRoomPage.on) { if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } rm = WandRoomPage.column() ? 'tiles' : 'none'; } else { if (toolOpen()) WandHome.tool(null, true); if (things()) letGo(); }
 WandHome.update();
@@ -326,7 +353,7 @@ const pageBack = () => [...document.querySelectorAll('.bl-back')].find(b => b.ch
 document.addEventListener('click', e => { if (e.target.closest('.bl-back')) { const r = e.target.closest('.bl-back').getBoundingClientRect(); if (B.back() && e.detail) WandFull._guard(r, WandFull.TURN_MS); } });
 const sign = () => { const t = document.createElement('template'); t.innerHTML = backSign(); return t.content.firstChild; };
 for (const h of document.querySelectorAll('.hc-title, .hc-subs, .home-sheet-head, .app-body > .panel-right, #room-page .rp-h, #room-page > .rp-top')) h.prepend(sign());
-WandFull.pull(sheet, '.bl-top', v => { WandFull._vel = v; B.close(); WandFull._vel = null; }, () => { if (!own) B.all(); });
+WandFull.pull(sheet, '.bl-top', v => { if (B.lower && B.lower()) return; WandFull._vel = v; B.close(); WandFull._vel = null; }, () => { if (!own) B.all(); else if (B.higher) B.higher(); });
 addEventListener('keydown', e => {
 if (e.key !== 'Escape' || WandRoomPage.on && !root && !own || WandDialogs.top() || byId('wand-ask') || e.target.closest?.('input, select, textarea, .wand-pool-toast')) return;
 if (root || own) { e.preventDefault(); e.stopImmediatePropagation(); if (own) B.back(); else B.close(); return; }

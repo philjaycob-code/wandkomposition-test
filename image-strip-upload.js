@@ -129,7 +129,11 @@ const step = photosToHistory(r.loose, r.step);
 if (step) { r.step = step; r.loose.length = 0; }
 }
 };
-WandImagePool.handleImageFiles = async function(fileList, { hang = false } = {}) {
+WandImagePool.handleImageFiles = function(fileList, how) {
+const work = WandImagePool._readFiles(fileList, how);
+return window.Wand3D && Wand3D.waits ? Wand3D.waits(work, 'Deine Bilder werden gelesen.') : work;
+};
+WandImagePool._readFiles = async function(fileList, { hang = false } = {}) {
 if (!WandPlan.allow('images')) return { added: 0, errors: 0 };
 const files = Array.from(fileList || []);
 let added = 0, unread = 0, notStored = 0;

@@ -51,6 +51,7 @@ const min = Math.max(0, Math.min(5, Math.round(Number(ratingMin) || 0)));
 if (min > 0) {
 out = out.filter(a => WandImagePool.sanitizeRating(a.rating) >= min);
 }
+if (window.WandHome && WandHome.poolFind) out = out.filter(WandHome.poolHas);      // Zuhause: what is typed over the pool (home-ui.js)
 return out;
 };
 WandImagePool._renderStarControl = function() {

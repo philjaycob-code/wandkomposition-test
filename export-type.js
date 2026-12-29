@@ -70,7 +70,7 @@ page.drawSvgPath(d, { x: 0, y: page.getHeight(), ...(fill ? { color: fill.c, opa
 draw(root, { fill: '#000000', stroke: null, width: 1, opacity: 1, dash: null });
 };
 kit.box = (page, x, y, w, h, fill, r = 0, extra = '') => kit.svg(page, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${extra}/>`);
-kit.picture = async (page, url, x, y, w, h, { round = false, radius = 0, dpi = 300 } = {}) => {
+kit.picture = async (page, url, x, y, w, h, { round = false, radius = 0, dpi = 300, crop = null } = {}) => {
 try {
 const img = new Image(); img.src = url; await img.decode();
 const k = dpi / 72, c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
@@ -79,7 +79,8 @@ if (round) { g.beginPath(); g.ellipse(c.width / 2, c.height / 2, c.width / 2, c.
 else if (radius) { g.beginPath(); g.roundRect(0, 0, c.width, c.height, radius * k); g.clip(); }
 else if (!clear) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
 g.imageSmoothingQuality = 'high';
-g.drawImage(img, (c.width - iw) / 2, (c.height - ih) / 2, iw, ih);
+const at = crop ? WandCrop.box(crop, 0, 0, c.width, c.height) : { x: (c.width - iw) / 2, y: (c.height - ih) / 2, width: iw, height: ih };
+g.drawImage(img, at.x, at.y, at.width, at.height);
 const bytes = await new Promise(done => c.toBlob(b => b.arrayBuffer().then(done), clear ? 'image/png' : 'image/jpeg', 0.88));
 const pic = clear ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
 page.drawImage(pic, { x, y: page.getHeight() - y - h, width: w, height: h });

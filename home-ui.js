@@ -1,6 +1,6 @@
 window.WandHome = window.WandHome || {};
 WandHome.on = () => document.documentElement.dataset.app === 'home';
-WandHome._settings = null;    // a part of the panel on the left, alone: 'types' (own frames) or 'insight' (what is counted). "Alle Einstellungen" is gone (job 35)
+WandHome._settings = null;    // a part of the panel on the left, alone: 'insight' (what is counted). "Alle Einstellungen" is gone (job 35)
 WandHome.view = function () {
 if (window.WandRoomPage && WandRoomPage.on) return 'start';      // what is chosen in "Dein Raum" has its figures in that sheet
 const zone = window.getEditMode && getEditMode() === 'zones';
@@ -87,14 +87,14 @@ return f && !frameHasImage(f) ? f : null;
 WandHome.fillTarget = function () {
 if (!WandHome.on()) return null;
 const f = WandHome._emptyChosen() || (WandHome._sheet === 'pictures' && WandHome._fillFor ? state.frames.find(fr => fr.id === WandHome._fillFor) : null);
-return f && !frameHasImage(f) ? f : null;
+return f && (!frameHasImage(f) || (WandHome._sheet === 'pictures' && f.id === WandHome._swapFor)) ? f : null;      // _swapFor: opened from the card, to exchange its photo
 };
 WandHome.fill = function (assetId) {
 const f = WandHome.fillTarget();
 const card = document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(assetId)}"] .image-asset-thumb`) || document.querySelector(`.image-asset-card[data-asset-id="${CSS.escape(assetId)}"]`);
 const from = card && card.checkVisibility() ? card.getBoundingClientRect() : null, img = card && card.querySelector('img');
 if (!f || !WandImagePool.applyAssetToFrame(assetId, f.id)) return false;
-WandHome._fillFor = null;
+WandHome._fillFor = WandHome._swapFor = null;
 WandImagePool.clearSelection();
 if (WandHome._sheet === 'pictures') WandHome.tool(null);
 selectFrame(f.id);
@@ -124,6 +124,8 @@ return el;
 WandHome._fillNote = function () {
 const sheet = WandHome._sheet === 'pictures' && document.getElementById('hs-pool'), pool = document.getElementById('image-strip');
 const before = sheet || (pool && pool.closest('#home-pool-panel') ? pool : null);
+const find = document.getElementById('hs-find');
+if (find) find.hidden = !(state.imageAssets || []).length;
 let note = document.getElementById('hs-fill');
 const f = WandHome.on() ? WandHome.fillTarget() : null;
 if (!f || !before) { note?.remove(); return; }
@@ -132,6 +134,26 @@ if (note.nextElementSibling !== before) before.before(note);
 const text = `Bild antippen, es kommt in ${WandChecks.called(f)}.`;
 if (note.textContent !== text) note.textContent = text;
 };
+WandHome.poolFind = '';
+const _whPlain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+WandHome.poolHas = function (a) {
+const words = _whPlain(WandHome.poolFind).split(/\s+/).filter(Boolean), m = words.length && a.motifId ? WandMotifs.find(a.motifId) : null, text = words.length ? _whPlain([a.displayName, a.fileName, m && m.title, m && m.artist].filter(Boolean).join(' ')) : '';
+return words.every(w => text.includes(w));
+};
+WandHome._findPool = function (text) {
+WandHome.poolFind = text;
+if (state.ui.selectedAssetIds && state.ui.selectedAssetIds.size) WandImagePool.clearSelection();      // what is chosen could be out of sight, and "Löschen" is about it
+WandImagePool.renderStrip();
+const n = WandImagePool.getVisibleAssetIds().length, said = document.getElementById('hs-find-said');
+if (said) said.textContent = !text.trim() ? '' : n === 1 ? '1 Bild gefunden' : `${n} Bilder gefunden`;
+};
+document.addEventListener('input', e => { if (e.target.id === 'hs-find-text') WandHome._findPool(e.target.value); });
+document.addEventListener('focusin', e => { if (e.target.id === 'hs-find-text' && !WandHome._big && !WandFull.sideways()) { WandHome._big = true; WandHome.update(); } });      // what is found stands above the keyboard
+document.addEventListener('keydown', e => {
+if (e.target.id !== 'hs-find-text') return;
+if (e.key === 'Enter') e.target.blur();
+else if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ''; WandHome._findPool(''); }
+}, true);
 const _whTypes = () => { const g = WandFrameTypes.findFrameTypesGroupedBySource(state); return [...(g.project || []), ...(g.user || [])]; };
 const _whSeg = (act, now, list, label) => `<div class="hs-seg" role="group" aria-label="${label}">${list.map(([id, t]) => `<button type="button" data-home="${act}:${id}" aria-pressed="${id === now}">${t}</button>`).join('')}</div>`;
 const _whOwn = what => `<form class="hs-own" id="hs-own" novalidate><label>${what}breite (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-w" placeholder="z. B. ${WandUnits.tape() ? '1′ 6″' : '45'}"></label>
@@ -161,7 +183,7 @@ return `<p class="hs-label" id="hs-sizes-label">Bildgrösse antippen, der Rahmen
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
 return `<div class="hs-acts"><button type="button" class="btn btn-secondary" data-home="motifs">Werke aus Museen</button>
-      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div>${_whSeg('as', WandHome._as, [['frame', 'Im Rahmen'], ['poster', 'Als Poster'], ['canvas', 'Auf Leinwand']], 'So kommen neue Bilder an die Wand')}<div class="hs-pool" id="hs-pool"></div>`;
+      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div>${_whSeg('as', WandHome._as, [['frame', 'Im Rahmen'], ['poster', 'Als Poster'], ['canvas', 'Auf Leinwand']], 'So kommen neue Bilder an die Wand')}<label class="hs-find" id="hs-find" hidden>${WandIcons.svg('search', 20)}<input type="search" id="hs-find-text" placeholder="Name suchen" aria-label="In deinen Bildern suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><p class="visually-hidden" role="status" id="hs-find-said"></p><div class="hs-pool" id="hs-pool"></div>`;
 }
 return WandIdeas.html();
 }
@@ -176,6 +198,8 @@ if (kind && !quiet && window.WandRoomPage && WandRoomPage.on && !WandRoomPage.le
 const up = !!window.WandBlatt && WandBlatt.up && WandBlatt.up();      // tiles are there: the sheet takes their place without rising
 if (kind && !quiet && window.WandBlatt && WandBlatt.tooled) WandBlatt.tooled(kind);
 const empty = WandHome._emptyChosen();
+WandHome._swapFor = null;
+if (WandHome.poolFind && !(kind === 'pictures' && WandHome._sheet === kind)) { WandHome.poolFind = ''; WandImagePool.renderStrip(); }      // the field is made anew, the pool is whole again
 if (kind !== 'pictures') WandHome._fillFor = null;
 else if (empty) WandHome._fillFor = empty.id;
 if (kind && window.setEditMode && getEditMode() === 'zones') setEditMode('frames');
@@ -365,6 +389,7 @@ if (window.WandBoden && WandBoden.update) WandBoden.update();      // nothing ch
 WandHome.putAway();
 WandTour.check();
 if (window.WandOrt && WandOrt.draw) WandOrt.draw();
+if (window.WandSeiten && WandSeiten.draw) WandSeiten.draw();
 };
 WandHome.act = function (what) {
 if (what === 'tool:ideas' && (!WandIdeas.open() || WandFull.wide())) WandIdeas.show('ideen');
@@ -377,6 +402,7 @@ else if (what.startsWith('bare:')) { WandHome._bare = what.slice(5); document.qu
 else if (what.startsWith('as:')) { WandHome._as = what.slice(3); for (const b of document.querySelectorAll('[data-home^="as:"]')) b.setAttribute('aria-pressed', String(b.dataset.home === what)); }
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); document.getElementById(id)?.click(); }
+else if (what === 'pool-all') { const i = document.getElementById('hs-find-text'); if (i) i.value = ''; state.ui.imageStripFilter = 'all'; state.ui.imageStripRatingMin = 0; WandHome._findPool(''); i?.focus({ preventScroll: true }); }
 else if (what === 'motifs') WandMotifs.open();
 else if (what === 'step:hang' && !WandHangMode.on()) WandHome.prepare();
 else if (what.startsWith('step:')) WandHome.step(what.slice(5));
@@ -399,6 +425,7 @@ WandHome.update(); render();
 }
 else if (what === 'pool') WandHome.tool('pictures');           // the pool is the sheet "Bilder"
 else if (what === 'ideas') WandIdeas.show('ideen');
+else if (what === 'part:types') WandOrt.types();
 else if (what.startsWith('part:') || what === 'start') {
 if (window.WandBlatt) WandBlatt.rest();
 if (window.WandRoomPage && WandRoomPage.on && !WandRoomPage.leave()) return;

@@ -15,7 +15,7 @@ pile.id = 'blatt-stapel'; pile.setAttribute('role', 'group');
 document.querySelector('.app-body').append(pile, pills);
 B.waiting = () => state.imageAssets.filter(a => WandImagePool.getImageAssetStatus(a.id) === 'unused').reverse();
 const bare = () => !state.frames.length && !WandZones.list(state).some(z => z.kind === 'furniture');
-const design = () => !WandRoomPage.on && !WandHangMode.on() && !WandSelect.on && !WandHome._sheet && WandHome.view() === 'start' && !WandList.on()
+const design = () => !WandFirst.waits && !WandRoomPage.on && !WandHangMode.on() && !WandSelect.on && !WandHome._sheet && WandHome.view() === 'start' && !WandList.on()
 && !document.getElementById('blatt')?.checkVisibility();
 const box = () => (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 B.low = () => (B.at === 'rest' && !WandFull.sideways() ? (pile.hidden ? pills : pile).getBoundingClientRect().top : null);
@@ -54,10 +54,10 @@ const note = document.querySelector('.wand-pool-toast.show');
 if (note) requestAnimationFrame(() => note.classList.contains('show') && WandImagePool._toastPlace());      // a message makes room for it
 };
 const STARTS = [['pictures', 'photo', 'Bilder'], ['frames', 'frame-add', 'Rahmen'], ['templates', 'template', 'Vorlage'], ['furniture', 'furniture', 'Möbel']];
-const start = () => `<p>Womit fängst du <em>an?</em></p>${STARTS.map(([k, i, t]) => `<button type="button" class="bo-start" data-boden-start="${k}">${ic(i, 24)}<span>${t}</span></button>`).join('')}`;
+const start = () => `<p>${WandFirst.again ? '<button type="button" class="bo-back" aria-label="Zurück zur Grösse der Wand" title="Zurück"><svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4.5 7.5 12l7.500 7.500"/></svg></button>' : ''}Womit fängst du <em>an?</em></p>${STARTS.map(([k, i, t]) => `<button type="button" class="bo-start" data-boden-start="${k}">${ic(i, 24)}<span>${t}</span></button>`).join('')}`;
 const card = a => `<button type="button" class="bo-pic" data-asset-id="${escHtml(a.id)}" draggable="true" aria-label="${escHtml(`${a.displayName || 'Bild'} platzieren`)}" title="${escHtml(a.displayName || '')}">${a.thumbnailDataUrl ? `<img src="${escHtml(a.thumbnailDataUrl)}" alt="" draggable="false"${a.widthPx > 0 && a.heightPx > 0 ? ` style="aspect-ratio:${+a.widthPx}/${+a.heightPx}"` : ''}>` : `<i>${ic('photo', 26)}</i>`}</button>`;
 B.update = function () {
-const list = B.waiting(), kind = list.length ? 'pics' : bare() ? 'start' : 'none', key = [kind, ...list.map(a => a.id + (a.thumbnailDataUrl ? '' : '-'))].join('|');
+const list = B.waiting(), kind = list.length ? 'pics' : bare() ? 'start' : 'none', key = [kind + (kind === 'start' && WandFirst.again ? '+' : ''), ...list.map(a => a.id + (a.thumbnailDataUrl ? '' : '-'))].join('|');
 if (pile._key !== key) {
 const old = [...pile.children], had = old.indexOf(document.activeElement), to = pile.scrollLeft;
 pile._key = key; pile._kind = pile.dataset.kind = kind;
@@ -72,6 +72,7 @@ let last = -1e9;
 pile.addEventListener('click', e => {
 const b = e.target.closest('button');
 if (!b) return;
+if (b.matches('.bo-back')) { WandFirst.open(); return; }                    // the first start: once more to the size of the wall
 if (b.dataset.bodenStart) { WandHome.tool(b.dataset.bodenStart); return; }
 if (b.matches('.bo-all')) { WandHome.tool('pictures'); return; }
 if (e.detail && performance.now() - last < WandFull.TURN_MS) return;      // the second half of a double tap: the next picture stands under the finger now

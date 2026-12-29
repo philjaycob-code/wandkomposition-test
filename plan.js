@@ -21,6 +21,7 @@ projects: () => ['Mehrere Projekte', 'Gratis hast du ein Projekt. Mit dem Pass l
 };
 WandPlan.refuse = function (kind) {
 if (window.WandEvents) WandEvents.track('limit.shown', { kind });
+if (window.WandOrt && WandOrt.pass && WandOrt.pass(kind)) return false;      // Zuhause, Gratis: a page of the sheet, unless something lies over it
 const [title, text] = WandPlan.TEXT[kind]();
 document.getElementById('pass-title').textContent = title;
 document.getElementById('pass-text').textContent = text;

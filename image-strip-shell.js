@@ -152,7 +152,9 @@ const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && 
 : (noActiveFilter
 ? 'Keine Bilder.'
 : 'Keine Bilder, die zu den aktiven Filtern passen.');
-scrollEl.innerHTML = `<div class="image-strip-empty">${hint}</div>`;
+const asked = !noAssets && window.WandHome && WandHome.poolFind ? WandHome.poolFind.trim() : '';
+scrollEl.innerHTML = asked ? `<div class="image-strip-empty"><p>${noActiveFilter ? '' : 'In dieser Auswahl: '}Kein Bild mit „${WandImagePool._escape(asked)}“ im Namen.</p><button type="button" class="btn btn-secondary" data-home="pool-all">Alle zeigen</button></div>`
+: `<div class="image-strip-empty">${hint}</div>`;
 } else {
 WandImagePool._drawCards(scrollEl, visible);
 }

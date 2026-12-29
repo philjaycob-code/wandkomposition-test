@@ -106,13 +106,13 @@ row('bild:Verschieben', 'bewegen', 'b24 b23 b58', { open: small('').open, at: f 
 row('bild:Löschen', 'entfernen weg', 'b62', { ...small('#hc-delete'), act: true });
 row('bild/tauschen:Deine Bilder', 'ersetzen wechseln foto', 'b25 b27', {
 when: () => (state.imageAssets || []).length > 0, best: f => !frameHasImage(f), say: f => _hcPicture(f).text,
-open: f => { if (frameHasImage(f)) WandHome.tool('pictures'); else WandCard.reveal(byId('hc-pool')); },
+open: f => { if (frameHasImage(f)) WandCard.fromPool(); else WandCard.reveal(byId('hc-pool')); },
 at: f => (frameHasImage(f) ? $('#home-sheet #hs-pool .image-asset-card') : byId('hc-pool')),
 });
 row('bild/tauschen:Museum', 'kunst werk', 'b26', { open: () => { WandCard.reveal(byId('hc-museum')); }, at: one('#hc-museum') });
 row('bild/tauschen:Neues Foto', 'hochladen eigenes', 'b27', { at: one('#hc-own'), act: true });
-row('bild/tauschen:Ausschnitt', 'zuschneiden beschneiden crop', 'b40', { none: true, at: () => null });                    // not built: a picture always fills its frame
-row('bild/tauschen:Herausnehmen', 'leerer rahmen', 'b28', { none: true, act: true, at: () => null });                       // the function is there (#fe-image-remove), its button is hidden in Zuhause
+row('bild/tauschen:Ausschnitt', 'zuschneiden beschneiden crop', 'b40', { ok: frameHasImage, open: () => WandCrop.open(), at: one('#blatt-ausschnitt .cr-view'), say: f => (f.crop ? 'Angepasst' : 'Mitte') });
+row('bild/tauschen:Herausnehmen', 'leerer rahmen', 'b28', { ok: frameHasImage, act: true, at: one('#hc-out') });
 row('bild/rahmen:Farbe', 'rahmenfarbe leiste holz', 'b30 b31', { ok: framed, at: one('#hc-colors'), say: f => colour(WandCard.COLORS, WandCard.moulding(f) || '#26262a') });
 row('bild/rahmen:Breite der Leiste', 'dick schmal rahmenbreite', 'b32', { ok: framed, at: one('#hc-look [role="group"][aria-label="Breite der Leiste"]'), say: f => len(WandCard.look(f).bar) });
 row('bild/rahmen:Passepartout', 'karton', 'b33 b31', { ok: framed, at: one('#hc-mat-colors'), say: f => (WandCard.look(f).mat > 0 ? colour(WandCard.MAT_COLORS, f.matHex ? WandCard.mat(f) : WandCard.MAT_COLORS[0][0]) : 'Ohne') });
@@ -160,7 +160,7 @@ when: () => calmly(() => WandConflicts.current(state).length > 0, false),
 async go() {
 if (!WandConflicts.current(state).length || !await clear()) return null;
 openConflictDialog();
-return seen(one('#conflict-options [data-conflict-option]'));
+return seen(() => $('#blatt [data-rule]') || $('#conflict-options [data-conflict-option]'));
 },
 });
 const b = (name, also, ids, o) => row(`bild/rueckseite:${name}`, also, ids, { ok: back, best: hooked, open: turned, ...o });
@@ -372,7 +372,12 @@ row('mehrere/gruppe', 'Zusammen bewegen', 'gruppieren auflösen', ['b68', 'b69',
 const free = !group() && some(2, Infinity, alone), g = group() || (!free && state.groups[0]);
 return free ? tiles(free, 'Gruppe') : g ? tiles(g.frameIds, 'Gruppe') : null;
 }, { when: two, value: () => (chosen().length ? (group() ? 'Ein' : 'Aus') : null) });
-row('mehrere/gruppe', 'Name der Gruppe', 'umbenennen', ['b71'], 'pictures', () => null, { when: () => false });      // nowhere in the app: renameGroup (groups.js) has no button
+row('mehrere/gruppe', 'Name der Gruppe', 'umbenennen', ['b71'], 'pictures', async () => {
+const g = group() || state.groups[0];
+if (!g || !await tiles(g.frameIds, 'Gruppe')) return null;
+askGroupName(g.id);
+return shown('#wand-ask-input');
+}, { act: true, when: () => (WandBlatt.asks ? !!group() : state.groups.length > 0), value: () => (group() || {}).name });
 row('mehrere/gruppe', 'Breite und Höhe', 'gruppe grösse', ['b71'], 'pictures', () => { const g = group() || (chosen().length < 2 && state.groups[0]); return tiles(g ? g.frameIds : some(2), null, 'groesse', '#fe-multi-content #fe-m-width'); },
 { when: two, value: () => { const l = chosen(); return l.length < 2 ? null : l.every(f => f.width === l[0].width && f.height === l[0].height) ? WandUnits.formatDimensions(l[0].width, l[0].height) : 'Gemischt'; } });
 const mehr = sel => () => { const g = group() || (chosen().length < 2 && state.groups[0]); return tiles(g ? g.frameIds : some(2), null, 'mehr', `#fe-multi-content ${sel}`); }, all = say => () => { const l = chosen(); if (l.length < 2) return null; const w = l.map(say); return w.every(v => v === w[0]) ? w[0] : 'Gemischt'; };
@@ -426,7 +431,7 @@ const $ = (q, box = document) => box.querySelector(q), id = q => document.getEle
 const seen = el => !!el && el.checkVisibility({ visibilityProperty: true });
 function shut() {
 if (id('wand-ask')) id('wand-ask')._answer('cancel');
-if (id('warn-page')) id('warn-page').close();
+if (id('warn-page')) WandBlatt.rest();
 for (let ov, i = 0; i < 6 && (ov = WandDialogs.top()); i++) WandDialogs.close(ov);
 if (id('wand-quicklook-overlay')?.style.display === 'flex') WandImagePool.closeQuickLook();
 if (id('wand-asset-ctxmenu')) WandImagePool._closeContextMenu();
@@ -496,7 +501,9 @@ row('plus/bilder:Zeigen', 'b7 b6', 'sterne filter bewerten', {
 value: safe(() => (state.ui.imageStripFilter === 'unused' ? 'Noch frei' : { 4: 'Ab 4 Sternen', 5: '5 Sterne' }[state.ui.imageStripRatingMin] || 'Alle')),
 when: () => assets().length > 0,
 go: () => (assets().length && pool() ? there(() => $('#image-strip .pool-chips [aria-pressed="true"]')) : null) });
-row('plus/bilder:Suchen', 'b8', 'finden name', { when: () => false });      // the app has no search in the pool yet
+row('plus/bilder:Suchen', 'b8', 'finden name', {
+value: safe(() => WandHome.poolFind.trim()), when: () => assets().length > 0,
+go: () => (assets().length && pool() ? there(() => { id('hs-find-text')?.focus({ preventScroll: true }); return id('hs-find'); }) : null) });
 row('plus/bilder:Gross ansehen', 'b11 b12 b13', 'vorschau sterne umbenennen löschen', {
 when: () => assets().length > 0,
 go() {
@@ -524,8 +531,7 @@ go() { if (!sheet('frames')) return null; WandIkea.openDialog(); return there(()
 function typeForm() {
 if (!wall()) return false;
 WandHome.act('part:types');
-if (WandHome._settings !== 'types') return false;
-if (id('frame-type-editor').style.display === 'none') openNewTypeEditor();
+WandOrt.newType();
 return true;
 }
 const typeOpen = () => seen(id('frame-type-editor'));
@@ -960,13 +966,14 @@ return seen(e) ? e : null;
 }
 function clear() {
 if ($('#home-level')) WandLevel.close();
-for (const d of $$('dialog[open]')) { d._went = true; d.close(); if (d.id === 'warn-page') d.remove(); }      // its own `close` comes a moment later: until then WandWarn.gate would find it and let everything pass
+for (const d of $$('dialog[open]')) d.close();
+if ($('#warn-page')) WandBlatt.rest();
 const ask = $('#wand-ask'); if (ask && ask._answer) ask._answer('cancel');
 for (let n = 0, ov; n < 6 && (ov = WandDialogs.top()); n++) WandDialogs.close(ov);
 }
 function toWall() { clear(); WandHome.step('design'); return !WandRoomPage.on && !WandHangMode.on(); }
 const free = kind => () => (WandPlan.isFree() ? kind : null);
-function refused(kind) { clear(); WandPlan.refuse(kind); return still(() => $('#pass-overlay').firstElementChild); }
+function refused(kind) { clear(); WandPlan.refuse(kind); return still(() => $('#blatt #ort-pass .or-say') || $('#pass-overlay').firstElementChild); }
 const can = safe(() => !WandGuide.blocked(), false);
 const main = () => first(`${root} .hm-body .is-main`, `${root} .hm-choices button`, `${root} .hm-body button`);
 const ahead = () => (['fastener', 'hook', 'leveling', 'place', 'nothing', 'off', 'width', 'widthDiff', 'cross', 'line'].includes($(root).dataset.screen) ? first(`${root} .hm-body h1`, `${root} .hm-item`) : null);
@@ -974,9 +981,7 @@ function show(change) { WandHangMode._waits = false; WandHangMode._row = null; c
 async function hang(then, find) {
 if (WandPlan.isFree()) return refused('hang');
 if (!can()) return null;
-const page = $('#warn-page');
 clear();
-if (page) await wait(0);                                    // the page of open points says it is closed a moment later, and would take the new one with it
 if (!WandHangMode.on()) {
 WandHome.step('hang');
 const page = WandWarn._page();
@@ -1019,21 +1024,12 @@ if (WandRoomPage.on && !WandRoomPage.leave()) return false;
 if (WandHome._sheet && !WandFull.wide()) WandHome.tool(null, true);
 try { await WandExport.load(); } catch { return false; }
 WandExport.openExportModal();
-if (view === 'more') WandWays.show('more');
+if (view === 'more') WandWays.show('more', 'printshop');
 return true;
 }
 const inPlan = (view, may, find) => async () => (WandPlan.isFree() ? refused('export') : may() && await plan(view) ? still(find) : null);
-const way = id => inPlan('ways', id === 'rail' ? cords : holes, () => first(`#export-ways [data-way="${id}"]:enabled`, '#export-ways .ways-state'));      // locked: what locks it, with the way there
-const format = (id, may) => async () => {
-const v = typeof id === 'function' ? id() : id;
-if (WandPlan.isFree()) return refused('export');
-if (!may() || !await plan('more')) return null;
-const r = $(`input[name="export-workflow"][value="${v}"]`), card = r.closest('.export-workflow-card');
-if (!seen(card)) return null;
-if (!r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
-card.scrollIntoView({ block: 'center' });
-return still(() => first('#btn-export-go:enabled', '#export-warning', '#btn-export-go'));
-};
+const way = id => inPlan('ways', ['rail', 'railcsv'].includes(id) ? cords : holes, () => first(`#export-ways [data-way="${id}"]:enabled`, '#export-ways .ways-state'));      // locked: what locks it, with the way there
+const format = may => inPlan('more', may, () => first('#btn-export-go:enabled', '#export-warning', '#btn-export-go'));
 const warnOpen = () => WandWarn.open_().length, len = cm => WandUnits.formatLength(cm);
 async function points(any, ...find) {
 if (!toWall()) return null;
@@ -1049,10 +1045,10 @@ row('haengen:Gerade?', 'wasserwaage', ['h24'], { locked: free('hang'), when: () 
 go: () => (WandPlan.isFree() ? refused('hang') : !WandLevel.available() ? null
 : hang(() => { if (!first(`${root} [data-hang="level"]`)) WandLevel.open(); }, () => first('#home-level .level-done', `${root} [data-hang="level"]`))) });      // no wait before it: an iPhone gives the sensor only right after a tap
 row('haengen/drucken:Plan mit allen Massen', 'pdf laden exportieren drucker', ['h36', 'h38', 'w23'], { locked: free('export'), act: true, when: holes, go: way('plan') });
-row('haengen/drucken:Bohrkarten', 'schablone', ['h41', 'w24'], { locked: free('export'), act: true, when: holes, go: format('cards', holes) });
-row('haengen/drucken:Schablone 1:1', 'druckerei plot gross', ['h42', 'w24'], { locked: free('export'), act: true, when: holes, go: format('printshop', holes) });
-row('haengen/drucken:Messanleitung', 'pdf', ['h43', 'w24'], { locked: free('export'), act: true, when: holes, go: format('noprintpdf', holes) });
-row('haengen/drucken:Tabelle', 'csv excel bohrtabelle', ['h44', 'w24'], { locked: free('export'), act: true, when: () => holes() || cords(), go: format(() => (holes() ? 'csv' : 'railcsv'), () => holes() || cords()) });      // on a wall with a gallery rail only: the list of its cords
+row('haengen/drucken:Bohrkarten', 'schablone', ['h41', 'w24'], { locked: free('export'), act: true, when: holes, go: way('cards') });
+row('haengen/drucken:Schablone 1:1', 'druckerei plot gross', ['h42', 'w24'], { locked: free('export'), act: true, when: holes, go: format(holes) });
+row('haengen/drucken:Messanleitung', 'pdf', ['h43', 'w24'], { locked: free('export'), act: true, when: holes, go: way('noprintpdf') });
+row('haengen/drucken:Tabelle', 'csv excel bohrtabelle', ['h44', 'w24'], { locked: free('export'), act: true, when: () => holes() || cords(), go: () => way(holes() ? 'csv' : 'railcsv')() });      // on a wall with a gallery rail only: the list of its cords
 row('haengen/drucken:Seile und Haken', 'montageblatt galerieschiene seilliste', ['h48', 'h49'], { locked: free('export'), act: true, when: cords, go: way('rail') });
 row('haengen/drucken:Welche Wände', 'raum', ['h47'], { locked: free('export'), when: () => some() && (WandRoom.row(state, state.activeWallId) || { wallIds: [] }).wallIds.length > 1,
 value: () => ($('input[name="export-scope"][value="all"]').checked ? 'Alle' : 'Diese'), go: inPlan('ways', some, () => first('#export-scope .export-scope-row')) });
@@ -1060,10 +1056,10 @@ row('haengen/drucken:Nur gewählte Bilder', 'auswahl', ['h45'], { locked: free('
 value: () => (WandExport._loadExportOptions && WandExport._loadExportOptions().selectedOnly ? 'Ein' : 'Aus'),
 go: () => {
 if (!WandPlan.isFree() && state.frames.length && !state.selectedFrameIds.size) { if (!toWall()) return null; selectFrame(state.frames[0].id); }
-return inPlan('more', () => state.frames.length > 0, () => { const c = $('#export-sel-only').closest('label'); return seen(c) ? c : null; })();
+return inPlan('ways', () => state.frames.length > 0, () => { const c = $('#export-sel-only').closest('label'); return seen(c) ? c : null; })();
 } });
 row('haengen/drucken:Land', 'sicherheit regeln', ['h46'], { locked: free('export'), when: holes,
-value: () => WandSafety.COUNTRIES[WandSafety.country(state)].label, go: inPlan('more', holes, () => first('#safety-country')) });
+value: () => WandSafety.COUNTRIES[WandSafety.country(state)].label, go: inPlan('ways', holes, () => first('#safety-country')) });
 row('haengen/masse:Alle Masse', 'ohne drucker bildschirm liste', ['h39', 'h40'], { when: () => state.frames.length > 0,
 go: () => {
 if (!state.frames.length || !toWall()) return null;

@@ -12,9 +12,11 @@ return q.multiply(_LOOK_X).multiply(new THREE.Quaternion().setFromAxisAngle(_LOO
 function mat(color, opts = {}) {
 return new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...opts });
 }
+const photoKey = f => (f.crop ? `${f.imageUrl}|${f.width}x${f.height}|${f.crop.x}|${f.crop.y}|${f.crop.zoom}` : f.imageUrl);
 function coverTexture(tex, w, h) {
-const img = tex.image;
+const img = tex.image, c = tex.userData.crop;
 if (!img || !img.width || !img.height) return;
+if (c) { const s = window.WandCrop.seen(c, w, h); tex.repeat.set(s.width, s.height); tex.offset.set(s.x, 1 - s.y - s.height); return; }
 const ia = img.width / img.height, a = w / h;
 tex.repeat.set(1, 1); tex.offset.set(0, 0);
 if (ia > a) { tex.repeat.x = a / ia; tex.offset.x = (1 - tex.repeat.x) / 2; }
@@ -189,7 +191,7 @@ this._oak.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
 this.room = new THREE.Group();      // wall, floor — rebuilt when the wall changes
 this.content = new THREE.Group();   // frames, zones, datums — rebuilt on every sync
 this.scene.add(this.room, this.content);
-this._textures = new Map();         // image URL → texture
+this._textures = new Map();         // photoKey → texture
 this._loader = new THREE.TextureLoader();
 this._roomKey = '';
 this._fitted = false;
@@ -606,14 +608,15 @@ quad(w, h, 0.3).position.set(3, h / 2 - 2, 0.1);
 }
 _imageMaterial(frame, w, h) {
 if (frame.imageUrl) {
-let tex = this._textures.get(frame.imageUrl);
+const key = photoKey(frame);
+let tex = this._textures.get(key);
 if (!tex) {
 tex = this._loader.load(frame.imageUrl, t => { coverTexture(t, t.userData.w, t.userData.h); t.userData.there = true; this.invalidate(); }, undefined, () => { tex.userData.there = true; });
 tex.colorSpace = THREE.SRGBColorSpace;
 tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-this._textures.set(frame.imageUrl, tex);
+this._textures.set(key, tex);
 }
-tex.userData.w = w; tex.userData.h = h;
+tex.userData.w = w; tex.userData.h = h; tex.userData.crop = frame.crop || null;
 coverTexture(tex, w, h);
 return this._glazed(tex);
 }
@@ -1037,7 +1040,7 @@ this.content.add(cord);
 this.stats.cords++;
 }
 }
-const used = new Set([...model.frames, ...(model.row ? model.row.walls.flatMap(w => w.frames || []) : [])].map(f => f.imageUrl).filter(Boolean));
+const used = new Set([...model.frames, ...(model.row ? model.row.walls.flatMap(w => w.frames || []) : [])].filter(f => f.imageUrl).map(photoKey));
 for (const [url, tex] of this._textures) if (!used.has(url)) { tex.dispose(); this._textures.delete(url); }
 this.renderer.shadowMap.needsUpdate = true;
 if (!this._fitted) { this.resetView(); this._fitted = true; }

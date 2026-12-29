@@ -244,8 +244,8 @@ if (window.WandIdeas) WandIdeas.draw();                       // the cards behin
 const btn = document.getElementById('btn-templates');
 if (!btn) return;
 const st = WandTemplatesUI._state;
-btn.addEventListener('click', WandTemplatesUI.open);
-document.getElementById('btn-templates-close').addEventListener('click', WandTemplatesUI.close);
+btn.addEventListener('click', () => WandTemplatesUI.open());
+document.getElementById('btn-templates-close').addEventListener('click', () => WandTemplatesUI.close());
 document.getElementById('btn-tpl-band').addEventListener('click', () => { WandTemplatesUI.close(); WandRoomUI.openSheet({ mode: 'band' }); });
 document.getElementById('tpl-counts').addEventListener('change', e => { st.count = Number(e.target.value); WandTemplatesUI._render(); });
 document.getElementById('tpl-where').addEventListener('change', e => { st.where = e.target.value; WandTemplatesUI._render(); });
