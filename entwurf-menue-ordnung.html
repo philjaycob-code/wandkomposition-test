@@ -1,0 +1,14 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Entwurf: die Ordnung im Menü</title>
+<style>
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-wght-normal.woff2) format("woff2");font-weight:400 700}
+*{box-sizing:border-box;margin:0}body{font:15px/1.4 "Instrument Sans",system-ui,sans-serif;background:#fdfcf8;color:#141a16;padding:28px 16px 40px;max-width:640px;margin:0 auto}
+h1{font-size:26px;letter-spacing:-.02em;line-height:1.15}h2{font-size:17px;margin:34px 0 10px}p{margin-top:8px;color:#4c554e}
+.t{display:grid;grid-template-columns:62px repeat(5,1fr);gap:0 2px}.t>*{min-width:0}.k{font-size:12px;color:#4c554e;text-align:center;padding:0 1px 8px;line-height:1.2;align-self:end}
+.z{font-size:12.5px;font-weight:600;align-self:center}.i{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;padding:9px 0;border-top:1px solid #e3e2da;letter-spacing:-.01em}.z{border-top:1px solid #e3e2da;align-self:stretch;display:flex;align-items:center}.i svg{width:22px;height:22px;color:#12472f}.rot,.rot svg{color:#b3261e}
+</style><h1>Fünf Plätze, die stehen bleiben</h1><p>Was du antippst, bekommt unten seine Reihe. Der Platz sagt, worum es geht.</p><h2>Ein Ding ist gewählt</h2><div class="t" id="a"></div><h2>Mehrere, oder nichts gewählt</h2><p style="margin:0 0 10px">Hier gibt es eigene Wörter. Gleich bleibt: Platz 4 bringt dich weiter, Platz 5 ist «Mehr».</p><div class="t" id="c"></div><h2>Die Reihe darüber</h2><p style="margin:0 0 10px">Was du mit dem Gewählten tust. Löschen liegt immer rechts aussen.</p><div class="t" id="b"></div>
+<script src="icons.js"></script><script src="entwurf-zeichen.js"></script><script>
+fetch('entwurf-menue.js').then(r=>r.text()).then(s=>{const hol=n=>{const i=s.indexOf('const '+n+' = {'),j=s.indexOf('\n};',i);return Function('return '+s.slice(s.indexOf('{',i),j+2))()},P=hol('PLATZ'),M=hol('MEHR'),N={wand:'Wand',bild:'Bild',moebel:'Möbel',einbau:'Fenster, Tür',mehrere:'Mehrere',messen:'Messen',haengen:'Hängen'},
+e=q=>q?`<div class="i${/Löschen|Leeren/.test(q[0])?' rot':''}">${WandIcons.svg?WandIcons.svg(q[1],22):''}<span>${q[0]}</span></div>`:'<div class="i"></div>';
+const R=d=>`<div class="z">${N[d]}</div>`+P[d].map(e).join('');a.innerHTML='<div></div>'+['Wie sieht es aus?','Wie gross?','Wo?','Das Eigene','Alles Weitere'].map(t=>`<div class="k">${t}</div>`).join('')+['bild','moebel','einbau'].map(R).join('');c.innerHTML=['mehrere','wand','messen','haengen'].map(R).join('');
+b.innerHTML=['bild','moebel','einbau','mehrere'].map(d=>`<div class="z">${N[d]}</div>`+[...Array(5-M[d].length).fill(0),...M[d]].map(e).join('')).join('')})
+</script></html>
