@@ -87,12 +87,12 @@ WandUndo.keep(_afterWallSwap, 'step');
 _wallToast(`„${r.room.name}“ mit „${r.wall.name}“ angelegt.`);
 return r;
 }
-function switchWall(id) {
+function switchWall(id, quiet) {
 const to = window.WandHome && WandHome.on() && WandWalls.list(state).find(x => x.id === id), said = to ? WandHome.wallName(to) : '';      // Zuhause: the words of its card, told before it is the open one
 if (!WandWalls.switchTo(state, id)) return false;
 WandUndo.keep(_afterWallSwap, 'replace');                // no step of its own; undo later opens the wall a change was made on
 const w = WandWalls.active(state);
-_wallToast(said || `„${_wallRoomName(w)} · ${w.name}“ ist geöffnet.`);
+if (!quiet) _wallToast(said || `„${_wallRoomName(w)} · ${w.name}“ ist geöffnet.`);
 return true;
 }
 const _wallsNoted = list => list.some(w => {
@@ -110,15 +110,15 @@ const step = state.history[state.historyIndex];
 if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(said, () => { if (state.history[state.historyIndex] === step) undo(); }, 8000);
 return true;
 }
-function deleteWall(id, skipConfirm) {
+function deleteWall(id, skipConfirm, after) {
 const w = WandWalls.list(state).find(x => x.id === id);
 if (!w || WandWalls.list(state).length < 2) return false;
 if (!skipConfirm && _wallsNoted([w])) {
 let gone = false;                                      // a test's window.confirm answers at once
-WandDialogs.confirm(`Wand „${w.name}“ löschen?\n\n${_NOTED}`, { ok: 'Wand löschen', danger: true }, () => { gone = deleteWall(id, true); });
+WandDialogs.confirm(`Wand „${w.name}“ löschen?\n\n${_NOTED}`, { ok: 'Wand löschen', danger: true }, () => { gone = deleteWall(id, true, after); });
 return gone;
 }
-return _deleteNow([w], () => WandWalls.remove(state, id), `„${window.WandHome && WandHome.on() ? WandHome.wallName(w) : w.name}“ gelöscht.`);
+return _deleteNow([w], () => { const ok = WandWalls.remove(state, id); if (ok && after) after(); return ok; }, `„${window.WandHome && WandHome.on() ? WandHome.wallName(w) : w.name}“ gelöscht.`);
 }
 function deleteRoom(id, skipConfirm) {
 const r = WandWalls.rooms(state).find(x => x.id === id), walls = WandWalls.wallsOf(state, id);

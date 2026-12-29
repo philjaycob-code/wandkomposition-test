@@ -14,7 +14,33 @@ WandRoomPage.where = () => (WandRoomPage.tab === 'masse' && _rpHandy() ? WandRoo
 WandRoomPage.plan = () => WandRoomPage.on;
 WandRoomPage.coloured = () => WandRoomPage.on && WandRoomPage.part === 'farbe' && (WandRoomPage.thing() || {}).id === _rpChosen;
 WandRoomPage.tinted = () => WandRoomPage.on && WandRoomPage.tab === 'farbe';
-WandRoomPage.fromAbove = () => WandRoomPage.on && WandRoomPage.tab === 'wand';
+const _RP_ABOVE = ['wand', 'boden', 'zeilen'];
+WandRoomPage.fromAbove = () => WandRoomPage.on && _RP_ABOVE.includes(WandRoomPage.tab);
+WandRoomPage.toFront = function () {
+if (!WandRoomPage.on || !(WandRoomPage.fromAbove() || WandRoomPage.tab === 'farbe')) return;
+WandRoomPage.unchoose(); WandRoomPage.back = null; WandRoomPage.mark = null; WandRoomPage.tones = 'farben';
+_rpGo('masse');
+const other = _rpGround();
+_rpAbove();
+if (other) render();
+};
+WandRoomPage.unchoose = function () { const R = WandRoomUI.sheet(); if (R && (R.sel || R.draft || (R.mode && R.mode !== 'raum'))) R.close(); };
+WandRoomPage.deepAbove = function () {
+const R = WandRoomUI.sheet();
+if (!WandRoomPage.on || !(WandRoomPage.fromAbove() || (R && WandRoomPage.tab === 'farbe'))) return 0;
+let n = R && WandRoomPage.tab === 'farbe' ? (WandRoomPage.tones === 'eigen' && !WandRoomPage.column() ? 2 : 1) : WandRoomPage.tab === 'boden' ? 1 : 0;
+if (WandRoomPage.tab === 'wand') for (let p = WandRoomUI.page(); p; p = p.from) n++;
+return R ? Math.max(R.depth(), n + (R.sel ? 1 : 0)) : n;
+};
+WandRoomPage.named = function (...words) {
+const page = _rpEl('room-page'), all = page ? [...page.querySelectorAll('.rp-pane[data-on] :is(button, input, [role="switch"], .hf-row, .rp-scroll span, .rp-scroll p)')].filter(e => e.checkVisibility()) : [];
+for (const w of words) for (const e of all) {
+const text = (e.innerText || '').trim(), name = e.getAttribute('aria-label') || '';
+if (w instanceof RegExp ? w.test(text) || w.test(name) : text === w || name === w || text.startsWith(`${w}\n`) || name.startsWith(`${w},`)) { const l = e.closest('.rs-line'); return e.closest('button, .hf-row') || (l && (l.querySelector('.rs-fig:not(.is-bare)') || [...l.querySelectorAll('button')].pop())) || e; }      // the word of a line: what one touches there is its figure with − and +, or its plus
+}
+return null;
+};
+WandRoomPage.back = null;                   // the page from above that led to the colours or to the floor
 const _rpHands = () => (WandRoomPage.plan() ? !WandRoomPage.tinted() : WandRoomPage.hosts());
 WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandHome && WandHome.on() && !!window.WandBlatt && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
 WandRoomPage.guest = () => WandRoomPage.hosts() && WandRoomPage.picked();
@@ -548,8 +574,8 @@ const inner = {
 farben: `${who}<div class="rp-dots${who ? '' : ' is-alone'}" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="rp-dot" data-wall-colour="${hex}" aria-label="${name}" title="${name}"><i style="--c:${hex}"></i></button>`).join('')}<button type="button" class="rp-dot" data-wall-own aria-label="Eigene Farbe" title="Eigene Farbe"><i>${_rpLine('<path d="M12 5v14M5 12h14"/>', 24, 18)}</i></button></div>`,
 eigen: '<h3>Eigene Farbe</h3><div class="rp-wall-own"></div>',
 };
-return [page ? `<button type="button" class="rp-sign" data-wall-back aria-label="Zurück zu den fertigen Farben" title="Zurück">${_rpLine('<path d="m14 6-6 6 6 6"/>')}</button>` : `${WandRoomPage.subs('farbe')}${_rpHandy() ? '' : '<b class="rp-tone-name" role="status"></b>'}`,
-Object.keys(inner).map(id => `<div class="rp-part" data-part="${id}">${inner[id]}${id === 'farben' && _rpHandy() ? '<b class="rp-tone-name" role="status"></b>' : ''}</div>`).join(''), !page ? 'Wände' : WandRoomPage.forAll() ? 'Alle Wände' : `Wand ${letter(state.activeWallId)}`];
+return [page ? `<button type="button" class="rp-sign" data-wall-back aria-label="Zurück zu den fertigen Farben" title="Zurück">${_rpLine('<path d="m14 6-6 6 6 6"/>')}</button>` : `${WandRoomUI.sheet() ? '' : WandRoomPage.subs('farbe')}${_rpHandy() ? '' : '<b class="rp-tone-name" role="status"></b>'}`,
+Object.keys(inner).map(id => `<div class="rp-part" data-part="${id}">${inner[id]}${id === 'farben' && _rpHandy() ? '<b class="rp-tone-name" role="status"></b>' : ''}</div>`).join(''), !page ? (WandRoomUI.sheet() ? 'Farbe' : 'Wände') : WandRoomPage.forAll() ? 'Alle Wände' : `Wand ${letter(state.activeWallId)}`];
 }
 function _rpToneDraw() {
 const pane = _rpEl('room-pane-farbe'), { now, many } = _rpNow(), known = WandRoomPage.COLOURS.find(c => c[0] === now), own = pane.querySelector('[data-wall-own]'), box = pane.querySelector('.rp-wall-own'), name = pane.querySelector('.rp-tone-name');
@@ -628,8 +654,10 @@ const from = s.side === 'left' ? 'rechts' : 'links';
 return [duo || (s.gable ? '' : `<span>von ${from} gemessen</span>`), `<div class="rp-figs"${tape ? ' data-tape' : ''} role="group" aria-label="Masse">${tiles}<div class="rp-row is-4">${s.gable ? _rpCm('data-ceil="start" aria-description="So breit ist die Decke in der Mitte gerade"', 'Mitte flach', w.width - 2 * s.run) : _rpCm(`data-ceil="start" aria-description="Von ${from} gemessen, dort beginnt die Schräge"`, 'Gerade bis', w.width - s.run)}${_rpCm('data-ceil="low" aria-description="So hoch ist die Wand am tiefen Ende"', 'Endhöhe', s.low)}
     <label class="rp-fig"><span>Neigung</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" value="${_rpDegrees(s.angle)}" data-ceil="angle" aria-description="In Grad. Sie ändert die Endhöhe"><i class="is-deg">°</i></span></label>${_rpCm('data-ceil="gap" aria-description="So weit bleiben Bilder von der Schräge weg"', 'Bildabstand', s.gap)}</div></div>${handy && !s.gable ? `<p class="rp-say">Von ${from} gemessen.</p>` : ''}`, title];
 }
-WandRoomPage.DUO = [['decke', 'Decke', 'decke'], ['einheit', 'Einheit', 'ruler']];
-const _rpDuo = now => `<div class="mn-tabs" role="tablist" aria-label="Mehr" style="--n:${WandRoomPage.DUO.length};--at:${WandRoomPage.DUO.findIndex(t => t[0] === now)}"><i aria-hidden="true"></i>${WandRoomPage.DUO.map(([id, word, sign]) => `<button type="button" role="tab" id="room-duo-${now}-${id}" data-room-duo="${id}" aria-selected="${id === now}" tabindex="${id === now ? 0 : -1}" aria-controls="room-pane-${id}">${WandIcons.svg(sign, 18)}<span>${word}</span></button>`).join('')}</div>`;
+WandRoomPage.DUO = () => { const R = WandRoomUI.sheet(), sel = R && R.sel;
+return [...(!R ? [] : [['zeilen', sel && sel.corner ? 'Ecke' : (sel && sel.wall) || WandRoomPage.front ? 'Wand' : 'Raum', sel && sel.corner ? 'form' : (sel && sel.wall) || WandRoomPage.front ? 'walls' : 'room']]), ['decke', 'Decke', 'decke'], ['einheit', 'Einheit', 'ruler']]; };
+WandRoomPage.front = false;                 // "Mehr" was opened from the front (home-menue.js)
+const _rpDuo = now => `<div class="mn-tabs" role="tablist" aria-label="Mehr" style="--n:${WandRoomPage.DUO().length};--at:${WandRoomPage.DUO().findIndex(t => t[0] === now)}"><i aria-hidden="true"></i>${WandRoomPage.DUO().map(([id, word, sign]) => `<button type="button" role="tab" id="room-duo-${now}-${id}" data-room-duo="${id}" aria-selected="${id === now}" tabindex="${id === now ? 0 : -1}" aria-controls="room-pane-${id}">${WandIcons.svg(sign, 18)}<span>${word}</span></button>`).join('')}</div>`;
 const _rpEinheit = () => (!_rpHandy() ? ['', ''] : [_rpDuo('einheit'), `${WandRoomUI.unitsHtml()}<p class="rp-say is-under">Gemessenes ändert sich nur, wenn du die Zahl antippst. Ziehen verschiebt es nicht.</p>`, 'Diese Wand']);
 function _rpInSlope() {
 const w = state.wall, s = WandShape.slope(w), out = new Map();
@@ -1046,8 +1074,18 @@ masse: _rpMasse,
 decke: _rpDecke,
 einheit: _rpEinheit,
 farbe: _rpFarbe,
-wand: () => WandRoomUI.wallsHtml(WandRoomPage.mark),
+wand: () => (WandRoomUI.sheet() && WandRoomPage.tab !== 'wand' ? _RP_NONE : WandRoomUI.wallsHtml(WandRoomPage.mark)),
+boden: () => _rpSheet('boden'),
+zeilen: () => _rpSheet('zeilen'),
 };
+const _RP_NONE = ['', ''];
+function _rpSheet(id) {
+const R = WandRoomUI.sheet();
+if (!R || WandRoomPage.tab !== id) return _RP_NONE;
+const [tools, content, title] = R.html(id);
+return [id === 'zeilen' && _rpHandy() && !/mn-tabs/.test(tools || '') ? _rpDuo('zeilen') + (tools || '') : tools || '', content, title];
+}
+const _rpIsSheet = e => !!WandRoomUI.sheet() && !WandRoomUI._sheet && e.target.closest('#room-pane-wand, #room-pane-boden, #room-pane-zeilen');
 const _rpBar = tab => { const t = _rpEl(`room-tab-${tab === 'farbe' ? 'wand' : tab}`); return t && t.checkVisibility() ? t : _rpEl(`room-pane-${tab}`).querySelector('h2'); };
 function _rpHook(el) {
 if (el.id) return `#${CSS.escape(el.id)}`;
@@ -1055,6 +1093,8 @@ if (el.dataset.builtSet) return `[data-built-set="${CSS.escape(el.dataset.builtS
 for (const q of ['.wc-field', '.wc-hue', '.wc-code input']) if (el.matches(q)) return q;
 for (const n of ['data-studs', 'data-stud-page', 'data-seek', 'data-seek-set', 'data-seek-none', 'data-stud-c', 'data-stud-edge', 'data-stud-width', 'data-room-unit', 'data-room-shape', 'data-ceil', 'data-room-add-side', 'data-room-wall', 'data-room-corner', 'data-room-take', 'data-room-angle', 'data-room-side', 'data-room-separate', 'data-room-equal', 'data-room-back', 'data-built-f', 'data-f', 'data-built-add', 'data-built-own', 'data-built-close', 'data-colour', 'data-wall-colour', 'data-wall-own', 'data-wall-back', 'data-tone-wall', 'data-zone-delete', 'data-rail-off', 'data-stairs-off', 'data-part-go', 'data-rp-step', 'data-dg-step'])
 if (el.hasAttribute(n)) return `[${n}="${CSS.escape(el.getAttribute(n))}"]`;
+const own = el.closest('#room-pane-wand, #room-pane-boden, #room-pane-zeilen') && [...el.attributes].find(a => a.name.startsWith('data-'));      // room-sheet.js: whatever it names its buttons by
+if (own) return `[${own.name}="${CSS.escape(own.value)}"]`;
 return null;
 }
 let _rpIn = null;                            // the part of the column that is used: it stays where it is when another one above it gets longer or shorter
@@ -1116,6 +1156,8 @@ for (const [name, free] of [['--fade-l', r.left - s.left], ['--fade-r', s.right 
 let _rpChosen = null, _rpProject = null, _rpOpened = 0;
 WandRoomPage.draw = function () {
 if (!WandRoomPage.on) { _rpGuest(); return; }
+if (WandRoomPage.tab === 'zeilen' && !_rpHandy()) _rpGo('wand');             // the same: a computer has the lines under the row
+if (WandRoomPage.tab === 'boden' && !(WandRoom.row(state, state.activeWallId) || {}).closed) _rpGo('wand');      // a step back opened the room: no floor in there
 if (WandRoomPage.tab === 'einheit' && !_rpHandy()) _rpGo('masse');           // the window became a computer's: there the unit stands in the head of "Grösse"
 _rpWhose();
 const made = (WandStuds.of() || {}).material;                                // the pages belong to what the wall is made of: another answer, a step back or another wall ends them
@@ -1144,6 +1186,7 @@ for (const id of ['wand', 'farbe']) _rpEl(`room-pane-${id}`).toggleAttribute('da
 for (const id of Object.keys(_rpHtml)) {
 const on = id === WandRoomPage.tab, pane = _rpEl(`room-pane-${id}`);
 pane.toggleAttribute('data-on', on);
+pane.toggleAttribute('data-low', on && (id === 'wand' || id === 'boden') && !!WandRoomUI.sheet() && !WandRoomUI.page());      // the low page of the room from above
 _rpPut(id);
 }
 if (shown) WandRoomPage.toTop('ein'); else WandRoomPage._more();
@@ -1220,16 +1263,28 @@ if (tab !== WandRoomPage.tab && WandFocus.on) WandFocus.stop();              // 
 if (tab !== 'ein' && WandRoomPage.picked()) { const page = WandRoomPage.page; WandRoomPage.take(); _rpUnpick(); if (tab === 'masse') WandRoomPage.page = page; }      // what is chosen belongs to "Einbauen"; a page of the studs that was just asked for stays
 if (tab !== 'masse' && !quiet && !_rpStudsOpen()) WandRoomPage.page = null;      // in the column it stays as it is while another part is in use: nothing jumps
 if (tab !== 'wand' && !quiet) { WandRoomUI.leavePage(); WandRoomUI._sheet = null; }                    // the pages of "Wände", the same
+if (tab === 'wand') WandRoomPage.front = false;
+if (['farbe', 'boden'].includes(tab) && WandRoomPage.tab !== tab) WandRoomPage.back = WandRoomPage.tab === 'zeilen' ? 'zeilen' : 'wand';
+if (WandRoomPage.fromAbove() && !_RP_ABOVE.includes(tab) && WandRoomUI.drawing()) WandRoomUI.drawing().cancel();      // a pull under way ends without a step
 if (tab !== 'farbe') { WandRoomPage.colourTake(); WandRoomPage.tones = 'farben'; }      // in the column, where both parts are there, it changes nothing to be seen
 if (tab === 'farbe' && (!quiet || WandRoomPage.tab !== 'farbe')) _rpDecide();
 if (tab !== WandRoomPage.tab && ((tab === 'farbe' && WandRoomPage.tab === 'wand') || (tab === 'wand' && WandRoomPage.tab === 'farbe'))) WandImagePool._toastDismiss();      // "Wand D angefügt" is about the part that is left
-const late = WandRoomPage.tab === 'wand';
+const late = WandRoomPage.fromAbove(), was = WandRoomPage.tab;
 _rpGo(tab);
 const other = _rpGround(late);
 WandRoomPage.draw();
 if (!quiet) { WandRoomPage.toTop(tab); if (tab === 'wand') WandRoomUI.showOpen(); }
+if (!other && WandRoomPage.fromAbove()) _rpAbove();
+if (window.WandOrt) WandOrt.draw();              // from above the header names the room, from the front the wall
+if (!quiet && tab !== was && window.WandBlatt) { WandBlatt.sync(); if (late && document.activeElement === document.body) WandBlatt.toPage(); }      // the button that led here is gone; the menu lights its place, and the page is as high as what it holds now
 if (other) render(); else WandFull.update();     // is there anything for "Fokus" in this tab
 }
+WandRoomPage.lines = function (tab) {
+const R = WandRoomUI.sheet();
+if (WandRoomPage.front) WandMenue.left('messen', { zeilen: 'Raum', decke: 'Decke', einheit: 'Einheit' }[tab]);
+WandRoomPage.show(tab);
+if (tab === 'zeilen' && R && WandRoomPage.front && !R.sel) R.choose({ wall: WandForm.read().walls.find(w => w.id === state.activeWallId || w.id === '*').id });
+};
 WandRoomPage.toTop = function (tab) {
 const pane = _rpEl(`room-pane-${tab}`);
 if (WandRoomPage.column()) _rpEl('room-page').scrollTop = pane.offsetTop - document.querySelector('#room-page > .rp-top').offsetHeight; else pane.querySelector('.rp-scroll').scrollTop = 0;
@@ -1255,12 +1310,14 @@ WandRoomPage.on = true; WandBlatt.paged(); _rpProject = null; _rpOpened = WandPr
 WandRoomUI.leavePage();
 WandRoomPage.mark = tab === 'ein' ? null : mark; WandRoomUI._sheet = null;
 _rpGo(_rpHtml[tab] ? tab : 'ein'); _rpDecide();
+if (!first) WandBlatt.paged();                                              // the page is asked for before anything looks whether one is there: without it nothing is seen from above
 _rpGround();
 WandHome.update();                                                         // the bar, the tabs
 WandHome.stepMark();
 if (first) WandFull.enter(_rpEl('room-page'));
 WandRoomPage.show(WandRoomPage.tab);
 if (first && !near) WandFull.glideTo(computeFitView()); else render();
+if (WandRoomPage.mark && WandRoomPage.fromAbove() && WandRoomUI.drawing()) { WandRoomUI.drawing().mark = WandRoomPage.mark; WandRoomUI.drawing().draw(); }      // a strip beside the wall led here: that plus glows until something is tapped
 const thing = tab === 'ein' && mark && WandZones.list(state).find(z => z.id === mark && WandZones.builtIn(z));
 if (thing) _rpStays(() => selectZone(thing.id));
 (thing ? _rpHead() : document.querySelector('#room-page .is-marked') || _rpBar(WandRoomPage.tab)).focus({ preventScroll: true });
@@ -1268,6 +1325,8 @@ return true;
 };
 WandRoomPage.keep = function (back) {
 if (WandRoomPage.guest()) { WandRoomPage.take(); return true; }              // a figure of the thing is taken, or refused with a word
+const R = WandRoomPage.fromAbove() && WandRoomUI.sheet();
+if (R && !R.take(!!back) && !back) return false;                             // a figure typed from above; the row says what is wrong with it
 if (back) { _rpSumDone(); _rpKeepSize(true); _rpKeepStuds(true); return true; }      // the size first: what the studs draw anew would drop it
 return _rpSumDone() && _rpKeepStuds() && _rpKeepSize();
 };
@@ -1299,7 +1358,7 @@ return false;
 }
 return true;
 }
-WandRoomPage.half = () => WandRoomPage.live() && (WandRoomUI.half() || _rpHalf());
+WandRoomPage.half = () => WandRoomPage.live() && (WandRoomUI.half() || _rpHalf() || (!!WandRoomUI.sheet() && WandRoomPage.fromAbove() && (WandRoomUI.drawing().pulling || WandRoomUI.sheet().half())));      // a wall is being pulled, or a figure typed: the drawing shows a draft
 const _rpHalf = () => (!!_rpTyped || !!_rpSum || [..._rpEl('room-page').querySelectorAll('.rp-size input')].some(_rpSizeOpen)
 || WandStuds.waiting() || !!_rpEl('room-page').querySelector('[aria-invalid="true"], [data-stud-width][data-typed]'));
 WandRoomPage.settle = function (all) {
@@ -1317,9 +1376,11 @@ WandRoomPage.leave = function (popped) {
 if (!WandRoomPage.on) return false;
 const near = WandFull.where() === 'free';
 WandRoomPage.take(); WandRoomPage.colourTake();
+if (WandRoomPage.fromAbove() && WandRoomUI.drawing()) WandRoomUI.drawing().cancel();
 if (!WandRoomPage.keep(popped)) return false;
 WandRoomUI.leavePage();
 WandRoomUI._sheet = null;
+WandRoomPage.unchoose(); WandRoomPage.back = null; WandRoomPage.front = false;
 cancelZoneDrag();
 if (window.WandFocus && WandFocus.on) WandFocus.stop();
 WandRoomPage.on = false; WandRoomPage.mark = null;     // first, so whoever asks finds the room closed
@@ -1338,7 +1399,7 @@ return true;
 if (!window.WandHome || !WandHome.on() || !_rpEl('home-dock')) return;
 const page = document.createElement('section');
 page.id = 'room-page'; page.className = 'room-page'; page.setAttribute('aria-label', 'Messen');
-page.innerHTML = '<div class="rp-top"><span aria-hidden="true">Messen</span></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['einheit', 'Einheit'], ['wand', 'Wände'], ['farbe', 'Wände']]
+page.innerHTML = '<div class="rp-top"><span aria-hidden="true">Messen</span></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['einheit', 'Einheit'], ['wand', 'Wände'], ['farbe', 'Wände'], ['boden', 'Boden'], ['zeilen', 'Raum']]
 .map(([id, name]) => `<div class="rp-pane" id="room-pane-${id}" data-pane="${id}" role="group" aria-label="${id === 'farbe' ? 'Farbe der Wände' : name}"><div class="rp-h"><h2 tabindex="-1">${name}</h2><div class="rp-tools"></div></div><div class="rp-scroll"></div></div>`).join('');
 document.querySelector('.app-body').append(page);
 WandRoomUI.bind(_rpEl('room-pane-wand'));
@@ -1376,8 +1437,13 @@ window.addEventListener('keydown', calm, true);
 page.addEventListener('focusin', e => { _rpIn = e.target.closest('.rp-pane'); if (pressed) waits = e.target; else _rpUse(e.target, true); });
 page.addEventListener('click', e => { waits = null; calm(); _rpUse(e.target); });
 page.addEventListener('click', e => { if (e.target.closest('[data-rp-measured]')) { const cm = WandMounting.otherWidth(state); if (cm != null) _rpSetSize('width', cm); } });      // the width that was measured at the wall (KW-2)
-page.addEventListener('click', e => { if (e.target.closest('[data-room-add-side], [data-room-wall]')) WandRoomPage.mark = null; WandRoomUI.roomClick(e); });
+let theirs = null;
+page.addEventListener('click', e => { theirs = _rpIsSheet(e) && WandRoomUI.sheet().click(e) ? e : null; });
+for (const t of ['input', 'change', 'focusin', 'focusout', 'keydown']) page.addEventListener(t, e => { if (!_rpWriting && e.target.closest && _rpIsSheet(e)) WandRoomUI.sheet().input(e); });
+document.addEventListener('raum', () => { if (!WandRoomPage.on) return; WandRoomPage.draw(); if (window.WandBlatt) WandBlatt.sync(); });
+page.addEventListener('click', e => { if (theirs === e) return; if (e.target.closest('[data-room-add-side], [data-room-wall]')) WandRoomPage.mark = null; WandRoomUI.roomClick(e); });
 page.addEventListener('click', e => {
+if (theirs === e) return;
 const at = q => e.target.closest(q), add = at('[data-built-add]'), z = WandRoomPage.thing(), colour = at('#room-pane-ein [data-colour]'), set = at('[data-built-set]'), part = at('[data-built-part]'), own = at('[data-built-own]');
 const dot = at('[data-wall-colour]'), sub = at('[data-room-sub]'), who = at('[data-tone-wall]');
 if (add) WandRoomPage.add(add.dataset.builtAdd);
@@ -1385,7 +1451,7 @@ else if (dot) _rpPaint(dot.dataset.wallColour);
 else if (at('[data-wall-own]')) WandRoomPage.showTones('eigen', e.detail ? '.wc-field' : '.wc-code input');      // by a key to the code; after a finger the keyboard of a phone would cover the wall
 else if (at('[data-wall-back]')) WandRoomPage.showTones('farben', '[data-wall-own]');
 else if (sub) WandRoomPage.showSub(sub.dataset.roomSub);
-else if (at('[data-room-duo]')) { const to = at('[data-room-duo]').dataset.roomDuo; WandRoomPage.show(to); _rpEl(`room-duo-${to}-${to}`)?.focus({ preventScroll: true }); }
+else if (at('[data-room-duo]')) { const to = at('[data-room-duo]').dataset.roomDuo; WandRoomPage.lines(to); _rpEl(`room-duo-${to}-${to}`)?.focus({ preventScroll: true }); }
 else if (at('[data-stud-cards]')) WandOrt.page('staender');
 else if (who) WandRoomPage.pickWall(who.dataset.toneWall);
 else if (at('[data-room-shape]')) _rpShapeTo(at('[data-room-shape]').dataset.roomShape);
@@ -1476,12 +1542,15 @@ const i = e.target, again = e.shiftKey || e.key.toLowerCase() !== 'z', own = fie
 const back = (e.ctrlKey || e.metaKey) && !e.altKey && { z: e.shiftKey ? redo : undo, y: redo }[e.key.toLowerCase()];
 if (back && field && !own && i.matches('#room-page input[type="text"]') && !i.closest('.wc') && !i.dataset.typed && i.value === i.defaultValue) { e.preventDefault(); e.stopImmediatePropagation(); delete i._since; delete i._undone; back(); return; }      // after Enter the field has the focus and nothing is half typed: the step goes back; else the browser takes back what is typed
 if (e.key !== 'Escape' || (!WandRoomPage.on && document.querySelector('.ctx-menu')) || (_rpHandy() && document.getElementById('room-wall-menu'))) return;      // an open menu closes first, and hears it itself
+if (!field && (WandBlatt.below() || WandBlatt.covers())) return;             // the place or the Pass lies over the room from above: that page goes first (home-blatt.js)
 e.preventDefault(); e.stopImmediatePropagation();
 if ([..._rpEl('room-page').querySelectorAll('.wc')].some(m => m._colour.back())) return;      // a colour in the middle of a pull goes back first, and the module stays; a code half typed is as it was
 if (WandRoomPage.own && e.target.closest && e.target.closest('.rp-own')) {
 WandRoomPage.showOwn(false);
 } else if (WandRoomPage.tab === 'farbe' && WandRoomPage.on && ((WandRoomPage.tones === 'eigen' && !WandRoomPage.column()) || (e.target.closest && e.target.closest('#room-pane-farbe .wc')))) {      // from "Eigene Farbe" back to the ready-made ones; in the column, where both are there, out of the field
 if (WandRoomPage.column()) _rpEl('room-pane-farbe').querySelector('[data-wall-own]').focus({ preventScroll: true }); else WandRoomPage.showTones('farben', '[data-wall-own]');
+} else if (WandRoomUI.sheet() && !WandRoomUI._sheet && WandRoomPage.fromAbove() && WandRoomPage.deepAbove()) {      // figure, corner or wall, room: as the sign back
+WandBlatt.back();
 } else if (field && _rpEl('room-page').contains(e.target)) {
 if (e.target.matches('.rp-size input')) WandHome.fieldError(e.target, null, '.rp-size');
 const [i, side] = (e.target.dataset.studEdge || '').split(':');
@@ -1576,9 +1645,13 @@ return `<g class="rp-tint-open" transform="translate(${_rpNum(o.x)} ${_rpNum(o.y
 WandRoomPage.above = y => y + _rpEl('svg-wrapper').getBoundingClientRect().top - WandFull.headEnd();
 function _rpAbove() {
 let host = _rpEl('room-above');
+const V = WandRoomUI.drawing();
+if (V && !WandRoomPage.fromAbove()) { if (host && host._drawn) { host._drawn = false; V.leave(); } return; }
 if (!WandRoomPage.fromAbove()) { if (host && host._html) { host.textContent = ''; host._html = null; } return; }
-if (!host) {
-host = document.createElement('div'); host.id = 'room-above'; document.querySelector('.canvas-area').append(host);
+if (!host) { host = document.createElement('div'); host.id = 'room-above'; document.querySelector('.canvas-area').append(host); }
+if (V) { if (!host._drawn) { host._drawn = true; V.mount(host); } V.update(); return; }      // room-draw.js: its own fingers, keys and squares
+if (!host._heard) {
+host._heard = true;
 host.addEventListener('click', e => { const r = host.getBoundingClientRect(); WandRoomUI.choose(WandRoomUI.aboveAt(host, e.clientX - r.left, e.clientY - r.top)); });
 host.addEventListener('keydown', e => { const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-above-wall]'); if (g) { e.preventDefault(); WandRoomUI.choose(g.dataset.aboveWall); } });
 }

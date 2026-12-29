@@ -38,7 +38,11 @@ el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32
 el.classList.remove('is-tall');
 el.removeAttribute('data-narrow');
 const above = window.WandRoomPage && WandRoomPage.fromAbove() && document.getElementById('room-above');
-if (above && above.childElementCount) {                                     // the room from above: the walls stay in sight, the new one first of all
+const V = above && window.WandRoomUI && WandRoomUI.drawing();
+if (V) {                                                                    // room-draw.js keeps a strip free for it
+const spot = V.noteSpot(el.offsetWidth || 280, el.offsetHeight || 48);
+if (spot) { el.style.setProperty('--toast-x', `${spot.x}px`); el.style.setProperty('--toast-y', `${spot.y}px`); return; }
+} else if (above && above.childElementCount) {                                     // the room from above: the walls stay in sight, the new one first of all
 const most = parseFloat(el.style.getPropertyValue('--toast-w')), top = Math.max(r.top + room.top - 8, WandFull.headEnd()) + 8;
 const spot = WandRoomUI.noteSpot(above, { left: r.left + 8, top, right: end - 8, bottom: r.bottom - room.bottom + 14 - 8 }, w => {
 el.style.setProperty('--toast-w', `${Math.min(most, w)}px`); el.toggleAttribute('data-narrow', w < 240);

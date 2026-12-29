@@ -19,7 +19,7 @@ const sure = k => (k === 'width' ? WandReady.widthSure(state) : tall !== null &&
 const html = () => `<form id="home-first" novalidate>
     <div class="first-sizes">${KEYS.map(k => `<label class="first-field" data-of="${k}"><span>${NAME[k]}<i hidden><b>, angenommen</b><b>, etwa</b></i></span><input type="text" inputmode="${WandUnits.tape() ? 'text' : 'decimal'}" enterkeyhint="done" autocomplete="off" data-figure id="first-${k}"></label>`).join('')}<button type="button" class="first-unit" id="first-unit"></button></div>
     <div class="first-made"><p id="first-material-q">Woraus ist die Wand?</p><div class="first-seg" role="group" aria-labelledby="first-material-q">${WandStuds.MATERIALS.map(([v, t]) => `<button type="button" data-first-material="${v}">${t}</button>`).join('')}</div></div>
-    <div class="first-acts"><button type="submit" class="btn btn-primary first-go">Weiter</button></div>
+    <div class="first-acts">${WandRoomUI.sheet() ? `<button type="button" class="first-room" id="first-room"${WandPlan.isFree() ? ' aria-label="Ganzer Raum, mit Pass"' : ''}>${WandPlan.isFree() ? WandIcons.svg('lock', 14) : ''}<span>Ganzer Raum</span></button>` : ''}<button type="submit" class="btn btn-primary first-go">Weiter</button></div>
   </form>`;
 function fill() {
 if (!form()) return;
@@ -66,6 +66,7 @@ const to = keyboard && document.querySelector('#blatt-stapel .bo-start');
 if (to) to.focus({ preventScroll: true });
 }
 W.close = function (keyboard) { if (!W.on) return; take(true); leave(keyboard); };
+W.over = () => W.on && !!document.getElementById('ort-pass')?.checkVisibility();
 W.open = function () {
 W.waits = false;
 if (W.on) return;
@@ -93,9 +94,13 @@ if (take()) leave(key); else { const i = form().querySelector('[aria-invalid]') 
 });
 document.addEventListener('click', e => {
 if (!W.on || !e.target.closest) return;
-if (e.target.closest('#btn-blatt-close')) { e.stopPropagation(); W.close(!e.detail); return; }
+if (e.target.closest('#btn-blatt-close')) { e.stopPropagation(); if (W.over()) WandBlatt.back(); else W.close(!e.detail); return; }
 const m = e.target.closest('[data-first-material]');
-if (m) {
+if (e.target.closest('#first-room')) {
+if (!WandPlan.allow('walls')) return;                          // the page with the Pass lies over this one; what is typed stays
+if (!take()) { const i = form().querySelector('[aria-invalid]') || field('width'); i.focus(); i.select(); return; }
+over(); WandBlatt.PAGES['messen/waende'](); WandBoden.update();
+} else if (m) {
 const now = WandStuds.of();
 if (now && now.material === m.dataset.firstMaterial) return;
 state.wall.studs = WandStuds.sanitize({ ...(now || {}), material: m.dataset.firstMaterial });
@@ -108,10 +113,13 @@ document.getElementById('first-unit').focus({ preventScroll: true });
 addEventListener('keydown', e => {
 if (e.key !== 'Escape' || !W.on || WandDialogs.top() || document.getElementById('wand-ask') || !document.getElementById('blatt').checkVisibility()) return;
 e.preventDefault(); e.stopImmediatePropagation();
-W.close(true);
+if (W.over()) WandBlatt.back(); else W.close(true);
 }, true);
 document.addEventListener('blatt', () => queueMicrotask(() => {
-if (!W.on || (form() && form().checkVisibility())) return;
+if (!W.on) return;
+const seen = !!form()?.checkVisibility(), pass = W.over();
+if (seen) document.body.dataset.first = ''; else if (pass) document.body.dataset.first = 'pass';
+if (seen || pass) return;
 take(true);
 if (WandRoomPage.on && !WandBlatt.level()) leave(); else over();
 WandBoden.update();

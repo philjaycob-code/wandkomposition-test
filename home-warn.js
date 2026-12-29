@@ -39,6 +39,8 @@ if (was) { was.ids = [...new Set([...was.ids, ...ids])]; was.stop = was.stop || 
 const p = { text: i.message.replace(/"(Bild \d+)"/g, '$1'), ids, stop: i.severity === 'critical', ok, hole: i.type === 'drill-point-in-no-drill-zone', marks: [mark] };
 at.set(i.message, p); list.push(p);
 }
+const gap = window.WandForm ? WandGeo.gap(WandForm.read()) : 0;
+if (gap > 0) { const was = (state.wall.accepted || {})['room-open']; list.push({ text: `Der Raum ist ${WandUnits.screenLength(gap)} offen.`, ids: [], stop: false, ok: typeof was === 'number' && gap <= was + 0.5, hole: false, room: true, marks: [{ key: 'room-open', now: +gap.toFixed(2) }] }); }
 return list.sort((a, b) => b.stop - a.stop);
 };
 WandWarn.check = function () {
@@ -111,7 +113,7 @@ const row = p => {
 const at = list.indexOf(p), go = find(p), text = `<span>${escHtml(p.text)}</span>`;
 if (page._sure === p.text) return `<li class="warn-sure"><p><b>Trotzdem hier bohren?</b> Hinter Schaltern und Steckdosen liegen Stromkabel. Sitzt das Ding im Plan am falschen Ort, verschieb es besser unter „Messen“.</p><div><button type="button" class="btn btn-secondary" data-warn-no>Abbrechen</button><button type="button" class="btn btn-danger" data-warn-ok="${at}">Trotzdem bohren</button></div></li>`;
 const act = p.ok ? `<button type="button" class="home-link" data-warn-back="${at}">Rückgängig</button>` : p.hole ? `<button type="button" class="home-link" data-warn-ask="${at}">So lassen</button>` : p.stop ? '' : `<button type="button" class="home-link" data-warn-ok="${at}">So lassen</button>`;
-return `<li>${go ? `<button type="button" class="warn-row" data-warn-go="${escHtml(go)}">${text}</button>` : `<p class="warn-row">${text}</p>`}${act}</li>`;
+return `<li>${p.room ? `<button type="button" class="warn-row" data-warn-room>${text}</button>` : go ? `<button type="button" class="warn-row" data-warn-go="${escHtml(go)}">${text}</button>` : `<p class="warn-row">${text}</p>`}${act}</li>`;
 };
 const part = (title, some) => (some.length ? `<h3>${title}</h3><ul>${some.map(row).join('')}</ul>` : ''), box = page.querySelector('.warn-list'), top = box.scrollTop;
 const st = n ? {} : WandReady.status(), ready = st.ready === true, stay = page._then && open.length, lead = stay && !n ? 'Offenes zeigt dir „Hängen“ nochmals.' : n === 1 ? 'Noch 1 Punkt offen' : n ? `Noch ${n} Punkte offen` : ready ? `Alles gemessen: ${st.holes === 1 ? '1 Loch' : `${st.holes} Löcher`}.` : page._then ? 'Alles geklärt' : 'Alles geklärt. Jetzt fehlen noch Masse.';
@@ -148,6 +150,7 @@ WandWarn._fill();
 const leave = next => { WandBlatt.rest(); next(); };
 page.addEventListener('click', e => {
 const b = e.target.closest('button'), d = b ? b.dataset : {}, list = WandWarn._list || [];
+if ('warnRoom' in d) { leave(() => WandBlatt.PAGES['messen/waende']()); return; }
 if (d.warnGo) { leave(() => WandWarn.go(d.warnGo)); return; }
 if ('warnThen' in d) { on = true; if (back) back(); else WandBlatt.rest(); return; }
 if ('warnMeasure' in d) { const what = WandWarn._unmeasured(); leave(() => (what === 'width' ? WandWays.width() : WandWays.measure())); return; }

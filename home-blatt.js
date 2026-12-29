@@ -45,7 +45,8 @@ const box = byId('room-page'), e = $(`#room-pane-ein .rp-part[data-part="${id}"]
 box.scrollTop += (first ? e : byId('room-pane-ein')).getBoundingClientRect().top - box.querySelector('.rp-top').getBoundingClientRect().bottom - (first ? 12 : 0);
 }, hasPart = id => () => WandRoomPage.live() && WandRoomPage.parts().includes(id);
 const focus = () => WandFull.look(WandFocus.on ? 'ganz' : 'fokus'), focused = () => WandFocus.on, home = a => ({ attrs: `data-home="${a}"` }), room = tab => ({ id: `room-tab-${tab}`, attrs: `data-room-tab="${tab}"` });
-const goRoom = (tab, face) => () => { if (face && WandRoomPage.on && WandRoomPage.tab === 'masse' && face !== WandRoomPage.face && !WandRoomPage.keep()) return; if (face) WandRoomPage.face = face; WandRoomUI.leavePage(); WandRoomPage.mark = null; WandRoomUI._sheet = null; WandRoomPage.page = null; WandRoomPage.show(tab); };
+const goRoom = (tab, face) => () => { if (!WandRoomPage.on && !B.show('messen')) return; if (face && WandRoomPage.on && WandRoomPage.tab === 'masse' && face !== WandRoomPage.face && !WandRoomPage.keep()) return; if (face) WandRoomPage.face = face; WandRoomUI.leavePage(); WandRoomPage.mark = null; WandRoomUI._sheet = null; WandRoomPage.page = null; WandRoomPage.show(tab); };
+const above = go => () => { const R = WandRoomUI.sheet(), was = !WandRoomPage.fromAbove() && R && R.last; go(); if (was) { R.last = null; if (WandWalls.list(state).some(w => w.id === was)) R.choose({ wall: was }); } };
 const chosen = () => getSelectedFrames(), can = key => { const r = F.rows().find(q => q.key === key); return !!r && F.can(r); };
 const sub = (key, name) => () => B.page(key.split('/')[0], name, () => (window.WandBild && WandBild.many && WandBild.many(key)) || `<div class="bl-tiles">${asked(() => B.SUB[key].map((t, i) => tile(key, t, i)).join(''))}</div>`, B.handy() ? { shown: () => TITLE.mehrere() } : {});      // `shown`: phone and tablet say whom it is about, the place below says what
 const holds = type => () => { const ids = new Set(chosen().map(f => f.id)); return (state.constraints || []).some(c => c.enabled !== false && c.type.startsWith(type) && WandRules.referencesAny(c, ids)); };
@@ -72,7 +73,8 @@ B.PAGES = {
 'mehrere/ausrichten': sub('mehrere/ausrichten', 'Ausrichten'), 'mehrere/verteilen': sub('mehrere/verteilen', 'Verteilen'), 'mehrere/abstand': sub('mehrere/abstand', 'Abstand halten'), 'mehrere/gruppe': sub('mehrere/gruppe', 'Gruppe'), 'mehrere/groesse': many('m-groesse'), 'mehrere/mehr': many('m-mehr'),
 'moebel/groesse': () => WandFull.zoneTab('size'), 'moebel/lage': () => WandFull.zoneTab('place'), 'moebel/modell': () => WandFull.zoneTab('model'), 'moebel/farbe': () => { if (B.handy()) { WandDinge.own = false; WandFull.zoneTab('look'); return; } WandFull.zoneTab('size'); const e = $('#inspector-empty-zone .furniture-colours'); if (e) e.scrollIntoView({ block: 'nearest' }); },
 'einbau/groesse': part('mass'), 'einbau/lage': part('lage'), 'einbau/form': part('form'), 'einbau/farbe': part('farbe'), 'einbau/leitung': part('lane'), 'einbau/name': part('name'), 'einbau/richtung': part('way'), 'einbau/podest': part('landing'), 'einbau/regel': part('rule'),
-'messen/groesse': goRoom('masse', 'size'), 'messen/material': goRoom('masse', 'material'), 'messen/einheit': () => goRoom(B.handy() ? 'einheit' : 'masse')(), 'messen/einbauen': goRoom('ein'), 'messen/decke': goRoom('decke'), 'messen/waende': goRoom('wand'),
+'messen/groesse': goRoom('masse', 'size'), 'messen/material': goRoom('masse', 'material'), 'messen/einheit': () => goRoom(B.handy() ? 'einheit' : 'masse')(), 'messen/einbauen': goRoom('ein'), 'messen/decke': goRoom('decke'), 'messen/waende': above(goRoom('wand')),
+'messen/boden': goRoom('boden'), 'messen/farbe': goRoom('farbe'), 'messen/zeilen': () => (B.handy() ? WandRoomPage.lines('zeilen') : goRoom('wand')()),      // on a computer the lines stand under the row
 'plus/einbauen': () => WandRoomPage.enter('ein'), 'plus/leinwand': () => { WandHome._bare = 'canvas'; WandHome.tool('poster'); }, 'plus/museum': () => WandMotifs.open(),
 'haengen/drucken': () => WandExport.openExportModal(), 'haengen/offen': () => WandWarn.tile(),
 };
@@ -182,12 +184,20 @@ const hide = (e, off) => { if (e && e.hidden !== off) e.hidden = off; }, press =
 const flag = (name, v) => { if (v == null) delete body.dataset[name]; else if (body.dataset[name] !== v) body.dataset[name] = v; };
 const head = document.createElement('div');
 head.id = 'blatt-kopf'; head.hidden = true;
-head.innerHTML = `${backSign()}<div><h2 tabindex="-1"></h2><small></small></div><button type="button" class="home-link bl-more" aria-haspopup="dialog">Alles</button>
-    <button type="button" class="bl-sign" aria-label="Schliessen" title="Schliessen">${B.cross()}</button>`;
+head.innerHTML = `${backSign()}<div><h2 tabindex="-1"></h2><small></small></div>${[[-1, 'Vorige Wand', 'M15 4.5 7.500 12l7.500 7.500'], [1, 'Nächste Wand', 'M9 4.500 16.500 12 9 19.500']].map(([n, word, d]) => `<button type="button" class="bl-next" data-wall-next="${n}" aria-label="${word}" title="${word}" hidden>${line(d)}</button>`).join('')}<button type="button" class="home-link bl-more" aria-haspopup="dialog">Alles</button>
+    <button type="button" class="bl-sign" aria-label="Schliessen" title="Schliessen">${B.cross()}</button><p class="visually-hidden" id="blatt-said" role="status"></p>`;
 $('.app-body').prepend(head);
 head.querySelector('.bl-more').addEventListener('click', () => B.all());
 const parts = () => WandHome.view() === 'settings' && !things() && !WandRoomPage.live();      // what is counted
-head.querySelector('.bl-sign').addEventListener('click', () => { if (parts()) WandHome.act('start'); else B.close(); });
+const sheetR = () => (WandRoomPage.fromAbove() && !own && !WandRoomUI.page() && WandRoomUI.sheet()) || null;      // the low page from above, room-sheet.js
+head.querySelector('.bl-sign').addEventListener('click', () => { const R = sheetR(); if (R && R.done()) return; if (parts()) WandHome.act('start'); else B.close(); });
+const beside = n => { const R = sheetR(), w = R && R.sel && R.sel.wall; if (!w) return null; const s = WandForm.read(), i = s.walls.findIndex(q => q.id === w), k = i < 0 ? -1 : WandGeo.beside(s, i, n); return k < 0 || k === i ? null : s.walls[k].id; };
+for (const b of head.querySelectorAll('.bl-next')) b.addEventListener('click', () => {
+const R = sheetR(), id = beside(+b.dataset.wallNext);
+if (!id) return;
+if (R.mode === 'zahl') { if (R.take() !== false) R.figure(id); } else R.choose({ wall: id });
+if (b.disabled) head.querySelector('.bl-next:not(:disabled)')?.focus({ preventScroll: true });
+});
 const word = (thing, target) => { const t = B.TILES[thing].find(q => q[2] === target); return t ? (t[3] && t[3].word ? t[3].word() : t[0]) : ''; };
 const PART = { mass: 'groesse', form: 'form', farbe: 'farbe', lane: 'leitung', name: 'name', way: 'richtung', landing: 'podest', rule: 'regel' };
 function called() {
@@ -216,6 +226,9 @@ const [name, who] = called(), h = head.querySelector('h2'), s = head.querySelect
 if (h.textContent !== name) h.textContent = name;
 if (s.textContent !== who) s.textContent = who;
 hide(s, !who || B.handy()); hide(head.querySelector('.bl-back'), B.handy() && !B.deeper()); hide(head.querySelector('.bl-more'), B.handy() || parts() || !F.PLACES[B.route()]);
+const R = sheetR(), two = !!R && !!R.sel && !!R.sel.wall && ['raum', 'zahl'].includes(R.mode) && WandForm.read().walls.length > 1 && WandRoomPage.tab === 'wand';      // from above, a wall chosen: the one before and the next
+for (const b of head.querySelectorAll('.bl-next')) { hide(b, !two); const off = two && !beside(+b.dataset.wallNext); if (b.disabled !== off) b.disabled = off; }
+hide(head.querySelector('.bl-sign'), !!R && B.handy() && WandRoomPage.tab === 'wand' && ['zahl', 'winkel'].includes(R.mode));      // there "Weiter" or "Fertig" stands in the row
 if (fresh && (!a || a === body || !a.checkVisibility())) h.focus({ preventScroll: true });      // the tile that was pressed is gone
 }
 B.named = () => { if (!busy) headed(); };
@@ -226,6 +239,7 @@ busy = true;
 try {
 if (!WandRoomPage.on && 'gast' in document.body.dataset && !WandRoomPage.guest()) WandRoomPage.draw();      // from a window to the sofa: its page goes with it
 if (!WandRoomPage.live()) rm = 'tiles';
+if (rm !== 'page' && !own && !B.below() && WandRoomPage.fromAbove()) WandRoomPage.toFront();      // no view from above without its page
 if (!WandRoomPage.on) { if (own && own.thing === 'messen') own = null; }      // the back gesture led out of the room: its page goes with it
 const now = WandRoomPage.live() ? (WandRoomPage.thing() || {}).id || (WandRoomPage.railOn() ? 'rail' : WandRoomPage.stairsOn() ? 'stairs' : '') : [things(), zone() ? zone().id : [...state.selectedFrameIds].join()].filter(Boolean).join(' ');
 if (now !== sel) { sel = now; if (now) root = own = null; }              // something was chosen: it is about that now
@@ -288,6 +302,9 @@ B.up = () => was !== '';
 const settled = popped => { if (!WandRoomPage.live() || rm !== 'page') return true; WandRoomPage.take(); WandRoomPage.colourTake(); return WandRoomPage.keep(popped) !== false; };
 const letGo = () => { WandBack.want = false; WandFull.settings(false); if (getEditMode() === 'zones' || WandRoomPage.guest()) setEditMode('frames'); if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null); };
 const calm = f => { WandFull._still = true; try { return f(); } finally { WandFull._still = false; } };      // one sheet takes the place of the other: nothing glides away or rises
+let kept = false;                            // the room from above lies under the tiles and pages of the place
+B.below = () => kept && root === 'ort' && WandRoomPage.fromAbove();
+B.covers = () => !!own && !root && rm === 'page' && WandRoomPage.fromAbove();
 let entering = false;                        // the way into "Messen" by its button: its tiles, no page
 B.show = function (thing) {
 if (!B.TILES[thing] || WandHangMode.on()) return false;
@@ -301,10 +318,11 @@ if (thing === 'einbau' && !(WandRoomPage.live() && WandRoomPage.picked())) retur
 if (!settled()) return false;
 if (window.WandList && WandList.on()) WandHome.act('figures');               // the list of figures of a phone would stand behind the tiles
 if (thing === 'einbau' || thing === 'messen') {
-if (thing === 'messen') { if (!WandRoomPage.on) { entering = true; try { const z = WandRoomPage.thing(); if (!(z ? WandRoomPage.enter('ein', z.id) : WandRoomPage.enter(WandRoomPage.first()))) return false; } finally { entering = false; } } else if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } }
-root = own = null; rm = 'tiles'; WandRoomPage.page = null; WandHome.update(); WandFull.update();
+if (thing === 'messen') { if (!WandRoomPage.on) { const z = WandRoomPage.thing(), to = z ? 'ein' : WandRoomPage.first(); entering = to !== 'wand'; try { if (!WandRoomPage.enter(to, z ? z.id : null)) return false; } finally { entering = false; } if (to === 'wand') return true; } else if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } }
+root = own = null; rm = 'tiles'; WandRoomPage.page = null; WandRoomPage.toFront(); WandHome.update(); WandFull.update();
 return true;
 }
+const over = thing === 'ort' && (B.below() || (rm === 'page' && WandRoomPage.fromAbove()));   // the place lies over the room from above, which stays to be seen and is there again afterwards
 calm(() => {
 if (WandSelect.on) WandSelect.stop();
 if (thing !== 'ort' && window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');
@@ -314,6 +332,7 @@ if (thing === 'haengen' && !WandRoomPage.on && ['bild', 'mehrere'].includes(thin
 else if (!WandRoomPage.on && !(thing === 'plus' && WandHome._emptyChosen())) letGo();      // an empty frame stays chosen: the next picture fills it
 });
 root = B.handy() && thing === 'wand' ? null : thing; own = null; if (rm === 'page') rm = 'tiles';
+kept = over; if (!over) WandRoomPage.toFront();
 WandHome.update();
 return true;
 };
@@ -346,14 +365,14 @@ const toTile = () => { if (B.handy() && !due()) { WandMenue.focus(); return; } c
 B.back = function (popped) {
 if (B.shut()) return true;
 if (B.handy() && !(own && (own.back || own.under)) && !inner() && !roomDeep() && WandMenue.led()) return WandMenue.led(true);      // from "Mehr": there again
-if (popped && !own) settled(true);
+if (popped && !own && !(WandRoomPage.fromAbove() && roomDeep())) settled(true);      // from above each level takes what is its own (room-sheet.js): the back gesture out of the L means no L
 if (parts() && !own) { WandHome.act('start'); B.show('ort'); return true; }
 if (inner()) { if (WandRoomPage.live()) WandRoomPage.showOwn(false); else if (things() === 'moebel') WandDinge.showOwn(false); else WandCard.closeOwn(true); return true; }
 if (own && own.back) { own.back(); return true; }
 if (own) {
-const { under, at } = own;
+const { under, at } = own, covers = B.covers();
 own = under;
-if (!own && B.handy() && root !== 'plus' && root !== 'ort') return shutPage(popped);      // nothing lies under a page of the menu
+if (!own && B.handy() && root !== 'plus' && root !== 'ort') return covers ? shutPage({ covers }) : shutPage(popped);      // nothing lies under a page of the menu, but for the room from above
 if (own) { put(); if (own.again) own.again(); }
 B.sync();
 if (at && at !== body && at.isConnected && at.checkVisibility()) at.focus({ preventScroll: true }); else toTile();
@@ -364,8 +383,18 @@ if (WandRoomPage.guest()) { if (!settled()) return false; rm = 'tiles'; WandHome
 if (WandRoomPage.on) {
 if (WandRoomPage.tab === 'masse' && WandRoomPage.page && !stacked()) { WandRoomPage.showPage(WandRoomPage.page === 'hilfe' ? 'suchen' : null); return true; }
 if (WandRoomPage.tab === 'wand' && WandRoomUI.page() && !stacked()) { WandRoomUI.back(); return true; }
-if (!settled()) return false;
-WandRoomUI.leavePage(); WandRoomUI._sheet = null; WandRoomPage.page = null;
+const R = WandRoomUI.sheet();
+if (R && WandRoomPage.tab === 'farbe') {
+if (WandRoomPage.tones === 'eigen' && !WandRoomPage.column()) { WandRoomPage.showTones('farben', '[data-wall-own]'); return true; }
+WandRoomPage.colourTake(); WandRoomPage.show(WandRoomPage.back || 'wand'); B.toPage(); return true;
+}
+if (R && WandRoomPage.fromAbove() && WandRoomPage.deepAbove() > 0) {
+if (R.back(popped) === false) { if (WandRoomPage.tab === 'boden') WandRoomPage.show(WandRoomPage.back || 'wand'); else if (popped) WandRoomPage.unchoose(); else return false; }
+if (!document.activeElement?.checkVisibility() || document.activeElement === body) B.toPage();
+return true;
+}
+if (!settled(popped)) return false;
+WandRoomUI.leavePage(); WandRoomUI._sheet = null; WandRoomPage.page = null; WandRoomPage.toFront();
 rm = 'tiles'; WandHome.update(); toTile();
 return true;
 }
@@ -374,20 +403,23 @@ WandBack.want = false; calm(() => WandFull.settings(false)); WandBack.sync(); Wa
 return true;
 };
 B.deeper = () => !!window.WandMenue && (own ? !!(own.back || own.under) || root === 'plus' || root === 'ort' || WandMenue.led() : inner() || toolOpen() || parts() || roomDeep() || WandMenue.led());
-const roomDeep = () => WandRoomPage.on && ((WandRoomPage.tab === 'masse' && !!WandRoomPage.page) || (WandRoomPage.tab === 'wand' && !!WandRoomUI.page()));
+const roomDeep = () => WandRoomPage.on && ((WandRoomPage.tab === 'masse' && !!WandRoomPage.page) || WandRoomPage.deepAbove() > 0);
 B.at = () => (own ? `own ${own.thing} ${own.title}` : root === 'plus' || root === 'ort' ? root : !B.today() ? (parts() ? 'teil' : '') : WandRoomPage.live() ? (WandRoomPage.picked() ? `einbau ${WandRoomPage.part}` : `messen ${WandRoomPage.where()}`)
 : toolOpen() ? `tool ${WandHome._sheet}` : things() === 'bild' ? `bild ${WandCard.tab} ${WandCard.sub[WandCard.tab] || ''}` : things() === 'moebel' ? `moebel ${body.dataset.homeZoneTab || 'size'}` : `mehrere ${body.dataset.manyPart || ''}`);
 B.chosen = things; B.rooted = () => root; B.own = () => own;
 B.drop = now => { own = null; if (root === 'plus' || root === 'ort') root = null; if (now) B.sync(); };
 function shutPage(popped) {
-if (!settled(popped)) return false;
+const covers = !!popped && popped.covers;                                  // a page over the room from above goes: what is typed there stays as it was left
+if (!covers && !settled(popped)) return false;
 const to = root === 'ort' || from === 'ort' ? byId('btn-ort') : null;
 WandMenue.led(null);
+const again = B.below() || covers; kept = false;
 own = null; if (root === 'plus' || root === 'ort') root = null;
+if (again) { rm = 'page'; WandHome.update(); if (to) to.focus({ preventScroll: true }); return true; }
 if (WandHome.view() === 'settings' && !things()) WandHome.act('start');
 if (toolOpen()) WandHome.tool(null, true);
 if (settingsOpen()) { WandBack.want = false; WandFull.settings(false); WandBack.sync(); WandCard.update(); }
-if (WandRoomPage.on) { WandRoomUI.leavePage(); WandRoomUI._sheet = null; WandRoomPage.page = null; if (WandRoomPage.own) WandRoomPage.showOwn(false); }
+if (WandRoomPage.on) { WandRoomUI.leavePage(); WandRoomUI._sheet = null; WandRoomPage.page = null; if (WandRoomPage.own) WandRoomPage.showOwn(false); WandRoomPage.toFront(); }
 rm = 'tiles';
 WandHome.update();
 if (to) to.focus({ preventScroll: true }); else WandMenue.focus();
@@ -397,10 +429,12 @@ B.close = function (popped) {
 B.shut();
 if (own && own.stays) return B.back(popped);
 if (B.handy() && (B.level() || root === 'plus' || root === 'ort')) return shutPage(popped);      // only the page: what is chosen stays, its rows are there again
-const had = sheet.contains(document.activeElement) || !!document.activeElement?.closest('.bl-back, #blatt-kopf'), to = root || from;
+const had = sheet.contains(document.activeElement) || !!document.activeElement?.closest('.bl-back, #blatt-kopf, #room-pane-wand'), to = root || from;
 if (!settled(popped)) return false;
+const again = B.below(); kept = false;
 root = own = null;
-if (WandRoomPage.on) { if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } rm = stacked() ? 'tiles' : 'none'; } else { if (WandHome._sheet && !WandHome._atRest) WandHome.tool(null, true); if (things() || WandRoomPage.guest()) letGo(); }
+if (again) { rm = 'page'; WandHome.update(); byId('btn-ort').focus({ preventScroll: true }); return true; }
+if (WandRoomPage.on) { WandRoomPage.toFront(); if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } rm = stacked() ? 'tiles' : 'none'; } else { if (WandHome._sheet && !WandHome._atRest) WandHome.tool(null, true); if (things() || WandRoomPage.guest()) letGo(); }
 WandHome.update();
 if (had) ((to === 'plus' && byId('btn-plus')) || (to === 'ort' && byId('btn-ort')) || $('#home-steps [aria-current]'))?.focus({ preventScroll: true });
 return true;

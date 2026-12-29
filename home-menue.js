@@ -69,9 +69,9 @@ more,
 messen: [
 ['Material', 'material', 'messen/material', { at: /^(messen material|own messen Ständer)/ }],
 ['Grösse', 'groesse', 'messen/groesse', { at: /^messen size/ }],
-['Wände', 'walls', 'messen/waende', { at: /^messen (wand|farbe)/ }],
+['Wände', 'walls', 'messen/waende', { at: /^messen (wand|farbe|boden)/ }],
 ['Dazu', 'plus', 'messen/einbauen', { voll: true, at: /^messen ein/ }],
-[...more.slice(0, 3), { at: /^messen (decke|einheit)/ }],
+[...more.slice(0, 3), { at: /^messen (zeilen|decke|einheit)/ }],
 ],
 haengen: [
 ['Zu klären', 'warning', hangs('Zu klären')[2], { at: /^own haengen (Zu klären|Vor dem Bohren klären|Plan abschliessen)/, when: hangs('Zu klären')[3].when, dot: hangs('Zu klären')[3].dot }],
@@ -147,7 +147,7 @@ mehrere: [['Bilder', 'mehrere', [
 [null, 'Breite und Höhe', 'groesse', () => B.go('mehrere/groesse'), { when: () => isStaircaseWall() && many(2)() }],      // on every other wall column 1 has it
 [null, 'Position und Rahmentyp', 'settings', () => B.go('mehrere/mehr'), { when: many(2) }],
 go('mehrere/abstand:Regeln lösen', 'Regeln lösen', 'unlink')]]],
-messen: [['Decke', 'decke', { page: 'messen/decke' }], ['Einheit', 'ruler', { page: 'messen/einheit' }]],      // two pages of the room with these tabs in their head (room-page.js, DUO)
+messen: [['Raum', 'room', { page: 'messen/zeilen' }, { when: () => !!WandRoomUI.sheet() }], ['Decke', 'decke', { page: 'messen/decke' }], ['Einheit', 'ruler', { page: 'messen/einheit' }]],      // pages of the room with these tabs in their head (room-page.js, DUO)
 haengen: [
 ['Tabelle', 'table', { node: () => WandList.lend(), draw: () => WandList.lend() }, { when: () => state.frames.length > 0 }],
 ['Höhe', 'hoehe', [[null, 'Höhe mit', 'hoehe', () => B.go(hangs('Höhe')[2]), { lock: () => true }], go('haengen:Gerade?', 'Gerade?', 'gerade')], { when: () => hangs('Höhe')[3].when() && !WandPlan.canHang() }],
@@ -169,7 +169,8 @@ const tag = r => r[0] || r[1];
 M.more = function (thing = M.thing(), tab) {
 const list = tabsOf(thing);
 if (!list.length) return false;
-of = thing; at = (list.find(t => t[0] === tab) || list.find(t => t[0] === seen[thing]) || list[0])[0]; seen[thing] = at;
+if (thing === 'messen') { const up = WandRoomPage.fromAbove() && B.level() === 'page'; WandRoomPage.front = !up; if (!tab) tab = up ? 'Raum' : seen.messen || 'Decke'; }      // from above it begins with what is chosen there, from the front where it was left
+of = thing; at = (list.find(t => t[0] === tab) || list.find(t => t[0] === seen[thing]) || list[0])[0]; if (thing !== 'messen' || WandRoomPage.front) seen[thing] = at;
 led = null;
 const own = list.find(t => t[0] === at)[2].page;
 if (own) return B.go(own) !== false;
@@ -179,6 +180,7 @@ fill();
 const f = WandCard.frame(), name = { wand: () => `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`, bild: () => (f ? (WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name) : 'Bild'), treppe: B.TITLE.einbau }[thing] || B.TITLE[thing];
 return B.page(thing === 'treppe' ? 'einbau' : thing, name(), page, { gone: () => { nameHome(); leave(); } });
 };
+M.left = (thing, tab) => { seen[thing] = tab; };
 function nameHome() { const n = box.querySelector('#hc-name'); if (n) { $('.bl-name').append(n); page._tab = ''; box._html = null; } }
 const leave = () => { const t = page._open; page._open = null; if (t && t.gone) t.gone(); };
 M.tab = () => (moreOpen() ? `${of} ${at}` : '');
@@ -309,16 +311,18 @@ cut();
 ends();
 };
 M.SNUG = /^(ort$|own ort |own haengen |own messen |messen (material|size)|own mehrere |bild )/;
+const LOW = () => /^messen (wand|boden)/.test(B.at()) && !!WandRoomUI.sheet() && !WandRoomUI.page();
 const grown = new ResizeObserver(() => requestAnimationFrame(() => { snug(); cut(); ends(); })); let seenIn = '';
 function snug() {
 if ('typing' in body.dataset || !geo.mh) return;
-const it = !('mnPage' in body.dataset) || 'mnFull' in body.dataset || (moreOpen() && !tabs.hidden) || !M.SNUG.test(B.at()) || (WandCard._own && thing === 'bild') ? null : moreOpen() ? (rowsOf(tabsOf(of)[0]) ? box : null) : /^bild /.test(B.at()) ? $('.app-body > .panel-right') : B.level() === 'page' && !B.own() ? $('#room-page .rp-pane[data-on] > .rp-scroll') : $('#blatt > :is(.bl-own, .bl-panes):not([hidden])');
-let h = geo.mh;
+const it = !('mnPage' in body.dataset) || 'mnFull' in body.dataset || (moreOpen() && !tabs.hidden) || !(M.SNUG.test(B.at()) || LOW()) || (WandCard._own && thing === 'bild') ? null : moreOpen() ? (rowsOf(tabsOf(of)[0]) ? box : null) : /^bild /.test(B.at()) ? $('.app-body > .panel-right') : B.level() === 'page' && !B.own() ? $('#room-page .rp-pane[data-on] > .rp-scroll') : $('#blatt > :is(.bl-own, .bl-panes):not([hidden])');
+const most = /^own ort Wände/.test(B.at()) ? (WandRoomPage.fromAbove() ? geo.up : Math.max(geo.mh, Math.min(geo.mv, 298))) : !WandRoomPage.front && /^messen (zeilen|decke|einheit)/.test(B.at()) ? geo.up : geo.mh;      // rooms and letters are seen without scrolling, however high the wall behind is; over the room from above, and in "Mehr" opened there, the page has one height for all walls
+let h = most;
 if (it) {
 root.style.setProperty('--mh', '120px');
 let inner = 0;                                                            // what a list inside it still hides ("Zu klären" has one of its own over its foot)
 for (const l of it.querySelectorAll('.warn-list')) inner += l.scrollHeight - l.clientHeight;
-h = Math.min(geo.mh, Math.max(150, 48 + 62 + it.scrollHeight + inner + (it.previousElementSibling && it.closest('#room-page') ? it.previousElementSibling.offsetHeight : 0)));
+h = Math.min(most, Math.max(150, 48 + 62 + it.scrollHeight + inner + (it.previousElementSibling && it.closest('#room-page') ? it.previousElementSibling.offsetHeight : 0)));
 }
 if (root.style.getPropertyValue('--mh') !== `${h}px`) root.style.setProperty('--mh', `${h}px`);
 const key = it ? B.at() : '';
@@ -378,11 +382,20 @@ B.go(target);
 B.sync();
 }
 M.focus = () => { const b = came && came.thing === thing && [...nav.querySelectorAll('[data-mn]')].find(q => q.dataset.mn === came.word && !q.disabled); (b && b.checkVisibility() ? b : rows.one.querySelector('button:enabled') || $('#home-steps [aria-current]'))?.focus({ preventScroll: true }); };
+const heads = () => [...byId('blatt-kopf').querySelectorAll('button')].filter(q => !q.disabled && q.checkVisibility({ visibilityProperty: true }));
 byId('blatt-kopf').addEventListener('keydown', e => {
-if (e.key !== 'Tab' || e.shiftKey || !M.on() || !e.target.closest('.bl-sign')) return;
+const above = B.level() === 'page' && !B.own() && WandRoomPage.fromAbove();
+if (e.key !== 'Tab' || e.shiftKey || !M.on() || !(above ? heads().pop() === e.target : e.target.closest('.bl-sign'))) return;
 const on = [...document.querySelectorAll('.app-body > .panel-right, #room-page, #home-sheet .home-sheet-body')].filter(q => q.checkVisibility()).flatMap(q => [...q.querySelectorAll('button, input, select, a[href], [tabindex="0"]')]).find(q => !q.disabled && q.tabIndex >= 0 && q.checkVisibility({ visibilityProperty: true }) && q.offsetHeight > 1);
 if (on) { e.preventDefault(); on.focus(); }
 });
+const walk = (from, to) => from?.addEventListener('keydown', e => {
+if (e.key !== 'Tab' || e.shiftKey || !M.on() || B.level() !== 'page' || B.own() || !WandRoomPage.fromAbove()) return;
+const on = to(e.target);
+if (on) { e.preventDefault(); on.focus({ preventScroll: true }); }
+});
+walk(byId('btn-ort'), () => document.querySelector('#room-above [tabindex="0"]'));
+walk(nav, t => t === [...nav.querySelectorAll('button')].filter(q => !q.disabled && q.checkVisibility()).pop() && heads()[0]);
 const WORDS = { wand: { Masse: 'Abstände' }, messen: { Einbauen: 'Dazu' }, moebel: { Farbe: 'Aussehen' }, einbau: { Farbe: 'Aussehen', Masse: 'Grösse' }, bild: { Tauschen: 'Foto', Rahmen: 'Aussehen' } };
 M.sel = function (kind, word) {
 if (!M.on()) return '';
@@ -429,7 +442,8 @@ function layout() {
 measure();
 const { H, quer, head, foot, mw, mx } = geo, v = M.fit({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), low = byId('svg-wrapper').getBoundingClientRect().top + v.panY + state.wall.height * v.pxPerCm;
 const mv = quer ? H - head - foot - 8 : H - head - foot - 10, mh = quer ? mv : Math.min(mv, Math.max(236, Math.round(H - low - foot - 14)));
-Object.assign(geo, { mh, mv, low });
+const usual = M.fit({ x: 0, y: 0, width: 430, height: 242 });                 // the wall of the first start
+Object.assign(geo, { mh, mv, low, up: quer ? mv : Math.min(mv, Math.max(298, Math.round(H - byId('svg-wrapper').getBoundingClientRect().top - usual.panY - 242 * usual.pxPerCm - foot - 14))) });
 const key = [quer, mx, mw, foot, mh, mv].join();
 if (key === laid) return;
 laid = key;

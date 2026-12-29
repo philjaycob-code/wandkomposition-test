@@ -764,18 +764,39 @@ const uneven = () => corners().find(id => { const g = WandRoomUI.cornerGaps(id);
 const ends = () => { const own = corners().find(id => _ruCorner(id).off.includes(state.activeWallId)); return own || corners().find(id => _ruCorner(id).off.length); };
 const corner = async (id, q) => { if (!id || !room('wand') || WandRoomUI.openSheet({ mode: 'corner', wallId: id }) === false) return null; return show(q); };
 const canOpen = () => { const r = WandRoom.row(state, state.activeWallId); return !!r && r.closed && r.wallIds.length < WandRoom.MAX_WALLS && WandRoom.closingGap(state, state.activeWallId) > WandRoom.MEET_CM; };
-add('messen/waende', 'Von oben', 'plan grundriss zeichnen', 'r29', { value: () => { const n = Math.max(1, WandWalls.list(state).length); return n === 1 ? '1 Wand' : `${n} Wände`; }, go: () => (room('wand') ? show('#room-pane-wand .rp-walls .rp-wall[aria-pressed="true"]') : null) });
-add('messen/waende', 'Wand dazu', 'anfügen neue', 'r30 r31', { when: () => WandRoomUI.offers('right').length > 0, go: () => (WandRoomUI.offers('right').length && room('wand') ? show('#room-pane-wand [data-room-add-side="right"]') : null) });
-add('messen/waende', 'Ecke', 'winkel grad', 'r32', { when: () => corners().length, value: () => { const id = corners()[0]; return id ? `${_ruNum(_ruCorner(id).angle)}°` : null; }, go: () => corner(corners()[0], '#room-pane-wand [data-room-angle][aria-pressed="true"]') });
-add('messen/waende', 'Raum schliessen', 'öffnen', 'r36', { when: () => canOpen() || WandRoomUI.canClose(), value: () => { const r = WandRoom.row(state, state.activeWallId); return r ? (r.closed ? 'Geschlossen' : 'Offen') : null; },
+const R = () => WandRoomUI.sheet(), plan = () => WandForm.read(), named = (...w) => show(() => WandRoomPage.named(...w));
+const up = (sel, lines) => {
+if (!room('wand') || R().choose(sel) === false) return false;
+if (lines && handy()) WandRoomPage.lines('zeilen');
+return true;
+};
+const openWall = () => ({ wall: (plan().walls.find(w => w.id === state.activeWallId) || plan().walls[0]).id });
+const old = () => !R(), canShape = () => !!R() && plan().walls.length === 1 && WandGeo.onlyA(plan()) === null, assumed = () => plan().walls.filter(w => !w.sure).length, gap = () => WandGeo.gap(plan());
+const shaped = (name, also) => add('messen/waende', name, also, 'neu', { act: true, when: canShape, go: () => (canShape() && up(null) ? named(name) : null) });
+add('messen/waende', 'Von oben', 'plan grundriss zeichnen ganzer raum zimmer', 'r29', { value: () => { const n = Math.max(1, WandWalls.list(state).length); return n === 1 ? '1 Wand' : `${n} Wände`; }, go: () => (!old() ? (up(null) ? show(() => $('#room-pane-wand .rp-scroll button')) : null) : room('wand') ? show('#room-pane-wand .rp-walls .rp-wall[aria-pressed="true"]') : null) });
+shaped('Rechteck', 'viereck vier wände');
+shaped('L-Form', 'winkelraum ecke');
+add('messen/waende', 'Wand dazu', 'anfügen neue eine wand links rechts', 'r30 r31', { when: () => WandRoomUI.offers('right').length > 0, go: async () => (!WandRoomUI.offers('right').length ? null : !old() ? (up(null) && (WandRoomPage.named('Eine Wand') ? named('Eine Wand') : up(null, true) ? named(/^(Wand dazu, )?Rechts/, 'Wand dazu') : null)) : WandRoomUI.offers('right').length && room('wand') ? show('#room-pane-wand [data-room-add-side="right"]') : null) });
+add('messen/waende', 'Mit eigenen Massen', 'breite höhe eingeben einzelne wand anfügen', 'neu', { when: () => !old() && WandRoomUI.offers('right').length > 0, go: () => (up(null, true) ? named('Mit eigenen Massen') : null) });
+add('messen/waende', 'Länge der Wände', 'breite gemessen nachmessen angenommen', 'neu', { when: () => !old(), value: () => { const n = assumed(); return n ? `${n} angenommen` : 'Gemessen'; },
+go: () => { if (!up(null)) return null; if (WandRoomPage.named(/^Wand \S+ messen/)) return named(/^Wand \S+ messen/); return up(openWall()) ? named(/^Länge|^\d/) : null; } });
+add('messen/waende', 'Nach aussen', 'schieben verschieben parallel', 'neu', { when: () => !old() && plan().walls.length > 1, go: () => (up(openWall(), true) ? named('Nach aussen', /^Nach aussen/) : null) });
+add('messen/waende', 'Höhe aller Wände', 'raumhöhe', 'neu', { when: () => !old(), value: () => { const h = [...new Set(plan().walls.map(w => len((w.id === '*' ? state : WandRoom.stateOf(state, w.id)).wall.height)))]; return h.length > 1 ? 'Verschieden' : h[0]; }, go: () => (up(null, true) ? named('Höhe', /^Höhe/) : null) });
+add('messen/waende', 'Ecke', 'winkel grad zimmerecke vorsprung schräg', 'r32', { when: () => corners().length, value: () => { const id = corners()[0]; return id ? `${_ruNum(_ruCorner(id).angle)}°` : null; }, go: () => { const id = corners()[0]; return old() || !id ? corner(id, '#room-pane-wand [data-room-angle][aria-pressed="true"]') : up({ corner: id }) ? show(() => $('#room-pane-wand .rp-scroll [aria-pressed="true"]') || $('#room-pane-wand .rp-scroll button')) : null; } });
+add('messen/waende', 'Aus drei Längen', 'winkel messen marke winkelmesser', 'neu', { when: () => !old() && corners().length > 0, go: () => (corners().length && up({ corner: corners()[0] }, true) ? named('Aus drei Längen') : null) });
+add('messen/waende', 'Ecken anpassen', 'lücke offen geht nicht auf', 'neu', { act: true, when: () => !old() && gap() > 0, value: () => (gap() > 0 ? `${len(gap())} offen` : null), go: () => (gap() > 0 && up(null) ? named('Ecken anpassen', 'Nachmessen') : null) });
+add('messen/waende', 'Raum schliessen', 'öffnen', 'r36', { when: () => (old() ? canOpen() || WandRoomUI.canClose() : plan().walls.length > 1), value: () => { const r = WandRoom.row(state, state.activeWallId); return r ? (r.closed ? 'Geschlossen' : 'Offen') : null; },
 go: () => {
+if (!old()) return !up(null) ? null : WandRoomPage.named('Raum schliessen') ? named('Raum schliessen') : up(null, true) ? named('Raum schliessen') : null;
 const open = canOpen();
 if ((!open && !WandRoomUI.canClose()) || !room('wand')) return null;
 if (open) return show('#btn-room-open');
 return WandRoomUI.openSheet({ mode: 'add', side: 'right' }) === false ? null : show('#room-pane-wand [data-room-take="close"]');
 } });
-add('messen/waende', 'Wand abtrennen', 'einzeln lösen', 'r33', { act: true, when: ends, go: () => corner(ends(), () => $(`#room-pane-wand [data-room-separate="${CSS.escape(state.activeWallId)}"]`) || $('#room-pane-wand [data-room-separate]')) });
-add('messen/waende', 'Abstand zur Ecke', 'angleichen beide seiten', 'r35', { act: true, when: uneven, value: () => { const id = uneven(), g = id && WandRoomUI.cornerGaps(id); return g ? `${len(g.left.gap)} und ${len(g.right.gap)}` : null; }, go: () => corner(uneven(), '#room-pane-wand [data-room-equal]') });
+add('messen/waende', 'Wand abtrennen', 'einzeln lösen', 'r33', { act: true, when: ends, go: () => !old() ? (ends() && up({ wall: state.activeWallId }, true) ? named('Wand abtrennen', /abtrennen$/) : null) : corner(ends(), () => $(`#room-pane-wand [data-room-separate="${CSS.escape(state.activeWallId)}"]`) || $('#room-pane-wand [data-room-separate]')) });
+add('messen/waende', 'Abstand zur Ecke', 'angleichen beide seiten', 'r35', { act: true, when: uneven, value: () => { const id = uneven(), g = id && WandRoomUI.cornerGaps(id); return g ? `${len(g.left.gap)} und ${len(g.right.gap)}` : null; }, go: () => (old() ? corner(uneven(), '#room-pane-wand [data-room-equal]') : uneven() && up({ corner: uneven() }, true) ? named('Abstand zur Ecke') : null) });
+add('messen/waende', 'Fläche', 'quadratmeter m2 grösse', 'neu', { when: () => !old() && plan().closed && WandGeo.area(plan()) > 0, value: () => { const m2 = WandGeo.area(plan()); return assumed() ? `etwa ${Math.round(m2)} m²` : `${m2.toFixed(1)} m²`; }, go: () => (up(null, true) ? named('Fläche', /^Fläche/) : null) });
+add('messen/boden', 'Boden', 'parkett dielen fischgrat fliesen teppich beton', 'neu', { when: () => !old() && plan().closed, value: () => WandFloor.name(WandFloor.of(state)) || null, go: () => (up(null) && WandRoomPage.show('boden') !== false ? show(() => $('#room-pane-boden .rp-scroll [aria-pressed="true"]') || $('#room-pane-boden .rp-scroll button')) : null) });
 const made = () => WandStuds.of() || WandStuds.blank(), board = () => made().material === 'drywall';
 const answer = () => $('#room-pane-masse [data-studs="material:drywall"]');
 const material = key => (handy() ? $(`.rp-face[data-of="material"] [data-studs^="${key}"][aria-pressed="true"]`) || $(`.rp-face[data-of="material"] [data-studs^="${key}"]`) : null);
@@ -870,7 +891,12 @@ go: () => (WandRoom.row(state, state.activeWallId) ? (atWall() && WandOrt.open()
 });
 row('ort/waende', 'Wand', 'wechseln andere', 'r37 r38 w42', {
 value: safe(() => { const w = WandWalls.active(state); return w ? WandHome.wallName(w) : 'Wand A'; }),
-go: () => page('waende', () => $('#ort-waende .hs-card:not(:has([aria-current])):not(.is-new) .hs-tap') || $('#ort-waende .hs-tap')),
+go: () => page('waende', () => $('#ort-waende [data-ort-wall]:not([aria-current])') || $('#ort-waende [data-ort-wall]')),
+});
+const roomNow = () => { const w = WandWalls.active(state); return (w && WandWalls.rooms(state).find(q => q.id === w.roomId)) || null; };
+row('ort/waende', 'Raum', 'wechseln küche zimmer', 'neu', {
+value: safe(() => (roomNow() ? roomNow().name : null)),
+go: () => page('waende', () => $('#ort-waende .hs-card:not(:has([aria-current])):not(.is-new) .hs-tap') || $('#ort-waende [data-ort="room-new"]') || $('#ort-waende .hs-tap')),
 });
 row('ort/waende', 'Neuer Raum', 'zimmer', 'r37', {
 act: true,
@@ -878,6 +904,8 @@ value: safe(() => { const w = WandWalls.active(state), r = w && WandWalls.rooms(
 when: () => WandWalls.rooms(state).length < WandWalls.MAX_ROOMS && wallList().length < WandWalls.MAX_WALLS,
 go: () => page('waende', '#ort-waende [data-ort="room-new"]'),
 });
+row('ort/waende', 'Raum umbenennen', 'zimmer name', 'neu', { when: () => !!roomNow(), value: safe(() => (roomNow() ? roomNow().name : null)), go: () => (roomNow() ? page('waende', '#ort-waende [data-ort="room-rename"]') : null) });
+row('ort/waende', 'Raum löschen', 'zimmer entfernen', 'neu', { act: true, when: () => WandWalls.rooms(state).length > 1, go: () => (WandWalls.rooms(state).length > 1 ? page('waende', '#ort-waende [data-ort="room-delete"]') : null) });
 row('ort/waende', 'Umbenennen', 'wand raum name', 'r37', {
 value: safe(() => { const w = WandWalls.active(state); return w ? WandHome.wallName(w) : 'Wand A'; }),
 go: () => page('waende', '#ort-waende [data-ort="wall-rename"]'),

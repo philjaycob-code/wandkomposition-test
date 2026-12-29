@@ -5,14 +5,12 @@ const Z = WandZurueck, byId = id => document.getElementById(id);
 function under() {
 if (WandRoomPage.column() && !WandBlatt.pc()) return 0;
 if (WandRoomPage.tab === 'masse' && WandRoomPage.page) return WandRoomPage.page === 'hilfe' ? 2 : 1;
-let n = 0;
-if (WandRoomPage.tab === 'wand') for (let p = WandRoomUI.page(); p; p = p.from) n++;
-return n;
+return WandRoomPage.deepAbove();           // from above: figure, wall or corner, room (room-sheet.js), and the pages of before
 }
 Z.levels = () => {
 const all = [], add = (name, out) => all.push([name, out]), back = () => WandBlatt.back(true), hang = WandHangMode.on();
 if (hang) add('haengen', () => WandHangMode.close());
-else if (WandFirst.on) add('anfang', () => WandFirst.close());                    // the first sheet and the room it stands in are one thing: out, to the wall
+else if (WandFirst.on) { add('anfang', () => WandFirst.close()); if (WandFirst.over()) add('pass', () => WandBlatt.back()); }                    // the first sheet and the room it stands in are one thing: out, to the wall
 else {
 if (WandRoomPage.on) add('messen', () => WandRoomPage.leave(true));
 if (WandSelect.on) add('auswaehlen', () => WandSelect.stop());
@@ -21,9 +19,11 @@ if (window.WandList && WandList.on()) add('liste', () => WandHome.act('figures')
 const level = WandBlatt.level();
 if (WandBlatt.handy()) {
 if (!WandSelect.on && (WandBlatt.rooted() === 'haengen' || WandBlatt.chosen() || WandRoomPage.guest() || (WandRoomPage.on && WandRoomPage.picked()))) add('ding', () => WandBlatt.close(true));
+if (WandBlatt.below()) for (let i = under(); i >= 0; i--) add('oben', () => WandBlatt.close(true));                // the room from above, under the page of the place
 if (level) add('blatt', () => WandBlatt.close(true));
-if (level === 'page') for (let i = WandBlatt.deep() + (WandRoomPage.on && WandBlatt.today() ? under() : 0); i > 0; i--) add('seite', back);
+if (level === 'page') for (let i = WandBlatt.deep() + (WandRoomPage.on && WandBlatt.today() ? under() : WandBlatt.covers() ? under() + 1 : 0); i > 0; i--) add('seite', back);
 } else {
+if (WandBlatt.below()) for (let i = under() + 1; i >= 0; i--) add('oben', () => WandBlatt.close(true));      // on a computer the room from above has its tiles before it
 if (level && !(WandRoomPage.on && WandRoomPage.column() && !WandBlatt.pc() && WandBlatt.route() === 'messen')) add('blatt', () => WandBlatt.close(true));
 if (level === 'page') {
 if (WandRoomPage.on && WandBlatt.today()) for (let i = under(); i > 0; i--) add('unterseite', back);

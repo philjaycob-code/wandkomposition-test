@@ -1,0 +1,96 @@
+/* ============================================================
+   NOKKOU — the room from above: its page (room-sheet.js, jobs 41 and 91)
+   One row of buttons, 48 high, over the row of five: the page is 162 px in every state, 218 with a second row.
+   `--n` columns that fill the width, 12 px to the edge of the page. Colours are the roles of the room (theme-home.css, body[data-room]).
+   ============================================================ */
+@media screen {
+  html[data-app="home"] #room-page .rp-pane:nth-child(n) > .rp-scroll:has(> .rs.is-low) { overflow: visible; padding-block: 0; -webkit-mask-image: none; mask-image: none; }      /* the glow is not cut off, nothing scrolls */
+  html[data-app="home"] #room-page:has(.rp-pane[data-on] > .rp-scroll > .rs.is-low:only-child) { overflow: visible; }
+  html[data-app="home"] .rs.is-low { padding-bottom: 4px; }
+  html[data-app="home"] .rs { margin-inline: -4px; color: var(--ink); }      /* the page has 16 px at its sides, the row 12 */
+  html[data-app="home"] .rs-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+  html[data-app="home"] .rs-row + .rs-row, html[data-app="home"] .rs-row + .rs-strip { margin-top: 8px; }
+  html[data-app="home"] .rs-row.is-l { gap: 4px; }
+  html[data-app="home"] .rs-row.is-l { margin-inline: -4px; }
+
+  html[data-app="home"] .rs-b { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 500 14.5px/1.2 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html[data-app="home"] .rs-b.is-main { background: var(--room-pick, var(--fill)); color: var(--on-fill); }
+  html[data-app="home"] .rs-b.is-bad { color: var(--bad); }
+  html[data-app="home"] .rs-b:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] .rs-b.has-sign { flex-direction: column; gap: 3px; font-size: 12px; line-height: 14px; }
+  html[data-app="home"] .rs-b svg { flex: none; }
+  html[data-app="home"] .rs-b.has-sign > svg { color: var(--blue); }
+  html[data-app="home"] .rs-b .rs-a { stroke: var(--blue); }
+  html[data-app="home"] .rs-b:disabled { opacity: 0.35; cursor: default; }
+  html[data-app="home"] .rs-lock { position: absolute; top: 5px; right: 6px; display: grid; color: inherit; opacity: 0.8; }
+  html[data-app="home"] .rs-lock svg { color: inherit; }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-app="home"] .rs-b:not(.is-main, :disabled, [aria-pressed="true"], [aria-checked="true"]):hover { background: var(--surface-hover); }
+    html[data-app="home"] .rs-b.is-main:hover { filter: brightness(1.06); }
+  }
+  html[data-app="home"] .rs-b:active:not(.is-main, :disabled) { background: var(--pick); }
+  html[data-app="home"] :is(.rs-b, .rs-p):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  html[data-app="home"] .rs-b.is-main:focus-visible { outline-color: var(--on-fill); outline-offset: -4px; }
+
+  /* A figure. Nobody measured it: a broken line. */
+  html[data-app="home"] .rs-f { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 5px; border: 1.5px solid transparent; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); cursor: text; }
+  html[data-app="home"] :is(.rs-f, .rs-b, .rs-fig).is-assumed { border: 1.5px dashed var(--room-soft, var(--text-muted)); }
+  html[data-app="home"] .rs-f:focus-within { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] #room-page :is(.rs-f, .rs-fig) input:nth-child(n) { flex: none; box-sizing: border-box; width: auto; field-sizing: content; min-width: 2ch; max-width: calc(100% - 22px); height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: none; box-shadow: none; color: var(--ink); font: 500 16px/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-align: center; }
+  html[data-app="home"] #room-page .rs-f input[data-figure]:nth-child(n) { max-width: 100%; }
+  html[data-app="home"] #room-page .rs-f #rs-deg:nth-child(n) { max-width: calc(100% - 10px); }
+  html[data-app="home"] :is(.rs-f, .rs-fig) i { flex: none; order: 1; color: var(--text-muted); font-style: normal; font-size: 14px; }
+  html[data-app="home"] #room-page .rs-f.is-text input:nth-child(n) { flex: 1; width: 100%; max-width: none; padding: 0 6px; font-weight: 400; text-align: left; }
+  html[data-app="home"] .rs-f input::placeholder { color: var(--text-muted); opacity: 1; }
+
+  /* What can not be: one line under the row */
+  html[data-app="home"] #room-page .rs .field-error { display: flex; align-items: center; gap: 12px; min-height: 18px; margin: 4px 0 0; padding: 0 2px; font-size: 13px; line-height: 18px; white-space: nowrap; }
+  html[data-app="home"] #room-page .rs .field-error:has(.rs-b) { margin-top: 8px; }
+  html[data-app="home"] .rs .field-error .rs-b { flex: 1; }
+
+  html[data-app="home"] .rs-say { margin: 0; padding: 0 2px 10px; color: var(--text-muted); font: 400 13px/18px var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; }
+
+  /* Names, pushed sideways */
+  html[data-app="home"] .rs-strip { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -12px; border-radius: 0; }
+  html[data-app="home"] .rs-strip::-webkit-scrollbar { display: none; }
+  html[data-app="home"] .rs-strip > div { display: flex; gap: 8px; width: max-content; min-width: 100%; box-sizing: border-box; padding-inline: 12px; }
+  html[data-app="home"] .rs-strip .rs-b { flex: 1 0 auto; padding: 0 14px; touch-action: pan-x; }
+
+  /* The floor: its pictures, its tones */
+  html[data-app="home"] .rs-p { display: block; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 4px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] .rs-p > i { display: grid; place-items: center; width: 100%; height: 40px; border-radius: calc(9px * var(--ecke, 1)); background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); color: var(--blue); }
+  html[data-app="home"] .rs-p.is-tone > i { width: 38px; height: 38px; margin: 1px auto; border-radius: 50%; corner-shape: round; }
+  html[data-app="home"] .rs-p[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+
+  /* "Mehr": one thing to a line */
+  html[data-app="home"] .rs + .rs { margin-top: 16px; }
+  html[data-app="home"] .rs-lines { display: flex; flex-direction: column; }
+  html[data-app="home"] .rs-lines > * { box-sizing: border-box; min-height: 48px; }
+  html[data-app="home"] .rs-lines > .hf-row { height: 48px; padding: 0 4px; border-radius: calc(10px * var(--ecke, 1)); background-position: 4px 0; background-size: calc(100% - 8px) 1px; }
+  html[data-app="home"] .rs-lines > .hf-row.is-bad { color: var(--bad); }
+  html[data-app="home"] .rs-lines > .hf-row > span { flex: 1 0 auto; }
+  html[data-app="home"] .rs-lines > .hf-row > small { flex: 0 1 auto; max-width: none; }
+  html[data-app="home"] .rs-line { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; background: linear-gradient(var(--hair), var(--hair)) 4px 0 / calc(100% - 8px) 1px no-repeat; font: 400 16px/1.2 var(--font-ui); letter-spacing: -0.02em; }
+  html[data-app="home"] .rs-lines > :first-child { background-image: none; }
+  html[data-app="home"] .rs-line + .hf-row { background-image: linear-gradient(var(--hair), var(--hair)); }
+  html[data-app="home"] .rs-line > span { white-space: nowrap; }
+  html[data-app="home"] .rs-line > small { color: var(--text-muted); font-size: 14px; }
+  html[data-app="home"] .rs-fig { flex: none; display: flex; align-items: center; box-sizing: border-box; width: 184px; height: 48px; margin: 4px 0; border: 1.5px solid transparent; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); }
+  html[data-app="home"] .rs-fig:focus-within:has(input:focus) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
+  html[data-app="home"] .rs-fig .rs-b { flex: none; width: 46px; height: 45px; background: none; color: var(--blue); }
+  html[data-app="home"] .rs-fig.is-bare { gap: 8px; background: none; }
+  html[data-app="home"] .rs-fig.is-bare .rs-b { flex: 1; height: 48px; background: var(--quiet); }
+  html[data-app="home"] .rs-fig label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 100%; margin: 0; cursor: text; }
+  html[data-app="home"] #room-page :is(.rs-f, .rs-fig) input[data-figure]:only-child { max-width: 100%; }      /* feet and inches carry their signs: no unit stands beside them */
+  html[data-app="home"] #room-page .rs-fig input[data-figure]:only-child { font-size: 15px; letter-spacing: -0.03em; }
+  html[data-app="home"] #room-page .rs-fig input::placeholder { color: var(--text-muted); font-size: 14px; font-weight: 400; opacity: 1; }
+  html[data-app="home"] #room-page .rs-fig input:placeholder-shown:nth-child(n) { width: 100%; max-width: 100%; field-sizing: fixed; }
+  html[data-app="home"] .rs-line.is-pick > .rs-row { flex: none; width: 184px; margin: 4px 0; }
+  html[data-app="home"] .rs-line.is-wide { flex-direction: column; align-items: stretch; gap: 0; padding-top: 10px; }
+  html[data-app="home"] .rs-line.is-wide > .rs-row { width: auto; margin: 8px 0; }
+
+  @media (max-width: 359px), (orientation: landscape) and (min-width: 560px) and (max-width: 639px) {      /* a phone on its side has a page of 270 */
+    html[data-app="home"] .rs-b:not(.has-sign) { font-size: 13.5px; }
+    html[data-app="home"] #room-page .rs-f input[data-figure]:nth-child(n) { font-size: 14px; }
+  }
+}
