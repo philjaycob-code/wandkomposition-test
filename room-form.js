@@ -36,14 +36,17 @@ const d = view(id), W = d.wall.width, other = WandMounting.otherWidth(d), nailed
 const right = WandZones.list(d).find(z => z.kind !== 'no-drill' && WandZones.kept(z, d.wall, ['right']) && !WandMounting.fromLeft(z, d));
 const hold = nailed.size ? 'holes' : other != null ? 'measured' : right ? 'thing' : null;
 const used = _ideas(d).some(i => i.frames.length) || WandZones.list(d).length > 0 || nailed.size > 0 || other != null || d.wall.type === 'staircase' || !!d.wall.slope || (d.wall.datums || []).length > 0 || !!(d.wall.studs && (d.wall.studs.found || []).length);
-return { id, len: W, sure: WandReady.widthSure(d), hold, min, by, used, ...(hold === 'thing' ? { holdBy: { kind: right.kind, name: right.label || '', id: right.id, idea: null } } : {}), ...(other != null ? { holdCm: other } : {}) };
+const own = id === HERE ? null : wallOf(id).letter;
+return { id, len: W, sure: WandReady.widthSure(d), hold, min, by, used, ...(own ? { letter: own } : {}), ...(hold === 'thing' ? { holdBy: { kind: right.kind, name: right.label || '', id: right.id, idea: null } } : {}), ...(other != null ? { holdCm: other } : {}) };
 }
+WandForm.wall = _wall;
 const _key = (row, walls) => JSON.stringify([row && [row.wallIds, row.corners, row.closed, row.closing, row.first, row.angleSure], walls.map(w => [w.id, w.len, w.sure, w.hold, w.used])]);
 WandForm.read = function (wallId = state.activeWallId, pose) {
 const row = wallId == null ? null : WandRoom.row(state, wallId), ids = row ? row.wallIds : [wallId == null ? HERE : wallId], walls = ids.map(_wall);
 const turns = ids.map((id, i) => ({ deg: !row ? 90 : i < row.corners.length ? row.corners[i] : row.closing, sure: !!(row && row.angleSure[i]) }));
-return WandGeo.shape({ walls, turns, closed: !!(row && row.closed), first: row ? row.wallIds.indexOf(row.first) : 0, pose, key: _key(row, walls) });
+return WandGeo.shape({ walls, turns, closed: !!(row && row.closed), first: row ? row.wallIds.indexOf(row.first) : 0, pose, key: _key(row, walls), ...(walls.some(w => w.letter) ? { taken: _beside(walls).map(w => w.letter).filter(Boolean) } : {}) });
 };
+const _beside = walls => { const me = wallOf(walls[0].id); return me ? WandWalls.wallsOf(state, me.roomId).filter(w => w.letter && !walls.some(q => q.id === w.id)) : []; };
 function _settle(was, stay) {
 const wall = state.wall, now = wall.width, F = state.frames, ui = state.ui = state.ui || {}, moved = [], rested = [];
 if (!F.length) return { moved, rested };
@@ -99,6 +102,7 @@ const s = r.shape || r, said = r.said, known = s.walls.find(w => w.id != null &&
 if (r.ok === false) return { ok: false, held: r.held || [], text: WandForm.say((r.held || [])[0], said != null) };
 if (s.key !== now.key) return _refuse({ why: 'stale' });
 const was = new Map(now.walls.map(w => [w.id, w])), kept = new Set(s.walls.map(w => w.id)), gone = now.walls.filter(w => !kept.has(w.id)), fresh = s.walls.filter(w => w.id == null);
+if (fresh.length && now.walls[0].id !== HERE && s.walls.length + _beside(now.walls).length > WandGeo.MAX_WALLS) return _refuse({ why: 'full' });
 if (s.walls.some(w => !(w.len >= 1 && w.len <= WandGeo.MAX_CM + 0.005)) || s.walls.length > WandGeo.MAX_WALLS) return _refuse({ why: 'rigid' });
 for (const w of s.walls) {
 const b = was.get(w.id), i = s.walls.indexOf(w), typed = i === said; if (!b || same(b.len, w.len)) continue;
@@ -111,7 +115,7 @@ if (w.len < WandGeo.MIN_CM - 0.005 && w.len < b.len) return _refuse({ ...h, why:
 }
 for (const w of gone) if (w.used || fixedWall(w)) return _refuse({ why: w.used ? 'used' : 'keeps', wall: w.id, index: null, letter: WandRoom.letter(state, w.id) || 'A', cm: w.len });
 const room0 = _room(), home = now.walls[0].id === HERE || !!WandRoom.row(state, now.walls[0].id);
-if (!home && room0 && room0.row && s.walls.length > 1) return _refuse({ why: 'row' });      // the others keep their row
+if (!home && s.walls.length > 1 && ((room0 && room0.row) || WandLooseForm.kind(now.walls[0].id) !== 'row')) return _refuse({ why: 'row' });      // the others keep their row
 if (Math.max(1, WandWalls.list(state).length) - gone.length + fresh.length > WandWalls.MAX_WALLS) return _refuse({ why: 'walls' });
 const wallChanges = s.walls.filter(w => { const b = was.get(w.id); return b && (!same(b.len, w.len) || (b.sure !== !!w.sure && (s.walls.indexOf(w) === said || !w.sure)) || (s.walls.indexOf(w) === said && w.sure && !b.sure)); });
 const news = { ok: true, held: r.held || [], step: false, walls: [], added: [], removed: gone.map(w => w.id), moved: [], out: [], things: [], rested: [], gap: WandGeo.gap(s), gave: r.gave || 0 };
@@ -120,15 +124,10 @@ if (!(single && !wallChanges.length && !gone.length)) WandRoomUI._ensure();     
 if (s.walls.length > 1 || gone.length || fresh.length || wallChanges.length) {
 const open = state.activeWallId, drag = state.drag, sel = state.selectedFrameIds, violations = state.violations, back = JSON.stringify(Object.fromEntries(KEEP().map(k => [k, state[k]])));
 const ids = s.walls.map(w => (w.id === HERE ? open : w.id)), A = ids[s.first], openWidth = state.wall.width;
-for (const w of wallChanges) {
-const me = w.id === HERE ? WandWalls.active(state) : wallOf(w.id), key = `${me.id}|${me.createdAt}`;
-if (WandRoomUI._ideasToo.has(key) || !(view(me.id).variants || []).some(v => v.layout)) continue;
-WandRoomUI._ideasToo.add(key);
-if (me.id === open && state.historyIndex >= 0) state.history[state.historyIndex] = getSnapshot();
-}
 news.walls = wallChanges.map(w => ids[s.walls.indexOf(w)]);
 const undo = held => { Object.assign(state, JSON.parse(back)); _clean(drag, sel, violations); return _refuse(held); };
 state.drag = null; state.selectedFrameIds = new Set();
+if (o.from) WandFlatForm.pin();
 try {
 if (gone.some(w => w.id === open)) WandWalls.switchTo(state, A);
 const at = state.activeWallId, look = { height: view(A).wall.height, color: view(A).wall.color || null };
@@ -152,7 +151,7 @@ if (w.sure) { state.wall.widthConfirmed = state.wall.width; if (typed) WandMount
 else delete state.wall.widthConfirmed;
 }
 if (state.activeWallId !== at) WandWalls.switchTo(state, at);
-for (const w of gone) { const wall = wallOf(w.id); if (WandWalls.remove(state, w.id)) WandRoomUI.took(wall); }
+for (const w of gone) WandWalls.remove(state, w.id);
 _row(s, ids, A);
 } catch (e) { undo({ why: 'rigid' }); throw e; }
 _clean(drag, sel, violations);
@@ -162,8 +161,9 @@ if (window.WandConflicts) WandConflicts.afterCommit(state);
 if (state.view && state.view.userAdjusted === false && !o.quiet) Object.assign(state.view, computeFitView());
 }
 }
+if (o.from && WandWalls.active(state)) WandLooseForm.carry(WandWalls.rooms(state).find(q => q.id === wallOf(s.walls.find(w => w.id != null && w.id !== HERE)?.id ?? state.activeWallId).roomId), o.from, s.pose);
 const step = state.history[state.historyIndex];
-saveToHistory();
+if (o.step !== false) saveToHistory();
 news.step = state.history[state.historyIndex] !== step;
 news.text = WandForm.news(news);
 if (news.step && !o.quiet) refreshUI();
@@ -176,6 +176,8 @@ const room = WandWalls.rooms(state).find(q => q.id === wallOf(A).roomId), n = id
 if (n < 2) { if (old) room.row = null; return; }
 room.row = WandRoom.sanitizeRow({ wallIds: ids, corners: s.turns.slice(0, n - 1).map(t => t.deg), closed: s.closed, closing: s.closed ? s.turns[n - 1].deg : 90, lines: old ? old.lines : [], first: A, angleSure: s.turns.map((t, i) => !!t.sure && (s.closed || i < n - 1)) }, WandWalls.wallsOf(state, room.id).map(w => w.id));
 for (const id of ids) wallOf(id).place = null;
+const all = WandWalls.wallsOf(state, room.id);
+if (all.some(w => w.letter)) WandLoose.cleanRoom(room, all, w => WandWalls.dataOf(state, w).wall.width, true);      // a wall that went may have left parts that are in this row now
 }
 function _clean(drag, sel, violations) {
 state.drag = drag; state.violations = violations;

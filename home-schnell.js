@@ -129,7 +129,7 @@ addEventListener('click', e => { if (e.target.closest?.('#btn-undo, #btn-redo, .
 function twin(z) {
 const built = WandRoomPage.live(), n = JSON.parse(JSON.stringify(z)), W = state.wall, taken = WandZones.list(state).map(q => q.label), name = z.label.replace(/ \d+$/, ''), clear = x => x >= -0.01 && x + n.width <= W.width + 0.01 && WandZones.sides({ ...n, x }, W).top >= 0
 && ![...WandZones.list(state).filter(q => !WandZones.isArea(q)), ...(built ? state.frames : [])].some(q => x < q.x + q.width - 0.01 && x + n.width > q.x + 0.01 && n.y < q.y + q.height - 0.01 && n.y + n.height > q.y + 0.01);
-n.id = WandZones.create(z.kind, W).id; delete n.from;
+n.id = WandZones.create(z.kind, W).id; delete n.from; delete n.twinId; delete n.twinX;
 for (let k = 2; taken.includes(n.label); k++) n.label = `${name} ${k}`;
 n.x = [z.x + z.width + 6, z.x - n.width - 6].find(clear) ?? WandZones.freeX(n, W, state.frames);
 W.zones.push(n);

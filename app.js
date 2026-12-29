@@ -1666,7 +1666,7 @@ const over = applyAndCommit.over = moved.length || step ? _overSince(moved) : ''
 if (over) _saySoon(over, [], true);                                // a button that has its own message says it, too
 if (said) sayHeld({ ...said, text: _andOver(said.text) }); else if (over) showRuleToast(over);
 }
-const MAX_HISTORY = 40;
+const MAX_HISTORY = 60;      // one history over all walls and rooms (undo-all.js)
 function getSnapshot() {
 const snapshotFrames = state.frames.map(f => {
 if (f.imageId && 'imageDataUrl' in f) {
@@ -1676,7 +1676,7 @@ return rest; // thumbnailDataUrl (~2-5 KB) survives; heavy base64 stripped
 return f;
 });
 return JSON.stringify({
-...(window.WandRoomUI ? WandRoomUI.snapshotExtra() : {}),     // walls joined at corners: which wall this is, and its row
+...(window.WandUndo ? WandUndo.extra() : {}),     // first: which wall this is, and the number of what the others look like (undo-all.js)
 frames:      snapshotFrames,
 constraints: state.constraints,
 frameTypes:  state.frameTypes,
@@ -1695,6 +1695,7 @@ imageAssets:      JSON.parse(JSON.stringify(state.imageAssets || [])),
 });
 }
 function saveToHistory() {
+if (window.WandFlatForm && WandFlatForm.followed) WandFlatForm.followed();      // a door that is only reckoned from the other side of its wall goes along, in the same step
 if (window.WandHardware) WandHardware.stamp(state.frames);        // the size every hanger was measured at
 if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();      // photos on their way in are not part of this change
 const snap = getSnapshot();
@@ -1703,10 +1704,11 @@ _pushStep(snap);
 }
 function _pushStep(snap) {
 if (_nextStep) _nextStep();
-if (state.history.splice(state.historyIndex + 1).length && window.WandRoomUI && WandRoomUI.forgetAhead) WandRoomUI.forgetAhead();      // drop redo future, and with it the walls only that way could bring back (room-ui.js)
+state.history.splice(state.historyIndex + 1);                    // drop redo future
 state.history.push(snap);
 if (state.history.length > MAX_HISTORY) state.history.shift();
 else state.historyIndex++;
+if (window.WandUndo) WandUndo.sweep();                           // and with it the walls only that way could bring back
 updateUndoRedoButtons();
 if (window.WandInsight) WandInsight.saved();
 if (window.WandProjects && WandProjects.markProjectDirty) WandProjects.markProjectDirty();
@@ -1725,13 +1727,13 @@ if (_nextStep) _nextStep();
 for (let i = at; i < h.length; i++) h[i] = add(h[i]);
 return h[at];
 }
-function restoreSnapshot(snap) {
+function restoreSnapshot(snap, from = getSnapshot()) {
 const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null, kept = window.WandSchnell && WandSchnell.keep ? { ids: WandSchnell.keep(wall), one: state.selectedFrameId } : null;      // the menu of the chosen pictures, and an open page about them, stays
-if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
+if (window.WandUndo && !WandUndo.open(snap, from)) { WandUndo.settle(); return; }            // the rooms and walls of the step, and its wall open. Not there: nothing is written on another one
 state.frames      = d.frames;
 state.constraints = d.constraints;
 state.frameTypes  = d.frameTypes;
-parkedIdeasToHeight(state.wall.height, d.wall.height);
+if (!window.WandUndo || !WandUndo.knows()) parkedIdeasToHeight(state.wall.height, d.wall.height);
 state.wall        = { ...d.wall, mounting: state.wall.mounting || null };        // undoing a plan takes no picture off the wall
 if (!state.wall.type) state.wall.type = 'flat';
 if (!state.wall.staircase) state.wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -1769,7 +1771,9 @@ state.selectedGuideId  = null;
 state.selectedGroupId  = null;
 state.drag    = null;
 state.marquee = null;
-if (window.WandRoomUI) WandRoomUI.afterRestore(d);
+if (window.WandUndo) WandUndo.finish();
+if (window.WandFlatForm) WandFlatForm.seen();                   // that is how the flat is from now on: nothing has to follow a step back
+if (window.WandRoomUI) WandRoomUI.afterRestore();
 if (window.clearSmartSpacingFull) clearSmartSpacingFull();
 if (window.WandImagePool) WandImagePool.renderStrip();
 const zone = state.ui && state.ui.selectedZoneId;
@@ -1782,7 +1786,7 @@ if (_nextStep) _nextStep();
 if (window.WandInsight) WandInsight.note('undo');
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
 state.historyIndex--;
-restoreSnapshot(state.history[state.historyIndex]);
+restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex + 1]);
 if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();        // the figures of the chosen piece of furniture: refreshUI leaves them, somebody may be typing there
@@ -1795,7 +1799,7 @@ if (state.historyIndex >= state.history.length - 1) return;
 if (_nextStep) _nextStep();
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
 state.historyIndex++;
-restoreSnapshot(state.history[state.historyIndex]);
+restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex - 1]);
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();

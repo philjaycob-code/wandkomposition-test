@@ -15,11 +15,15 @@ WandGeo.shape = function (o) {
 const walls = o.walls.map(w => ({ id: null, sure: false, hold: null, min: 0, by: null, used: false, ...(typeof w === 'number' ? { len: w } : w) })), n = walls.length, closed = !!o.closed && n > 2;
 const turns = walls.map((w, i) => { const t = (o.turns || [])[i]; return typeof t === 'number' ? { deg: t, sure: false } : { deg: 90, sure: false, ...t }; });
 if (closed) turns[n - 1] = { ...turns[n - 1], deg: _last(turns, n) };
-return { walls, turns, closed, first: Math.min(n - 1, Math.max(0, o.first || 0)), ...(o.key ? { key: o.key } : {}), pose: { x: 0, y: 0, turn: 0, ...o.pose } };
+return { walls, turns, closed, first: Math.min(n - 1, Math.max(0, o.first || 0)), ...(o.key ? { key: o.key } : {}), ...(o.taken ? { taken: o.taken } : {}), pose: { x: 0, y: 0, turn: 0, ...o.pose } };
 };
 const _last = (turns, n) => r2(180 - norm(360 - turns.slice(0, n - 1).reduce((s, t) => s + 180 - t.deg, 0)));
 const _copy = s => ({ ...s, walls: s.walls.map(w => ({ ...w })), turns: s.turns.map(t => ({ ...t })), pose: { ...s.pose } });
-WandGeo.letter = (s, i) => String.fromCharCode(65 + mod(i - s.first, s.walls.length));
+WandGeo.letter = function (s, i) {
+if (s.walls[i].letter || !s.walls.some(w => w.letter)) return s.walls[i].letter || String.fromCharCode(65 + mod(i - s.first, s.walls.length));
+const has = [...s.walls.map(w => w.letter), ...(s.taken || [])], k = s.walls.slice(0, i).filter(w => !w.letter).length;
+return 'ABCDEFGHIJKLMNOP'.split('').filter(l => !has.includes(l))[k] || '';
+};
 WandGeo.order = s => s.walls.map((w, k) => mod(s.first + k, s.walls.length));
 WandGeo.beside = (s, i, d) => { const n = s.walls.length, k = i + d; return s.closed ? mod(k, n) : k < 0 || k >= n ? -1 : k; };
 function _lay(s) {

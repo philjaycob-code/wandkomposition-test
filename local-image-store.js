@@ -253,12 +253,13 @@ return hit;
 const text = JSON.stringify(old);
 const inStep = step => {
 if (!step.includes(text)) return step;                 // most steps: not worth parsing
-const d = JSON.parse(step), row = Object.values((d.room && d.room.walls) || {});
-return inFrames({ frames: d.frames, walls: row.map(data => ({ data })) }) ? JSON.stringify(d) : step;
+const d = JSON.parse(step);
+return inFrames({ frames: d.frames }) ? JSON.stringify(d) : step;
 };
 inFrames(state);
 state.history = (state.history || []).map(inStep);
 if (window.mapVariantHistorySteps) mapVariantHistorySteps(inStep);
+if (window.WandUndo) WandUndo.map(inStep, walls => inFrames({ walls }));
 return any;
 }
 async function migrateAllFrameImages(projectId, notStored) {

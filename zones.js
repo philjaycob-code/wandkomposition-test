@@ -239,6 +239,8 @@ clearanceCm: _wzNum(z.clearanceCm, 0, 200, WandZones.KINDS[kind].clearanceCm),
 ...(WandZones.kindOf({ kind, ...own }).cables ? { cables: WandZones.cablesOf(z) }   // schema 14; kindOf, not KINDS: a lamp, a basin and a radiator have it from their model
 : z.cables === 'both' ? { cables: 'both' } : {}),                                        // the careful answer waits here for the next lamp or outlet; no lane without kindOf(z).cables
 ...(kind === 'niche' ? { niche: { depthCm: _wzNum(z.niche && z.niche.depthCm, 1, 100, 20), pictures: !(z.niche && z.niche.pictures === false) } } : {}),   // schema 20
+...(kind === 'door' && typeof z.twinId === 'string' && z.twinId && z.twinId.length <= 60 && z.twinId !== id
+? { twinId: z.twinId, ...(typeof z.twinX === 'number' && Math.abs(z.twinX) <= 10000 ? { twinX: Math.round(z.twinX * 100) / 100 } : {}) } : {}),
 });
 }
 return out;

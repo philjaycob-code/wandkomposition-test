@@ -339,7 +339,7 @@ return model;
 WandExport.widthText = (model, units) => (model.wall.plannedMm ? WandMounting.widthText(_ioWith(model.wall.widthMm, units), _ioWith(model.wall.plannedMm, units)) : '');
 WandExport.roomOf = function (s) {
 const id = window.WandRoom ? WandRoom.idOf(s) : null, root = id ? WandRoom.root(s) : null;
-if (!id || !WandRoom.row(root, id)) return null;
+if (!id || !(WandRoom.chain(root, id) || WandRoom.letter(root, id))) return null;
 const n = WandRoom.neighbours(root, id), w = WandWalls.list(root).find(q => q.id === id), side = q => q ? { letter: WandRoom.letter(root, q.wallId), angle: q.angle } : null;
 return { letter: WandRoom.letter(root, id), name: w.name, left: side(n.left), right: side(n.right) };
 };

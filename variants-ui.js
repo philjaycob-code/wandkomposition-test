@@ -71,7 +71,7 @@ function _variantToast(msg) {
 if (window.WandProjects && WandProjects._showToast) WandProjects._showToast(msg);
 }
 const _vuParked = new Map();                               // variant id → { history, index }; only for the wall that is open
-function forgetVariantHistories() { _vuParked.clear(); if (window.WandRoomUI && WandRoomUI.forget) WandRoomUI.forget(); }      // and the walls a step back set aside (room-ui.js)
+function forgetVariantHistories() { _vuParked.clear(); if (window.WandUndo) WandUndo.forget(); }      // and the walls and rooms a step took away (undo-all.js)
 const _vuJoined = () => !!(window.WandRoom && state.activeWallId && WandRoom.row(state, state.activeWallId));
 function _vuRebase(step, now) {
 const d = JSON.parse(step), out = { ...now };
@@ -91,7 +91,7 @@ let from = kept.index, to = kept.index;
 while (from > 0 && own(kept.history[from - 1])) from--;
 while (to < kept.history.length - 1 && own(kept.history[to + 1])) to++;
 kept = { history: kept.history.slice(from, to + 1), index: kept.index - from };
-if (window.WandRoomUI && WandRoomUI.forget) WandRoomUI.forget();               // no step here can bring a set-aside wall back
+if (window.WandUndo) WandUndo.forget();                                         // no step here can bring a set-aside wall back
 const list = kept.history.map((s, i) => (i === kept.index ? top : _vuRebase(s, now)));
 const out = []; let index = 0;
 list.forEach((s, i) => { if (!out.length || out[out.length - 1] !== s) out.push(s); if (i === kept.index) index = out.length - 1; });

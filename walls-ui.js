@@ -71,61 +71,64 @@ return r ? r.name : '';
 }
 function createWall(roomId) {
 if (!WandPlan.allow('walls')) return null;
+WandRoomUI._ensure();                                    // the steps so far say which wall they were taken on
 const w = WandWalls.create(state, { roomId });
 if (!w) { _wallToast(`Höchstens ${WandWalls.MAX_WALLS} Wände pro Projekt.`); return null; }
-_afterWallSwap();
+WandUndo.keep(_afterWallSwap, 'step');
 _wallToast(`„${w.name}“ in „${_wallRoomName(w)}“ angelegt — leere Wand in der Grösse der vorigen.`);
 return w;
 }
 function createRoom() {
 if (!WandPlan.allow('walls')) return null;
+WandRoomUI._ensure();
 const r = WandWalls.createRoom(state);
 if (!r) { _wallToast(`Höchstens ${WandWalls.MAX_ROOMS} Räume und ${WandWalls.MAX_WALLS} Wände pro Projekt.`); return null; }
-_afterWallSwap();
+WandUndo.keep(_afterWallSwap, 'step');
 _wallToast(`„${r.room.name}“ mit „${r.wall.name}“ angelegt.`);
 return r;
 }
 function switchWall(id) {
 const to = window.WandHome && WandHome.on() && WandWalls.list(state).find(x => x.id === id), said = to ? WandHome.wallName(to) : '';      // Zuhause: the words of its card, told before it is the open one
 if (!WandWalls.switchTo(state, id)) return false;
-_afterWallSwap();
+WandUndo.keep(_afterWallSwap, 'replace');                // no step of its own; undo later opens the wall a change was made on
 const w = WandWalls.active(state);
 _wallToast(said || `„${_wallRoomName(w)} · ${w.name}“ ist geöffnet.`);
 return true;
 }
+const _wallsNoted = list => list.some(w => {
+const { mounting: m, studs } = WandWalls.dataOf(state, w).wall;
+return (m && [m.marks, m.putOff, m.hung].some(q => q && Object.keys(q).length)) || (studs && (studs.found || []).length);
+});
+const _NOTED = 'Was du hier markiert, aufgehängt oder gefunden hast, geht mit. Rückgängig geht nur, solange die App offen ist.';
+function _deleteNow(list, take, said) {
+const open = list.some(w => w.id === state.activeWallId);
+if (window.WandFlatForm && WandFlatForm.leaving) WandFlatForm.leaving(list.map(w => w.id));      // rooms that lie behind one of them stay where they are
+if (!take()) return false;
+WandUndo.keep(() => { if (open) _afterWallSwap(); }, 'step');
+if (!open) { renderWallsPanel(); _shownWithout(); }
+const step = state.history[state.historyIndex];
+if (window.WandImagePool && WandImagePool.showUndoToast) WandImagePool.showUndoToast(said, () => { if (state.history[state.historyIndex] === step) undo(); }, 8000);
+return true;
+}
 function deleteWall(id, skipConfirm) {
 const w = WandWalls.list(state).find(x => x.id === id);
-if (!w) return false;
-const n = WandWalls.summary(state, w).frames;
-if (!skipConfirm) {
-let gone = false;
-WandDialogs.confirm(`Wand „${w.name}“ mit ${n} ${n === 1 ? 'Bild' : 'Bildern'} löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: 'Wand löschen', danger: true }, () => { gone = deleteWall(id, true); });
+if (!w || WandWalls.list(state).length < 2) return false;
+if (!skipConfirm && _wallsNoted([w])) {
+let gone = false;                                      // a test's window.confirm answers at once
+WandDialogs.confirm(`Wand „${w.name}“ löschen?\n\n${_NOTED}`, { ok: 'Wand löschen', danger: true }, () => { gone = deleteWall(id, true); });
 return gone;
 }
-const wasActive = w.id === state.activeWallId;
-if (!WandWalls.remove(state, id)) return false;
-if (wasActive) _afterWallSwap();
-else {
-state.history = []; state.historyIndex = -1; saveToHistory(); if (window.WandRoomUI) WandRoomUI.forget();
-if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel(); _shownWithout();
-}
-return true;
+return _deleteNow([w], () => WandWalls.remove(state, id), `„${window.WandHome && WandHome.on() ? WandHome.wallName(w) : w.name}“ gelöscht.`);
 }
 function deleteRoom(id, skipConfirm) {
-const r = WandWalls.rooms(state).find(x => x.id === id);
-if (!r) return false;
-const n = WandWalls.wallsOf(state, id).length;
-if (!skipConfirm) {
+const r = WandWalls.rooms(state).find(x => x.id === id), walls = WandWalls.wallsOf(state, id);
+if (!r || WandWalls.rooms(state).length < 2) return false;
+if (!skipConfirm && _wallsNoted(walls)) {
 let gone = false;
-WandDialogs.confirm(`Raum „${r.name}“ mit ${n} ${n === 1 ? 'Wand' : 'Wänden'} löschen?\n\nDas lässt sich nicht rückgängig machen.`, { ok: 'Raum löschen', danger: true }, () => { gone = deleteRoom(id, true); });
+WandDialogs.confirm(`Raum „${r.name}“ löschen?\n\n${_NOTED}`, { ok: 'Raum löschen', danger: true }, () => { gone = deleteRoom(id, true); });
 return gone;
 }
-const open = WandWalls.active(state);
-const wasActive = !!open && open.roomId === id;
-if (!WandWalls.removeRoom(state, id)) return false;
-if (wasActive) _afterWallSwap();
-else { state.history = []; state.historyIndex = -1; saveToHistory(); if (window.WandRoomUI) WandRoomUI.forget(); if (window.WandProjects) WandProjects.markProjectDirty(); renderWallsPanel(); _shownWithout(); }      // as for a wall: the steps name the walls
-return true;
+return _deleteNow(walls, () => WandWalls.removeRoom(state, id), `„${r.name}“ gelöscht.`);
 }
 function renameWall(id, name) {
 const ok = WandWalls.rename(state, id, name);

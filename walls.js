@@ -1,6 +1,8 @@
 window.WandWalls = window.WandWalls || {};
-WandWalls.MAX_WALLS = 20;
+WandWalls.MAX_WALLS = 60;      // a flat; measured with undo over all of them (docs/DECISIONS.md)
 WandWalls.MAX_ROOMS = 10;
+WandWalls.FILE_WALLS = 200;            // a file may bring so many: a ceiling for a broken one, not a limit for people
+WandWalls.taken = () => [];
 WandWalls.LAYOUT_KEYS = ['frames', 'constraints', 'decisions', 'groups', 'guides', 'guideLocks'];
 WandWalls.COUNTERS = ['nextFrameId', 'nextConstraintId', 'nextGuideId', 'nextGuideLockId', 'nextGroupId'];
 function _wwClone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -73,7 +75,7 @@ data.variants = pseudo.variants;
 data.activeVariantId = pseudo.variants.length ? pseudo.activeVariantId : null;
 }
 function _wwNextId(list, prefix) {
-const used = new Set(list.map(x => x.id));
+const used = new Set([...list.map(x => x.id), ...WandWalls.taken()]);
 let n = list.length + 1;
 while (used.has(prefix + n)) n++;
 return prefix + n;
@@ -86,7 +88,7 @@ if (!set.has(`${word} ${n}`)) return `${word} ${n}`;
 }
 }
 function _wwNewRoom(s, name) {
-const room = { id: _wwNextId(s.rooms, 'r'), name: _wwUniqueName(s.rooms.map(r => r.name), _wwName(name), 'Raum'), row: null, floor: null };   // row: room.js, floor: floor.js
+const room = { id: _wwNextId(s.rooms, 'r'), name: _wwUniqueName(s.rooms.map(r => r.name), _wwName(name), 'Raum'), row: null, floor: null, loose: [], place: null };   // row: room.js, floor: floor.js, loose: loose-geo.js, place: in the flat
 s.rooms.push(room);
 return room;
 }
@@ -94,7 +96,9 @@ function _wwNewWall(s, roomId, name) {
 const now = _wwNow();
 const names = WandWalls.wallsOf(s, roomId).map(w => w.name);
 const wall = { id: _wwNextId(s.walls, 'w'), name: _wwUniqueName(names, _wwName(name), 'Wand'),
-roomId, createdAt: now, updatedAt: now, data: null, place: null };      // place: where a wall in no row lies in the drawing from above
+roomId, createdAt: now, updatedAt: now, data: null, place: null, letter: null };      // place: where a wall in no row lies in the drawing from above
+const room = window.WandLoose && s.rooms.find(r => r.id === roomId);
+if (room) wall.letter = WandLoose.nextLetter(WandWalls.wallsOf(s, roomId));      // only while something in this room is loose
 s.walls.push(wall);
 return wall;
 }
@@ -181,8 +185,10 @@ const same = WandWalls.wallsOf(s, w.roomId).filter(x => x !== w);
 WandWalls.switchTo(s, (same[0] || list.find(x => x !== w)).id);
 }
 if (window.WandRoom) WandRoom.forget(s, w.id);
+const all = s.rooms;
 s.walls = list.filter(x => x !== w);
-s.rooms = s.rooms.filter(r => s.walls.some(x => x.roomId === r.id));
+s.rooms = all.filter(r => s.walls.some(x => x.roomId === r.id));
+if (s === window.state && window.WandUndo) WandUndo.tookAway([w], all.filter(r => !s.rooms.includes(r)));
 return true;
 };
 WandWalls.removeRoom = function (s, id) {
@@ -191,8 +197,10 @@ const rooms = WandWalls.rooms(s);
 if (rooms.length < 2 || !rooms.some(r => r.id === id)) return false;
 const open = WandWalls.active(s);
 if (open && open.roomId === id) WandWalls.switchTo(s, s.walls.find(w => w.roomId !== id).id);
-s.walls = s.walls.filter(w => w.roomId !== id);
+const all = s.walls;
+s.walls = all.filter(w => w.roomId !== id);
 s.rooms = rooms.filter(r => r.id !== id);
+if (s === window.state && window.WandUndo) WandUndo.tookAway(all.filter(w => w.roomId === id), rooms.filter(r => r.id === id));
 return true;
 };
 WandWalls.allFrames = function (s) {
@@ -239,7 +247,7 @@ for (const r of rawRooms) {
 const id = String(r.id);
 if (rooms.some(x => x.id === id)) continue;                 // the same room twice: its walls find the first
 if (rooms.length >= WandWalls.MAX_ROOMS * 10) { if (!cutRooms++) warnings.push(`Zu viele Räume in der Datei — nur die ersten ${WandWalls.MAX_ROOMS * 10} wurden übernommen.`); continue; }
-rooms.push({ id, name: _wwUniqueName(rooms.map(x => x.name), _wwName(r.name), 'Raum'), row: r.row, floor: window.WandFloor ? WandFloor.clean(r.floor) : null });
+rooms.push({ id, name: _wwUniqueName(rooms.map(x => x.name), _wwName(r.name), 'Raum'), row: r.row, floor: window.WandFloor ? WandFloor.clean(r.floor) : null, loose: r.loose, place: r.place });
 }
 if (rawWalls.length && !rawWalls.some(w => w.id === d.activeWallId)) {
 const live = rawWalls.find(w => !w.data);
@@ -251,10 +259,10 @@ d.activeWallId = live.id;
 const walls = [];
 for (const w of rawWalls) {
 if (walls.some(x => x.id === w.id)) continue;               // the same wall twice: the first counts
-if (walls.length >= WandWalls.MAX_WALLS * 10) { if (!cutWalls++) warnings.push(`Zu viele Wände in der Datei — nur die ersten ${WandWalls.MAX_WALLS * 10} wurden übernommen.`); continue; }
+if (walls.length >= WandWalls.FILE_WALLS) { if (!cutWalls++) warnings.push(`Zu viele Wände in der Datei — nur die ersten ${WandWalls.FILE_WALLS} wurden übernommen.`); continue; }
 let roomId = w.roomId == null ? '' : String(w.roomId);
 if (!rooms.some(r => r.id === roomId)) {
-if (!rooms.length) rooms.push({ id: 'r1', name: 'Raum 1', row: null, floor: null });
+if (!rooms.length) rooms.push({ id: 'r1', name: 'Raum 1', row: null, floor: null, loose: [], place: null });
 roomId = rooms[0].id;
 }
 const names = walls.filter(x => x.roomId === roomId).map(x => x.name);
@@ -270,12 +278,12 @@ const own = [];
 _wwClean(d, data, own, sanitize);
 for (const msg of own) warnings.push(`${name}: ${msg}`);
 }
-walls.push({ id: w.id, name, roomId, createdAt: w.createdAt || null, updatedAt: w.updatedAt || null, data, place: WandWalls.cleanPlace(w.place) });
+walls.push({ id: w.id, name, roomId, createdAt: w.createdAt || null, updatedAt: w.updatedAt || null, data, place: WandWalls.cleanPlace(w.place), letter: w.letter });
 }
 if (walls.length && !walls.some(w => w.id === d.activeWallId)) {
 warnings.push('Geöffnete Wand nicht gefunden — die Wand auf dem Bildschirm als eigene Wand übernommen.');
-if (walls.length >= WandWalls.MAX_WALLS * 10) walls.pop();
-const cur = { id: _wwNextId(walls, 'w'), name: 'Aktuelle Wand', roomId: rooms[0].id, createdAt: null, updatedAt: null, data: null, place: null };
+if (walls.length >= WandWalls.FILE_WALLS) walls.pop();
+const cur = { id: _wwNextId(walls, 'w'), name: 'Aktuelle Wand', roomId: rooms[0].id, createdAt: null, updatedAt: null, data: null, place: null, letter: null };
 walls.push(cur);
 d.activeWallId = cur.id;
 }
@@ -286,5 +294,22 @@ for (const r of d.rooms) {
 const ok = walls.filter(w => w.roomId === r.id).map(w => w.id);
 r.row = window.WandRoom ? WandRoom.sanitizeRow(r.row, ok) : null;
 if (r.row) for (const w of walls) if (r.row.wallIds.includes(w.id)) w.place = null;      // a wall of the row lies where the row says: never both
+WandLoose.cleanRoom(r, walls.filter(w => w.roomId === r.id), w => WandWalls.dataOf(d, w).wall.width);
 }
+WandWalls.cleanRoomPlaces(d.rooms, walls);
+};
+WandWalls.THICK = { min: 3, max: 100, usual: 15 };                    // cm of a wall between two rooms
+WandWalls.cleanRoomPlaces = function (rooms, walls) {
+const used = new Set(), home = new Map(walls.map(w => [w.id, w.roomId])), T = WandWalls.THICK, r = (v, p) => Math.round(v * p) / p + 0, num = (v, lo, hi, or) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
+const stands = new Set(rooms.flatMap(q => (q.row ? q.row.wallIds : [WandLoose.anchor(q, walls.filter(w => w.roomId === q.id))])));
+for (const q of rooms) {
+const p = q.place, own = p && typeof p === 'object' && p.wallId != null, a = own && String(p.wallId), b = own && String(p.toWallId);
+if (!own) { q.place = WandWalls.cleanPlace(p); continue; }
+q.place = null;
+if (home.get(a) !== q.id || !home.has(b) || home.get(b) === q.id || !stands.has(a) || !stands.has(b) || used.has(a) || used.has(b)) continue;
+used.add(a); used.add(b);
+q.place = { wallId: a, toWallId: b, offset: r(num(p.offset, -2000, 2000, 0), 100), thick: r(num(p.thick, T.min, T.max, T.usual), 10), thickSure: p.thickSure === true };
+}
+const up = q => (q.place && q.place.toWallId ? rooms.find(o => o.id === home.get(q.place.toWallId)) : null);
+for (const q of rooms) for (let o = up(q), k = 0; o && k <= rooms.length; o = up(o), k++) if (o === q) { q.place = null; break; }
 };

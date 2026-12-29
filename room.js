@@ -62,17 +62,29 @@ s = s || window.state;
 const room = _wrRoom(s, wallId == null ? s.activeWallId : wallId);
 return room && room.row && room.row.wallIds.includes(wallId == null ? s.activeWallId : wallId) ? room.row : null;
 };
+WandRoom.chain = function (s, wallId) {
+s = s || window.state;
+const id = wallId == null ? s.activeWallId : wallId, row = WandRoom.row(s, id), room = !row && _wrRoom(s, id), p = room && (room.loose || []).find(q => q.wallIds.includes(id));
+return row || (p ? { wallIds: p.wallIds, corners: p.corners, closed: false, closing: 90, lines: [], first: p.wallIds[0], angleSure: [...p.angleSure, false] } : null);
+};
+WandRoom.lies = function (s, wallId) {
+const room = window.WandLoose && _wrRoom(s, wallId);
+return !!room && !WandRoom.row(s, wallId) && !!_wrFixed(s, wallId) && WandLoose.anchor(room, WandWalls.wallsOf(s, room.id)) !== wallId;
+};
 WandRoom.letterAt = (row, i) => String.fromCharCode(65 + (i - Math.max(0, row.wallIds.indexOf(row.first)) + row.wallIds.length) % row.wallIds.length);
 WandRoom.letter = function (s, wallId) {
-const row = WandRoom.row(s, wallId);
+const row = WandRoom.row(s, wallId), own = _wrFixed(s, wallId);
+if (own) return own;
 return row ? WandRoom.letterAt(row, row.wallIds.indexOf(wallId)) : '';
 };
+const _wrFixed = (s, wallId) => { const w = WandWalls.list(s).find(q => q.id === wallId); return (w && w.letter) || ''; };
 WandRoom.order = function (s, wallId) {
 const row = WandRoom.row(s, wallId), ids = row ? row.wallIds : [wallId == null ? (s || window.state).activeWallId : wallId], i = row ? Math.max(0, ids.indexOf(row.first)) : 0;
-return [...ids.slice(i), ...ids.slice(0, i)];
+const out = [...ids.slice(i), ...ids.slice(0, i)];
+return out.every(id => _wrFixed(s, id)) ? out.sort((a, b) => (_wrFixed(s, a) < _wrFixed(s, b) ? -1 : 1)) : out;
 };
 WandRoom.neighbours = function (s, wallId) {
-const row = WandRoom.row(s, wallId), out = { left: null, right: null };
+const row = WandRoom.chain(s, wallId), out = { left: null, right: null };
 if (!row) return out;
 const ids = row.wallIds, i = ids.indexOf(wallId), n = ids.length;
 if (i > 0) out.left = { wallId: ids[i - 1], angle: _wrTenth(row.corners[i - 1]) };
@@ -85,6 +97,7 @@ WandRoom.join = function (s, wallId, side, otherId, angle, sure = false) {
 s = s || window.state;
 const room = _wrRoom(s, wallId), a = WandRoom.cleanAngle(angle);
 if (!room || room !== _wrRoom(s, otherId) || wallId === otherId || a == null) return false;
+if ((room.loose || []).some(p => p.wallIds.includes(wallId) || p.wallIds.includes(otherId)) || (WandRoom.lies(s, wallId) && WandRoom.lies(s, otherId))) return false;      // joined to others already, or two loose ones: loose-form.js
 if (!WandRoom.joinable(s, wallId) || !WandRoom.joinable(s, otherId)) return false;
 const row = room.row && room.row.wallIds.includes(wallId) ? room.row : { wallIds: [wallId], corners: [], closed: false, closing: 90, lines: [], first: wallId, angleSure: [false] };
 const ids = row.wallIds, end = side === 'left' ? 0 : ids.length - 1;
@@ -101,10 +114,17 @@ else { ids.push(otherId); row.corners.push(a); row.angleSure.splice(ids.length -
 for (const id of [wallId, otherId]) { const w = WandWalls.list(s).find(q => q.id === id); if (w && w.place) w.place = null; }      // in a row it lies where the row says
 }
 room.row = row;
+_wrTidy(s, room);
 return true;
 };
+const _wrTidy = (s, room) => { if (window.WandLoose && WandWalls.wallsOf(s, room.id).some(w => w.letter)) WandLoose.cleanRoom(room, WandWalls.wallsOf(s, room.id), w => WandWalls.dataOf(s, w).wall.width, true); };
 WandRoom.separate = function (s, wallId) {
 s = s || window.state;
+const room = _wrRoom(s, wallId);
+if (WandRoom.row(s, wallId) && window.WandLooseForm && s === window.state && WandWalls.wallsOf(s, room.id).some(w => w.letter)) return WandLooseForm.put(WandLoose.free(WandLooseForm.read(room.id), wallId));      // something is loose: this one lies beside them, too
+return _wrSeparate(s, wallId);
+};
+function _wrSeparate(s, wallId) {
 const room = _wrRoom(s, wallId), row = WandRoom.row(s, wallId);
 if (!row) return false;
 const i = row.wallIds.indexOf(wallId), all = row.wallIds.map((id, k) => ({ id, turn: _wrTurns(row)[k] }));
@@ -112,7 +132,7 @@ const left = i >= all.length - 1 - i;                         // an open row kee
 const kept = row.closed ? [...all.slice(i + 1), ...all.slice(0, i)] : left ? all.slice(0, i) : all.slice(i + 1), ids = kept.map(q => q.id), inner = kept.slice(0, -1).map(q => q.turn);
 room.row = ids.length >= 2 ? { ...row, wallIds: ids, corners: inner.map(t => t.deg), closed: false, closing: 90, first: _wrFirst(row.wallIds, row.first, ids), angleSure: [...inner.map(t => t.sure), false] } : null;
 return true;
-};
+}
 WandRoom.unclose = function (s, wallId) {
 const row = WandRoom.row(s, wallId);
 if (!row || !row.closed) return false;
@@ -133,18 +153,18 @@ function _wrSize(s, id) { const w = WandWalls.dataOf(s, WandWalls.list(s).find(q
 WandRoom.unfold = function (s, wallId) {
 s = s || window.state;
 wallId = wallId == null ? s.activeWallId : wallId;
-const row = WandRoom.row(s, wallId), ids = row ? row.wallIds : [wallId];
+const row = WandRoom.chain(s, wallId), ids = row ? row.wallIds : [wallId];
 const sizes = ids.map(id => (id == null ? { width: s.wall.width, height: s.wall.height } : _wrSize(s, id))), top = Math.max(...sizes.map(z => z.height));
 let x = 0;
 return ids.map((id, i) => {
-const o = { wallId: id, letter: row ? WandRoom.letterAt(row, i) : '', x, y: top - sizes[i].height, width: sizes[i].width, height: sizes[i].height,
+const o = { wallId: id, letter: _wrFixed(s, id) || (row ? WandRoom.letterAt(row, i) : ''), x, y: top - sizes[i].height, width: sizes[i].width, height: sizes[i].height,
 corner: row ? (i < ids.length - 1 ? _wrTenth(row.corners[i]) : row.closed ? _wrTenth(row.closing) : null) : null };       // the corner on its right, as it is shown
 x += sizes[i].width;
 return o;
 });
 };
 WandRoom.plan = function (s, wallId) {
-const flat = WandRoom.unfold(s, wallId), row = WandRoom.row(s, wallId), turn = i => (180 - row.corners[i]) * Math.PI / 180, a = row ? Math.max(0, row.wallIds.indexOf(row.first)) : 0;
+const flat = WandRoom.unfold(s, wallId), row = WandRoom.chain(s, wallId), turn = i => (180 - row.corners[i]) * Math.PI / 180, a = row ? Math.max(0, row.wallIds.indexOf(row.first)) : 0;
 let at = [0, 0], dir = 0;                                     // dir: radians, clockwise from +x
 for (let i = a - 1; i >= 0; i--) { dir -= turn(i); at = [at[0] - Math.cos(dir) * flat[i].width, at[1] + Math.sin(dir) * flat[i].width]; }      // back to the walls joined on the left of A
 return flat.map((w, i) => {
@@ -199,7 +219,11 @@ out.push({ id: z.id, name: z.label || 'Möbel', kind: 'furniture', x: z.x, width
 }
 return out;
 };
-WandRoom.forget = function (s, wallId) { if (WandRoom.row(s, wallId)) WandRoom.separate(s, wallId); };
+WandRoom.forget = function (s, wallId) {
+const room = _wrRoom(s, wallId);
+if (room && window.WandLooseForm && s === window.state && WandWalls.wallsOf(s, room.id).some(w => w.letter)) if (WandLooseForm.put(WandLoose.drop(WandLooseForm.read(room.id), wallId), wallId)) return;
+if (WandRoom.row(s, wallId)) _wrSeparate(s, wallId);
+};
 WandRoom.CORNER_DRILL_CM = { inside: 8, outside: 10 };
 WandRoom.IN_FRONT_CM = 60;                 // furniture of the neighbour nearer than this stands "in front of" this wall
 WandRoom.drillLimit = function (angle) {
@@ -212,7 +236,7 @@ s = s || window.state;
 wallId = wallId == null ? WandRoom.idOf(s) : wallId;
 s = WandRoom.root(s);
 const out = { collisions: [], touching: [], hidden: [], inFront: [], drill: [] };
-if (!WandRoom.row(s, wallId)) return out;
+if (!WandRoom.chain(s, wallId)) return out;
 const plan = WandRoom.plan(s, wallId), me = plan.find(w => w.wallId === wallId), near = WandRoom.neighbours(s, wallId);
 const mine = WandRoom.items(s, wallId), tag = i => ({ id: i.id, name: i.name, kind: i.kind });
 for (const side of ['left', 'right']) {
@@ -248,7 +272,7 @@ s = s || window.state;
 wallId = wallId == null ? WandRoom.idOf(s) : wallId;
 s = WandRoom.root(s);
 const out = [], near = WandRoom.neighbours(s, wallId);
-if (!WandRoom.row(s, wallId)) return out;
+if (!WandRoom.chain(s, wallId)) return out;
 const me = WandRoom.stateOf(s, wallId).wall, seen = new Set();
 for (const side of ['left', 'right']) {
 const n = near[side];

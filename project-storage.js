@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 28;
+const SCHEMA_VERSION = 29;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -137,6 +137,7 @@ for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); i
 add(JSON.stringify(WandProjects.serializeCurrentProject()));
 for (const step of state.history || []) add(step);
 if (window.variantHistorySteps) for (const step of variantHistorySteps()) add(step);
+if (window.WandUndo) for (const text of WandUndo.texts()) add(text);      // the other walls of the steps, and walls that were deleted
 return used;
 };
 WandProjects.removeLooseImages = async function(which = () => true) {
@@ -647,6 +648,18 @@ if (row.first === undefined) row.first = row.wallIds[0];
 if (!Array.isArray(row.angleSure)) row.angleSure = row.wallIds.map((id, i) => i < row.wallIds.length - 1 && Number.isFinite((row.corners || [])[i]) && !_RD_READY.includes(row.corners[i]));
 }
 for (const w of Array.isArray(project.state.walls) ? project.state.walls : []) if (w && w.place === undefined) w.place = null;
+},
+});
+SCHEMA_MIGRATIONS.push({
+to: 29,
+name: 'loose-and-flat',
+up(project) {
+for (const r of Array.isArray(project.state.rooms) ? project.state.rooms : []) {
+if (!r) continue;
+if (r.loose === undefined) r.loose = [];
+if (r.place === undefined) r.place = null;
+}
+for (const w of Array.isArray(project.state.walls) ? project.state.walls : []) if (w && w.letter === undefined) w.letter = null;
 },
 });
 function _wallFields(wall) {

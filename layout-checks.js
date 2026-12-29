@@ -290,7 +290,7 @@ pass: load.overloads.length === 0, status: load.overloads.length ? 'fail' : 'pas
 }
 }
 const wallId = window.WandRoom ? WandRoom.idOf(s) : null;
-if (wallId && WandRoom.row(WandRoom.root(s), wallId)) {
+if (wallId && WandRoom.chain(WandRoom.root(s), wallId)) {
 const c = WandRoom.cornerFindings(s, wallId), q = n => `„${n}“`;
 const before = Object.hasOwn(s, 'planned') ? WandRoom.cornerFindings(s.planned, wallId) : null, same = (a, b) => a.wallId === b.wallId && a.mine.id === b.mine.id && a.theirs.id === b.theirs.id;
 const why = (x, list) => { const w = !before || before[list].some(p => same(p, x)) ? null : x.side === 'right' ? wall : WandRoom.stateOf(WandRoom.root(s), x.wallId).wall;
