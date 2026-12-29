@@ -1,10 +1,13 @@
 window.WandBlatt = window.WandBlatt || {};
+WandBlatt.PC = '(min-width: 1000px) and (orientation: landscape)';      // the same line as in theme-home.css
+WandBlatt.pc = () => !!window.WandHome && WandHome.on() && matchMedia(WandBlatt.PC).matches;
 (function () {
 if (!window.WandHome || !WandHome.on()) return;
 const B = WandBlatt, F = WandFind, body = document.body, thingOf = r => r.key.split(/[/:]/)[0], placeOf = r => r.key.slice(0, r.key.indexOf(':'));
 const $ = q => document.querySelector(q), byId = id => document.getElementById(id);
+const stacked = () => WandRoomPage.column() && !B.pc();
 let root = null, own = null, from = null, rm = 'tiles', was = '', sel = '', shown = null;
-const toolOpen = () => !!WandHome._sheet && !WandHome._atRest, settingsOpen = () => body.dataset.homeSettings === 'open';
+const toolOpen = () => !!WandHome._sheet && !WandHome._atRest && WandHome.view() !== 'picture', settingsOpen = () => body.dataset.homeSettings === 'open';
 const zone = () => (getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId)) || null;
 const things = () => (state.selectedFrameIds.size > 1 ? 'mehrere' : zone() ? 'moebel' : state.selectedFrameId || state.selectedFrameIds.size ? 'bild' : null);
 const toolOf = kind => (kind === 'ideas' && WandIdeas.tab !== 'vorlagen' ? 'ort' : 'plus');      // whose tiles lead to this sheet
@@ -18,23 +21,24 @@ function due() {
 if (WandHangMode.on() || own) return null;
 if (root) return root;
 if (WandSelect.on || (window.Wand3D && Wand3D.active)) return null;
-if (WandRoomPage.on) return rm === 'page' || (rm === 'none' && !WandRoomPage.column()) ? null : WandRoomPage.picked() ? 'einbau' : 'messen';
+if (WandRoomPage.on) return rm === 'page' || (rm === 'none' && !stacked()) ? null : WandRoomPage.picked() ? 'einbau' : 'messen';
 if (toolOpen() || WandHome.view() === 'settings' || settingsOpen()) return null;
 return things();
 }
 B.level = () => (due() ? 'tiles' : own || B.today() ? 'page' : null);
 B.today = () => !root && !WandHangMode.on() && !WandSelect.on && (WandRoomPage.on ? rm === 'page' : toolOpen() || (settingsOpen() && !!things()));
-B.deep = () => (due() ? 0 : pile().reduce((n, p) => n + (p.back ? 2 : 1), 0) + (B.today() ? 1 : 0));
+B.deep = () => (due() ? 0 : pile().reduce((n, p) => n + (p.back ? 2 : 1), 0) + (B.today() ? 1 : 0) + (inner() ? 1 : 0));
+const inner = () => B.pc() && !own && B.today() && (WandRoomPage.on ? WandRoomPage.own : things() === 'bild' && !!WandCard._own);
 const leaf = t => () => {
-WandCard.showSub(t[0], t[1]); WandCard.tapTab(t[0]);
-if (!WandFull.sideways()) return;                                         // the column shows all topics below each other: the one that was asked for comes under the head
+WandCard.showSub(t[0], B.pc() && t[1] === 'leiste' && WandKind.bare(WandCard.frame()) ? 'form' : t[1]); WandCard.tapTab(t[0]);
+if (!WandFull.sideways() || B.pc()) return;                                         // the column shows all topics below each other: the one that was asked for comes under the head
 const e = $(`#hc-pane-${t[0]} [data-sec="${t[1]}"]`), first = $(`#hc-pane-${t[0]} [data-sec]`);
 if (e && e !== first && e.checkVisibility()) $('.app-body > .panel-right').scrollTop += e.getBoundingClientRect().top - $('.hc-head').getBoundingClientRect().bottom;
 };
 const many = id => () => { body.dataset.manyPart = id; WandFull.settings(true); for (const k of id === 'm-mehr' ? MANY : [id]) { const h = $(`#fe-multi-content [data-section-key="${k}"] .inspector-section-toggle[aria-expanded="false"]`); if (h) h.click(); } }, MANY = ['m-groesse', 'm-position', 'm-rahmentyp', 'm-status'];
 const part = id => () => {
 WandRoomPage.showPart(id); B.paged();
-if (!WandRoomPage.column()) return;
+if (!stacked()) return;
 const box = byId('room-page'), e = $(`#room-pane-ein .rp-part[data-part="${id}"]`), first = !$('#room-pane-ein .rp-part').contains(e);
 box.scrollTop += (first ? e : byId('room-pane-ein')).getBoundingClientRect().top - box.querySelector('.rp-top').getBoundingClientRect().bottom - (first ? 12 : 0);
 }, hasPart = id => () => WandRoomPage.on && WandRoomPage.parts().includes(id);
@@ -44,6 +48,7 @@ const chosen = () => getSelectedFrames(), can = key => { const r = F.rows().find
 const sub = (key, name) => () => B.page(key.split('/')[0], name, () => `<div class="bl-tiles">${asked(() => B.SUB[key].map((t, i) => tile(key, t, i)).join(''))}</div>`);
 const holds = type => () => { const ids = new Set(chosen().map(f => f.id)); return (state.constraints || []).some(c => c.enabled !== false && c.type.startsWith(type) && WandRules.referencesAny(c, ids)); };
 const hold = (type, make) => () => (holds(type)() ? F.go('mehrere/abstand:Regeln lösen') : make());
+const tool = name => () => (WandPlan.canHang() ? WandOrt.page(name) : WandPlan.refuse('hang'));
 B.SUB = {
 'mehrere/ausrichten': [
 ['Links', 'align-left', () => alignSelectedFramesOnce('ALIGN_LEFT')], ['Mitte', 'align-center', () => alignSelectedFramesOnce('ALIGN_CENTER_H'), { attrs: 'aria-label="Mitte, seitlich"' }], ['Rechts', 'align-right', () => alignSelectedFramesOnce('ALIGN_RIGHT')],
@@ -127,7 +132,7 @@ messen: [
 ['Material', 'layers', 'messen/material:Woraus ist die Wand'], ['Einheit', 'tape', 'messen/einheit:Einheit'], ['Ständer', 'spacing', () => (WandStuds.cardsHtml() ? WandOrt.page('staender') : F.go('messen/material:Ständer suchen')), { when: () => can('messen/material:Ständer suchen') || !!WandStuds.cardsHtml() }], ['Ecke', 'room', 'messen/waende:Ecke'],
 ],
 haengen: [
-['Drucken', 'print', 'haengen/drucken', { when: () => can('haengen/drucken:Plan mit allen Massen') || can('haengen/drucken:Seile und Haken'), lock: () => WandPlan.isFree() }], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', 'haengen/womit:Befestigung'], ['Höhe', 'align-middle', 'haengen/hoehe:Höhe mit'],
+['Drucken', 'print', 'haengen/drucken', { when: () => can('haengen/drucken:Plan mit allen Massen') || can('haengen/drucken:Seile und Haken'), lock: () => WandPlan.isFree() }], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', tool('womit'), { when: () => can('haengen/womit:Befestigung'), lock: () => !WandPlan.canHang() }], ['Höhe', 'align-middle', tool('hoehe'), { when: () => can('haengen/hoehe:Höhe mit'), lock: () => !WandPlan.canHang() }],
 ['Prüfen', 'check', 'haengen/vorher:Breite der Wand'], ['Offen', 'warning', () => (WandConflicts.current(state).length ? openConflictDialog() : B.go('haengen/offen')), { when: () => state.frames.length > 0, dot: () => WandConflicts.current(state).length > 0 }], ['Gerade?', 'minus', 'haengen:Gerade?'],
 ['Loslegen', 'drill-card', () => (WandPlan.canHang() ? WandHome.step('hang') : WandPlan.refuse('hang')), { wide: true, lock: () => !WandPlan.canHang() }],
 ],
@@ -137,6 +142,7 @@ const TITLE = { mehrere: () => groupName() || `${state.selectedFrameIds.size} Bi
 B.TITLE = TITLE;
 const line = d => `<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const backSign = () => `<button type="button" class="bl-back" aria-label="Zurück" title="Zurück">${line('M15 4.5 7.5 12l7.500 7.500')}</button>`;
+B.cross = () => `<span class="bl-word">Fertig</span>${WandIcons.svg('close', 20)}`;
 const sheet = document.createElement('section');
 sheet.id = 'blatt'; sheet.className = 'bl-sheet'; sheet.hidden = true; sheet.setAttribute('aria-labelledby', 'blatt-title');
 sheet.innerHTML = `<div class="bl-top">${backSign()}<h2 id="blatt-title" tabindex="-1"></h2><span class="bl-name"></span>
@@ -148,8 +154,10 @@ sheet.innerHTML = `<div class="bl-top">${backSign()}<h2 id="blatt-title" tabinde
 $('.app-body').append(sheet);
 const top = sheet.querySelector('.bl-top'), title = sheet.querySelector('h2'), panes = sheet.querySelector('.bl-panes'), ownBox = sheet.querySelector('.bl-own'), nameBox = sheet.querySelector('.bl-name');
 if (byId('many-focus')) { const m = byId('many-focus'); m.className = 'bl-sign'; m.dataset.of = 'mehrere'; byId('btn-blatt-all').before(m); }
+const atThing = (thing, word) => !!window.WandSchnell && !!WandSchnell.has && WandSchnell.has(thing, word);
 const isRow = t => typeof t === 'string' && t.includes(':');
 function tile(thing, [word, sign, target, o = {}], i) {
+if (atThing(thing, word)) return '';
 const row = isRow(target) && F.rows().find(r => r.key === target), attrs = typeof o.attrs === 'function' ? o.attrs() : o.attrs || '';
 if (o.when ? !o.when() : isRow(target) && !(row && F.can(row))) return o.id ? `<button type="button" id="${o.id}" data-tile="${thing}:${i}" ${attrs} hidden></button>` : '';
 const on = o.on ? ` aria-pressed="${!!o.on()}"` : '';
@@ -170,6 +178,41 @@ return pane;
 }
 const hide = (e, off) => { if (e && e.hidden !== off) e.hidden = off; }, press = (e, on) => { if (e && e.getAttribute('aria-pressed') !== String(on)) e.setAttribute('aria-pressed', String(on)); };
 const flag = (name, v) => { if (v == null) delete body.dataset[name]; else if (body.dataset[name] !== v) body.dataset[name] = v; };
+const head = document.createElement('div');
+head.id = 'blatt-kopf'; head.hidden = true;
+head.innerHTML = `${backSign()}<div><h2 tabindex="-1"></h2><small></small></div><button type="button" class="home-link bl-more" aria-haspopup="dialog">Alles</button>
+    <button type="button" class="bl-sign" aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 20)}</button>`;
+$('.app-body').prepend(head);
+head.querySelector('.bl-more').addEventListener('click', () => B.all());
+const parts = () => WandHome.view() === 'settings' && !things() && !WandRoomPage.on;      // what is counted
+head.querySelector('.bl-sign').addEventListener('click', () => { if (parts()) WandHome.act('start'); else B.close(); });
+const word = (thing, target) => { const t = B.TILES[thing].find(q => q[2] === target); return t ? (t[3] && t[3].word ? t[3].word() : t[0]) : ''; };
+const PART = { mass: 'groesse', form: 'form', farbe: 'farbe', lane: 'leitung', name: 'name', way: 'richtung', landing: 'podest', rule: 'regel' };
+function called() {
+if (parts()) return ['Nutzung messen', ''];
+if (WandRoomPage.on) {
+if (WandRoomPage.picked()) return [WandRoomPage.own ? 'Eigene Farbe' : word('einbau', `einbau/${PART[WandRoomPage.part] || 'groesse'}`), TITLE.einbau()];
+const h = $('#room-page .rp-pane[data-on] h2');
+return [(h && h.textContent) || '', ''];
+}
+const t = things(), sub = WandCard.sub[WandCard.tab], f = WandCard.frame();
+if (t === 'bild') return [WandCard._own ? WandCard.OWN[WandCard._own] : WandCard.tab === 'rahmen' ? (sub === 'groesse' ? 'Grösse' : word(t, 'bild/rahmen')) : word(t, { bild: 'bild/tauschen', haengen: 'bild/rueckseite', lage: 'bild/lage' }[WandCard.tab]), f ? (WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name) : ''];
+if (t === 'moebel') return [body.dataset.homeZoneTab === 'place' ? 'Lage' : 'Grösse', TITLE.moebel()];
+if (t === 'mehrere') return [body.dataset.manyPart === 'm-groesse' ? 'Grösse' : 'Bearbeiten', TITLE.mehrere()];
+return [WandHome._sheet === 'ideas' && WandIdeas.alone ? 'Vorlagen' : WandHome._sheet === 'poster' && WandHome._bare === 'canvas' ? 'Leinwand' : $('#home-sheet .home-sheet-title').textContent, ''];
+}
+function headed() {
+const on = B.pc() && !WandHangMode.on() && !own && (B.today() || parts());
+const fresh = on && head.hidden, a = document.activeElement;
+flag('kopf', on ? 'on' : null); hide(head, !on);
+if (!on) return;
+const [name, who] = called(), h = head.querySelector('h2'), s = head.querySelector('small');
+if (h.textContent !== name) h.textContent = name;
+if (s.textContent !== who) s.textContent = who;
+hide(s, !who); hide(head.querySelector('.bl-more'), parts() || !F.PLACES[B.route()]);
+if (fresh && (!a || a === body || !a.checkVisibility())) h.focus({ preventScroll: true });      // the tile that was pressed is gone
+}
+B.named = () => { if (!busy) headed(); };
 let busy = false;
 B.sync = function () {
 if (busy || !state || !byId('home-dock')) return;
@@ -186,7 +229,7 @@ const thing = due(), key = own ? own.thing : thing, seen = !sheet.hidden, open =
 const held = !open && seen && sheet.contains(document.activeElement);
 if (!open && seen && !B.level()) WandFull.leave(sheet, WandFull._vel);
 const level = B.level(), rose = open && !seen && was === '';
-flag('blatt', key || null); flag('blPage', level === 'page' ? 'on' : null); flag('blRoom', WandRoomPage.on && rm === 'none' && !WandRoomPage.column() ? 'none' : null); flag('blFrom', from);
+flag('blatt', key || null); flag('blPage', level === 'page' ? 'on' : null); flag('blRoom', WandRoomPage.on && rm === 'none' && !stacked() ? 'none' : null); flag('blFrom', from);
 hide(sheet, !open);
 if (held && !B.level() && !WandHangMode.on()) ((WandSelect.on && $('#home-select-bar button:enabled')) || $('#home-steps [aria-current]'))?.focus({ preventScroll: true });      // the keyboard goes on where one is, not at the top of the page
 if (open) {
@@ -207,7 +250,7 @@ if (title.textContent !== text) title.textContent = text;
 title.classList.toggle('is-heard', named); hide(nameBox, !named);
 if (named && name && !nameBox.contains(name)) nameBox.append(name);
 const f = WandCard.frame();
-for (const e of top.querySelectorAll('[data-of]')) if (e.id !== 'many-focus') hide(e, e.dataset.of !== key || !!own);
+for (const e of top.querySelectorAll('[data-of]')) if (e.id !== 'many-focus') hide(e, e.dataset.of !== key || !!own || (e.id === 'ht-focus' && atThing('bild', 'Fokus')));
 if (key === 'bild') { hide(byId('ht-group'), !f || !getGroupForFrame(f.id)); press(byId('ht-group'), false); press(byId('ht-focus'), WandFocus.on); }
 if (key === 'mehrere' && WandFull.chosenGroup()) { hide(byId('ht-group'), false); press(byId('ht-group'), true); }
 hide(byId('many-focus'), key !== 'mehrere' || !!own);
@@ -217,6 +260,7 @@ byId('btn-blatt-all').dataset.blatt = key;
 const name = byId('hc-name'), line = $('.hc-title');
 if (name && !line.contains(name)) line.querySelector('.bl-back').after(name);
 }
+headed();
 const plus = byId('btn-plus');
 if (plus) { const on = String(root === 'plus' || from === 'plus'); if (plus.getAttribute('aria-expanded') !== on) plus.setAttribute('aria-expanded', on); }
 const next = own ? `own ${own.thing} ${own.title}` : thing ? `tiles ${thing}` : level === 'page' ? `page ${B.route()}` : '';
@@ -293,6 +337,8 @@ const toTile = () => { const e = led && panes.querySelector(`[data-tile="${led}"
 B.back = function (popped) {
 if (B.shut()) return true;
 if (popped && !own) settled(true);
+if (parts() && !own) { WandHome.act('start'); B.show('ort'); return true; }
+if (inner()) { if (WandRoomPage.on) WandRoomPage.showOwn(false); else WandCard.closeOwn(true); return true; }
 if (own && own.back) { own.back(); return true; }
 if (own) {
 const { under, at } = own;
@@ -304,8 +350,8 @@ return true;
 }
 if (B.level() !== 'page') return false;
 if (WandRoomPage.on) {
-if (WandRoomPage.tab === 'masse' && WandRoomPage.page && !WandRoomPage.column()) { WandRoomPage.showPage(WandRoomPage.page === 'hilfe' ? 'suchen' : null); return true; }
-if (WandRoomPage.tab === 'wand' && WandRoomUI.page() && !WandRoomPage.column()) { WandRoomUI.back(); return true; }
+if (WandRoomPage.tab === 'masse' && WandRoomPage.page && !stacked()) { WandRoomPage.showPage(WandRoomPage.page === 'hilfe' ? 'suchen' : null); return true; }
+if (WandRoomPage.tab === 'wand' && WandRoomUI.page() && !stacked()) { WandRoomUI.back(); return true; }
 if (!settled()) return false;
 WandRoomUI.leavePage(); WandRoomUI._sheet = null; WandRoomPage.page = null;
 rm = 'tiles'; WandHome.update(); toTile();
@@ -318,10 +364,10 @@ return true;
 B.close = function (popped) {
 B.shut();
 if (own && own.stays) return B.back(popped);
-const had = sheet.contains(document.activeElement) || !!document.activeElement?.closest('.bl-back'), to = root || from;
+const had = sheet.contains(document.activeElement) || !!document.activeElement?.closest('.bl-back, #blatt-kopf'), to = root || from;
 if (!settled(popped)) return false;
 root = own = null;
-if (WandRoomPage.on) { if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } rm = WandRoomPage.column() ? 'tiles' : 'none'; } else { if (toolOpen()) WandHome.tool(null, true); if (things()) letGo(); }
+if (WandRoomPage.on) { if (WandRoomPage.picked()) { WandRoomPage.take(); WandRoomPage.unpick(); } rm = stacked() ? 'tiles' : 'none'; } else { if (WandHome._sheet && !WandHome._atRest) WandHome.tool(null, true); if (things()) letGo(); }
 WandHome.update();
 if (had) ((to === 'plus' && byId('btn-plus')) || (to === 'ort' && byId('btn-ort')) || $('#home-steps [aria-current]'))?.focus({ preventScroll: true });
 return true;
@@ -365,7 +411,7 @@ const ADDS = new Set(['moebel/groesse:Masse von IKEA']);                    // p
 B.rows = thing => asked(() => F.rows().filter(r => thingOf(r) === thing && !ADDS.has(r.key) && F.can(r)));
 const page = document.createElement('div');
 page.id = 'alles-overlay'; page.className = 'bl-all'; page.style.display = 'none';
-page.innerHTML = '<section class="bl-page"><div class="bl-head"><h2></h2><button type="button" id="btn-alles-close" class="home-link">Fertig</button></div><div class="bl-rows hf-hits"></div></section>';
+page.innerHTML = `<section class="bl-page"><div class="bl-head">${backSign()}<h2></h2><button type="button" id="btn-alles-close" class="home-link">${B.cross()}</button></div><div class="bl-rows hf-hits"></div></section>`;
 body.append(page);
 const list = page.querySelector('.bl-rows');
 const now = r => asked(() => { try { return (r.value && r.value()) || ''; } catch { return ''; } });
@@ -388,7 +434,7 @@ return true;
 B.shut = () => { const on = page.style.display !== 'none'; page.style.display = 'none'; return on; };
 page.addEventListener('click', e => {
 const b = e.target.closest('[data-alles]');
-if (b) { B.shut(); F.go(b.dataset.alles); } else if (e.target === page || e.target.closest('#btn-alles-close')) B.shut();
+if (b) { B.shut(); F.go(b.dataset.alles); } else if (e.target === page || e.target.closest('#btn-alles-close')) { B.shut(); if (e.isTrusted && B.pc()) B.close(); }      // on a computer the cross closes all, the sign back the list alone
 });
 const button = (thing, before) => {
 const b = document.createElement('button');
@@ -400,8 +446,9 @@ button('bild', $('.hc-title .hc-done'));
 button('moebel', $('.app-body > .panel-right > .home-back'));
 button('plus', $('.home-sheet-done'));
 byId('btn-plus')?.addEventListener('click', e => { if (e.currentTarget.getAttribute('aria-expanded') === 'true') B.close(); else B.show('plus'); });
-matchMedia(WandFull.SIDEWAYS).addEventListener('change', () => B.sync());
+for (const q of [WandFull.SIDEWAYS, B.PC]) matchMedia(q).addEventListener('change', () => B.sync());
 document.addEventListener('blatt', WandHome.stepMark);      // "Hängen" is current while its tiles are open
-for (const t of Object.keys(B.TILES)) draw(t);
+B.redraw = () => { for (const t of Object.keys(B.TILES)) draw(t); };
+B.redraw();
 B.sync();
 })();

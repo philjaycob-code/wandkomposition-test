@@ -234,10 +234,11 @@ WandFocus._said = (t, d) => !!window.WandRoomPage && WandRoomPage.on && !(state.
 && (['Wand', 'Decke', 'Boden'].includes(d.word) || (d.word === 'Schräge' && d.dir === 'o')) && (!t.dirs || d.dir === 'l');
 WandFocus.view = function (p) {
 const w = document.getElementById('svg-wrapper'), i = WandFocus.insets();
-const W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom, fit = computeFitView();
+const menu = window.WandSchnell && WandSchnell.room && w.clientHeight - i.top - i.bottom > 320 ? WandSchnell.room() : 0;      // the menu at the thing stands above it, on a computer
+const W = w.clientWidth - i.left - i.right, H = w.clientHeight - i.top - i.bottom - menu, fit = computeFitView();
 const air = Math.max(60, Math.min(84, H - 100));      // room for the figures above and below; on a low band the picture comes first (audit of 84e0af2, LAY-7)
 const s = Math.max(fit.pxPerCm, Math.min((W - (W < 480 ? 150 : 240)) / p.width, (H - air) / p.height, fit.pxPerCm * 8));
-return { pxPerCm: fit.pxPerCm, zoom: s / fit.pxPerCm, panX: i.left + Math.max(0, (W - p.width * s) / 2) - p.x * s, panY: i.top + Math.max(0, (H - p.height * s) / 2) - p.y * s, userAdjusted: true };
+return { pxPerCm: fit.pxPerCm, zoom: s / fit.pxPerCm, panX: i.left + Math.max(0, (W - p.width * s) / 2) - p.x * s, panY: i.top + menu + Math.max(0, (H - p.height * s) / 2) - p.y * s, userAdjusted: true };
 };
 WandFocus.start = function () {
 const t = WandFocus.thing();

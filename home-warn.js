@@ -116,11 +116,17 @@ return `<li>${go ? `<button type="button" class="warn-row" data-warn-go="${escHt
 const part = (title, some) => (some.length ? `<h3>${title}</h3><ul>${some.map(row).join('')}</ul>` : ''), box = page.querySelector('.warn-list'), top = box.scrollTop;
 const st = n ? {} : WandReady.status(), ready = st.ready === true, stay = page._then && open.length, lead = stay && !n ? 'Offenes zeigt dir „Hängen“ nochmals.' : n === 1 ? 'Noch 1 Punkt offen' : n ? `Noch ${n} Punkte offen` : ready ? `Alles gemessen: ${st.holes === 1 ? '1 Loch' : `${st.holes} Löcher`}.` : page._then ? 'Alles geklärt' : 'Alles geklärt. Jetzt fehlen noch Masse.';
 const hang = WandPlan.canHang() ? '<button type="button" class="btn btn-secondary" data-warn-print>Plan drucken</button><button type="button" class="btn btn-primary" data-warn-hang>Jetzt aufhängen</button>' : '<button type="button" class="btn btn-primary" data-warn-print>Plan drucken</button>';
-box.innerHTML = `${part('So geht der Plan noch nicht', open.filter(p => p.stop)) + part('Ist das so gewollt?', open.filter(p => !p.stop)) + part('So gelassen', list.filter(p => p.ok))}
+const none = page._tile && !open.length, todo = none ? WandWarn._unmeasured() : null;
+box.innerHTML = `${none ? `<p class="warn-lead" role="status">${todo ? 'Kein Punkt ist offen, nur gemessen ist noch nicht alles.' : 'Nichts ist offen.'}</p>${todo ? '<button type="button" class="hf-row" data-warn-measure><span>Jetzt messen</span></button>' : ''}` : ''}${part('So geht der Plan noch nicht', open.filter(p => p.stop)) + part('Ist das so gewollt?', open.filter(p => !p.stop)) + part('So gelassen', list.filter(p => p.ok))}
     ${WandWarn._note ? `<p class="warn-note is-stop"><b>${escHtml(WandWarn._note)}</b></p>` : ''}<p class="warn-note">Geprüft ist nur, was du eingetragen hast. Vor dem Bohren hilft ein Ortungsgerät.</p>`;
-page.querySelector('footer').innerHTML = `<p role="status">${lead}</p>${n ? '' : page._then ? '<button type="button" class="btn btn-primary" data-warn-then>Weiter</button>' : ready ? hang : ''}`;
+page.querySelector('footer').innerHTML = `${none ? '' : `<p role="status">${lead}</p>`}${n ? '' : page._then ? '<button type="button" class="btn btn-primary" data-warn-then>Weiter</button>' : ready ? hang : ''}`;
 page.toggleAttribute('data-open', !page.querySelector('footer button'));      // nothing to press yet: the points say it themselves
 box.scrollTop = top;
+};
+WandWarn._unmeasured = function () {
+const todo = state.frames.filter(f => !WandExport.hangs(f, state)), rail = !!window.WandRail && WandRail.isRail(state);
+if (!todo.length || rail) return null;
+return todo.some(f => WandHang.assumed(f) || !['measured', 'standing'].includes(WandHardware.frameStatus(f))) ? 'pictures' : WandReady.widthSure(state) ? null : 'width';
 };
 WandWarn.accept = function (p, yes) {
 const all = { ...state.wall.accepted }, own = `|${state.activeVariantId || ''}|`, now = new Set((WandWarn._list || []).flatMap(q => q.marks.map(m => m.key)));
@@ -130,10 +136,10 @@ if (Object.keys(all).length) state.wall.accepted = all; else delete state.wall.a
 saveToHistory();
 refreshUI();
 };
-WandWarn.open = function (then, back = null) {
+WandWarn.open = function (then, back = null, tile = false) {
 if (!WandWarn._list) return false;
-const page = document.createElement('section'), title = !WandWarn.open_().length ? 'Plan abschliessen' : then ? 'Vor dem Bohren klären' : 'Offen';
-page.id = 'warn-page'; page.setAttribute('aria-labelledby', 'blatt-title'); page._then = typeof then === 'function' ? then : null;
+const page = document.createElement('section'), title = tile ? 'Offen' : !WandWarn.open_().length ? 'Plan abschliessen' : then ? 'Vor dem Bohren klären' : 'Offen';
+page.id = 'warn-page'; page.setAttribute('aria-labelledby', 'blatt-title'); page._then = typeof then === 'function' ? then : null; page._tile = tile;
 page.innerHTML = '<div class="warn-list"></div><footer></footer>';
 let on = false;
 const gone = () => { page.remove(); if (page._then) page._then(on); page.dispatchEvent(new Event('close')); };
@@ -144,6 +150,7 @@ page.addEventListener('click', e => {
 const b = e.target.closest('button'), d = b ? b.dataset : {}, list = WandWarn._list || [];
 if (d.warnGo) { leave(() => WandWarn.go(d.warnGo)); return; }
 if ('warnThen' in d) { on = true; if (back) back(); else WandBlatt.rest(); return; }
+if ('warnMeasure' in d) { const what = WandWarn._unmeasured(); leave(() => (what === 'width' ? WandWays.width() : WandWays.measure())); return; }
 if ('warnHang' in d) { leave(() => WandHangMode.enter(null)); return; }
 if ('warnPrint' in d) { WandExport.openExportModal(); return; }
 if (d.warnAsk) { page._sure = list[d.warnAsk].text; WandWarn._fill(); page.querySelector('[data-warn-no]').focus({ preventScroll: true }); page.querySelector('.warn-sure').scrollIntoView({ block: 'nearest' }); return; }
@@ -157,7 +164,7 @@ WandWarn._fill();
 return true;
 };
 WandWarn.tile = function () {
-const go = () => { WandWarn.check(); WandWarn.open(); };
+const go = () => { WandWarn.check(); WandWarn.open(null, null, true); };
 if (WandExport.ready) go(); else WandExport.load().then(() => { if (WandBlatt.route() === 'haengen' && WandBlatt.level() === 'tiles') go(); }, () => showRuleToast(WandExport.LATER_FAILED));
 };
 WandWarn.gate = function (back) {

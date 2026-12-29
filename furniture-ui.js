@@ -7,6 +7,26 @@ const _fuHome = () => document.documentElement.dataset.app === 'home';      // n
 const _fuOffers = id => !_fuHome() || (id !== 'treppe' && !WandZones.BUILT_IN_MODELS.includes(id));
 const _fuCategory = () => (WandFurnitureUI._category && _fuOffers(WandFurnitureUI._category) ? WandFurnitureUI._category : _fuHome() ? 'sofa' : WandFurniture.MODEL_IDS[0]);
 WandFurnitureUI._colour = {};      // chosen colour of the bare form, per category
+WandFurnitureUI.KINDS = ['sofa', 'sideboard', 'kommode', 'esstisch', 'schreibtisch', 'beistelltisch', 'stuhl', 'sessel', 'regal', 'tv-bank', 'tv', 'wandregal', 'bett', 'spiegel', 'pflanze', 'stehlampe', 'wandlampe', 'garderobe'];
+WandFurnitureUI._view = 'arten';   // Zuhause: 'arten' | 'modelle' | 'ikea'
+WandFurnitureUI.fresh = () => { WandFurnitureUI._view = 'arten'; };
+const _fuProducts = id => WandFurnitureUI.items().some(x => x.model === id);
+WandFurnitureUI.show = function (view, kind) {
+const was = WandFurnitureUI._view;
+if (kind) WandFurnitureUI._category = kind;
+if (view === 'ikea' && !_fuProducts(_fuCategory())) WandFurnitureUI._category = 'sofa';
+WandFurnitureUI._view = view;
+WandFurnitureUI._render();
+if (view === 'arten') { WandSeiten.part('furniture-overlay'); document.querySelector(`#furniture-kinds [data-furniture-view="${was}"]`)?.focus(); }
+else WandSeiten.part('furniture-overlay', view === 'ikea' ? 'IKEA-Möbel' : 'Modelle', () => WandFurnitureUI.show('arten'));
+};
+function _fuKinds() {
+const box = document.getElementById('furniture-kinds'), all = WandFurniture.MODEL_IDS.filter(id => _fuOffers(id) && id !== 'bilderleiste'), ids = [...WandFurnitureUI.KINDS.filter(id => all.includes(id)), ...all.filter(id => !WandFurnitureUI.KINDS.includes(id))];
+const row = (attrs, text, more = '') => `<button type="button" class="hf-row" ${attrs}><span>${text}</span>${more}</button>`;
+const html = `<div class="fu-kinds" role="group" aria-label="Möbel">${ids.map(id => { const m = WandFurniture.MODELS[id]; return `<button type="button" class="fu-kind" data-kind-add="${id}">${_fuDrawing(id, m.w, m.h, null, WandFurnitureUI._colour[id] || m.color, m)}<span>${escHtml(m.label)}</span></button>`; }).join('')}</div>
+    <div class="pl-rows">${row('data-furniture-view="modelle"', 'Modelle und Farben')}${row('data-furniture-view="modelle" data-kind="tv"', 'Fernseher nach Zoll')}${row('data-furniture-view="ikea"', 'IKEA-Möbel')}${row('data-kind-add="bilderleiste"', 'Bilderleiste')}${row('id="btn-furniture-room"', 'Fenster und Türen', '<small>Messen</small>')}</div>`;
+if (box._html !== html) box.innerHTML = box._html = html;
+}
 WandFurnitureUI.colourButtons = function (model, current) {
 const list = WandFurniture.coloursFor(model);
 if (!list.length) return '';
@@ -44,8 +64,13 @@ return z;
 WandFurnitureUI._render = function () {
 const kind = document.getElementById('furniture-kind'), list = document.getElementById('furniture-list');
 if (!kind || !list) return;
-const cat = _fuCategory();
-kind.innerHTML = WandFurniture.MODEL_IDS.filter(_fuOffers).map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')
+const view = _fuHome() ? WandFurnitureUI._view : null, cat = _fuCategory();
+if (view) {
+document.getElementById('furniture-overlay').dataset.view = view;
+_fuKinds();
+if (view === 'arten') { list.innerHTML = ''; return; }
+}
+kind.innerHTML = WandFurniture.MODEL_IDS.filter(id => _fuOffers(id) && (view !== 'ikea' || _fuProducts(id))).map(id => `<option value="${id}">${escHtml(WandFurniture.MODELS[id].label)}</option>`).join('')
 + (window.WandStairs && _fuOffers('treppe') ? '<option value="treppe">Treppe</option>' : '');
 kind.value = cat;
 if (cat === 'treppe') {                                                  // stairs-ui.js: four figures and the handrail
@@ -80,14 +105,17 @@ escHtml(name || def.label), '',
 `${_fuNum(def.w)} × ${_fuNum(def.h)} cm, ${_fuNum(def.d)} cm tief`, pic(def.w, def.h, { design: id, ...(cat === 'wandregal' && id === 'versetzt' ? { boards: 3 } : {}) }, own),
 `data-model="${cat}"${id ? ` data-design="${id}"` : ''}`, '')).join('');
 document.getElementById('furniture-palette').innerHTML = WandFurnitureUI.colourButtons(cat, own);
-list.innerHTML = screens + own3
-+ (!items.length ? '' : `<li class="furniture-more"><details${WandFurnitureUI._ikea ? ' open' : ''}><summary>Masse von IKEA-Möbeln übernehmen</summary><ul class="ikea-list">${items.map(it => card(
+const products = () => items.map(it => card(
 `${escHtml(it.series)} <span class="ikea-colour">${escHtml(it.colour || '')}</span>`,
 `${escHtml(it.name)}`,
 `Breite ${_fuNum(it.width)} · Tiefe ${_fuNum(it.depth)} · Höhe ${_fuNum(it.height)} cm · ${it.note ? escHtml(it.note) + ' · ' : ''}Art.-Nr. ${escHtml(it.article)} · `,
 pic(it.width, it.height, it.params, it.colourHex || def.color), `data-item-id="${escHtml(it.id)}"`,
-`<a href="${escHtml(it.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>`)).join('')}</ul>
-      <p class="ikea-note">Masse von den IKEA-Produktseiten, Stand ${escHtml((WandIkeaFurniture.retrieved || '').split('-').reverse().join('.'))}. Diese App steht in keiner Verbindung zu IKEA.</p></details></li>`);
+`<a href="${escHtml(it.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>`)).join('');
+const source = () => `<p class="ikea-note">Masse von den IKEA-Produktseiten, Stand ${escHtml((WandIkeaFurniture.retrieved || '').split('-').reverse().join('.'))}. Diese App steht in keiner Verbindung zu IKEA.</p>`;
+if (view) { list.innerHTML = view === 'ikea' ? `${products()}<li class="furniture-more">${source()}</li>` : screens + own3; return; }
+list.innerHTML = screens + own3
++ (!items.length ? '' : `<li class="furniture-more"><details${WandFurnitureUI._ikea ? ' open' : ''}><summary>Masse von IKEA-Möbeln übernehmen</summary><ul class="ikea-list">${products()}</ul>
+      ${source()}</details></li>`);
 };
 WandFurnitureUI.open = function () {
 const ov = document.getElementById('furniture-overlay');
@@ -118,12 +146,21 @@ const btn = document.getElementById('btn-furniture-library');
 if (!btn) return;
 btn.addEventListener('click', () => WandFurnitureUI.open());
 document.getElementById('btn-furniture-close').addEventListener('click', () => WandFurnitureUI.close());
-if (_fuHome()) {                                                          // what is built in is not furniture: the way to where it is
-const p = document.createElement('p');
-p.className = 'furniture-room';
-p.innerHTML = '<span>Fenster, Türen und Heizkörper findest du unter „Messen“.</span><button type="button" class="btn btn-secondary" id="btn-furniture-room">Messen öffnen</button>';
-document.querySelector('#furniture-overlay .dialog-filters').before(p);
-p.lastElementChild.addEventListener('click', () => { WandFurnitureUI.close(); WandRoomPage.enter('ein'); });
+const placed = z => {
+const at = `„${z.label}“ ${WandFurniture.MODELS[z.furniture.model].hang ? 'hängt' : 'steht'} an der Wand.`;
+WandFurnitureUI.close();
+if (_fuHome()) WandImagePool.showUndoToast(at, () => undo(), 6000); else showRuleToast(`${at} Grösse, Platz und Farbe sind links anpassbar.`);
+};
+if (_fuHome()) {
+const box = document.createElement('div');
+box.id = 'furniture-kinds';
+document.querySelector('#furniture-overlay .dialog-filters').before(box);
+box.addEventListener('click', e => {
+const add = e.target.closest('[data-kind-add]'), part = e.target.closest('[data-furniture-view]');
+if (add) { const z = WandFurnitureUI.add(null, add.dataset.kindAdd, null, WandFurnitureUI._colour[add.dataset.kindAdd]); if (z) placed(z); }
+else if (part) WandFurnitureUI.show(part.dataset.furnitureView, part.dataset.kind);
+else if (e.target.closest('#btn-furniture-room')) { WandFurnitureUI.close(); WandRoomPage.enter('ein'); }      // what is built in is not furniture: the way to where it is
+});
 }
 document.getElementById('furniture-kind').addEventListener('change', e => { WandFurnitureUI._category = e.target.value; WandFurnitureUI._render(); });
 document.getElementById('furniture-list').addEventListener('click', e => { if (e.target.closest('#btn-stairs-add')) { WandFurnitureUI.close(); WandStairs.add(); } });
@@ -140,8 +177,6 @@ const li = e.target.closest('.furniture-item');
 if (!li || !e.target.closest('[data-action="add"]')) return;
 const z = WandFurnitureUI.add(li.dataset.itemId || null, li.dataset.model || null, Number(li.dataset.inch) || null,
 WandFurnitureUI._colour[li.dataset.model], li.dataset.design);
-if (!z) return;
-WandFurnitureUI.close();
-showRuleToast(`„${z.label}“ ${WandFurniture.MODELS[z.furniture.model].hang ? 'hängt' : 'steht'} an der Wand. Grösse, Platz und Farbe sind ${window.WandHome && WandHome.on() ? 'in der Karte' : 'links'} anpassbar.`);
+if (z) placed(z);
 });
 })();

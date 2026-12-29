@@ -3,11 +3,10 @@ WandIdeas.TABS = [['ideen', 'Ideen'], ['vorlagen', 'Vorlagen']];
 WandIdeas.tab = 'ideen';
 const _wiUp = () => !WandFull.sideways();
 const _wiEl = id => document.getElementById(id);
-let _wiCountBox = null;                                         // "− 5 +", the one node for both of its places
-WandIdeas.html = () => WandIdeas.TABS.map(([id, word]) => `<div class="hs-part" id="hs-part-${id}">${id === 'ideen' ? '' : `<div class="hs-part-head"><h3 id="hs-part-title-${id}">${word}</h3></div>`}<div class="hs-strip" id="hs-strip-${id}"></div></div>`).join('');
+const _wiStep = (id, word, less, more) => `<div class="pl-row" id="hs-${id}" role="group" aria-label="${word}"><span>${word}</span><div class="pl-step"><button type="button" id="hs-${id === 'count' ? '' : `${id}-`}less" data-step="${id}:-1" aria-label="${less}">${WandIcons.svg('minus', 18)}</button><output></output><button type="button" id="hs-${id === 'count' ? '' : `${id}-`}more" data-step="${id}:1" aria-label="${more}">${WandIcons.svg('plus', 18)}</button></div></div>`;
+WandIdeas.html = () => WandIdeas.TABS.map(([id, word]) => `<div class="hs-part" id="hs-part-${id}">${id === 'ideen' ? '' : `<div class="hs-part-head"><h3 id="hs-part-title-${id}">${word}</h3></div>`}${id === 'ideen' ? '' : '<div class="hs-mode" id="hs-mode"></div>'}<div class="hs-strip" id="hs-strip-${id}"></div>${id === 'ideen' ? '' : `<div class="pl-rows">${_wiStep('count', 'Bilder', 'Weniger Bilder', 'Mehr Bilder')}${_wiStep('gap', 'Abstand', 'Kleinerer Abstand', 'Grösserer Abstand')}<div class="pl-where" id="hs-where" role="group" aria-label="Wo"></div><div id="hs-ways"></div></div>`}</div>`).join('');
 WandIdeas.open = () => WandHome._sheet === 'ideas' && WandHome.view() === 'start';
 WandIdeas.head = function (on) {
-if (_wiCountBox) _wiEl('hs-side').append(_wiCountBox);        // on its side it stands in the body and would go with it
 _wiEl('hs-tabs').hidden = _wiEl('hs-side').hidden = !on;
 WandIdeas._seen = null;
 };
@@ -79,8 +78,7 @@ _wiEl('hs-tabs').hidden = !up || alone;
 _wiEl('hs-compare').hidden = !many || ((up || alone) && WandIdeas.tab !== 'ideen');
 if (!(up || alone) || WandIdeas.tab === 'ideen') _wiFill(_wiEl('hs-strip-ideen'), _wiIdeas());
 const t = WandTemplatesUI.cards();
-_wiCount(t, up || alone);
-if (!up || WandIdeas.tab === 'vorlagen') _wiFill(_wiEl('hs-strip-vorlagen'), WandIdeas.own() ? _wiArranged() : _wiTemplates(t));
+if (!up || WandIdeas.tab === 'vorlagen') { _wiFill(_wiEl('hs-strip-vorlagen'), WandIdeas.own() ? _wiArranged() : _wiTemplates(t)); _wiRows(t); }
 _wiReveal();
 _wiLoad();
 };
@@ -136,39 +134,42 @@ renameVariant(id, typed || `Idee ${n}`);
 }
 WandIdeas.own = () => !WandIdeas._empty && WandArrange.cards().length > 0;
 function _wiArranged() {
-const last = WandArrange.fresh() && WandArrange._last.id, places = WandArrange.places(), over = places.length > 1 && (WandArrange.place || places[0]) === 'over';
+const last = WandArrange.fresh() && WandArrange._last.id;
 return WandArrange.cards().map((c, i) => {
 const at = c.boxes && new Map(c.boxes.map(b => [b.id, b])), layout = at && { frames: state.frames.map(f => (at.has(f.id) ? { ...f, x: at.get(f.id).x, y: at.get(f.id).y } : f)) };
 return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? variantLookSvg(layout, `hs-own-${i}`, 124) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
 attrs: `data-arrange="${c.id}" data-insight="arrange-card" aria-label="${escHtml(`${c.name}${at ? '' : ', zu wenig Platz'}`)}"${at ? '' : ' aria-disabled="true"'}` });
-}).concat(places.length > 1 ? _wiCard({ key: '+place', cls: ' is-new', name: over ? 'Auf freier Wand' : 'Über dem Möbel', look: WandIcons.svg(over ? 'plan' : 'furniture', 24), attrs: `data-arrange-place="${over ? 'wall' : 'over'}"` }) : [],
-_wiCard({ key: '+empty', cls: ' is-new', name: 'Leere Rahmen', look: WandIcons.svg('plus', 24), attrs: 'data-arrange-mode="empty"' }));
+});
 }
 function _wiTemplates(t) {
-const back = WandArrange.cards().length ? [_wiCard({ key: '+own', cls: ' is-new', name: 'Deine Bilder', look: WandIcons.svg('pictures', 24), attrs: 'data-arrange-mode="own"' })] : [];
-return back.concat(t.list.map(c => {
+return t.list.map(c => {
 const said = [c.name, c.full !== c.name ? c.full : '', c.locked ? 'mit Pass' : c.notes].filter(Boolean).join(', '), off = !c.locked && !c.fits;
 return _wiCard({ key: `tpl-${c.id}`, name: c.name, cls: c.locked ? ' is-locked' : off ? ' is-off' : '', look: c.look + (c.locked ? `<b class="hs-tick is-lock">${WandIcons.svg('lock', 12)}</b>` : ''),
 more: off ? `<small>${escHtml(c.why)}</small>` : '', attrs: `data-template="${escHtml(c.id)}" data-insight="template-card" title="${escHtml(c.full)}" aria-label="${escHtml(said)}"${off ? ' aria-disabled="true"' : ''}` });
-})).concat(_wiCard({ key: '+all', cls: ' is-new is-more', name: 'Mehr Möglichkeiten', look: WandIcons.svg('template', 24), attrs: 'id="hs-templates-all" data-home="templates-all"' }));
+});
 }
-function _wiCount(t, up) {
-const box = _wiCountBox, to = up ? _wiEl('hs-side') : document.querySelector('#hs-part-vorlagen .hs-part-head'), i = t.available.indexOf(t.count);
-if (box.parentElement !== to) to.append(box);
-box.hidden = up && WandIdeas.tab !== 'vorlagen';
-const own = WandIdeas.own(), say = box.querySelector('output'), n = own ? WandUnits.formatLength(WandArrange.gap, WandUnits.isImperial() ? 1 : 0) : String(t.count);
-if (say.textContent !== n) say.textContent = n;
-if (box._own !== own) {                                        // the same place: the gap between the own pictures, or the number of empty frames
-box._own = own;
-box.setAttribute('aria-label', own ? 'Abstand zwischen den Bildern' : 'Anzahl Bilder');
-_wiEl('hs-less').setAttribute('aria-label', own ? 'Kleinerer Abstand' : 'Weniger Bilder'); _wiEl('hs-more').setAttribute('aria-label', own ? 'Grösserer Abstand' : 'Mehr Bilder');
+function _wiPut(box, html) {
+if (box._html === html) return;
+const at = box.contains(document.activeElement) ? [...box.querySelectorAll('button')].indexOf(document.activeElement) : -1;
+box.innerHTML = box._html = html; box.hidden = !html;
+if (at >= 0) (box.querySelectorAll('button')[at] || box.querySelector('button'))?.focus({ preventScroll: true });
 }
-if (own) {
-const G = WandArrange.GAPS, k = G.indexOf(WandArrange.gap);
-_wiEl('hs-less').setAttribute('aria-disabled', String(k <= 0)); _wiEl('hs-more').setAttribute('aria-disabled', String(k >= G.length - 1));
-return;
-}
-_wiEl('hs-less').setAttribute('aria-disabled', String(i <= 0)); _wiEl('hs-more').setAttribute('aria-disabled', String(i >= t.available.length - 1));
+const _wiGaps = own => (own ? WandArrange.GAPS : [...new Set([0, ...WandArrange.GAPS, WandTemplatesUI._state.gap || 0])].sort((a, b) => a - b));
+function _wiRows(t) {
+const own = WandIdeas.own(), st = WandTemplatesUI._state, places = WandArrange.places(), G = _wiGaps(own), gap = own ? WandArrange.gap : st.gap || 0;
+_wiPut(_wiEl('hs-mode'), !WandArrange.cards().length ? '' : `<div class="hs-seg" role="group" aria-label="Womit">${[['own', 'Deine Bilder', own], ['empty', 'Leere Rahmen', !own]].map(([id, word, on]) => `<button type="button" data-arrange-mode="${id}" aria-pressed="${on}">${word}</button>`).join('')}</div>`);
+const step = (id, text, i, n) => {
+const box = _wiEl(`hs-${id}`), say = box.querySelector('output'), [less, more] = box.querySelectorAll('button');
+if (say.textContent !== text) say.textContent = text;
+less.setAttribute('aria-disabled', String(i <= 0)); more.setAttribute('aria-disabled', String(i >= n - 1));
+};
+_wiEl('hs-count').hidden = own;                                // the own ones are all arranged
+step('count', String(t.count), t.available.indexOf(t.count), t.available.length);
+step('gap', gap ? WandUnits.formatLength(gap, WandUnits.isImperial() || gap % 1 ? 1 : 0) : 'Auto', G.indexOf(gap), G.length);
+const chip = (attr, id, word, on) => `<button type="button" class="pl-chip" ${attr}="${escHtml(id)}" aria-pressed="${on}"><span>${escHtml(word)}</span></button>`, now = WandArrange.place && places.includes(WandArrange.place) ? WandArrange.place : places[0];
+const where = own ? places.map(p => ['data-arrange-place', p, p === 'over' ? 'Über dem Möbel' : 'Freie Wand', p === now]) : WandTemplatesUI.places().map(([p, word]) => ['data-template-place', p, word, p === t.place]);
+_wiPut(_wiEl('hs-where'), where.length < 2 ? '' : `<span>Wo</span><div>${where.map(q => chip(...q)).join('')}</div>`);
+_wiPut(_wiEl('hs-ways'), `${window.WandRoom && WandRoom.row(state, state.activeWallId) ? '<button type="button" class="hf-row" id="hs-band"><span>Über die Ecke</span></button>' : ''}<button type="button" class="hf-row" id="hs-templates-all" data-home="templates-all"><span>Alle Vorlagen</span></button>`);
 }
 WandIdeas.again = el => performance.now() - (WandIdeas._hung || -1e9) < 600 && !!(el && el.closest && el.closest('[data-template], [data-arrange]'));
 function _wiHang(id) {
@@ -185,9 +186,7 @@ const title = _wiEl('home-sheet-title'), tabs = document.createElement('div'), s
 tabs.id = 'hs-tabs'; tabs.className = 'hs-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Ideen und Vorlagen');
 tabs.innerHTML = WandIdeas.TABS.map(([id, word]) => `<button type="button" role="tab" id="hs-tab-${id}" data-ideas-tab="${id}" aria-controls="hs-part-${id}">${word}</button>`).join('');
 side.id = 'hs-side'; side.className = 'hs-side';
-side.innerHTML = '<button type="button" id="hs-compare" data-home="compare">Vergleichen</button>'
-+ `<div id="hs-count" class="hs-count" role="group" aria-label="Anzahl Bilder"><button type="button" id="hs-less" aria-label="Weniger Bilder">${WandIcons.svg('minus', 18)}</button><output></output><button type="button" id="hs-more" aria-label="Mehr Bilder">${WandIcons.svg('plus', 18)}</button></div>`;
-_wiCountBox = side.querySelector('#hs-count');
+side.innerHTML = '<button type="button" id="hs-compare" data-home="compare">Vergleichen</button>';
 tabs.hidden = side.hidden = true;
 title.after(tabs, side);
 tabs.addEventListener('click', e => { const b = e.target.closest('[data-ideas-tab]'); if (b) WandIdeas.show(b.dataset.ideasTab, false, true); });
@@ -202,20 +201,28 @@ sheet.addEventListener('click', e => {
 const b = e.target.closest('[data-idea]');
 if (b && b.dataset.idea && b.dataset.idea !== state.activeVariantId) switchVariant(b.dataset.idea);
 if (e.target.closest('#hs-idea-more')) _wiMenu();
-const t = e.target.closest('[data-template]'), n = e.target.closest('#hs-less, #hs-more');
+const t = e.target.closest('[data-template]'), n = e.target.closest('[data-step]');
 if (t && !WandIdeas.again(t)) _wiHang(t.dataset.template);
 const a = e.target.closest('[data-arrange]'), mode = e.target.closest('[data-arrange-mode]'), place = e.target.closest('[data-arrange-place]');
 if (a && !WandIdeas.again(a)) { if (WandArrange.apply(a.dataset.arrange)) WandIdeas._hung = performance.now(); WandIdeas.draw(); }
+const at = e.target.closest('[data-template-place]');
+if (at) { WandTemplatesUI._state.where = at.dataset.templatePlace; WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
+if (e.target.closest('#hs-band')) _wiEl('btn-tpl-band').click();
 if (place) { WandArrange.set('place', place.dataset.arrangePlace); WandIdeas.draw(); }
 if (mode) { WandIdeas._empty = mode.dataset.arrangeMode === 'empty'; WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
-if (n && WandIdeas.own()) { const G = WandArrange.GAPS, to = G[G.indexOf(WandArrange.gap) + (n.id === 'hs-more' ? 1 : -1)]; if (to) { WandArrange.set('gap', to); WandIdeas.draw(); } }
-else if (n && WandTemplatesUI.step(n.id === 'hs-more' ? 1 : -1)) { WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
+if (!n || n.getAttribute('aria-disabled') === 'true') return;
+const [what, by] = n.dataset.step.split(':'), own = WandIdeas.own();
+if (what === 'gap') {
+const G = _wiGaps(own), to = G[G.indexOf(own ? WandArrange.gap : WandTemplatesUI._state.gap || 0) + Number(by)];
+if (own) WandArrange.set('gap', to); else WandTemplatesUI._state.gap = to || null;
+WandIdeas.draw();
+} else if (WandTemplatesUI.step(Number(by))) { WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
 });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.hs-idea-menu, [aria-haspopup="menu"]')) WandHome.dotsShut(); }, true);
 sheet.addEventListener('scroll', () => WandHome.dotsShut(), true); addEventListener('resize', () => WandHome.dotsShut());
 sheet.addEventListener('wheel', e => {
 const s = _wiUp() && e.target.closest('.hs-strip');
-if (!s || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || s.scrollWidth <= s.clientWidth) return;
+if (!s || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || s.scrollWidth <= s.clientWidth || (e.deltaY > 0 ? s.scrollLeft + s.clientWidth >= s.scrollWidth - 1 : s.scrollLeft <= 0)) return;      // at its end the page rolls
 e.preventDefault(); s.scrollLeft += e.deltaY;
 }, { passive: false });
 })();

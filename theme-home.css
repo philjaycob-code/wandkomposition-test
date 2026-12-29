@@ -142,10 +142,6 @@ html[data-app="home"] .hc-kind-canvas { border: 1.25px solid currentColor; borde
 /* What is left of the old panel (job 35): one part of it alone, opened from its place. */
 html[data-app="home"] body[data-home-view="settings"] .panel-left :is(#lt-tabs, #lt-search-wrap), html[data-app="home"] body[data-home-part="types"] .panel-left .panel-section:not(#section-types), html[data-app="home"] body[data-home-part="insight"] .panel-left .panel-section:not(:has(#insight-switch)) { display: none !important; }
 html[data-app="home"] #section-types #btn-ikea-catalog { display: none; }      /* it stands beside the way in here */
-html[data-app="home"] .hs-types, html[data-app="home"] .hs-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
-html[data-app="home"] .hs-types .hs-size { min-width: 0; padding: 0 12px; font-size: 14px; }
-html[data-app="home"] .hs-types .hs-size > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-html[data-app="home"] .hs-kinds .btn { min-width: 0; min-height: 48px; margin: 0; padding: 0 8px; justify-content: center; white-space: nowrap; }
 html[data-app="home"] .panel-section { padding: var(--s6) 18px; border-bottom-color: var(--hair); }
 html[data-app="home"] .canvas-area { border-radius: calc(22px * var(--ecke, 1)); background: var(--raised); }
 html[data-app="home"] .canvas-toolbar { display: none; }      /* no second row: 3D sits at the wall, the colour in "Dein Raum", the figures in "Mehr" */
@@ -275,7 +271,7 @@ html[data-app="home"] .furniture-palette { height: 42px; display: grid; align-it
 html[data-app="home"] .furniture-tabs { gap: 6px; margin-bottom: var(--s4); flex-shrink: 0; }
 html[data-app="home"] .furniture-tab { border: 0; background: var(--quiet); border-radius: calc(10px * var(--ecke, 1)); font-size: 13px; padding: 8px 13px; min-height: 34px; }
 html[data-app="home"] .furniture-tab:hover { background: var(--surface-hover); }
-html[data-app="home"] .furniture-tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--pick); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); font-weight: 500; }
+html[data-app="home"] .furniture-tab:is([aria-selected="true"], [aria-pressed="true"]) { background: var(--pick); color: var(--blue); box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
 html[data-app="home"] .motifs-bar { margin-bottom: var(--s4); }
 html[data-app="home"] .motif-grid { gap: var(--s6) var(--s4); }
 html[data-app="home"] .motif-card .btn { margin-top: auto; }
@@ -590,8 +586,6 @@ html[data-app="home"] #wall-svg .room-strip-bar { pointer-events: none; }      /
 html[data-app="home"] #wall-svg .room-seam:hover line { stroke: var(--blue); stroke-width: 2.5; }
 html[data-app="home"] #wall-svg :is(.zone-handle-nw, .zone-handle-se) { cursor: nwse-resize; }
 html[data-app="home"] #wall-svg :is(.zone-handle-ne, .zone-handle-sw) { cursor: nesw-resize; }
-html[data-app="home"] .furniture-room { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: 0 0 var(--s4); font-size: 15px; color: var(--ink); }
-html[data-app="home"] .furniture-room .btn { flex: none; min-height: 44px; white-space: nowrap; }
 html[data-app="home"] .inspector-empty-zone .iez-title { font-size: 24px; letter-spacing: -0.04em; line-height: 1.15; margin-bottom: var(--s4); }
 html[data-app="home"] .inspector-empty-zone .iez-swatch { display: none; }
 html[data-app="home"] .inspector-empty-zone .zone-grid :is(input, select) { min-height: 44px; }
@@ -1010,7 +1004,7 @@ html[data-app="home"] .look-tip[hidden] { display: none; }
   html[data-app="home"].is-hanging .app-body::after { display: none; }
 }
 @media (min-width: 1000px) and (orientation: landscape) { html[data-app="home"] .app-header { column-gap: 16px; } }
-@media (min-width: 1100px) and (orientation: landscape) and (pointer: fine) {
+@media (min-width: 1000px) and (orientation: landscape) and (pointer: fine) {
   html[data-app="home"] .header-actions > #btn-export-open { display: inline-flex !important; order: 9; height: 44px; min-height: 44px; margin-left: 8px; padding: 0 18px; border-radius: 22px; corner-shape: round; background: var(--fill); color: var(--on-fill); font-size: 15px; }
 }
 
@@ -1667,7 +1661,7 @@ html[data-app="home"] .hc-shape.is-wide { width: 26px; height: 18px; margin: 3px
 html[data-app="home"] .hc-field { display: grid; grid-template-rows: 16px minmax(56px, 1fr); gap: 4px; min-width: 0; }
 html[data-app="home"] :is(.hc-field > span, .hc-step label > span:first-child) { overflow: hidden; font-size: 13px; line-height: 16px; color: var(--text-muted); white-space: nowrap; }
 html[data-app="home"] .hc-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: 16px 56px; row-gap: 4px; min-width: 0; }
-html[data-app="home"] .hc-step::before { content: ""; grid-area: 2 / 1 / 3 / -1; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); box-shadow: inset 0 0 0 1px var(--border); }
+html[data-app="home"] .hc-step::before { content: ""; grid-area: 2 / 1 / 3 / -1; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); }      /* no line around it: its ground says "field", the ring says "here" */
 html[data-app="home"] .hc-step:focus-within::before { box-shadow: inset 0 0 0 2px var(--blue); }
 html[data-app="home"] .hc-step:has([aria-invalid="true"])::before { box-shadow: inset 0 0 0 2px var(--bad); }
 html[data-app="home"] .hc-grid:has(> #hc-size:not(:empty)) .hc-step:not(:focus-within)::before { outline: 1.5px dashed var(--text-muted); outline-offset: -1.5px; box-shadow: none; }      /* the size is only assumed */
@@ -1715,7 +1709,7 @@ html[data-app="home"] #home-card .hc-eye .hc-value { justify-self: stretch; widt
 html[data-app="home"] #hc-lines .hc-places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-app="home"] [data-sec="mitte"] > .hc-figures + .hc-eye { margin-top: 8px; }
 html[data-app="home"] .hc-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; font-size: 14px; color: var(--ink); }
-html[data-app="home"] :is(#home-card, .or-page) :is(.hc-eye, .hc-line) .hc-value { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); }
+html[data-app="home"] :is(#home-card, .or-page) :is(.hc-eye, .hc-line) .hc-value { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; padding: 0 12px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); }
 html[data-app="home"] :is(#home-card, .or-page) :is(.hc-eye, .hc-line) input { box-sizing: border-box; flex: 0 1 72px; width: 72px; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 500 16px/1 var(--font-ui); text-align: right; }
 html[data-app="home"] :is(#home-card, .or-page) :is(.hc-eye, .hc-line) .hc-value:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
 html[data-app="home"] .hc-ties { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -2086,7 +2080,7 @@ html[data-app="home"] #room-page { display: none; }
     --room-pick: #ffc93c;
     --room-word: #fff; --room-soft: #b9cbea; --room-line: #ffffff1c;
   }
-  html[data-app="home"] body[data-room] :is(.app-header, #home-dock, #room-page, #view-float, #blatt, .bl-all) {
+  html[data-app="home"] body[data-room] :is(.app-header, #home-dock, #room-page, #view-float, #blatt, #blatt-kopf, .bl-all) {
     color-scheme: dark; color: var(--room-word);
     --card: var(--room-desk); --desk: var(--room-desk); --foot: var(--room-desk); --sheet: var(--room-desk); --shell: var(--room-desk);
     --ink: var(--room-word); --text: var(--room-word); --text-muted: var(--room-soft); --secondary: var(--room-soft);
@@ -2829,7 +2823,7 @@ html[data-app="home"] #blatt { display: none; }
   html[data-app="home"] .bl-tile.has-open::after { content: ""; position: absolute; top: 10px; right: calc(50% - 20px); width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--warn-sign); }      /* a question about the hanger is open */
   html[data-app="home"] .bl-own { flex: 1; min-height: 0; margin: 0 -16px; padding: 0 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
   /* The sign back in the heads of the pages of today; without tiles to lead to it is not there. */
-  html[data-app="home"] body:not([data-bl-page]) .bl-back:not(#blatt *) { display: none; }
+  html[data-app="home"] body:not([data-bl-page]) .bl-back:not(#blatt *, #blatt-kopf *, .bl-head *) { display: none; }
   html[data-app="home"] .app-body > .panel-right > .bl-back { display: none; position: absolute; z-index: 5; top: 4px; left: 4px; margin: 0; }
   html[data-app="home"] body:is([data-home-bar="zone"], [data-home-many])[data-bl-page] .app-body > .panel-right > .bl-back { display: grid; }
   html[data-app="home"] .home-sheet-head .bl-back { margin-right: -6px; }
@@ -2869,7 +2863,7 @@ html[data-app="home"] body[data-home-many] .panel-right #frame-editor > .inspect
   html[data-app="home"] #blatt :is(h2, #hc-name) { font-size: 18px; }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
-  html[data-app="home"] .bl-page { left: auto; right: calc(var(--bar-w) + var(--edge-r)); top: calc(var(--header-h) + var(--edge-t)); bottom: 0; width: min(320px, 46vw); padding: 0 8px; border-radius: 0; box-shadow: none; animation-name: hf-fade; animation-duration: 160ms; }
+  html[data-app="home"] .bl-page { left: auto; right: calc(var(--bar-w) + var(--edge-r)); top: calc(var(--header-h) + var(--edge-t)); bottom: 0; width: min(320px, 46vw); padding: 0 8px; border-radius: 0; background: var(--card); box-shadow: none; animation-name: hf-fade; animation-duration: 160ms; }
   html[data-app="home"] #blatt { height: auto; padding: 0 16px; }
   html[data-app="home"] .bl-panes { flex: none; padding-bottom: 16px; }
   html[data-app="home"] .bl-tiles { height: auto; grid-auto-rows: 76px; }
@@ -2884,19 +2878,20 @@ html[data-app="home"] body[data-home-many] .panel-right #frame-editor > .inspect
 }
 
 /* ---------- The place in the header: its pages (job 107, home-ort.js) ---------- */
-html[data-app="home"] .or-page { --ideas-h: 200px; container-type: inline-size; padding: 0 0 16px; color: var(--ink); }      /* the cards leave room for the first row under them: it says that more is there */
-html[data-app="home"] .or-page > .hs-strip { height: auto; padding-bottom: 12px; }
+html[data-app="home"] .or-page { --ideas-h: 200px; container-type: inline-size; margin: 0 -8px; padding: 0 0 16px; color: var(--ink); }      /* 8 px wider on both sides, as the rows: the words stand under the title. The cards leave room for the first row under them: it says that more is there */
+html[data-app="home"] .or-page > .hs-strip { height: auto; margin: 0 -8px; padding-bottom: 12px; }
 html[data-app="home"] .or-page .studs-opt[aria-pressed="true"] { box-shadow: 0 0 14px -1px var(--glow); }      /* a soft glow, no line */
 html[data-app="home"] .or-page > .toolbar-menu { display: none; }
 html[data-app="home"] .or-page > #hc-lines { padding: 0 8px; }
-html[data-app="home"] .or-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; margin: 0 -8px; }
+html[data-app="home"] .or-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; margin: 0; }
 @container (min-width: 324px) { html[data-app="home"] .or-dots { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 html[data-app="home"] .or-dot { display: grid; place-items: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; cursor: pointer; touch-action: manipulation; }
 html[data-app="home"] .or-dot i { width: 36px; height: 36px; border-radius: 50%; corner-shape: round; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 html[data-app="home"] .or-dot[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
 html[data-app="home"] .or-dot:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 html[data-app="home"] .or-colour { margin: 8px 8px 0; }
-html[data-app="home"] .or-body { padding: 0 8px; }
+html[data-app="home"] .or-body { padding: 0; }
+html[data-app="home"] .or-body > .hc-line { padding: 0 8px; }
 html[data-app="home"] .or-page .hf-row[data-danger] { color: var(--bad); }
 html[data-app="home"] .or-page .home-saved { margin: 0; padding: 4px 8px 8px; }
 html[data-app="home"] .or-page .home-tone { padding: 4px 8px 8px; }
@@ -3000,18 +2995,11 @@ html[data-app="home"] .bl-window :is(.ikea-note, .dialog-more) { margin: 12px 0 
 html[data-app="home"] .bl-window .furniture-palette { height: auto; min-height: 44px; }
 html[data-app="home"] .bl-window .furniture-palette .furniture-colours { flex-wrap: nowrap; justify-content: space-between; }
 html[data-app="home"] .bl-window .furniture-palette .furniture-colour { flex: 0 1 44px; width: auto; min-width: 0; height: 44px; }
-html[data-app="home"] .bl-window .furniture-item { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; }
-html[data-app="home"] .bl-window .furniture-item > .btn { grid-column: auto; }
 html[data-app="home"] .bl-window .furniture-pic { width: 76px; height: 50px; }
-html[data-app="home"] .bl-window .furniture-room { order: 1; margin: 12px 0 0; font-size: 14px; }
 html[data-app="home"] .bl-window #furniture-note { order: 2; }
 /* museum: the picture itself is what one taps */
 html[data-app="home"] .bl-window .furniture-tabs { position: sticky; z-index: 3; top: 0; flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; background: var(--desk); }
 html[data-app="home"] .bl-window .furniture-tab { flex: none; }
-html[data-app="home"] .bl-window .motifs-bar > .btn { flex: none; }
-html[data-app="home"] .bl-window .motifs-bar { min-height: 44px; margin: 0 0 6px; font-size: 13px; line-height: 1.3; }
-html[data-app="home"] .bl-window .motifs-bar:has(> .btn:disabled) { order: 1; margin: 12px 0 0; }
-html[data-app="home"] .bl-window .motifs-bar > .btn:disabled { display: none; }
 html[data-app="home"] .bl-window .ikea-note { order: 2; }
 html[data-app="home"] .bl-window .motif-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 12px; }
 html[data-app="home"] .bl-window .motif-card { position: relative; gap: 2px; }
@@ -3161,7 +3149,7 @@ html[data-app="home"] #blatt .export-modal[data-view="more"] .export-actions .bt
 
 /* ---------- Pages for what were windows: all projects, own frames, the Pass, two rules (job 107, home-ort.js, home-rule.js) ---------- */
 html[data-app="home"] #ort-alle { padding: 0; }
-html[data-app="home"] .or-page > .pm-list { max-height: none; margin: 0; padding: 0; overflow: visible; }
+html[data-app="home"] .or-page > .pm-list { max-height: none; margin: 0; padding: 0 8px; overflow: visible; }
 html[data-app="home"] .or-page .pm-item { flex-wrap: wrap; gap: 12px; margin: 0 0 12px; padding: 12px; border: 0; cursor: default; }
 html[data-app="home"] .or-page .pm-item-current { box-shadow: 0 0 14px -1px var(--glow); background: var(--pick); }      /* a soft glow, no line */
 html[data-app="home"] .or-page .pm-item-info { flex: 1; min-width: 0; }
@@ -3175,7 +3163,7 @@ html[data-app="home"] #ort-typ > .or-body { order: 2; }
 html[data-app="home"] #ort-typ > .type-editor { margin: 0; padding: 0 8px; border: 0; background: none; }
 html[data-app="home"] #ort-typ .form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 12px; }
 html[data-app="home"] #ort-typ .form-grid > label { color: var(--ink); font-size: 15px; line-height: 1.25; white-space: normal; }
-html[data-app="home"] #ort-typ .form-grid > :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 16px/1.2 var(--font-ui); }
+html[data-app="home"] #ort-typ .form-grid > :is(input, select) { box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 12px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 16px/1.2 var(--font-ui); }
 html[data-app="home"] #ort-typ .toggle-label { min-height: 44px; font-size: 15px; white-space: normal; }
 html[data-app="home"] #ort-typ .mount-row :is(input, button) { min-width: 44px; min-height: 44px; font-size: 16px; }
 html[data-app="home"] #ort-typ .fte-mounts-section > button { min-height: 44px; font-size: 15px; }
@@ -3229,3 +3217,180 @@ html[data-app="home"] .hs-find input::placeholder { color: var(--text-muted); op
 html[data-app="home"] .image-strip-empty p { margin: 0 0 12px; overflow-wrap: anywhere; }
 html[data-app="home"] .image-strip-empty .btn { min-height: 44px; }
 html[data-app="home"] body:has(#blatt:not([hidden]) .bl-own:not([hidden]) .rg-page) #home-ready { visibility: hidden; }      /* two rules that do not go together: that question first, the card waits (its size stays, so it stands right afterwards) */
+
+/* ---------- The pages of "Neu an die Wand" (job 107): furniture, frames, templates, museum ---------- */
+/* What follows stands in rows with a fine line between them. */
+html[data-app="home"] .pl-rows { display: block; --rule: color-mix(in srgb, var(--ink) 12%, transparent); margin: 12px 0 0; }
+html[data-app="home"] .pl-rows :is(.hf-row, .pl-row, .pl-where):not([hidden]) { min-height: 50px; border-top: 1px solid var(--rule); border-radius: 0; background-size: 0 0; }      /* its own line, over the whole width: not the one a list row draws as well */
+html[data-app="home"] .pl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 0 8px; font-size: 16px; letter-spacing: -0.02em; }
+html[data-app="home"] :is(.pl-row, .pl-where, .hs-mode)[hidden] { display: none; }
+html[data-app="home"] .pl-step { display: flex; flex: none; align-items: center; border-radius: calc(13px * var(--ecke, 1)); background: var(--quiet); }
+html[data-app="home"] .pl-step button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: calc(13px * var(--ecke, 1)); background: none; color: var(--blue); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .pl-step button[aria-disabled="true"] { color: var(--faint); cursor: default; }
+html[data-app="home"] .pl-step output { min-width: 52px; text-align: center; font: 500 15px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-app="home"] .pl-where { padding: 12px 0 12px 8px; }
+html[data-app="home"] .pl-where > span { display: block; margin-bottom: 8px; font-size: 16px; letter-spacing: -0.02em; }
+html[data-app="home"] .pl-where > div { display: flex; flex-wrap: wrap; gap: 8px; margin-left: -8px; }
+html[data-app="home"] .pl-chip { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 14px/1.3 var(--font-ui); letter-spacing: -0.01em; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .pl-chip span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-app="home"] .pl-chip[aria-pressed="true"] { background: var(--pick); color: var(--blue); font-weight: 500; box-shadow: 0 0 14px -1px var(--glow); }
+html[data-app="home"] :is(.pl-step button, .pl-chip, .fu-kind):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+@media (hover: hover) { html[data-app="home"] :is(.pl-chip:not([aria-pressed="true"]), .fu-kind):hover { background: var(--surface-hover); } }
+
+/* Furniture: the kinds, then its parts */
+html[data-app="home"] .fu-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html[data-app="home"] .fu-kind { display: grid; align-content: center; justify-items: center; gap: 6px; box-sizing: border-box; min-width: 0; height: 78px; margin: 0; padding: 0 4px; border: 0; border-radius: calc(16px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 13px/1.2 var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+html[data-app="home"] .bl-window .fu-kind .furniture-pic { width: 58px; height: 38px; border-radius: 0; background: none; }
+html[data-app="home"] #furniture-overlay[data-view="arten"] :is(.dialog-filters, #furniture-list, #furniture-note), html[data-app="home"] #furniture-overlay:not([data-view="arten"]) #furniture-kinds, html[data-app="home"] #furniture-overlay[data-view="ikea"] :is(.furniture-palette, #furniture-note) { display: none; }
+html[data-app="home"] .bl-window .furniture-item { grid-template-columns: 76px minmax(0, 1fr); gap: 6px 12px; }
+html[data-app="home"] .bl-window .furniture-item > .furniture-pic { grid-row: 1 / 3; align-self: start; }
+html[data-app="home"] .bl-window .furniture-item > .btn { grid-column: 2; justify-self: start; }
+html[data-app="home"] .bl-window .furniture-more .ikea-note { margin: 4px 0 0; }
+
+/* Frames, posters, canvases: each size in its true proportion */
+html[data-app="home"] .hs-sizes.is-looks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
+html[data-app="home"] .is-looks .hs-size { display: grid; grid-template-rows: 54px auto; place-items: end center; gap: 8px; min-width: 0; height: 88px; margin: 0; padding: 0 2px 4px; background: none; font: 400 14px/1.2 var(--font-ui); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+html[data-app="home"] .is-looks .hs-size > i { box-sizing: border-box; background: var(--raised); border: 3px solid var(--ink); }
+html[data-app="home"] .is-looks[data-look="poster"] .hs-size > i { border: 0; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent), 0 3px 6px -2px color-mix(in srgb, var(--ink) 40%, transparent); }
+html[data-app="home"] .is-looks[data-look="canvas"] .hs-size > i { border: 0; background: var(--quiet); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent), 4px 4px 0 -1px color-mix(in srgb, var(--ink) 45%, transparent); }
+html[data-app="home"] .is-looks .hs-size > i.is-own { display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: calc(13px * var(--ecke, 1)); background: var(--quiet); box-shadow: none; color: var(--blue); }
+html[data-app="home"] .is-looks .hs-size > span { display: block; box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-app="home"] .is-looks .hs-size[aria-expanded="true"] { background: none; box-shadow: none; color: var(--blue); font-weight: 500; }
+html[data-app="home"] .is-looks .hs-size[aria-expanded="true"] > i { background: var(--pick); box-shadow: 0 0 14px -1px var(--glow); }
+@media (hover: hover) { html[data-app="home"] .is-looks .hs-size:hover { color: var(--blue); } html[data-app="home"] .is-looks .hs-size:hover > i.is-own { background: var(--surface-hover); } }
+html[data-app="home"] .hs-types.is-looks { margin-top: 12px; }
+
+/* Templates: the cards small enough that the rows below them are seen */
+html[data-app="home"] #hs-part-vorlagen { --ideas-h: 184px; }
+html[data-app="home"] #hs-part-vorlagen .hs-mode { padding: 6px 16px 0; }
+html[data-app="home"] #hs-part-vorlagen .hs-mode .hs-seg { margin: 0; }
+html[data-app="home"] #hs-part-vorlagen .hs-strip { height: auto; padding-block: 8px; }
+html[data-app="home"] #hs-part-vorlagen .hs-tap { gap: 6px; }
+html[data-app="home"] #hs-part-vorlagen .hs-card { width: 100px; }
+html[data-app="home"] #hs-part-vorlagen .pl-rows { margin: 4px 16px 16px; }
+
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape) {
+  html[data-app="home"] #hs-part-vorlagen .hs-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  html[data-app="home"] #hs-part-vorlagen .hs-card { width: auto; }
+  html[data-app="home"] #hs-part-vorlagen .hs-tap > span { font-size: 13px; letter-spacing: -0.02em; }
+}
+
+/* Museum */
+html[data-app="home"] .bl-window .motifs-bar { display: block; margin: 0 0 12px; font-size: 14px; line-height: 1.3; }
+html[data-app="home"] .bl-window #motifs-target:not(:empty) { display: block; padding: 8px; }
+html[data-app="home"] .bl-window .motifs-bar > .hf-row { border-bottom: 1px solid var(--rule); }
+html[data-app="home"] .bl-window .motifs-bar > .hf-row[hidden] { display: none; }
+html[data-app="home"] .bl-window .furniture-tabs { margin-top: -4px; padding-block: 8px; }      /* room for the glow */
+html[data-app="home"] .bl-window .furniture-palette .furniture-colours { gap: 0; margin-inline: -10px; }      /* seven beside each other, 44 px each */
+
+/* ---------- The column of a computer (job 107, WandBlatt.pc) ----------
+   One head for every page (#blatt-kopf), one page at a time, tiles four in a row and tall. The heads of before rest. */
+html[data-app="home"] #blatt-kopf, html[data-app="home"] .bl-word + svg, html[data-app="home"] .bl-head > .bl-back { display: none; }
+@media (min-width: 1000px) and (orientation: landscape) {
+  html[data-app="home"] #blatt-kopf:not([hidden]) { position: fixed; z-index: 76; top: calc(var(--header-h) + var(--edge-t)); right: calc(var(--bar-w) + var(--edge-r)); box-sizing: border-box; display: flex; align-items: center; width: calc(var(--col-w, 320px) - 1px); height: 52px; padding: 0 4px 0 16px; background: var(--desk); color: var(--ink); }
+  html[data-app="home"] #blatt-kopf > div { flex: 1; min-width: 0; margin-left: 4px; }
+  html[data-app="home"] #blatt-kopf :is(h2, small) { display: block; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-app="home"] #blatt-kopf h2 { font: 600 20px/1.25 var(--font-ui); letter-spacing: -0.03em; }
+  html[data-app="home"] #blatt-kopf h2:focus { outline: none; }
+  html[data-app="home"] #blatt-kopf small { font: 400 12px/16px var(--font-ui); color: var(--text-muted); }
+  html[data-app="home"] #blatt-kopf small[hidden], html[data-app="home"] #blatt-kopf .bl-more[hidden] { display: none; }
+  html[data-app="home"] body[data-kopf] :is(#home-sheet, .app-body > .panel), html[data-app="home"] body[data-room][data-kopf] #room-page { top: calc(var(--header-h) + var(--edge-t) + 52px); }
+  html[data-app="home"] body[data-kopf] :is(.hc-head, .rp-top, .iez-title, .home-sheet-head > :not(#hs-side), .home-sheet-head:not(:has(> #hs-side:not([hidden]) > :not([hidden]))), .panel-right #frame-editor > .inspector-header),
+  html[data-app="home"] body[data-home-view][data-kopf] :is(#btn-home-back, .app-body > .panel-right > :is(.home-back, .bl-back, .bl-more)) { display: none !important; }
+  /* "Fertig" is the cross */
+  html[data-app="home"] .bl-word:has(+ svg) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] .bl-word + svg { display: block; width: 20px; height: 20px; margin: 0; }
+  html[data-app="home"] .bl-head > .bl-back { display: grid; margin-left: -4px; }
+  html[data-app="home"] .bl-head { gap: 4px; padding: 0 0 0 8px; }
+  html[data-app="home"] .bl-head h2 { flex: 1; }
+  html[data-app="home"] :is(#btn-alles-close, #home-select-bar .hs-done) { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0 -4px 0 0; padding: 0; border: 0; border-radius: 22px; corner-shape: round; background: none; color: var(--ink); box-shadow: none; }
+  html[data-app="home"] #home-select-bar .hs-done { margin-right: -12px; }
+  /* Tiles: the column is 320 px at every width, so they have the smaller words of the draft, and the four longest fit */
+  html[data-app="home"] #blatt .bl-panes, html[data-app="home"] #blatt .bl-own .bl-tiles, html[data-app="home"] body #home-select-bar .hs-acts { margin-inline: -4px; }
+  html[data-app="home"] #blatt .bl-tile, html[data-app="home"] body #home-select-bar .hs-acts:not(:has([aria-expanded="true"])) button:nth-child(n) { font-size: 12.5px; letter-spacing: -0.02em; }
+  html[data-app="home"] #blatt .bl-tile.is-wide { font-size: 15px; }
+  html[data-app="home"] #blatt .bl-tiles, html[data-app="home"] body #home-select-bar .hs-acts:not(:has([aria-expanded="true"])) { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: min(127px, 20dvh); gap: 6px; height: auto; }
+  html[data-app="home"] #blatt .bl-tiles:has(.is-wide) { grid-auto-rows: auto; }
+  html[data-app="home"] #blatt .bl-tiles:has(.is-wide) .bl-tile:not(.is-wide) { gap: 7px; height: min(127px, 20dvh); }
+  html[data-app="home"] #blatt .bl-tiles .bl-tile:not(.is-wide) svg { width: 24px; height: 24px; }
+  html[data-app="home"] #blatt .bl-tile > i svg { width: 13px !important; height: 13px !important; }
+  /* One page per tile */
+  html[data-app="home"] #home-card[data-page="rahmen-groesse"] :is([data-sec="leiste"], [data-sec="mat"], [data-sec="form"]), html[data-app="home"] #home-card[data-page^="rahmen-"]:not([data-page="rahmen-groesse"]) [data-sec="groesse"], html[data-app="home"] #home-card #hc-pane-lage [data-sec="linien"] { display: none; }
+  html[data-app="home"] #hc-own-page > h2, html[data-app="home"] .hc-sec[data-sec="groesse"] > h2, html[data-app="home"] #room-page .rp-own > .rp-sign { display: none; }
+  html[data-app="home"] #room-page .rp-pane:not([data-on]) { display: none; }
+  html[data-app="home"] #room-page .rp-pane[data-on] { min-height: 0; border-top: 0; }
+  html[data-app="home"] #room-page .rp-h > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-app="home"] #room-page #room-pane-ein .rp-h, html[data-app="home"] #room-page .rp-h:not(:has(> .rp-tools > :not(.rp-sign))) { height: 0; min-height: 0; }      /* what stood there is in the head or a tile */
+  html[data-app="home"] #room-page .rp-part:not(#room-pane-farbe *, [data-on]) { display: none; }
+  html[data-app="home"] #room-page .rp-part + .rp-part:not(#room-pane-farbe *) { margin-top: 0; }
+  html[data-app="home"] #room-page .rp-part:not(#room-pane-farbe *) > h3 { display: none; }      /* the head says it */
+  html[data-app="home"] #room-page #room-pane-masse .rp-parts { display: flex; }
+  html[data-app="home"] #room-page .rp-h .rp-sign:is([data-room-back], [data-stud-page]):is([aria-label="Zurück"], [aria-label="Schliessen"]) { display: none; }
+}
+
+/* ---------- Lists: one look for every row (job 107) ---------- */
+/* Name left, value right, a fine line between two of them. The line is drawn in the row, so round corners do not bend it. */
+html[data-app="home"] .hf-row { background: none 8px 0 / calc(100% - 16px) 1px no-repeat; }
+html[data-app="home"] :is(.hf-row + .hf-row, .hs-strip + .or-body > .or-rows:first-child > .hf-row:first-child) { background-image: linear-gradient(var(--hair), var(--hair)); }
+@media (hover: hover) { html[data-app="home"] .hf-row:hover { background-color: var(--quiet); } }
+html[data-app="home"] .hf-row:active { background-color: var(--pick); }
+/* On or off. A box that index.html brings along looks the same. */
+html[data-app="home"] :is(.hf-switch, .or-page > .toolbar-menu input[type="checkbox"], #blatt .export-check input) { appearance: none; -webkit-appearance: none; flex: none; position: relative; box-sizing: border-box; display: block; width: 50px; height: 30px; margin: 0; border: 0; border-radius: 15px; corner-shape: round; background: color-mix(in srgb, var(--ink) 50%, transparent); cursor: pointer; }
+html[data-app="home"] :is(.hf-switch, .or-page > .toolbar-menu input[type="checkbox"], #blatt .export-check input)::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; corner-shape: round; background: var(--card); transition: transform 180ms ease-out; }
+html[data-app="home"] :is([aria-checked="true"] > .hf-switch, .or-page > .toolbar-menu input:checked, #blatt .export-check input:checked) { background: var(--fill); }
+html[data-app="home"] :is([aria-checked="true"] > .hf-switch, .or-page > .toolbar-menu input:checked, #blatt .export-check input:checked)::after { background: var(--on-fill); transform: translateX(20px); }
+html[data-app="home"] #blatt .export-check input:disabled { opacity: 0.45; cursor: default; }
+html[data-app="home"] :is(.or-page > .toolbar-menu, #blatt .export-check) input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html[data-app="home"] :is(.hf-switch, .or-page > .toolbar-menu input, #blatt .export-check input)::after { transition: none; } }
+html[data-app="home"] .or-page > .toolbar-menu .toggle-label { flex-direction: row-reverse; justify-content: space-between; border-top: 1px solid var(--hair); border-radius: 0; letter-spacing: -0.02em; }
+/* One of a few, in one line. */
+html[data-app="home"] .or-picks { gap: 8px; margin: 6px 8px 12px; }
+html[data-app="home"] .or-picks .studs-opt { flex: 0 1 auto; padding: 0 12px; border-radius: calc(12px * var(--ecke, 1)); font-size: 15px; font-weight: 400; letter-spacing: -0.02em; }
+html[data-app="home"] .or-picks .studs-opt[aria-pressed="true"] { font-weight: 500; }
+html[data-app="home"] :is(#ort-womit, #ort-hoehe) .or-h { margin-top: 0; font-size: 14px; color: var(--text-muted); }
+html[data-app="home"] .or-say.is-small { padding-top: 8px; font-size: 14px; color: var(--text-muted); }
+/* Offen: nothing is. */
+html[data-app="home"] .warn-lead { margin: 4px 0 8px; font-size: 16px; line-height: 1.4; }
+html[data-app="home"] #warn-page .hf-row { width: calc(100% + 16px); margin: 0 -8px; }
+/* Drucken: what is not measured is said quietly, the formats follow at once. What locks them keeps its ground. */
+html[data-app="home"] #blatt .ways-state.is-open.is-calm { padding: 0 0 4px; background: none; font-size: 14px; line-height: 1.3; color: var(--text-muted); }
+html[data-app="home"] #blatt .is-calm .ways-title { font-size: 15px; color: var(--ink); }
+html[data-app="home"] #blatt .ways-state.is-calm .btn { background: var(--quiet); color: var(--ink); font-size: 14px; }
+html[data-app="home"] #blatt .way + .way { border-top: 1px solid var(--hair); }
+html[data-app="home"] #blatt .way { border-bottom: 0; }
+html[data-app="home"] #blatt .ways-list { border-top: 1px solid var(--hair); }
+html[data-app="home"] #blatt .safety-country { align-items: center; }
+html[data-app="home"] #blatt .export-select { border: 0; border-radius: calc(12px * var(--ecke, 1)); background-color: var(--quiet); }
+html[data-app="home"] #blatt .export-select:focus-visible { outline: 3px solid var(--blue); outline-offset: -1px; }
+html[data-app="home"] #blatt #export-safety { container-type: inline-size; }
+html[data-app="home"] #blatt .safety-picks { display: none; gap: 6px; padding-bottom: 8px; }
+html[data-app="home"] #blatt .safety-picks .studs-opt { padding: 0 8px; font-weight: 400; }
+html[data-app="home"] #blatt .safety-picks .studs-opt[aria-pressed="true"] { box-shadow: 0 0 14px -1px var(--glow); font-weight: 500; }
+@container (min-width: 560px) {
+  html[data-app="home"] #blatt .safety-country select { display: none; }
+  html[data-app="home"] #blatt .safety-country { min-height: 36px; justify-content: flex-start; }
+  html[data-app="home"] #blatt #export-safety > .safety-picks { display: flex !important; }
+}
+/* Schablone 1:1: the same rows; what is only said is small. */
+html[data-app="home"] #blatt .export-modal[data-view="more"] .export-warning { padding: 10px 12px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); }
+
+/* ---- Job 109: the quick menu at the chosen thing, on the computer only (home-schnell.js) ----
+   It takes the colours of the column, so it is blue in "Messen" as everything there. */
+html[data-app="home"] #schnell { display: none; }
+@media screen and (min-width: 1000px) and (orientation: landscape) {
+  html[data-app="home"] #schnell { position: fixed; z-index: 72; left: 0; top: 0; display: flex; box-sizing: border-box; padding: 3px; border-radius: calc(17px * var(--ecke, 1)); background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 10px 24px -8px rgba(0, 0, 0, 0.42); visibility: hidden; opacity: 0; transform: scale(0.96); pointer-events: none; user-select: none; -webkit-user-select: none; }
+  html[data-app="home"] #schnell[data-on] { visibility: visible; opacity: 1; transform: none; pointer-events: auto; transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+  html[data-app="home"] #schnell[data-still] { transition: none; }
+  html[data-app="home"] #schnell button { display: grid; place-content: center; justify-items: center; gap: 3px; box-sizing: border-box; width: 54px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(14px * var(--ecke, 1)); background: none; color: inherit; font: 400 12px/1 var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+  html[data-app="home"] #schnell svg { width: 20px; height: 20px; color: var(--blue); }
+  html[data-app="home"] #schnell :is(.is-bad, .is-bad svg) { color: var(--bad); }
+  html[data-app="home"] #schnell .is-open svg { width: 22px; height: 22px; margin: -1px 0; padding: 3px; box-sizing: border-box; border-radius: 50%; corner-shape: round; background: var(--yellow); color: var(--on-loud); }
+  html[data-app="home"] #schnell button[aria-pressed="true"] { background: var(--pick); font-weight: 500; }
+  html[data-app="home"] #schnell button:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+  html[data-app="home"] body[data-room] #schnell { --card: var(--room-desk); --ink: var(--room-word); --blue: var(--room-pick); --pick: var(--room-chosen); --bad: #ffb3a1; --quiet: var(--room-chip); }
+  /* "Auswählen": what stands in the menu is not in the column a second time. "Alle" stays there as long as nothing is ticked: then there is no menu. */
+  html[data-app="home"][data-schnell-many] #home-select-bar [data-select="all"] { display: none; }
+  html[data-app="home"] #home-select-bar .hs-acts:not(:has([aria-expanded="true"])) :is([data-select="copy"], [data-select="lock"], [data-select="delete"]) { display: none; }
+}
+@media (hover: hover) and (pointer: fine) { html[data-app="home"] #schnell button:not([aria-pressed="true"]):hover { background: var(--quiet); } }
+@media (prefers-reduced-motion: reduce) { html[data-app="home"] #schnell { transform: none; } html[data-app="home"] #schnell[data-on] { transition: opacity 160ms ease; } }

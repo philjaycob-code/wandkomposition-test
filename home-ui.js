@@ -160,25 +160,23 @@ const _whOwn = what => `<form class="hs-own" id="hs-own" novalidate><label>${wha
         <label>${what}höhe (${WandUnits.fieldUnit()})<input ${WandUnits.figureAttrs(null)} id="hs-own-h" placeholder="z. B. ${WandUnits.tape() ? '2′' : '60'}"></label><button type="submit" class="btn btn-primary">Platzieren</button></form>`;
 WandHome._bare = 'poster';          // what the sheet "Poster" makes: 'poster' | 'canvas'
 WandHome._as = 'frame';             // what a new picture of the pool comes in, when no empty one waits
+const _whLook = (w, h) => { const k = 52 / Math.max(w, h), r = v => Math.round(v * k * 10) / 10; return `<i style="width:${r(w)}px;height:${r(h)}px" aria-hidden="true"></i>`; };
+const _whLooks = (kind, list, label) => `<div class="hs-sizes is-looks" data-look="${kind}" role="group" ${label}>${list.map(([w, h, text, say]) => `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(say)}">${_whLook(w, h)}<span>${text}</span></button>`).join('')}
+        <button type="button" class="hs-size" data-home="own-size" aria-expanded="${WandHome._ownSize ? 'true' : 'false'}"><i class="is-own" aria-hidden="true">${WandIcons.svg('plus', 22)}</i><span>Eigene</span></button></div>`;
 function _whSheet(kind) {
 if (kind === 'poster') {
 const k = WandHome._bare, own = WandHome._ownSize, sizes = WandUnits.isImperial() ? WandCard.FORMATS_INCH.map(([a, b]) => [a * 2.54, b * 2.54, `${a}×${b}`]) : WandKind.SIZES[k];
 return `${_whSeg('bare', k, [['poster', 'Poster'], ['canvas', 'Leinwand']], 'Art')}
-      <div class="hs-sizes" role="group" aria-label="Grösse">${sizes.map(([w, h, name]) => `<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${WandKind.WORD[k]} ${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
-        <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
+      ${_whLooks(k, sizes.map(([w, h, name]) => [w, h, name || `${w}×${h}`, `${WandKind.WORD[k]} ${WandUnits.formatDimensions(w, h)}`]), 'aria-label="Grösse"')}
       ${own ? _whOwn(k === 'poster' ? 'Poster' : 'Bild') : ''}
       <p class="hs-note">${k === 'poster' ? 'Ein Poster wird geklebt und braucht kein Loch. Das Bild kommt später hinein.' : 'Eine Leinwand hat keinen Rahmen und braucht einen Aufhänger. Das Bild kommt später hinein.'}</p>`;
 }
 if (kind === 'frames') {
-const own = WandHome._ownSize;
-return `<p class="hs-label" id="hs-sizes-label">Bildgrösse antippen, der Rahmen kommt an die Wand</p>
-      <div class="hs-sizes" role="group" aria-labelledby="hs-sizes-label">${WandHome.SIZES.map(([w, h, name]) =>
-`<button type="button" class="hs-size" data-home="size:${w}x${h}" aria-label="${escHtml(`${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`)}">${name || `${w}×${h}`}</button>`).join('')}
-        <button type="button" class="hs-size" data-home="own-size" aria-expanded="${own ? 'true' : 'false'}">Eigene</button></div>
-      ${own ? _whOwn('Bild') : ''}
-      <p class="hs-note">Mehrere Grössen nacheinander tippen, alle kommen an die Wand. Bilder kommen später hinein.</p>
-      ${_whTypes().length ? `<div class="hs-types" role="group" aria-label="Eigene Rahmen">${_whTypes().map(t => `<button type="button" class="hs-size" data-home="type:${escHtml(t.id)}" title="${escHtml(t.name)}" aria-label="${escHtml(`${t.name}, ${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)}`)}"><span>${escHtml(t.name)}</span></button>`).join('')}</div>` : ''}
-      <div class="hs-kinds"><button type="button" class="btn btn-secondary" data-home="click:btn-ikea-catalog">IKEA-Rahmen</button><button type="button" class="btn btn-secondary" data-home="part:types">Eigene Rahmen</button></div>`;
+return `<p class="hs-label" id="hs-sizes-label">Bildgrösse</p>
+      ${_whLooks('frame', WandHome.SIZES.map(([w, h, name]) => [w, h, name || `${w}×${h}`, `${name ? name + ', ' : ''}${WandUnits.formatDimensions(w, h)}`]), 'aria-labelledby="hs-sizes-label"')}
+      ${WandHome._ownSize ? _whOwn('Bild') : ''}
+      ${_whTypes().length ? `<div class="hs-types hs-sizes is-looks" data-look="frame" role="group" aria-label="Eigene Rahmen">${_whTypes().map(t => { const w = t.outerWidthCm || t.shortSide, h = t.outerHeightCm || t.longSide; return `<button type="button" class="hs-size" data-home="type:${escHtml(t.id)}" title="${escHtml(t.name)}" aria-label="${escHtml(`${t.name}, ${WandUnits.formatDimensions(w, h)}`)}">${_whLook(w || 1, h || 1)}<span>${escHtml(t.name)}</span></button>`; }).join('')}</div>` : ''}
+      <div class="hs-kinds pl-rows"><button type="button" class="hf-row" data-home="click:btn-ikea-catalog"><span>IKEA-Rahmen</span></button><button type="button" class="hf-row" data-home="part:types"><span>Eigene Rahmen</span></button></div>`;
 }
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
@@ -398,7 +396,7 @@ else if (what === 'sheet-close') WandHome.tool(null);
 else if (what === 'sheet-size') { WandHome._big = !WandHome._big; WandHome.update(); }
 else if (what.startsWith('type:')) { const t = _whTypes().find(q => q.id === what.slice(5)); if (t) WandHome.addFrame(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide, t); }
 else if (what.startsWith('size:')) { const [w, h] = what.slice(5).split('x').map(Number); WandHome.addFrame(w, h, null, WandHome._sheet === 'poster' ? WandHome._bare : 'frame'); }
-else if (what.startsWith('bare:')) { WandHome._bare = what.slice(5); document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('poster'); document.querySelector(`[data-home="${what}"]`).focus({ preventScroll: true }); }
+else if (what.startsWith('bare:')) { WandHome._bare = what.slice(5); document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('poster'); document.querySelector(`[data-home="${what}"]`).focus({ preventScroll: true }); WandBlatt.named?.(); }
 else if (what.startsWith('as:')) { WandHome._as = what.slice(3); for (const b of document.querySelectorAll('[data-home^="as:"]')) b.setAttribute('aria-pressed', String(b.dataset.home === what)); }
 else if (what === 'own-size') { WandHome._ownSize = !WandHome._ownSize; WandHome.update(); document.getElementById('hs-own-w')?.focus(); }
 else if (what.startsWith('click:')) { const id = what.slice(6); document.getElementById(id)?.click(); }

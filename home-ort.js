@@ -20,6 +20,8 @@ return blatt().show('ort');
 const isOpen = () => blatt().route() === 'ort';
 btn.addEventListener('click', () => { if (isOpen()) { blatt().close(); btn.focus({ preventScroll: true }); } else O.open(); });
 const row = (act, word, now = '', { bad, lock } = {}) => `<button type="button" class="hf-row" data-ort="${act}"${bad ? ' data-danger' : ''}><span>${word}</span>${now ? `<small>${escHtml(now)}</small>` : ''}${lock ? `<i role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 16)}</i>` : ''}</button>`;
+const turn = (act, word, on) => `<button type="button" class="hf-row" role="switch" aria-checked="${!!on}" data-ort="${act}"><span>${word}</span><i class="hf-switch" aria-hidden="true"></i></button>`;
+const picks = (name, list) => `<h3 class="or-h">${name}</h3><div class="studs-seg or-picks" role="group" aria-label="${name}">${list.map(([act, word, on]) => `<button type="button" class="studs-opt" data-ort="${act}" aria-pressed="${!!on}">${word}</button>`).join('')}</div>`;
 const rows = list => `<div class="or-rows">${list.filter(Boolean).join('')}</div>`;
 const free = () => WandPlan.isFree();
 const fresh = (act, name, lock) => _wiCard({ key: `+${act}`, cls: ' is-new', name, look: WandIcons.svg('plus', 24) + (lock ? `<b class="hs-tick is-lock">${WandIcons.svg('lock', 12)}</b>` : ''), attrs: `data-ort="${act}"${lock ? ` aria-label="${name}, mit Pass"` : ''}` });
@@ -91,7 +93,8 @@ before: () => WandProjects.updateStorageInfo().then(() => O.draw()),
 html: () => `<p class="home-saved" id="home-saved">${escHtml(savedText())}</p>${rows([row('save-now', 'Jetzt speichern'), row('save-file', 'Als Datei sichern'), row('save-all', 'Mit allen Bildern sichern'), row('save-open', 'Datei öffnen'), row('save-tidy', 'Platz für Bilder', el('pm-storage-text').textContent.trim())])}`,
 }],
 einstellungen: ['ort', 'Einstellen', false, {
-html: () => `${tone()}${rows([window.WandInsight && row('insight', 'Nutzung messen', WandInsight.allowed() ? 'An' : 'Aus'), row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Prüftoleranz', `${el('tolerance-input').value.replace('.', ',')} mm`), row('works', 'Werkliste')])}
+html: () => `${tone()}${rows([row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Prüftoleranz', `${el('tolerance-input').value} mm`), row('works', 'Werkliste'), window.WandInsight && turn('insight-on', 'Nutzung messen', WandInsight.allowed()), window.WandInsight && WandInsight.allowed() && row('insight', 'Bericht ansehen')])}
+        ${window.WandInsight ? `<p class="or-say is-small">${escHtml(el('insight-switch').querySelector('p').textContent)}</p>` : ''}
         ${free() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}`,
 }],
 hilfe: ['ort', 'Hilfe', true, {
@@ -127,8 +130,22 @@ linien: ['wand', 'Linien', true, {
 html: () => `<div class="hc-line"><label for="or-eye">Augenhöhe</label><span class="hc-value"><input id="or-eye" ${WandUnits.figureAttrs(WandCentreLine.get(state))} aria-label="Augenhöhe ab Boden, für alle Wände">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>`,
 node: () => el('hc-lines'), after: () => WandCard._lined(),
 }],
-ansicht: ['wand', 'Ansicht', true, { html: () => rows([row('figures', 'Masse zeigen', WandHome._figures ? 'An' : 'Aus')]), node: () => el('view-menu') }],
+ansicht: ['wand', 'Ansicht', true, { html: () => rows([turn('figures', 'Masse zeigen', WandHome._figures)]), node: () => el('view-menu') }],
 staender: ['messen', 'Ständer', true, { html: () => `${WandStuds.cardsHtml() || '<p class="or-say">Hier steht, woran deine Bilder hängen, sobald ein Ständer gefunden ist und ein Bild an der Wand ist.</p>'}${rows([row('stud-find', 'Ständer suchen')])}` }],
+womit: ['haengen', 'Womit', true, {
+html: () => {
+const f = WandMounting.get(state).fastener, kind = f && f.kind;
+return `${picks('Befestigung', [['fast-nail', 'Nagel', kind === 'nail'], ['fast-screw', 'Schraube', kind === 'screw'], ['fast-hook', 'Bilderhaken', kind === 'hook']])}
+          ${kind === 'hook' ? rows([row('hook-size', 'Mass des Hakens', WandUnits.formatLength(f.hookCm))]) : ''}<p class="or-say is-small">Beim Bilderhaken sitzt der Nagel höher als der Aufhänger. Das ist eingerechnet, sobald der Haken gemessen ist.</p>`;
+},
+}],
+hoehe: ['haengen', 'Höhe', true, {
+html: () => {
+const by = WandGuide.leveling();
+return `${picks('Höhe mit', [['by-level', 'Wasserwaage', by === 'level'], ['by-laser', 'Laser mit Linie', by === 'laser']])}
+          ${WandFind.can(WandFind.rows().find(r => r.key === 'haengen/hoehe:Laserlinie')) ? rows([row('laser-line', 'Laserlinie einstellen')]) : ''}<p class="or-say is-small">Ein Laser-Distanzmesser zeigt keine Linie. Wähl dann „Wasserwaage“.</p>`;
+},
+}],
 };
 let all = false;                                                 // the next colour is for all walls of the row
 const toneAll = O.toneAll = () => all && _rpRow().length > 1;
@@ -247,7 +264,11 @@ WandLocalImages.preloadProjectImages(ids.map(imageId => ({ imageId }))).then(n =
 }
 const press = id => el(id).click();
 const away = f => () => { blatt().close(); f(); };               // it opens something of its own, or the wall has to be seen
+const fasten = kind => () => { const f = WandMounting.get(state).fastener; if (!f || f.kind !== kind) { WandGuide.fastener(kind); refreshUI(); } };
 const DO = {
+'fast-nail': fasten('nail'), 'fast-screw': fasten('screw'),
+'fast-hook': () => { if ((WandMounting.get(state).fastener || {}).kind !== 'hook') return WandFind.go('haengen/womit:Mass des Hakens'); },      // it counts once its length is measured: that form asks for it
+'hook-size': () => WandFind.go('haengen/womit:Mass des Hakens'), 'by-level': () => WandGuide.setLeveling('level'), 'by-laser': () => WandGuide.setLeveling('laser'), 'laser-line': () => WandFind.go('haengen/hoehe:Laserlinie'),
 'wall-new': () => { if (free()) WandPlan.allow('walls'); else away(() => WandRoomUI.addSide('right'))(); },
 'wall-rename': () => _ruRename('wall'), 'room-rename': () => _ruRename('room'),
 'room-new': () => createRoom(), 'wall-clear': () => press('btn-clear'),
@@ -259,7 +280,7 @@ const DO = {
 'project-save-as': () => WandProjects.saveCurrentProjectAs(), 'project-list': () => WandProjects.openProjectManagerModal(),
 'type-new': () => O.newType(), 'type-copy': () => { copyFrameTypeToProject(editingTypeId); WandProjects._showToast('Die Kopie ist in diesem Projekt.'); }, 'type-library': () => saveFrameTypeToUserLibrary(editingTypeId), 'project-delete': () => WandProjects._pmDelete(projectId()),
 'save-now': () => WandProjects.saveNow(), 'save-file': () => WandProjects.exportProjectFile(), 'save-all': () => WandProjects.exportBackup(), 'save-open': () => WandProjects.importProjectFile(), 'save-tidy': () => WandProjects.cleanupUnusedImages(),
-insight: away(() => WandHome.act('part:insight')), nudge: () => openNudgeModal(),
+'insight-on': () => WandInsight.setConsent(!WandInsight.allowed()), insight: away(() => WandHome.act('part:insight')), nudge: () => openNudgeModal(),
 tolerance: away(() => WandFind.go('ort/einstellungen:Prüftoleranz')), works: away(() => WandFind.go('ort/einstellungen:Werkliste')),
 tour: away(() => WandHome.act('tour')), example: () => press('btn-load-example'),
 'stud-find': () => WandFind.go('messen/material:Ständer suchen'),

@@ -78,7 +78,8 @@ const ways = [...(rail ? [{ id: 'rail', title: 'Plan für die Galerieschiene', t
 modal.toggleAttribute('data-picked', state.selectedFrameIds.size > 0 || document.getElementById('export-sel-only').checked);      // "Nur ausgewählte Bilder" is about something
 const helps = i => i.measured && !i.also, byWidth = state_.includes('id="ways-width"') ? null : (stop.length || stopD.length ? [...stop, ...stopD] : [...issues, ...own, ...notes]).find(helps), toWidth = byWidth ? widthButton.replace('<button ', `<button data-wall="${esc(byWidth.wallId || '')}" `).replace('Breite bestätigen', 'Breite wählen') : '', inSoft = !!byWidth && soft.includes(byWidth.message);
 const danger = notes.some(i => i.severity === 'danger'), hints = text.length ? `<details class="ways-notes"${danger ? ' open' : ''}><summary>${n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : '';      // what is dangerous stands before the sheets
-const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : 'is-open'}" role="status">${state_}${inSoft ? '' : toWidth}</div>
+const calm = !empty && !stop.length && !stopD.length ? ' is-calm' : '';      // nothing is locked: only said, the formats stand right below
+const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : `is-open${calm}`}" role="status">${state_}${inSoft ? '' : toWidth}</div>
       ${danger ? hints : ''}
       <ul class="ways-list">${ways.map(w => `<li class="way${w.note || w.off ? ' is-said' : ''}"><div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
         <button type="button" class="btn ${w.main ? 'btn-primary' : 'btn-secondary'}"${w.id === 'printshop' ? ' id="ways-more"' : ''} data-way="${w.id}" aria-label="${w.title}: ${w.go}" aria-describedby="way-${w.id}-text"${w.off ? ' disabled' : ''}>${w.go}</button></li>`).join('')}</ul>
@@ -160,6 +161,19 @@ if (pf && pf.hasCritical) { WandExport._renderPreflight(pf); warn.classList.add(
 }
 });
 modal.addEventListener('pointerdown', () => { if (modal.dataset.view === 'ways' && WandExport._saved.length) WandExport._showSaved(WandExport._saved = []); });      // the next touch takes the message away
+const panel = WandSafety.renderPanel, safety = document.getElementById('export-safety');
+WandSafety.renderPanel = function () {
+panel();
+const list = safety.querySelector('select');
+if (!list || safety.querySelector('.safety-picks')) return;
+list.closest('label').insertAdjacentHTML('afterend', `<div class="safety-picks" role="group" aria-label="Land">${[...list.options].map(o => `<button type="button" class="studs-opt" data-country="${esc(o.value)}" aria-pressed="${o.selected}">${esc(o.textContent)}</button>`).join('')}</div>`);
+};
+safety.addEventListener('click', e => {
+const b = e.target.closest('[data-country]');
+if (!b || b.getAttribute('aria-pressed') === 'true') return;
+WandSafety.setCountry(b.dataset.country);
+safety.querySelector('.safety-picks [aria-pressed="true"]')?.focus({ preventScroll: true });
+});
 const open = WandExport.openExportModal, close = WandExport.closeExportModal, refresh = WandExport._refreshModalEstimates;
 WandExport.openExportModal = function () { open(); if (ov.style.display !== 'none') WandWays.show('ways'); };
 WandExport.closeExportModal = function (over) { if (over === true) return; if (ov.closest('#blatt')) WandBlatt.rest(); else close(); };

@@ -3,7 +3,7 @@ window.WandZurueck = window.WandZurueck || {};
 if (!window.WandHome || !WandHome.on()) return;
 const Z = WandZurueck, byId = id => document.getElementById(id);
 function under() {
-if (WandRoomPage.column()) return 0;
+if (WandRoomPage.column() && !WandBlatt.pc()) return 0;
 if (WandRoomPage.tab === 'masse' && WandRoomPage.page) return WandRoomPage.page === 'hilfe' ? 2 : 1;
 let n = 0;
 if (WandRoomPage.tab === 'wand') for (let p = WandRoomUI.page(); p; p = p.from) n++;
@@ -19,7 +19,7 @@ if (WandSelect.on) add('auswaehlen', () => WandSelect.stop());
 if (WandHome._settings && WandHome.view() === 'settings') add('teil', () => WandHome.act('start'));      // own frames, or what is counted
 if (window.WandList && WandList.on()) add('liste', () => WandHome.act('figures'));
 const level = WandBlatt.level();
-if (level && !(WandRoomPage.on && WandRoomPage.column() && WandBlatt.route() === 'messen')) add('blatt', () => WandBlatt.close(true));
+if (level && !(WandRoomPage.on && WandRoomPage.column() && !WandBlatt.pc() && WandBlatt.route() === 'messen')) add('blatt', () => WandBlatt.close(true));
 if (level === 'page') {
 if (WandRoomPage.on && WandBlatt.today()) for (let i = under(); i > 0; i--) add('unterseite', back);
 for (let i = WandBlatt.deep(); i > 0; i--) add('seite', back);

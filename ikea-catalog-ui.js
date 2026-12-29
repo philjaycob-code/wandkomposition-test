@@ -130,6 +130,6 @@ if (!b || !li) return;
 const res = WandIkea.addToProject(li.dataset.ikeaId, { withMat: document.getElementById('ikea-with-mat').checked });
 if (res && res.added) showRuleToast(window.WandHome && WandHome.on() ? `„${res.type.name}“ steht jetzt unter „Rahmen“. Wo der Aufhänger sitzt, misst du am Rahmen.` : `„${res.type.name}“ als Rahmentyp hinzugefügt. Aufhängung: nicht gemessen.`);
 WandIkea._renderList();
-if (window.WandHome && WandHome._sheet === 'frames') document.querySelector('#home-sheet .home-sheet-body').innerHTML = _whSheet('frames');      // the open sheet "Rahmen" behind it shows the new frame at once
+if (window.WandOrt && WandOrt.typeDone) WandOrt.typeDone();      // the open sheet "Rahmen" behind it shows the new frame at once; a size half typed there stays
 });
 })();

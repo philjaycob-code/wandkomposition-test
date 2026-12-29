@@ -156,6 +156,7 @@ WandCard._page = function () {
 const card = document.getElementById('home-card');
 if (card) card.dataset.page = WandCard._own ? 'eigene' : [WandCard.tab, WandCard.sub[WandCard.tab]].filter(Boolean).join('-');
 if (window.WandBack) WandBack.sync();
+if (window.WandBlatt && WandBlatt.named) WandBlatt.named();
 };
 const _hcTape = () => WandUnits.compact() && WandUnits.isImperial();      // feet and inches carry their own signs
 const _hcInch = () => (_hcTape() ? '' : ` in ${WandUnits.unitLabel()}`);

@@ -140,7 +140,7 @@ zone.querySelector('button').addEventListener('click', () => (WandSelect.on ? Wa
 }
 const bar = document.createElement('div');
 bar.id = 'home-select-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Ausgewählte Bilder');
-bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done">Fertig</button></div>
+bar.innerHTML = `<div class="hs-head"><span class="hs-count" role="status"></span><button type="button" class="home-link" data-select="all">Alle</button><button type="button" class="btn btn-primary hs-done" data-select="done"><span class="bl-word">Fertig</span>${ic('close', 20)}</button></div>
     <div class="hs-acts">${[['align', 'Ausrichten', 'align-left'], ['spread', 'Verteilen', 'distribute-h'], ['size', 'Gleich', 'fit'], ['group', 'Gruppe', 'grid'], ['gap', 'Abstand', 'fixed'], ['copy', 'Kopie', 'copy'], ['lock', 'Sperren', 'lock'], ['delete', 'Löschen', 'trash']]
 .map(([k, t, i]) => `<button type="button" data-select="${k}"${k === 'delete' ? ' class="is-danger"' : ''}${k === 'size' ? ' aria-label="Gleich gross" title="Gleich gross"' : ''}${k === 'align' ? ' aria-expanded="false" aria-controls="home-select-align"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</div>
     <div class="hs-align" id="home-select-align" hidden role="group" aria-label="Ausrichten">${WandSelect.ALIGN.map(([k, t, i, name]) => `<button type="button" data-sel-align="${k}" aria-label="${name}" title="${name}">${ic(i, 18)}<span>${t}</span></button>`).join('')}</div>`;

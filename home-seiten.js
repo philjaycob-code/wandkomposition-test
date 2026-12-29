@@ -21,9 +21,10 @@ const [title, ui, open, close, , more = {}] = ALL[id], node = byId(id), rest = d
 node.before(rest);
 node.classList.remove('print-overlay'); node.classList.add('bl-window');
 node._park = () => { if (node === coming || seen(node)) return; if (window.WandInsight && node._shown) WandInsight.dialog(id, false); node._shown = false; if (node.style.display !== 'none') shut.call(ui); if (rest.nextSibling !== node) rest.after(node); };
-const again = () => { fill.call(ui); node._stand = stand(); node._shown = true; if (window.WandInsight) WandInsight.dialog(id, true); };
+const again = node._again = () => { fill.call(ui); node._stand = stand(); node._shown = true; if (window.WandInsight) WandInsight.dialog(id, true); };
 ui[open] = function () {
 if (WandRoomPage.on && !WandRoomPage.leave()) return false;                     // it is about the wall with its pictures, as every tool; a figure that can not be: its page says why
+if (ui.fresh) ui.fresh();
 coming = node; fill.call(ui);
 const there = B.page(more.of ? more.of() : 'plus', title, node, { again });
 coming = null;
@@ -41,6 +42,10 @@ if (was) B.back();
 node._park();
 };
 }
+P.part = function (id, title, back) {
+const node = byId(id);
+return !!node && seen(node) && B.page(B.route(), title || ALL[id][0], node, { again: node._again, back });
+};
 P.draw = function () {
 const e = here();
 if (!e || e._stand === stand()) return;

@@ -130,6 +130,12 @@ result.lockedFrameIds = locked.map(f => f.id);
 result.message = 'Diese Auswahl enthält gesperrte Bilder. Entsperre sie zuerst.';
 return result;
 }
+if (window.WandHome && WandHome.on() && selectedFrames.some(f => (getGroupForFrame(f.id) || {}).locked)) {
+result.ok = false;
+result.reason = 'lockedGroup';
+result.message = 'Die Gruppe ist gesperrt. Entsperre sie zuerst.';
+return result;
+}
 }
 if (actionType === 'distanceLock') {
 if (selectedFrames.length !== 2) {

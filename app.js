@@ -1726,7 +1726,7 @@ for (let i = at; i < h.length; i++) h[i] = add(h[i]);
 return h[at];
 }
 function restoreSnapshot(snap) {
-const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null;
+const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null, kept = window.WandSchnell && WandSchnell.keep ? { ids: WandSchnell.keep(wall), one: state.selectedFrameId } : null;      // on a computer the menu at the chosen pictures stays with them
 if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
 state.frames      = d.frames;
 state.constraints = d.constraints;
@@ -1761,6 +1761,10 @@ state.projectSettings  = d.projectSettings || { unitSystem: 'metric' };
 state.imageAssets      = Array.isArray(d.imageAssets) ? d.imageAssets : [];
 state.selectedFrameId  = back && state.frames.some(f => f.id === back) ? back : null;      // its back (home-back.js) or "Ausschnitt" (home-crop.js) is open: a step back or forth stays with it
 state.selectedFrameIds = new Set(state.selectedFrameId ? [state.selectedFrameId] : []);
+if (!state.selectedFrameId && kept && kept.ids.length && state.activeWallId === wall) {
+state.selectedFrameIds = new Set(kept.ids.filter(id => state.frames.some(f => f.id === id)));
+state.selectedFrameId = state.selectedFrameIds.has(kept.one) ? kept.one : [...state.selectedFrameIds][0] || null;
+}
 state.selectedGuideId  = null;
 state.selectedGroupId  = null;
 state.drag    = null;

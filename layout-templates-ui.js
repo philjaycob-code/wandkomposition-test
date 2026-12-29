@@ -144,9 +144,15 @@ WandTemplatesUI.SHORT = { 'row-3': 'Reihe', 'column-3': 'Säule', 'symmetric-3':
 'salon-9': 'Wolke', 'symmetric-centre-9': 'Grosse Mitte', 'grid-2x5': 'Raster 2 × 5', 'pyramid-10': 'Pyramide', 'mosaic-10': 'Mit Hauptbild', 'staggered-11': 'Versetzt', 'mosaic-11': 'Block', 'around-void-11': 'Bogen',
 'grid-3x4': 'Raster 3 × 4', 'grid-4x3': 'Raster 4 × 3', 'mosaic-12': 'Block', 'anchor-in-grid-13': 'Mit Hauptbild', 'salon-13': 'Oval', 'around-void-14': 'Ring', 'axis-horizontal-14': 'Mittelachse',
 'grid-3x5': 'Raster 3 × 5', 'mosaic-15': 'Block', 'salon-15': 'Linse' };
+WandTemplatesUI.places = function () {
+const under = _wtUnder(), centres = WandTemplatesUI.centres(), tvs = centres.filter(z => z.kind === 'furniture'), panes = centres.filter(z => z.kind === 'window');
+const some = w => WandTemplatesUI.choice({ ...WandTemplatesUI._state, where: w }).usable.length > 0, round = (list, one) => list.map(z => [`around:${z.id}`, list.length > 1 ? `Um „${z.label}“` : one]).filter(([w]) => some(w));
+return [['wall', 'Freie Wand'], ...(window.WandStairs && WandStairs.on() && some('stairs') ? [['stairs', 'Treppe hinauf']] : []),
+...under.map(z => [z.id, under.length > 1 ? `Über „${z.label}“` : 'Über dem Möbel']), ...round(tvs, 'Um den Fernseher'), ...round(panes, 'Um das Fenster')];
+};
 WandTemplatesUI.cards = function () {
-const ask = where => WandTemplatesUI.choice({ where, gap: null, level: false, count: WandTemplatesUI._state.count });
-let c = ask(null);
+const st = WandTemplatesUI._state, ask = where => WandTemplatesUI.choice({ where, gap: st.gap, level: false, count: st.count });
+let c = ask(st.where);
 if (!c.usable.length) c = ask('wall');
 const list = c.usable.filter(t => t.count === c.count).map(t => {
 const p = WandTemplatesUI.preview(t.id, c.opts), { fits, notes } = p.placed, up = c.place === 'stairs';
@@ -162,7 +168,7 @@ if (to) WandTemplatesUI._state.count = to;
 return !!to;
 };
 WandTemplatesUI.hang = function (id) {
-const { place } = WandTemplatesUI.cards(), made = WandTemplatesUI.apply(id, { ..._wtPlace(place, false), replace: false });
+const { place } = WandTemplatesUI.cards(), made = WandTemplatesUI.apply(id, { gapCm: WandTemplatesUI._state.gap, ..._wtPlace(place, false), replace: false });
 if (made) _wtSaid(made, 0);
 return made;
 };

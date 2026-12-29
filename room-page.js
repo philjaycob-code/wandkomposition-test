@@ -744,7 +744,7 @@ const _rpSeekOn = () => { const st = WandStuds.of(), cm = _rpSeekAt(); return (s
 const _rpSeekGuess = () => { const cm = _rpSeekAt(); return _rpSeekOn() ? null : WandStuds.list().filter(q => !q.found && Math.abs(q.c - cm) <= 3).sort((a, b) => Math.abs(a.c - cm) - Math.abs(b.c - cm))[0] || null; };
 const _rpSeekSays = () => { const on = _rpSeekOn(), guess = _rpSeekGuess(); return { on: on ? on.c : null, guess: guess ? guess.c : null }; };
 let _rpSaid = null;                          // the same when the button was pressed: a figure typed before it moves the line in between
-WandRoomPage.seeking = () => WandRoomPage.on && WandRoomPage.tab === 'masse' && (WandRoomPage.page === 'suchen' || (WandRoomPage.column() && _RP_STUD_TABS.some(t => t[0] === WandRoomPage.page)));
+WandRoomPage.seeking = () => WandRoomPage.on && WandRoomPage.tab === 'masse' && (WandRoomPage.page === 'suchen' || (WandRoomPage.column() && !WandBlatt.pc() && _RP_STUD_TABS.some(t => t[0] === WandRoomPage.page)));
 function _rpSeekTo(cm) { _rpSeek = { wall: state.activeWallId, cm: _rpSeekFit(cm) }; render(); _rpPageDraw(); }
 function _rpSeekSet(said) {
 const { on } = _rpSeekSays(), cm = _rpSeekAt();
@@ -1114,6 +1114,7 @@ pane.toggleAttribute('data-on', on);
 _rpPut(id);
 }
 if (shown) WandRoomPage.toTop('ein'); else WandRoomPage._more();
+if (window.WandBlatt && WandBlatt.named) WandBlatt.named();
 if (other || WandRoomPage.seeking() !== _rpLined) render();                  // the line of the studs comes and goes with their page
 };
 const _rpStudsOpen = () => !!_rpEl('room-pane-masse').querySelector('.studs [aria-invalid]') || WandStuds.waiting();

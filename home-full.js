@@ -377,6 +377,7 @@ return null;
 WandFull.taskRoom = () => 0;
 WandFull.update = function () {
 if (window.WandBoden && WandBoden.place) WandBoden.place();
+if (window.WandSchnell && WandSchnell.place) WandSchnell.place();
 WandFull.task();
 const sw = document.getElementById('view-switch'), d3 = document.getElementById('btn-wall-3d');
 if (!sw || !WandFull.on() || !sw.contains(d3)) return;
