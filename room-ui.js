@@ -756,8 +756,8 @@ return [back, _ruTurn(what), `Ecke ${letter(what.wallId)} | ${letter(_ruCorner(w
 function _ruStrip(mark) {
 const row = WandRoom.row(state, state.activeWallId), apart = _ruApart(), all = WandHome.walls();
 const walls = all.length ? all.map(q => ({ id: q.wall.id, d: WandRoom.stateOf(state, q.wall.id), open: q.wall.id === state.activeWallId, name: WandHome.wallName(q.wall), part: q.part, room: q.room })) : [{ id: '', d: state, open: true, name: 'Wand A', part: 'row' }];
-const high = (88 / Math.max(...walls.map(w => w.d.wall.height))).toFixed(4), most = Math.max(...walls.map(w => w.d.wall.width));
-const wide = d => `calc(${_ruNum(d.wall.width)} * min(${high}px, clamp(132px, 100cqw - 106px, 210px) / ${_ruNum(most)}))`;
+const tallest = _ruNum(Math.max(...walls.map(w => w.d.wall.height))), most = Math.max(...walls.map(w => w.d.wall.width));
+const wide = d => `calc(${_ruNum(d.wall.width)} * min(var(--wall-h, 88px) / ${tallest}, clamp(132px, 100cqw - 106px, 210px) / ${_ruNum(most)}))`;
 const side = s => {
 const list = WandRoomUI.offers(s), word = s === 'left' ? 'Links' : 'Rechts';
 return list.length ? `<button type="button" class="room-add-side${mark === s ? ' is-marked' : ''}" data-room-add-side="${s}" aria-label="${list.every(o => o.key === 'close') ? `${word} den Raum schliessen` : `Wand ${word.toLowerCase()} anfügen`}">${_ruPlusSign(22)}<span>${word}</span></button>` : '';
@@ -769,8 +769,10 @@ const turn = i => (!row || walls[i].part !== 'row' ? '' : i < row.wallIds.length
 const line = walls.map((w, i) => word(w, walls[i - 1]) + tile(w) + turn(i)).join('');
 const why = (row || apart || {}).closed ? 'Der Raum ist geschlossen' : (row || apart || { wallIds: [] }).wallIds.length >= WandRoom.MAX_WALLS ? `Höchstens ${WandRoom.MAX_WALLS} Wände` : '', left = side('left'), right = side('right');
 const gap = WandRoom.closingGap(state, state.activeWallId), short = gap > WandRoom.MEET_CM;      // closed, and the walls do not meet: it says so as long as it is so (NR-5), and a room that lacks a wall can be opened (NR-2)
-return [WandRoomPage.subs('wand') + (short && row.wallIds.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`) + `<button type="button" class="rp-sign" id="room-wall-more" aria-haspopup="menu" aria-label="Wand und Raum: umbenennen oder löschen" title="Mehr">${WandIcons.svg('more', 20)}</button>`,
-`${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>`, 'Wände'];
+const own = (short && row.wallIds.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`), handy = !!window.WandMenue && WandMenue.on();      // phone and tablet: the two tabs have the line, these two stand under the walls
+const dots = handy ? '<button type="button" class="rp-own-size" id="room-wall-more" aria-haspopup="menu">Wand und Raum</button>' : `<button type="button" class="rp-sign" id="room-wall-more" aria-haspopup="menu" aria-label="Wand und Raum: umbenennen oder löschen" title="Mehr">${WandIcons.svg('more', 20)}</button>`;
+return [WandRoomPage.subs('wand') + (handy ? '' : own + dots),
+`${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>${handy ? `<div class="rp-pair">${own}${dots}</div>` : ''}`, 'Wände'];
 }
 function _ruMenu(dots) {
 const walls = WandWalls.list(state), rooms = WandWalls.rooms(state), w = WandWalls.active(state), room = w && rooms.find(r => r.id === w.roomId);

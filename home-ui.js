@@ -212,6 +212,7 @@ WandHome._sheet = kind || null;
 WandHome._atRest = !!(kind && quiet);                 // the computer's column showing the pictures by itself
 WandHome._ownSize = false;
 if (!kind || kind === 'ideas') WandHome._big = false;      // "Ideen" has one height
+else if (window.WandMenue && WandMenue.on && WandMenue.on()) WandHome._big = kind === 'pictures' && (state.imageAssets || []).length > 0 && Math.min(innerWidth, innerHeight) < 600;      // phone: pictures stand under the ways to add, find and filter them; on a tablet they are in sight beneath the wall
 if (kind && kind !== was) {
 sheet.querySelector('.home-sheet-title').textContent = _WH_TITLE[kind];
 sheet.dataset.kind = kind;                           // on the sheet itself: its picture that glides away keeps the form
@@ -225,7 +226,7 @@ WandHome.update();
 if (kind && !was && !up) WandFull.enter(sheet);
 if (quiet) return;
 if (kind) (sheet.querySelector('.home-sheet-done').checkVisibility() ? sheet.querySelector('.home-sheet-done') : sheet.querySelector('.home-sheet-body button'))?.focus({ preventScroll: true });
-else if (was) [document.querySelector(`[data-home="tool:${was}"]`), document.getElementById(was === 'ideas' ? 'btn-ort' : 'btn-plus')].find(e => e && e.checkVisibility())?.focus({ preventScroll: true });
+else if (was) [document.querySelector(`[data-home="tool:${was}"]`), document.getElementById(was === 'ideas' ? 'btn-ort' : 'btn-plus'), document.querySelector('html[data-handy] #mn [data-mn="Dazu"]')].find(e => e && e.checkVisibility())?.focus({ preventScroll: true });
 };
 WandHome.ideaName = function (v, i) {
 const own = WandHome.ideaOwn(v);
@@ -265,7 +266,7 @@ if (![0, 4, 5].includes(min)) state.ui.imageStripRatingMin = 0;                 
 const now = state.ui.imageStripFilter === 'unused' ? 'unused' : String(min >= 5 ? 5 : min >= 4 ? 4 : 0), all = (state.imageAssets || []).length;
 const stars = n => `<span class="pool-stars" aria-hidden="true">${WandIcons.svg('star', 12).repeat(n)}</span>`;      // drawn stars, no symbol characters
 const chip = (v, text, name) => `<button type="button" class="pool-chip" data-pool-filter="${v}" aria-pressed="${v === now}"${name ? ` aria-label="${name}"` : ''}>${text}</button>`;
-return `<button id="image-strip-upload-btn" class="home-idea is-new" type="button" title="Fotos von deinem Gerät">+ Fotos</button>
+return `<button id="image-strip-upload-btn" class="home-idea is-new" type="button" title="Fotos von deinem Gerät">+ Fotos</button>${all && window.WandBild && WandBild.on && WandBild.on() ? `<button type="button" class="pool-chip" data-pool-pick aria-pressed="${!!WandBild.picking}">Auswählen</button>` : ''}
     <span class="image-strip-spacer"></span>
     ${n ? '<button id="image-strip-delete-btn" class="btn btn-small btn-danger" type="button"></button>' : ''}
     ${all ? `<div class="pool-chips" role="group" aria-label="Bilder filtern">${chip('0', `Alle ${all}`)}${chip('5', stars(5), '5 Sterne')}${chip('4', stars(4) + '<span aria-hidden="true">+</span>', 'ab 4 Sternen')}${chip('unused', 'Noch nicht platziert')}</div>` : ''}`;

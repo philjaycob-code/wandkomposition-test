@@ -292,7 +292,7 @@ return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 
 WandHangMode.START = ['fastener', 'hook', 'hookForm', 'leveling', 'nothing', 'missing', 'width', 'place'];
 const _hmUpright = () => matchMedia('(orientation: portrait)').matches;      // a low, narrow window with a mouse is neither upright nor "sideways": there the mode keeps its own layout
 function _hmPlace(root) {
-const svg = root.querySelector('.hm-svg'), side = WandFull.sideways(), still = !!svg && !svg.classList.contains('is-out') && (side || (_hmUpright() && (WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen))));
+const svg = root.querySelector('.hm-svg'), side = WandFull.sideways() || (!!window.WandMenue && WandMenue.on() && !_hmUpright()), still = !!svg && !svg.classList.contains('is-out') && (side || (_hmUpright() && (WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen))));
 if (still) root.dataset.still = side ? 'side' : 'up'; else delete root.dataset.still;
 if (!still) { if (svg) svg.removeAttribute('style'); return; }
 const v = WandFull.fit({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), k = v.pxPerCm, vb = svg.viewBox.baseVal, w = document.getElementById('svg-wrapper').getBoundingClientRect(), o = root.getBoundingClientRect();

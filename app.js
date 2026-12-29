@@ -1726,7 +1726,7 @@ for (let i = at; i < h.length; i++) h[i] = add(h[i]);
 return h[at];
 }
 function restoreSnapshot(snap) {
-const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null, kept = window.WandSchnell && WandSchnell.keep ? { ids: WandSchnell.keep(wall), one: state.selectedFrameId } : null;      // on a computer the menu at the chosen pictures stays with them
+const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null, kept = window.WandSchnell && WandSchnell.keep ? { ids: WandSchnell.keep(wall), one: state.selectedFrameId } : null;      // the menu of the chosen pictures, and an open page about them, stays
 if (window.WandRoomUI) WandRoomUI.beforeRestore(d);            // opens the wall the snapshot belongs to
 state.frames      = d.frames;
 state.constraints = d.constraints;

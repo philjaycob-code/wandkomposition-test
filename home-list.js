@@ -14,7 +14,7 @@ return all[i].holes.map(([x, y]) => `<g class="list-nail" pointer-events="none">
 const _WL_OPEN = { size: 'Grösse noch nicht bestätigt. Antippen und bestätigen.', ask: 'Aufhänger noch nicht gemessen. Antippen und messen.', wire: 'Draht noch nicht gemessen. Antippen und messen.', again: 'Andere Grösse als beim Messen. Antippen und Aufhänger bestätigen.', copy: 'Kopie: Aufhänger noch nicht bestätigt. Antippen und bestätigen.', two: 'Aufhänger noch nicht gemessen. Antippen und messen.', outside: 'Der Aufhänger liegt ausserhalb des Bildes. Antippen und neu messen.' };
 const _WL_NONE = { up: 'Hängt schon, kein Loch nötig.', rail: 'Hängt an der Galerieschiene.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, es zählt die Bildkante.' };
 const _wlRisks = f => (window.WandSafety ? WandSafety.said(WandSafety.check(state, [f], false).findings) : []);
-WandList.html = function () {
+WandList.html = function (bare) {
 const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), no = WandMounting.numbers(), items = WandList.order().map(f => {
 const up = WandExport.hangs(f, state), high = _wlHigh(f), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up || high ? [] : WandNail.points(f), p = WandCard.picture(f), size = `${WandKind.bare(f) ? WandKind.WORD[WandKind.of(f)] : 'Bild'} ${v(p.width)} × ${v(p.height)} ${WandUnits.unitLabel()}`;
 return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${no.get(f.id)}</span><span class="list-body">
@@ -23,9 +23,26 @@ return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f
       ${high ? `<span class="list-open list-risk">${escHtml(high)}</span>` : pts.length ? pts.map(WandNail.figures).join('') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
       <span class="list-size">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });
-return `<header><h2>Masse zum Aufhängen</h2><button type="button" class="home-link" data-home="figures">Schliessen</button></header>
-    ${items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>'}`;
+const list = items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>';
+return bare ? list : `<header><h2>Abstände</h2><button type="button" class="home-link" data-home="figures">Fertig</button></header>
+    ${list}`;
 };
+WandList.lend = function () {
+let n = WandList._lent;
+if (!n) { n = WandList._lent = document.createElement('div'); n.className = 'home-list is-lent'; n.addEventListener('click', _wlTap); }
+const html = WandList.html(true);
+if (n._html !== html) n.innerHTML = n._html = html;
+return n;
+};
+function _wlTap(e) {
+const b = e.target.closest('[data-list-frame]');
+if (!b) return;
+if (b.closest('.is-lent')) WandBlatt.close();                               // out of "Hängen", to the picture
+selectFrame(b.dataset.listFrame);
+if (WandCard.toSlope()) return;                                             // above the slope: that comes first
+const at = document.querySelector('#hc-size [data-size="one"]') || document.getElementById('hc-drop') || document.querySelector('#hc-nail .hb-f:not([data-known]) input') || document.querySelector('#hc-nail .nail-box.is-open [data-nail]');
+if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
+}
 WandList.update = function () {
 const el = document.getElementById('home-list'), on = WandList.on() && WandHome.view() !== 'picture' && !WandHome._sheet;      // a sheet ("Mehr", "Bilder") takes the place while it is open: it was empty
 document.body.dataset.homeList = on ? 'on' : 'off';
@@ -37,14 +54,7 @@ if (!window.WandHome || !WandHome.on()) return;
 const el = document.createElement('section');
 el.id = 'home-list'; el.className = 'home-list'; el.setAttribute('aria-label', 'Masse zum Aufhängen');
 document.getElementById('home-start').after(el);
-el.addEventListener('click', e => {
-const b = e.target.closest('[data-list-frame]');
-if (!b) return;
-selectFrame(b.dataset.listFrame);
-if (WandCard.toSlope()) return;                                             // above the slope: that comes first
-const at = document.querySelector('#hc-size [data-size="one"]') || document.getElementById('hc-drop') || document.querySelector('#hc-nail .hb-f:not([data-known]) input') || document.querySelector('#hc-nail .nail-box.is-open [data-nail]');
-if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus({ preventScroll: true }); }      // on its tab (home-card.js)
-});
+el.addEventListener('click', _wlTap);
 _wlPhone.addEventListener('change', () => { WandHome.update(); render(); });      // turned or resized: list or figures
 WandHome.update();
 })();

@@ -35,7 +35,7 @@ R.open = function (ids, options, newest) {
 if (WandOrt.covered()) return false;
 ask = { ids, options, newest }; pick = null;
 if (there()) { on = true; WandBlatt.sync(); return true; }
-on = WandBlatt.page(WandBlatt.route(), WandBlatt.route() === 'haengen' ? 'Offen' : 'Welche Regel gilt?', what, { over: true, stays: true });
+on = WandBlatt.page(WandBlatt.route(), WandBlatt.route() === 'haengen' ? 'Zu klären' : 'Welche Regel gilt?', what, { over: true, stays: true });
 return on;
 };
 R.close = function () { ask = null; if (there()) WandBlatt.back(); };

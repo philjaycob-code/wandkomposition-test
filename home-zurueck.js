@@ -19,10 +19,16 @@ if (WandSelect.on) add('auswaehlen', () => WandSelect.stop());
 if (WandHome._settings && WandHome.view() === 'settings') add('teil', () => WandHome.act('start'));      // own frames, or what is counted
 if (window.WandList && WandList.on()) add('liste', () => WandHome.act('figures'));
 const level = WandBlatt.level();
+if (WandBlatt.handy()) {
+if (!WandSelect.on && (WandBlatt.rooted() === 'haengen' || WandBlatt.chosen() || WandRoomPage.guest() || (WandRoomPage.on && WandRoomPage.picked()))) add('ding', () => WandBlatt.close(true));
+if (level) add('blatt', () => WandBlatt.close(true));
+if (level === 'page') for (let i = WandBlatt.deep() + (WandRoomPage.on && WandBlatt.today() ? under() : 0); i > 0; i--) add('seite', back);
+} else {
 if (level && !(WandRoomPage.on && WandRoomPage.column() && !WandBlatt.pc() && WandBlatt.route() === 'messen')) add('blatt', () => WandBlatt.close(true));
 if (level === 'page') {
 if (WandRoomPage.on && WandBlatt.today()) for (let i = under(); i > 0; i--) add('unterseite', back);
 for (let i = WandBlatt.deep(); i > 0; i--) add('seite', back);
+}
 }
 }
 if (byId('home-level')) add('waage', () => WandLevel.close());

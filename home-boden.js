@@ -18,16 +18,18 @@ const bare = () => !state.frames.length && !WandZones.list(state).some(z => z.ki
 const design = () => !WandFirst.waits && !WandRoomPage.on && !WandHangMode.on() && !WandSelect.on && !WandHome._sheet && WandHome.view() === 'start' && !WandList.on()
 && !document.getElementById('blatt')?.checkVisibility();
 const box = () => (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
-B.low = () => (B.at === 'rest' && !WandFull.sideways() ? (pile.hidden ? pills : pile).getBoundingClientRect().top : null);
+const handy = () => !!window.WandMenue && WandMenue.on(), quer = () => handy() && WandMenue.geo.quer;      // phone and tablet: the row of the menu has what the pills say (home-menue.js)
+B.low = () => (handy() && (pile.hidden || quer()) ? null : B.at === 'rest' && !WandFull.sideways() ? (pile.hidden ? pills : pile).getBoundingClientRect().top : null);
 B.column = () => (B.at === 'rest' && WandFull.sideways() ? pills.getBoundingClientRect().left : null);
 B.place = function () {
-const was = B._key, side = WandFull.sideways(), wide = WandFull.wide(), css = document.body.style;
+const was = B._key, side = WandFull.sideways() || quer(), row = handy() ? 0 : B.ROW, wide = WandFull.wide(), css = document.body.style;
 let at = design() ? 'rest' : '', room = 0, high = 0;
 if (at) {
 const ask = document.getElementById('home-ask'), w = document.getElementById('svg-wrapper').getBoundingClientRect(), b = box(), v = state.view, k = v.pxPerCm * v.zoom;
-const end = side ? innerHeight - (parseFloat(getComputedStyle(pills).marginBottom) || 0) : document.getElementById('home-dock').getBoundingClientRect().top;
+const end = side && !handy() ? innerHeight - (parseFloat(getComputedStyle(pills).marginBottom) || 0) : document.getElementById('home-dock').getBoundingClientRect().top;
 const fit = side ? null : computeFitView(), top = side ? document.querySelector('.app-header').getBoundingClientRect().bottom : w.top + fit.panY + (b.y + b.height) * fit.pxPerCm * fit.zoom;
-room = Math.floor(end - B.ROW - top - 8);
+if (handy()) css.setProperty('--floor-low', `${Math.round(innerHeight - end)}px`);
+room = Math.floor(end - row - top - 8);
 css.setProperty('--floor-room', `${Math.max(0, room)}px`);
 delete document.body.dataset.floorLater;
 let asks = ask.checkVisibility() ? ask.offsetHeight : 0;
@@ -35,13 +37,13 @@ const warns = !side && (WandWarn.open_().length || WandWarn._done) ? 56 : 0;    
 if (asks && pile._kind === 'pics' && room - asks - warns - 14 < B.LOW && room - warns - 14 >= B.LOW) { document.body.dataset.floorLater = ''; asks = 0; }
 css.setProperty('--floor-ask', `${asks}px`);
 high = room - asks - warns - 14;
-if (pile._kind === 'start') { high -= 52; high = Math.min(92, side && innerWidth <= 660 ? Math.floor((high - 8) / 2) : high); }
+if (pile._kind === 'start') { high -= 52; high = Math.min(92, side && !handy() && innerWidth <= 660 ? Math.floor((high - 8) / 2) : high); }
 else high = Math.min(wide && pile.childElementCount > 6 ? B.MANY : B.HIGH, high);
 pile.hidden = !pile.childElementCount || high < B.LOW;
 css.setProperty('--floor-high', `${Math.max(0, high)}px`);
 if (window.Wand3D && Wand3D.active) at = 'view';
 else if (!wide && v.userAdjusted !== false) {                          // does the enlarged wall come over the floor?
-const over = side ? w.left + v.panX + (b.x + b.width) * k > pills.getBoundingClientRect().left + 1 : w.top + v.panY + (b.y + b.height) * k > end - B.ROW - (pile.hidden ? 0 : high + 14) + 1;
+const over = side ? w.left + v.panX + (b.x + b.width) * k > (handy() ? WandMenue.geo.mx : pills.getBoundingClientRect().left) + 1 : w.top + v.panY + (b.y + b.height) * k > end - row - (pile.hidden ? 0 : high + 14) + 1;
 if (over) at = 'view';
 }
 if (at === 'view' && !wide) document.body.dataset.floorLater = '';      // the question waits until the wall is whole again: here it would lie on what one looks at

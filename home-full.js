@@ -1,8 +1,8 @@
 window.WandFull = window.WandFull || {};
-WandFull.SIDEWAYS = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse), (min-width: 761px) and (orientation: landscape)';      // the bar on the right
+WandFull.SIDEWAYS = '(min-width: 1000px) and (orientation: landscape)';      // the column of a computer. Phone and tablet have one menu either way up (job 110, home-menue.js)
 WandFull.on = () => !!window.WandHome && WandHome.on();
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
-WandFull.WIDE = '(min-width: 761px) and (orientation: landscape) and (min-height: 501px)';
+WandFull.WIDE = '(min-width: 1000px) and (orientation: landscape) and (min-height: 501px)';
 WandFull.wide = () => WandFull.on() && matchMedia(WandFull.WIDE).matches;
 const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0), r.width, r.height); };
 const _wfSheets = all => [...document.querySelectorAll('#home-sheet, #blatt, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-ready, #room-page')]
@@ -11,6 +11,7 @@ const _wfRoomBeside = () => !!window.WandRoomPage && WandRoomPage.on && !WandFul
 WandFull.insets = function (sheet) {
 if (!WandFull.on()) return null;
 const w = document.getElementById('svg-wrapper').getBoundingClientRect(), h = document.querySelector('.app-header').getBoundingClientRect(), dock = document.getElementById('home-dock');
+if (window.WandMenue && WandMenue.on()) return WandMenue.insets(w, h, dock, sheet);      // phone and tablet (home-menue.js)
 const px = (name, or) => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)); return v >= 0 ? v : or; };
 const b = dock.checkVisibility() ? dock.getBoundingClientRect() : { top: w.bottom - px('--bar-h', 62) - px('--edge-b', 0), left: WandFull.wide() ? w.right : w.right - 80 };
 const top = Math.max(0, Math.round(h.bottom - w.top)) + 8, side = WandFull.sideways(), over = _wfSheets();
@@ -22,6 +23,7 @@ return { top, bottom: floor.low == null ? bottom : Math.max(bottom, Math.round(w
 };
 WandFull.SHEET = 224;
 WandFull.fit = function (box) {
+if (window.WandMenue && WandMenue.on()) return WandMenue.fit(box);      // phone and tablet: one place for the wall, whatever is open
 const el = document.getElementById('svg-wrapper'), w = el.getBoundingClientRect(), dock = document.getElementById('home-dock'), root = getComputedStyle(document.documentElement);
 const px = (name, or) => { const v = parseFloat(root.getPropertyValue(name)); return v >= 0 ? v : or; };
 const top = Math.max(0, Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom - w.top)) + 8, left = 14, bar = px('--bar-h', 62) + px('--edge-b', 0), low = dock.checkVisibility() && !WandFull.sideways() ? w.bottom - dock.getBoundingClientRect().top : WandFull.sideways() ? 0 : bar;
@@ -245,9 +247,9 @@ if (!WandCard.PLACES.includes(id)) return to;      // the size ends at 1 and 500
 const [lo, hi] = WandCard.range(id, f);                      // the last step ends at the edge of the wall
 return Math.max(lo, Math.min(hi, to));
 };
-WandFull.enter = function (el, from) { if (!WandFull._still && WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
+WandFull.enter = function (el, from) { if (window.WandMenue && WandMenue.on()) { WandMenue.rise(el); return; } if (!WandFull._still && WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
 WandFull.leave = function (el, vel) {
-if (WandFull._still || !WandFull.on() || WandFull.wide() || !WandFeel.gliding() || !el || !el.checkVisibility()) return;
+if ((window.WandMenue && WandMenue.on()) || WandFull._still || !WandFull.on() || WandFull.wide() || !WandFeel.gliding() || !el || !el.checkVisibility()) return;
 const copy = el.cloneNode(true), at = WandFeel.seen(el).y, was = el.querySelectorAll('input, select, textarea'), r = el.getBoundingClientRect();
 copy.querySelectorAll('input, select, textarea').forEach((f, i) => { f.value = was[i].value; f.removeAttribute('name'); });
 const box = document.createElement('div');
@@ -303,6 +305,7 @@ if (window.WandBlatt && WandBlatt.sync) WandBlatt.sync();
 WandFull.task();
 };
 WandFull.zoneTab = function (id) {
+if (window.WandDinge && WandDinge.on()) { zoneFigureNow(); document.body.dataset.homeZoneTab = id; renderZoneInspector(); }      // there only the page that is open is written
 document.body.dataset.homeZoneTab = id;
 WandFull.settings(true);
 WandFull.bar();
@@ -462,7 +465,7 @@ const tooSoon = e => { if (e.detail && performance.now() - (ui._turned || -1e9) 
 ui.addEventListener('click', tooSoon, true);
 const float = document.createElement('div');
 float.id = 'view-float';
-float.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button><button type="button" id="rp-focus" title="Das Gewählte gross zeigen" hidden>${ic('focus', 18)}<span>Fokus</span></button></div>`;
+float.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button><button type="button" id="rp-focus" title="Das Gewählte gross zeigen" hidden>${ic('focus', 18)}<span>Zoom</span></button></div>`;
 document.querySelector('.app-body').after(float);
 let floatAt = null;
 const lift = ms => { clearTimeout(WandFull._pressTimer); if (WandFull._pressed) WandFull._pressTimer = setTimeout(WandFull._pressEnds, ms); };
@@ -526,7 +529,7 @@ addEventListener('resize', WandFull.task);
 });
 document.getElementById('inspector-empty-zone').addEventListener('scroll', WandFull._zoneMore, { passive: true }); addEventListener('resize', WandFull._zoneMore);
 const near = document.createElement('button');
-near.type = 'button'; near.id = 'many-focus'; near.hidden = true; near.title = 'Fokus'; near.setAttribute('aria-label', 'Fokus'); near.setAttribute('aria-pressed', 'false');
+near.type = 'button'; near.id = 'many-focus'; near.hidden = true; near.title = 'Zoom'; near.setAttribute('aria-label', 'Zoom'); near.setAttribute('aria-pressed', 'false');
 near.innerHTML = ic('focus', 22);
 near.addEventListener('click', () => WandFull.look(WandFull.nearOn() ? 'ganz' : 'fokus'));      // pressed: a second tap leads back
 document.getElementById('home-dock').after(near);                         // home-blatt.js takes it into the head of the tiles

@@ -51,11 +51,13 @@ f.mounts = null; f.hardware = null; f.mountOffset = Math.min(10, Math.round(f.he
 WandBack.sel = null; saveToHistory(); refreshUI();
 }
 WandBack.free = _wbReset;
+WandBack.others = (f, deep) => _wbOthers(f, deep);
 WandBack.again = function (f) {
 const { pts, wire } = WandBack.read(f), mid = _wbMid(f, pts);
 WandBack.sel = 0;
 _wbWrite(f, pts, pts.map(() => ({ x: wire || mid })), wire);
 };
+var _wbHandy = () => !!window.WandBild && !!WandBild.on && WandBild.on();
 const _wbBtn = (act, text, sign, cls = '', more = '') => `<button type="button" class="hb-btn${cls}" data-back="${act}"${more}>${sign ? _wbL(_WB_SIGN[sign]) : ''}${text}</button>`;
 const _wbNext = f => (WandBack.next(f) ? _wbBtn('next', 'Nächstes Bild', '', ' is-main') : '');
 WandBack.nextButton = _wbNext;
@@ -71,7 +73,8 @@ WandBack.page = function (box, f) {
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : WandNail.kind(f) === 'outside' ? '<p class="nail-went"><b>Der Aufhänger liegt jetzt ausserhalb des Bildes. Miss neu.</b></p>' : '';
 const mid = _wbMid(f, pts), one = pts.length === 1, done = at != null && _wbOpen(known) < 0;
 let html;
-if (at == null) html = `${went}<div class="hc-tiles is-4">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="hc-tile" data-nail="kind" data-back="${k}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div><p class="hb-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
+if (_wbHandy()) html = _wbPhone(f, at, { pts, known, wire, one, mid, done, went });
+else if (at == null) html = `${went}<div class="hc-tiles is-4">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="hc-tile" data-nail="kind" data-back="${k}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div><p class="hb-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
 else if (wire) html = `${went}<div class="hb-two">${_wbField('y', 'Von oben')}<p class="hb-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p></div><div class="hb-acts">${_wbBtn('again', 'Andere Art')}${done ? _wbNext(f) : ''}</div>`;
 else html = `${went}<div class="hb-two">${_wbField('y', 'Von oben')}${_wbField('x', 'Von links')}</div><div class="hb-acts">${_wbBtn('middle', 'Mitte', 'middle')}${one && !mid ? _wbBtn('mirror', 'Spiegeln', 'mirror') : _wbBtn('add', 'Noch einer', 'add', '', pts.length >= WandBack.MAX ? ' disabled' : '')}<button type="button" class="hb-btn is-sign" data-back="delete" aria-label="Aufhänger löschen">${WandIcons.svg('trash', 20)}</button></div>`;
 html = `<div class="nail-box is-open hb">${html}</div>`;
@@ -89,6 +92,15 @@ i.defaultValue = i.value = is && !word ? WandUnits.formatInputValue(cm) : '';
 }
 box.querySelector('[data-back="middle"]')?.setAttribute('aria-pressed', String(!!known[at].x && Math.abs(pts[at].x - f.width / 2) < 0.05));
 };
+function _wbPhone(f, at, { pts, wire, one, mid, done, went }) {
+const how = WandBack.chosen(f), now = !how ? null : how === 'points' ? (one ? 'one' : pts.length === 2 ? 'two' : null) : how;
+const kinds = `<div class="bi-wahl" style="--n:4" role="group" aria-label="Aufhänger">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="bi-chip" data-nail="kind" data-back="${k}" aria-pressed="${k === now}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div>`;
+if (at == null) return `${went}${kinds}<p class="bi-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
+const last = done && _wbNext(f) ? `<div class="bi-wahl" style="--n:1">${_wbNext(f)}</div>` : '';
+if (wire) return `${went}${kinds}${_wbField('y', 'Ab Oberkante')}<p class="bi-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p>${last}`;
+const which = pts.length > 1 ? `<h3><span>Aufhänger ${at + 1} von ${pts.length}</span></h3>` : '';
+return `${went}${kinds}${which}${_wbField('y', 'Ab Oberkante')}${_wbField('x', 'Ab linker Kante')}<div class="bi-wahl" style="--n:2">${_wbBtn('middle', 'In die Mitte', 'middle')}${_wbBtn('mirror', 'Spiegeln', 'mirror', '', one && !mid ? '' : ' disabled')}${_wbBtn('add', 'Noch einer', 'add', '', pts.length >= WandBack.MAX ? ' disabled' : '')}${_wbBtn('delete', 'Löschen', '', ' is-bad')}</div>${last}`;
+}
 function _wbFigure(f, axis, cm) {
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), max = axis === 'x' ? f.width : f.height;
 if (at == null) return false;
@@ -115,7 +127,13 @@ function _wbAct(act, el) {
 const f = WandCard.frame(); if (!f) return;
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), w = f.width;
 WandBack._of = f.id;
-if (['one', 'two', 'wire', 'none'].includes(act)) return _wbKind(f, act);
+if (['one', 'two', 'wire', 'none'].includes(act)) {
+if (el && el.getAttribute('aria-pressed') === 'true') return;
+const lost = known.some(k => k.y);
+_wbKind(f, act);
+if (lost) WandImagePool.showUndoToast('Eine andere Art, neu zu messen.', () => undo(), 7000);      // the figures that were there went with it
+return;
+}
 if (act === 'again') return _wbReset(f);
 if (act === 'next') { const n = WandBack.next(f); if (n) WandBack.go(n.id); return; }
 if (act === 'others') return _wbOthers(f);
@@ -154,6 +172,7 @@ const _wbBeside = (f, x) => (Math.abs(x - f.width / 2) < 0.05 ? f.width / 2 + 0.
 WandBack.go = function (id) {
 WandBack.sel = null; WandBack.want = true;
 selectFrame(id);
+if (_wbHandy()) { WandBild.toBack(); return; }
 WandCard.showTab('haengen');
 };
 WandBack.DEPTHS = () => (WandUnits.isImperial() ? [0.5, 0.75, 1, 1.5].map(v => v * 2.54) : [1, 2, 3, 5]);
@@ -199,8 +218,8 @@ const _wbRow = (f, attrs, small, end = '') => `<li><button type="button" ${attrs
 function _wbNames(f) {
 _wbDialog('Alle Bilder', `<ul>${state.frames.map(q => { const [t, open] = _wbState(q); return _wbRow(q, `data-pic="${escHtml(q.id)}" aria-current="${q === f}"`, `<small${open ? ' class="is-open"' : ''}>${t}</small>`); }).join('')}</ul>`, '', (b, d) => { if (b.dataset.pic) { d._went = true; d.close(); WandBack.go(b.dataset.pic); } });
 }
-function _wbOthers(f) {
-const deep = WandCard.sub.haengen === 'tiefe', { how, pts, known, wire } = WandBack.read(f), marks = WandMounting.get(state).marks || {};
+function _wbOthers(f, deep = WandCard.sub.haengen === 'tiefe') {
+const { how, pts, known, wire } = WandBack.read(f), marks = WandMounting.get(state).marks || {};
 const list = state.frames.filter(q => q !== f && WandKind.of(q) !== 'poster' && (deep || (WandBack.has(q) && !WandExport.hangs(q, state) && !marks[q.id])));
 if (!list.length) { showRuleToast('Kein anderes Bild kann das übernehmen.'); return; }
 const on = new Set(list.filter(q => deep || !WandBack.chosen(q)).map(q => q.id)), say = deep ? `Sie werden auch ${WandUnits.screenLength(WandKind.depth(f))} tief.` : how === 'none' ? 'Auch ohne Aufhänger.' : 'Sie bekommen die gleiche Art. Messen musst du jedes Bild selbst.';
@@ -226,6 +245,7 @@ const _wbShade = (hex, by) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255,
 const _wbRound = f => f.shape === 'circle' || f.shape === 'oval';
 function _wbRoom() {
 const wrap = document.getElementById('svg-wrapper').getBoundingClientRect(), panel = document.querySelector('.app-body > .panel-right'), top = document.querySelector('.app-header').getBoundingClientRect().bottom;
+if (_wbHandy()) { const g = WandMenue.geo; return g.quer ? { left: 0, right: g.mx, top, bottom: g.H } : { left: 0, right: g.W, top, bottom: g.H - g.foot - g.mh }; }
 if (WandFull.sideways()) return { left: wrap.left, right: Math.min(wrap.right, panel.offsetLeft || innerWidth), top, bottom: Math.min(innerHeight, wrap.bottom) };
 return { left: 0, right: innerWidth, top, bottom: panel.offsetTop > top + 120 ? panel.offsetTop : innerHeight - 290 };
 }
@@ -290,7 +310,7 @@ if (_wb.name._t !== t) { _wb.name._t = t; _wb.name.innerHTML = `<span>${t}</span
 WandBack.sync = function () {
 const card = document.getElementById('home-card'); if (!card) return;
 const f = WandCard.frame(), b = document.body.dataset;
-if (!f || WandCard.tab !== 'haengen' || WandHome.view() !== 'picture' || (window.WandRoomPage && WandRoomPage.on) || (window.Wand3D && Wand3D.active) || (window.WandHangMode && WandHangMode.on()) || b.homeSettings !== 'open') WandBack.want = false;
+if (!f || WandCard.tab !== 'haengen' || WandHome.view() !== 'picture' || (window.WandRoomPage && WandRoomPage.on) || (window.Wand3D && Wand3D.active) || (window.WandHangMode && WandHangMode.on()) || !(_wbHandy() ? WandBild.behind() : b.homeSettings === 'open')) WandBack.want = false;
 if (!f || WandBack._of !== f.id) { WandBack._of = f ? f.id : null; WandBack.sel = null; }
 if (!WandBack.want || WandKind.of(f) === 'poster' || !(WandBack.has(f) || WandCard.sub.haengen === 'tiefe')) return _wbClose();
 if (_wb && _wb.f.id !== f.id) { const old = _wb; _wb = null; old.el.dataset.gone = 'over'; setTimeout(() => old.el.remove(), 260); }
@@ -323,7 +343,7 @@ if (still || !state.frames.includes(f) || (window.Wand3D && Wand3D.active)) { el
 el.dataset.gone = 'back'; pic.style.transform = _wbPose(_wbOnWall(f)); _wb = null;
 setTimeout(() => el.remove(), 480);
 }
-WandBack.close = function () { WandBack.want = false; WandBack.sel = null; WandFull.settings(false); WandBack.sync(); WandCard.update(); };
+WandBack.close = function () { WandBack.want = false; WandBack.sel = null; if (_wbHandy()) { WandBlatt.close(); return; } WandFull.settings(false); WandBack.sync(); WandCard.update(); };
 function _wbDown(e) {
 if (!_wb || e.button || e.target.closest('.hb-name') || _wb.held) return;      // one finger sets a hanger; a second one, or the heel of the hand, does nothing
 const f = _wb.f, r = _wb.pic.querySelector('.hb-back').getBoundingClientRect(), out = 24, side = _wb.side;

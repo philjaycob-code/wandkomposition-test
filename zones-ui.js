@@ -72,6 +72,8 @@ const W = state.wall.width, H = state.wall.height;
 text.hidden = true;
 box.hidden = false;
 const home = !!(window.WandHome && WandHome.on());
+if (home && window.WandDinge && WandDinge.on()) { WandDinge.inspector(z, box); return; }      // phone and tablet have pages of their own (home-dinge.js)
+box._html = null;
 box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="background:${k.color}"></span><span class="iez-name">${escHtml(z.label)}</span>${home ? `<span class="iez-size only-phone">${WandUnits.formatDimensions(z.width, z.height)}</span>` : ''}</div>
     ${home ? _ledgeSlope(z) : ''}
     ${home ? `<div class="iez-fields" data-zone-card="${escHtml(z.id)}">${_zoneCardFields(z)}</div>` : `<dl>
@@ -959,6 +961,7 @@ _commitZones();
 box.querySelector(`[data-colour="${c.dataset.colour}"]`)?.focus();
 });
 box?.addEventListener('change', e => {
+if (window.WandDinge && WandDinge.on()) { WandDinge.typed(e.target); return; }
 if (e.target.dataset.zoneCables && updateZoneField(e.target.dataset.zoneCables, 'cables', e.target.value)) _commitZones();
 const own = e.target.closest('[data-zone-card], [data-furniture-zone]'), field = e.target.dataset.f, value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
 if (!own || !field) return;

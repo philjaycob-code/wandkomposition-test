@@ -4,7 +4,7 @@ const T = WandTyping, view = window.visualViewport;
 if (!view || !window.WandHome || !WandHome.on()) return;
 T.LEAST = 120;                 // less than this is a bar of the browser, no keyboard
 const SHEETS = '#blatt, #room-page, #home-sheet, .app-body > .panel-right', FIELDS = 'input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="search"]), textarea';      // a search needs what it finds in sight: its sheet is pulled up instead
-const HEADS = ':scope :is(.bl-top, .rp-top, .rp-h, .home-sheet-head, .hc-title, .hc-subs, .home-back, .iez-title, .inspector-header)';
+const HEADS = ':scope :is(.bl-top, .rp-top, .rp-h, .home-sheet-head, .hc-title, .hc-subs, .home-back, .iez-title, .inspector-header, .mn-tabs)';
 let timer = 0;
 const keyboard = () => (Math.abs(view.scale - 1) > 0.02 ? 0 : innerHeight - view.height);      // pinched larger: the same figures say something else
 const field = () => { const a = document.activeElement; return a && a.matches(FIELDS) && !WandFull.wide() && !WandFull.sideways() ? a : null; };
@@ -21,19 +21,21 @@ if (!s || kb < T.LEAST) { off(); return; }
 if (T.on !== s) { off(); T.on = s; s.dataset.typing = ''; document.body.dataset.typing = ''; }
 s.style.setProperty('--typing-low', `${Math.max(0, Math.round(innerHeight - view.offsetTop - view.height))}px`);
 s.style.setProperty('--typing-high', '224px');
+document.documentElement.style.setProperty('--typing-low', s.style.getPropertyValue('--typing-low'));      // the head of the page stands beside it (#blatt-kopf)
 if (view.offsetTop > 0 && scrollY > 0) scrollTo(0, 0);
 const top = s.getBoundingClientRect().top;
-let end = top;
+let end = top + s.clientTop;                                             // the head of today's pages lies over that border (home-menue.js)
 const heads = [...s.querySelectorAll(HEADS)];
-for (const h of heads) { const r = h.getBoundingClientRect(); if (h.checkVisibility() && r.height && r.top <= end + (end === top ? 40 : 6) && r.bottom > end) end = r.bottom; }      // above the first there may be the handle
+for (const h of heads) { const r = h.getBoundingClientRect(); if (h.checkVisibility() && r.height && r.top <= end + (end - top <= s.clientTop ? 40 : 6) && r.bottom > end) end = r.bottom; }      // above the first there may be the handle
 let row = i;
 for (let p = i.parentElement; p && p !== s && p.getBoundingClientRect().height <= 88 && !/auto|scroll/.test(getComputedStyle(p).overflowY); p = p.parentElement) row = p;
 const r = row.getBoundingClientRect(), m = [...s.querySelectorAll('.field-error')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).find(q => q.top >= r.top && q.top < r.bottom + 16);
-if (heads.some(h => h.contains(i))) { s.style.setProperty('--typing-high', `${Math.ceil(end - top)}px`); return; }      // the name in the head
+if (heads.some(h => h.contains(i))) { s.style.setProperty('--typing-high', `${Math.ceil(end - top)}px`); document.documentElement.style.setProperty('--typing-high', s.style.getPropertyValue('--typing-high')); return; }      // the name in the head
 const low = Math.max(r.bottom, m ? m.bottom : 0);
 s.style.setProperty('--typing-high', `${Math.min(224, Math.ceil(end - top + low - r.top + 14))}px`);
 let list = row.parentElement;
 while (list && list !== s && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+document.documentElement.style.setProperty('--typing-high', s.style.getPropertyValue('--typing-high'));
 if (list) list.scrollTop += row.getBoundingClientRect().top - s.getBoundingClientRect().top - (end - top) - 2;      // the sheet stands lower now than when it was measured
 };
 const soon = () => { clearTimeout(timer); requestAnimationFrame(T.place); };

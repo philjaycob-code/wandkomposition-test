@@ -30,8 +30,9 @@ return;
 const card = e.target.closest('.image-asset-card');
 if (card) {
 const id = card.dataset.assetId;
-if (!e.metaKey && !e.ctrlKey && !e.shiftKey && window.WandHome && WandHome.fillTarget && WandHome.fillTarget() && WandHome.fill(id)) return;
-if (e.metaKey || e.ctrlKey) {
+const pick = !!window.WandBild && !!WandBild.picking;      // phone and tablet, job 110: "Auswählen" is what Cmd is with a mouse
+if (!pick && !e.metaKey && !e.ctrlKey && !e.shiftKey && window.WandHome && WandHome.fillTarget && WandHome.fillTarget() && WandHome.fill(id)) return;
+if (pick || e.metaKey || e.ctrlKey) {
 WandImagePool.toggleAssetSelection(id);
 } else if (e.shiftKey) {
 WandImagePool._rangeSelect(id);

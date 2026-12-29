@@ -150,6 +150,7 @@ for (const b of pane.querySelectorAll('[data-sub]')) b.setAttribute('aria-presse
 if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldError(i, null, '.hc-figures');
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', s.dataset.sec !== now);
 if (id === 'museum') WandCard._bringPic();
+if (window.WandBild && WandBild.show) WandBild.show();
 WandCard._page();
 };
 WandCard._page = function () {
@@ -164,6 +165,7 @@ const _hcTile = (key, attrs, on, inner, cls = '') => `<button type="button" clas
 const _hcOwn = (kind, name, on, inner) => _hcTile(`own-${kind}`, `data-own="${kind}" aria-label="${name}"`, on, inner);
 const _hcEmpty = '<i class="hc-prev is-empty" aria-hidden="true"></i>';
 WandCard._lookHtml = function (f) {
+if (window.WandBild && WandBild.look && WandBild.on()) return WandBild.look(f);      // phone and tablet have their own order
 const l = WandCard.look(f), colour = (WandCard.moulding(f) || '#26262a').toLowerCase(), paper = f.matHex ? WandCard.mat(f) : WandCard.MAT_COLORS[0][0], len = WandUnits.screenLength;
 const known = (list, c) => list.some(([x]) => x === c);
 const row = (part, name, list, now, word) => {
@@ -325,9 +327,11 @@ const a = box.getBoundingClientRect(), r = b && b.getBoundingClientRect();
 box.scrollLeft = r ? box.scrollLeft + r.left - a.left - 60 : 0; box.scrollTop = r ? box.scrollTop + r.top - a.top - 20 : 0;
 });
 WandCard.tapTab = function (id) {
+if (id === 'haengen' && window.WandBild && WandBild.toBack && WandBild.on()) { WandCard._fold(); WandBild.toBack(); return; }      // phone and tablet: a tab of "Mehr"
 WandCard.showTab(id);
 WandCard.closeOwn(); WandCard._fold();
 if (window.WandFull && WandFull.on()) WandFull.settings(true);
+if (window.WandBild && WandBild.on && WandBild.on()) document.querySelector('.app-body > .panel-right').scrollTop = 0;      // one box scrolls for all pages there: a new page begins at its top
 if (window.WandBack) { WandBack.want = id === 'haengen'; WandBack.sync(); }
 };
 WandCard._upright = () => !!window.WandFull && WandFull.on() && !WandFull.sideways();
@@ -337,8 +341,11 @@ WandCard._exact = false; WandCard.update();
 };
 WandCard.reveal = function (el) {
 const p = el && el.closest && el.closest('.hc-pane');
+if (p && p.id === 'hc-pane-haengen' && window.WandBild && WandBild.toBack && WandBild.on()) { WandCard._fold(); WandBild.toBack(); return el; }
 if (p) { WandCard.showTab(p.id.replace('hc-pane-', '')); WandCard._fold(); }
 const sec = el && el.closest && el.closest('[data-sec]');
+const own = el && el.closest && el.closest('.bi[data-bi]');
+if (p && own && p.id === 'hc-pane-rahmen') WandCard.showSub('rahmen', own.dataset.bi === 'groesse' ? 'groesse' : 'leiste');
 if (p && sec) WandCard.showSub(p.id.replace('hc-pane-', ''), sec.dataset.sec);
 if (p && window.WandFull && WandFull.on()) WandFull.settings(true);
 if (p && window.WandBack && p.id === 'hc-pane-haengen') { WandBack.want = true; WandBack.sync(); }
@@ -460,7 +467,7 @@ return [
 WandCard._tied = function (f) {
 const box = document.getElementById('hc-ties');
 if (!box) return;
-const html = WandCard._ties(f).map(t => `<li><span>${escHtml(t.text)}</span><button type="button" class="btn btn-secondary" data-tie="${t.do}"${t.id ? ` data-tie-id="${escHtml(t.id)}"` : ''} aria-label="${escHtml(`${t.way}: ${t.text}`)}">${t.icon ? WandIcons.svg(t.icon, 17) : ''}<span>${t.way}</span></button></li>`).join('');
+const html = WandCard._ties(f).filter(t => !(window.WandBild && WandBild.on && WandBild.on() && (t.do === 'lock' || WandBild.covers(f, t.id)))).map(t => `<li><span>${escHtml(t.text)}</span><button type="button" class="btn btn-secondary" data-tie="${t.do}"${t.id ? ` data-tie-id="${escHtml(t.id)}"` : ''} aria-label="${escHtml(`${t.way}: ${t.text}`)}">${t.icon ? WandIcons.svg(t.icon, 17) : ''}<span>${t.way}</span></button></li>`).join('');
 if (box._html === html) return;
 const at = [...box.querySelectorAll('button')].indexOf(document.activeElement);
 box.innerHTML = box._html = html;
@@ -565,14 +572,16 @@ WandCard.forAll = function (part) {
 const f = WandCard.frame();
 if (!f) return false;
 const l = WandCard.look(f), change = {};
-if (part === 'round') change.round = l.round;
+const whole = part === 'look', ok = k => l[k] >= WandCard.LIMITS[k][0] && l[k] <= WandCard.LIMITS[k][1];
+if (whole) { change.round = l.round; for (const k of ['bar', 'mat']) if (ok(k)) change[k] = l[k]; }
+else if (part === 'round') change.round = l.round;
 else if (l[part] >= WandCard.LIMITS[part][0] && l[part] <= WandCard.LIMITS[part][1]) change[part] = l[part];      // a type's own figure may lie outside what the card offers: it is left as it is
-if (!WandCard.setLooks(change, true, part === 'bar' ? _hcColourOf(f, 'c') : null, part === 'mat' ? _hcColourOf(f, 'pc') : null)) {
+if (!WandCard.setLooks(change, true, part === 'bar' || whole ? _hcColourOf(f, 'c') : null, part === 'mat' || (whole && l.mat > 0) ? _hcColourOf(f, 'pc') : null)) {
 if (WandCard.setLooks.left.length) showRuleToast(_stayAsTheyAre(WandCard.setLooks.left));
 return false;
 }
 const who = state.frames.some(x => x.locked && x !== f) ? 'Alle Bilder ausser den gesperrten haben jetzt' : 'Alle Bilder haben jetzt', but = _butNot(WandCard.setLooks.left), went = _backText(WandCard.setLooks.went.filter(x => !WandCard.setLooks.left.includes(x))), size = but || went ? '' : ' Die Bilder behalten ihre Grösse.';      // with a name in it the sentence is long enough for a phone
-const done = part === 'bar' ? `${who} diese Leiste${but}.${size}` : part === 'mat' ? `${who} dieses Passepartout${but}.${size}` : `${who} diese Form.`, said = applyAndCommit.said;
+const done = whole ? `${who} dieses Aussehen${but}.${size}` : part === 'bar' ? `${who} diese Leiste${but}.${size}` : part === 'mat' ? `${who} dieses Passepartout${but}.${size}` : `${who} diese Form.`, said = applyAndCommit.said;
 sayHeld({ rules: [], ...said, text: _andOver([done, part !== 'round' && went, said && said.text].filter(Boolean).join(' ')) });
 return true;
 };
@@ -635,7 +644,7 @@ card.dataset.kind = kind;
 look.hidden = bare;
 for (const b of card.querySelectorAll('[data-kind]')) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); b.disabled = !!f.locked; }
 for (const b of card.querySelectorAll('#hc-pane-rahmen button[data-look="round"], #hc-all-form')) b.hidden = bare;
-for (const id of ['hc-width', 'hc-height']) document.getElementById(id).closest('label').querySelector('span').textContent = bare ? WandCard.FIELDS[id].label : WandCard.FIELDS[id].say;
+for (const id of ['hc-width', 'hc-height']) document.getElementById(id).closest('label').querySelector('span').textContent = bare || (window.WandBild && WandBild.on && WandBild.on()) ? WandCard.FIELDS[id].label : WandCard.FIELDS[id].say;      // phone and tablet: the heading above says "mit Rahmen"
 document.getElementById('hc-pane-rahmen').setAttribute('aria-label', WandKind.WORD[kind]);
 document.getElementById('hc-pane-haengen').setAttribute('aria-label', kind === 'poster' ? 'Befestigen' : 'Rückseite');
 const round = WandCard.look(f).round;
@@ -666,6 +675,7 @@ if (window.WandNail && WandNail.update) WandNail.update(f);
 if (window.WandBack && WandBack.update) WandBack.update(f);
 if (other && document.querySelector('#hc-size .nail-box') && !(window.WandBack && WandBack.want)) { WandCard.showTab('rahmen'); WandCard.sub.rahmen = 'groesse'; }
 for (const tab of Object.keys(WandCard.SUBS)) WandCard.showSub(tab);
+if (window.WandBild && WandBild.draw) WandBild.draw(f);
 WandCard._page();
 WandCard.figures();
 };
@@ -747,7 +757,7 @@ const why = !size && Number.isNaN(cm) ? WandUnits.unreadText()           // no f
 noWrong(e.target);
 WandHome.fieldError(e.target, why, '.hc-figures');
 if (why) refused = performance.now();
-if (why && window.WandFull && WandFull.sideways()) {                       // the figures stand under each other: right under its own row, and in sight (VA-2). Upright it takes the place of the other row (theme-home.css)
+if (why && window.WandFull && (WandFull.sideways() || e.target.closest('.bi'))) {                       // the figures stand under each other: right under its own row, and in sight (VA-2). Upright it takes the place of the other row (theme-home.css)
 const p = document.getElementById('field-error'), row = [...e.target.closest('.hc-figures').children].filter(q => q.contains(e.target) || q.offsetTop === e.target.closest('.hc-figures > *').offsetTop);
 row[row.length - 1].after(p); p.scrollIntoView({ block: 'nearest' });
 }
@@ -771,7 +781,7 @@ applyAndCommit([f.id]); saveToHistory(); refreshUI();
 on('hc-size', 'click', e => {
 const b = e.target.closest('[data-size]'); if (!b) return;
 WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]);
-if (document.querySelector('#hc-nail .nail-box.is-open')) WandCard.showTab('haengen');      // the next question: the nail
+if (document.querySelector('#hc-nail .nail-box.is-open')) { if (window.WandBild && WandBild.on && WandBild.on()) WandBild.toBack(); else WandCard.showTab('haengen'); }      // the next question: the nail
 });
 on('hc-swap', 'click', () => WandMotifs.open());
 on('hc-pool', 'click', () => WandCard.fromPool());

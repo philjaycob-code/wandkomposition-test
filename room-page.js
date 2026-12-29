@@ -8,18 +8,21 @@ WandRoomPage.tones = 'farben';              // under the "Farbe" of the walls: '
 WandRoomPage.all = false;                   // there: is the next colour for all joined walls? Never saved; decided anew whenever "Farbe" opens (`_rpDecide`)
 WandRoomPage.wide = false;                  // there, after a tap on "Alle": the whole row is in view (room-ui.js `whole`)
 WandRoomPage.sub = 'wand';                  // which of the two parts of "Wände" has their one place in the column: 'wand' or 'farbe'
+WandRoomPage.face = 'size';                 // phone and tablet (job 110): "Grösse" and "Material" are two places of the menu over the one tab 'masse': 'size' or 'material'
+const _rpHandy = () => !!(window.WandMenue && WandMenue.on && WandMenue.on());
+WandRoomPage.where = () => (WandRoomPage.tab === 'masse' && _rpHandy() ? WandRoomPage.face : WandRoomPage.tab);
 WandRoomPage.plan = () => WandRoomPage.on;
 WandRoomPage.coloured = () => WandRoomPage.on && WandRoomPage.part === 'farbe' && (WandRoomPage.thing() || {}).id === _rpChosen;
 WandRoomPage.tinted = () => WandRoomPage.on && WandRoomPage.tab === 'farbe';
 WandRoomPage.fromAbove = () => WandRoomPage.on && WandRoomPage.tab === 'wand';
 const _rpHands = () => WandRoomPage.plan() && !WandRoomPage.tinted();
-WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandBlatt && WandBlatt.pc() && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
+WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandBlatt && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
 WandRoomPage.guest = () => WandRoomPage.hosts() && !!WandRoomPage.thing();
 WandRoomPage.live = () => WandRoomPage.on || WandRoomPage.guest();
 WandRoomPage.thing = () => ((WandRoomPage.on || WandRoomPage.hosts()) && getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId && WandZones.builtIn(z))) || null;
 WandRoomPage.order = zones => [...zones].sort((a, b) => WandZones.builtIn(a) - WandZones.builtIn(b) || b.width * b.height - a.width * a.height);
 const _rpEl = id => document.getElementById(id);
-WandRoomPage.LOW = '(max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse))';
+WandRoomPage.LOW = 'not all';      // no window has it any more (job 110): everything that is no computer has the page above the menu
 WandRoomPage.column = () => (!!window.WandFull && WandFull.sideways()) || matchMedia(WandRoomPage.LOW).matches;
 const _rpFresh = { place: new Set(), size: new Set() };
 const _rpHeldKey = id => (id === 'rail' || id === 'stairs' ? `${id}|${state.activeWallId}` : id);
@@ -85,6 +88,7 @@ if (WandRoomPage.own) return `<div class="rp-own"><div class="rp-own-box"></div>
 return `<div class="rp-tones" role="group" aria-label="Farbe">${list.map(c => `<button type="button" class="rp-pick" data-colour="${c.hex}" aria-pressed="${c.hex === now}"><i style="--c:${c.hex}"></i><span>${escHtml(c.label)}</span></button>`).join('')}<button type="button" class="rp-pick is-own" data-built-own="open" aria-pressed="${own}"><i${own ? ` style="--c:${now}"` : ' class="is-empty"'}>${own ? '' : _rpLine('<path d="M12 5v14M5 12h14"/>', 24, 18)}</i><span>Eigene Farbe</span></button></div>`;
 }
 function _rpParts(z) {
+if (window.WandDinge && WandDinge.on()) return WandDinge.built(z);             // phone and tablet: lines as wide as the page (home-dinge.js)
 const look = WandFurniture.openingOf(z), out = [['mass', z.label, _rpFigures(z)]];
 if (look) out.push(['form', 'Form', _rpForm(z, look)]);
 if (WandZones.kindOf(z).cables) out.push(['lane', WandZones.isFlue(z) ? 'Kaminzug' : 'Leitung', _rpLane(z)]);
@@ -96,6 +100,7 @@ const _rpSigns = off => `<button type="button" class="rp-sign" ${off} aria-label
     <button type="button" class="rp-sign" data-built-close aria-label="Schliessen" title="Schliessen">${WandIcons.svg('close', 18)}</button>`;
 const _rpPm = (what, dir, label) => (`<button type="button" class="rp-pm" data-rp-step="${what}:${dir}"${_rpEnd(what, _RP_PM[what].at(), dir) ? ' aria-disabled="true"' : ''} aria-label="${label} ${dir < 0 ? 'kleiner' : 'grösser'}">${_rpLine(dir < 0 ? '<path d="M6 12h12"/>' : '<path d="M12 6v12M6 12h12"/>')}</button>`);
 function _rpStairParts() {
+if (window.WandDinge && WandDinge.on()) return WandDinge.stairs();
 const f = WandStairs.figures(), says = WandStairs.says(f), way = (v, word, d) => _rpPick('stairs:right', v, (v === 'yes') === f.right, `${_rpLine(`<path d="${d}"/>`, 24, 30)}<span>${word}</span>`);
 const yes = (word, k, on) => `<div class="rp-few" role="group" aria-label="${word}" style="--n:2"><span aria-hidden="true">${word}</span><div>${_rpPick(`stairs:${k}`, 'yes', on, 'Ja')}${_rpPick(`stairs:${k}`, 'no', !on, 'Nein')}</div></div>`;
 const noted = 'Das Podest ist vermerkt. Auf dem Plan ist es noch nicht zu sehen.';      // beside the handrail, where there is one: under it nobody would see it
@@ -124,14 +129,16 @@ return `Gemessen ab der höchsten Stelle der Decke. Vom Boden sind es ${len(k.fl
 WandRoomPage.parts = () => { const z = WandRoomPage.thing(); return (z ? _rpParts(z) : WandRoomPage.stairsOn() ? _rpStairParts() : []).map(p => p[0]); };
 function _rpEin() {
 const z = WandRoomPage.thing();
+if (WandRoomPage.railOn() && window.WandDinge && WandDinge.on()) return [_rpSigns('data-rail-off'), `<div class="rp-part" data-part="mass">${WandDinge.rail()}</div>`, 'Schiene'];
 if (WandRoomPage.railOn()) return [_rpSigns('data-rail-off'), `<div class="rp-part" data-part="mass"><div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''} role="group" aria-label="Masse"><div class="rp-step">${_rpPm('rail', -1, 'Ab Decke')}${_rpCm('data-built-f="rail"', 'Ab Decke', WandRail.get(state).railYCm)}${_rpPm('rail', 1, 'Ab Decke')}</div></div>
     <p class="rp-say is-under" data-rail-say>${_rpRailText()}</p></div>`, 'Schiene'];
 if (WandRoomPage.stairsOn()) return _rpWhole(_rpStairParts(), 'Treppe', 'data-stairs-off');
-if (!z) return ['', _rpTiles(), 'Einbauen'];
+if (!z) return ['', _rpTiles(), _rpHandy() ? 'Was kommt dazu?' : 'Einbauen'];
 return _rpWhole(_rpParts(z), z.label, `data-zone-delete="${escHtml(z.id)}"`);
 }
 function _rpPartDraw() {
 const pane = _rpEl('room-pane-ein'), box = pane.querySelector('.rp-own-box'), z = WandRoomPage.thing();
+if (pane.querySelector('.rp-part') && !pane.querySelector(`.rp-part[data-part="${WandRoomPage.part}"]`)) WandRoomPage.part = 'mass';      // the computer has other parts than a phone
 for (const p of pane.querySelectorAll('.rp-part')) p.toggleAttribute('data-on', p.dataset.part === WandRoomPage.part);
 for (const b of pane.querySelectorAll('[data-built-part]')) { const on = b.dataset.builtPart === (WandRoomPage.part === 'rule' ? 'mass' : WandRoomPage.part); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
 if (box && z) zoneOwnColour(box, z.id);                                      // zones-ui.js: it knows the thing, not the room
@@ -255,6 +262,7 @@ function _rpRailStep(by) {
 const was = WandRail.get(state).railYCm, y = _rpRailY(was + by);
 if (y !== was) { _rpHang({ railYCm: y }); _rpRailSaid(was); }
 }
+WandRoomPage.railBy = d => _rpStep('rail', d);
 function _rpRailSaid(was) {
 const gone = at => new Set(WandRail.noRail(at === null ? state : { ...state, wall: { ...state.wall, hanging: { ...WandRail.get(state), railYCm: at } } }, 0.05).flatMap(q => q.frameIds)), before = was === null ? new Set() : gone(was), no = state.frames.filter(f => gone(null).has(f.id) && !before.has(f.id));
 if (no.length) { showRuleToast(no.length === 1 ? `Über „${no[0].name}“ ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.` : `Über ${no.length} Bildern ist die Decke tiefer als die Schiene. Dort kann kein Seil hängen.`); return; }
@@ -519,7 +527,7 @@ _rpTake();
 WandRoomPage.COLOURS = [['#f8f5ee', 'Warmweiss'], ['#d3ab5b', 'Ocker'], ['#d9caab', 'Sand'], ['#debeb1', 'Puderrosa'], ['#a89a8b', 'Greige'], ['#a6b199', 'Salbei'], ['#b4cadb', 'Hellblau'],
 ['#5a4336', 'Schokobraun'], ['#b56852', 'Terrakotta'], ['#61404d', 'Aubergine'], ['#7b7b50', 'Olive'], ['#45594d', 'Waldgrün'], ['#384a62', 'Dunkelblau']];
 WandRoomPage.SUBS = [['wand', 'Anordnung'], ['farbe', 'Farbe']];
-WandRoomPage.subs = pane => `<div class="rp-parts rp-subs" role="tablist" aria-label="Wände">${WandRoomPage.SUBS.map(([id, word]) => `<button type="button" role="tab" id="room-sub-${pane}-${id}" data-room-sub="${id}" aria-selected="${id === pane}" tabindex="${id === pane ? 0 : -1}" aria-controls="room-pane-${id}">${word}</button>`).join('')}</div>`;
+WandRoomPage.subs = pane => `<div class="rp-parts rp-subs${_rpHandy() ? ' mn-tabs' : ''}"${_rpHandy() ? ` style="--n:2;--at:${pane === 'wand' ? 0 : 1}"` : ''} role="tablist" aria-label="Wände">${_rpHandy() ? '<i aria-hidden="true"></i>' : ''}${WandRoomPage.SUBS.map(([id, word]) => `<button type="button" role="tab" id="room-sub-${pane}-${id}" data-room-sub="${id}" aria-selected="${id === pane}" tabindex="${id === pane ? 0 : -1}" aria-controls="room-pane-${id}">${word}</button>`).join('')}</div>`;
 const _rpRow = () => { const r = WandRoom.row(state, state.activeWallId); return r && r.wallIds.length > 1 ? r.wallIds : []; };
 WandRoomPage.forAll = () => WandRoomPage.all && _rpRow().length > 1;
 const _rpIds = () => (WandRoomPage.forAll() ? _rpRow() : [state.activeWallId]);
@@ -534,8 +542,8 @@ const inner = {
 farben: `${who}<div class="rp-dots${who ? '' : ' is-alone'}" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="rp-dot" data-wall-colour="${hex}" aria-label="${name}" title="${name}"><i style="--c:${hex}"></i></button>`).join('')}<button type="button" class="rp-dot" data-wall-own aria-label="Eigene Farbe" title="Eigene Farbe"><i>${_rpLine('<path d="M12 5v14M5 12h14"/>', 24, 18)}</i></button></div>`,
 eigen: '<h3>Eigene Farbe</h3><div class="rp-wall-own"></div>',
 };
-return [page ? `<button type="button" class="rp-sign" data-wall-back aria-label="Zurück zu den fertigen Farben" title="Zurück">${_rpLine('<path d="m14 6-6 6 6 6"/>')}</button>` : `${WandRoomPage.subs('farbe')}<b class="rp-tone-name" role="status"></b>`,
-Object.keys(inner).map(id => `<div class="rp-part" data-part="${id}">${inner[id]}</div>`).join(''), !page ? 'Wände' : WandRoomPage.forAll() ? 'Alle Wände' : `Wand ${letter(state.activeWallId)}`];
+return [page ? `<button type="button" class="rp-sign" data-wall-back aria-label="Zurück zu den fertigen Farben" title="Zurück">${_rpLine('<path d="m14 6-6 6 6 6"/>')}</button>` : `${WandRoomPage.subs('farbe')}${_rpHandy() ? '' : '<b class="rp-tone-name" role="status"></b>'}`,
+Object.keys(inner).map(id => `<div class="rp-part" data-part="${id}">${inner[id]}${id === 'farben' && _rpHandy() ? '<b class="rp-tone-name" role="status"></b>' : ''}</div>`).join(''), !page ? 'Wände' : WandRoomPage.forAll() ? 'Alle Wände' : `Wand ${letter(state.activeWallId)}`];
 }
 function _rpToneDraw() {
 const pane = _rpEl('room-pane-farbe'), { now, many } = _rpNow(), known = WandRoomPage.COLOURS.find(c => c[0] === now), own = pane.querySelector('[data-wall-own]'), box = pane.querySelector('.rp-wall-own'), name = pane.querySelector('.rp-tone-name');
@@ -607,11 +615,16 @@ const _rpDegrees = v => String(Math.round(v * 10) / 10);
 function _rpDecke() {
 const w = state.wall, s = WandShape.slope(w), now = WandShape.kind(w), tape = WandUnits.compact() && WandUnits.isImperial();
 const tiles = `<div class="rp-row is-4 rp-shapes"${s ? '' : ' data-tall'} role="group" aria-label="Wie ist die Decke?">${_RP_CEILINGS.map(([k, word, d]) => `<button type="button" class="rp-pick" data-room-shape="${k}" aria-pressed="${k === now}"${{ left: ' aria-description="Links ist sie tief"', right: ' aria-description="Rechts ist sie tief"', gable: ' aria-description="Auf beiden Seiten ist sie tief"' }[k] || ''}><svg viewBox="0 0 64 64" aria-hidden="true"><path d="${d}"/><path class="is-soft" d="M22 56v-9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9M26 30h12v9H26z"/></svg><span>${word}</span></button>`).join('')}</div>`;
-if (!s) return ['', tiles];
+const handy = _rpHandy(), duo = handy ? _rpDuo('decke') : '';
+const title = handy ? 'Diese Wand' : 'Decke';
+if (!s) return [duo, tiles, title];
 const from = s.side === 'left' ? 'rechts' : 'links';
-return [s.gable ? '' : `<span>von ${from} gemessen</span>`, `<div class="rp-figs"${tape ? ' data-tape' : ''} role="group" aria-label="Masse">${tiles}<div class="rp-row is-4">${s.gable ? _rpCm('data-ceil="start" aria-description="So breit ist die Decke in der Mitte gerade"', 'Mitte flach', w.width - 2 * s.run) : _rpCm(`data-ceil="start" aria-description="Von ${from} gemessen, dort beginnt die Schräge"`, 'Gerade bis', w.width - s.run)}${_rpCm('data-ceil="low" aria-description="So hoch ist die Wand am tiefen Ende"', 'Endhöhe', s.low)}
-    <label class="rp-fig"><span>Neigung</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" value="${_rpDegrees(s.angle)}" data-ceil="angle" aria-description="In Grad. Sie ändert die Endhöhe"><i class="is-deg">°</i></span></label>${_rpCm('data-ceil="gap" aria-description="So weit bleiben Bilder von der Schräge weg"', 'Bildabstand', s.gap)}</div></div>`];
+return [duo || (s.gable ? '' : `<span>von ${from} gemessen</span>`), `<div class="rp-figs"${tape ? ' data-tape' : ''} role="group" aria-label="Masse">${tiles}<div class="rp-row is-4">${s.gable ? _rpCm('data-ceil="start" aria-description="So breit ist die Decke in der Mitte gerade"', 'Mitte flach', w.width - 2 * s.run) : _rpCm(`data-ceil="start" aria-description="Von ${from} gemessen, dort beginnt die Schräge"`, 'Gerade bis', w.width - s.run)}${_rpCm('data-ceil="low" aria-description="So hoch ist die Wand am tiefen Ende"', 'Endhöhe', s.low)}
+    <label class="rp-fig"><span>Neigung</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" value="${_rpDegrees(s.angle)}" data-ceil="angle" aria-description="In Grad. Sie ändert die Endhöhe"><i class="is-deg">°</i></span></label>${_rpCm('data-ceil="gap" aria-description="So weit bleiben Bilder von der Schräge weg"', 'Bildabstand', s.gap)}</div></div>${handy && !s.gable ? `<p class="rp-say">Von ${from} gemessen.</p>` : ''}`, title];
 }
+WandRoomPage.DUO = [['decke', 'Decke', 'decke'], ['einheit', 'Einheit', 'ruler']];
+const _rpDuo = now => `<div class="mn-tabs" role="tablist" aria-label="Mehr" style="--n:${WandRoomPage.DUO.length};--at:${WandRoomPage.DUO.findIndex(t => t[0] === now)}"><i aria-hidden="true"></i>${WandRoomPage.DUO.map(([id, word, sign]) => `<button type="button" role="tab" id="room-duo-${now}-${id}" data-room-duo="${id}" aria-selected="${id === now}" tabindex="${id === now ? 0 : -1}" aria-controls="room-pane-${id}">${WandIcons.svg(sign, 18)}<span>${word}</span></button>`).join('')}</div>`;
+const _rpEinheit = () => (!_rpHandy() ? ['', ''] : [_rpDuo('einheit'), `${WandRoomUI.unitsHtml()}<p class="rp-say is-under">Gemessenes ändert sich nur, wenn du die Zahl antippst. Ziehen verschiebt es nicht.</p>`, 'Diese Wand']);
 function _rpInSlope() {
 const w = state.wall, s = WandShape.slope(w), out = new Map();
 if (!s) return out;
@@ -669,13 +682,29 @@ if (WandRoomPage.page) return _rpStuds();
 const st = WandStuds.of() || WandStuds.blank(), tape = WandUnits.isImperial(), n = st.found.length, board = st.material === 'drywall';
 const sure = WandReady.widthSure(state), other = WandMounting.otherWidth(state), len = cm => (tape ? WandUnits.feetInches(cm) : WandUnits.formatLength(cm));      // nobody measured it yet: it says so, as the studs do (BR-4)
 const fig = (k, label, said = label) => `<div class="rp-fig"><label for="room-wall-${k}">${said}</label><div class="rp-fig-in">${_rpPm(k, -1, label)}<input ${_rpFigure(state.wall[k])} id="room-wall-${k}" aria-label="${said}${said === label ? '' : ','} in ${tape ? 'Fuss und Zoll' : 'Zentimetern'}">${_rpPm(k, 1, label)}</div></div>`;
+const said = other != null ? `<div class="rp-wide-said"><p class="rp-say">Gemessen hast du ${len(other)}. Im Plan stehen ${len(state.wall.width)}.</p>${WandRoomPage.locked() ? '' : '<button type="button" class="btn btn-secondary" data-rp-measured>Übernehmen</button>'}</div>` : '', what = st.material ? '' : '<p class="rp-say">Massiv ist Beton oder Ziegel, auch verputzt. Klingt es hohl, ist es Gipskarton.</p>';
+if (_rpHandy()) return ['', `<div class="rp-face home-wall is-open" data-of="size"><div class="rp-figs rp-size"${tape ? ' data-tape' : ''}>${fig('width', 'Breite', sure ? 'Breite' : other != null ? 'Breite im Plan' : 'Breite, angenommen')}${fig('height', 'Höhe')}</div>${said}</div>
+    <div class="rp-face" data-of="material"><div class="rp-row is-3" role="group" aria-label="Woraus ist die Wand?">${_rpMade(st, WandStuds.MATERIALS, true)}</div>${what}${board ? `<div class="or-rows"><button type="button" class="hf-row" data-stud-page="suchen">${WandIcons.svg('search', 20)}<span>Ständer suchen</span><small>${n ? `${n} gefunden` : ''}</small></button>${WandStuds.cardsHtml() ? `<button type="button" class="hf-row" data-stud-cards>${WandIcons.svg('womit', 20)}<span>Halt der Bilder</span></button>` : ''}</div>
+      <h3 class="or-h">Abstand der Ständer</h3>${_rpStudSpace(st)}${_rpStudKind(st, 'Art der Ständer')}` : ''}</div>`, WandRoomPage.face === 'material' ? 'Material' : 'Grösse'];
 return [WandRoomUI.unitsHtml(), `<div class="home-wall is-open"><div class="rp-figs rp-size"${tape ? ' data-tape' : ''}>${fig('width', 'Breite', sure ? 'Breite' : other != null ? tape ? 'Breite im Plan' : `Breite, gemessen ${WandUnits.formatInputValue(other)}` : 'Breite, angenommen')}${fig('height', 'Höhe')}</div>
     <div class="rp-row is-3" role="group" aria-label="Woraus ist die Wand?">${_rpMade(st, board ? WandStuds.MATERIALS.slice(0, 2) : WandStuds.MATERIALS, true)}${board
-? `<button type="button" class="rp-pick" data-stud-page="suchen" aria-label="${n ? `${n} Ständer, ansehen und ändern` : 'Ständer suchen'}">${_rpLine('<path d="M8 4v16M16 4v16"/><circle cx="8" cy="12" r="2.2"/>')}<span>${n ? `${n} Ständer` : 'Ständer<i> suchen</i>'}</span></button>` : ''}</div>${other != null ? `<div class="rp-wide-said"><p class="rp-say">Gemessen hast du ${len(other)}. Im Plan stehen ${len(state.wall.width)}.</p>${WandRoomPage.locked() ? '' : '<button type="button" class="btn btn-secondary" data-rp-measured>Übernehmen</button>'}</div>` : st.material ? '' : '<p class="rp-say">Massiv ist Beton oder Ziegel, auch verputzt. Klingt es hohl, ist es Gipskarton.</p>'}</div>`, 'Grösse'];
+? `<button type="button" class="rp-pick" data-stud-page="suchen" aria-label="${n ? `${n} Ständer, ansehen und ändern` : 'Ständer suchen'}">${_rpLine('<path d="M8 4v16M16 4v16"/><circle cx="8" cy="12" r="2.2"/>')}<span>${n ? `${n} Ständer` : 'Ständer<i> suchen</i>'}</span></button>` : ''}</div>${said || what}</div>`, 'Grösse'];
 }
 WandRoomPage.page = null;                    // null | 'wand' | 'suchen' | 'gefunden' | 'abstand' (tabs in the head) | 'hilfe' | 'klopfen' (pages of their own)
 const _RP_STUD_TABS = [['wand', 'Wand'], ['suchen', 'Suchen'], ['gefunden', 'Gefunden'], ['abstand', 'Abstand']];
+const _rpStudTabs = () => (_rpHandy() ? _RP_STUD_TABS.filter(t => t[0] === 'suchen' || t[0] === 'gefunden') : _RP_STUD_TABS);
 const _RP_STUD = '#room-pane-masse :is([data-stud-c], [data-stud-edge], [data-stud-width], input[data-seek])';      // its fields
+const _rpFew = (label, count, tiles, name = label) => `<div class="rp-few" role="group" aria-label="${name}" style="--n:${count}"><span aria-hidden="true">${label}</span><div>${tiles}</div></div>`;
+const _rpStudKind = (st, label = 'Holz oder Metall?') => _rpFew(label, 3, [['wood', 'Holz'], ['metal', 'Metall'], ['unknown', 'Unklar']].map(([k, t]) => _rpAnswer(`kind:${k}`, st.kind === k, t)).join(''));
+function _rpStudSpace(st) {
+const unit = WandStuds.unit(), n = st.found.length, m = WandStuds.measured(st), space = WandStuds.spacing(st), std = WandStuds.standard(m);
+return m == null
+? `<div class="rp-row is-4" role="group" aria-label="Abstand der Ständer">${WandStuds.STANDARD.map(q => _rpAnswer(`spacing:${q.cm}`, st.spacing === q.cm, WandStuds.short(q.cm), '', WandStuds.note(q))).join('')}${_rpAnswer('spacing:0', st.spacing === 0, 'Unklar')}</div>
+        <p class="rp-say is-under">${WandStuds.usual()} ${st.spacing === 0 ? 'Bei „Unklar“ zeichnet die App nur den gefundenen Ständer.' : n ? 'Mit einem zweiten Ständer misst die App den Abstand selbst.' : 'Die App rechnet damit, sobald ein Ständer eingetragen ist.'}</p>`
+: `${std && Math.abs(std.cm - m) >= 0.05 ? `<div class="rp-row is-2" role="group" aria-label="Abstand der Ständer">${_rpAnswer('snap:0', !st.snap, `Gemessen ${WandStuds.short(m)}`)}${_rpAnswer('snap:1', st.snap, `Üblich ${WandStuds.short(std.cm)}`, '', WandStuds.note(std))}</div>`
+: `<div class="rp-fig"><span>Von Mitte zu Mitte, in ${unit}</span><b class="rp-fixed">${WandStuds.figure(space)}</b></div>`}
+        <p class="rp-say is-under">Abstand ${WandStuds.short(space)}${std && !WandUnits.isImperial() && Math.abs(std.cm - space) < 0.05 ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen Ständer sind berechnet.${std && !st.snap && Math.abs(std.cm - m) >= 0.05 ? ` Üblich sind ${WandStuds.short(std.cm)} (${WandStuds.note(std)}).` : ''}</p>`;
+}
 function _rpStuds() {
 const st = WandStuds.of(), page = WandRoomPage.page, unit = WandStuds.unit(), n = st.found.length;
 const sign = (to, word, icon) => `<button type="button" class="rp-sign" data-stud-page="${to}" aria-label="${word}" title="${word}">${icon}</button>`, back = to => sign(to, 'Zurück', _rpLine('<path d="m14 6-6 6 6 6"/>'));
@@ -683,23 +712,17 @@ if (page === 'klopfen') return [back(''), `<div class="rp-row is-2" role="group"
     <p class="rp-say is-under">Klopf an mehreren Stellen. Klingt es hohl und federt leicht, ist es wahrscheinlich Gipskarton. Klingt es dumpf und bleibt hart, ist es wahrscheinlich Beton oder Ziegel. Bist du unsicher, frag die Verwaltung oder eine Fachperson.</p>`, 'Klopfprobe'];
 if (page === 'hilfe') return [back('suchen'), `<ol class="studs-steps">${WandStuds.HELP().map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ol>
     <p class="rp-say is-under">Ein Magnet zeigt keine Leitungen. Prüf vor dem Bohren mit einem Ortungsgerät.</p>`, 'Ständer finden'];
-const few = (label, count, tiles, name = label) => `<div class="rp-few" role="group" aria-label="${name}" style="--n:${count}"><span aria-hidden="true">${label}</span><div>${tiles}</div></div>`;
-const m = WandStuds.measured(st), space = WandStuds.spacing(st), std = WandStuds.standard(m);
+const few = _rpFew, space = WandStuds.spacing(st), tabs = _rpStudTabs();
 const pm = (dir, word) => (`<button type="button" class="rp-pm" data-rp-step="seek:${dir}" aria-label="Linie nach ${word}">${_rpLine(dir < 0 ? '<path d="M6 12h12"/>' : '<path d="M12 6v12M6 12h12"/>')}</button>`);
 const parts = {
-wand: few(st.guess ? 'Wahrscheinlich, nach der Klopfprobe' : 'Woraus ist die Wand?', 3, _rpMade(st, WandStuds.MATERIALS)) + few('Holz oder Metall?', 3, [['wood', 'Holz'], ['metal', 'Metall'], ['unknown', 'Unklar']].map(([k, t]) => _rpAnswer(`kind:${k}`, st.kind === k, t)).join('')),
+wand: few(st.guess ? 'Wahrscheinlich, nach der Klopfprobe' : 'Woraus ist die Wand?', 3, _rpMade(st, WandStuds.MATERIALS)) + _rpStudKind(st),
 suchen: `<div class="rp-row is-2"><div class="rp-fig rp-seek"><span>Von links, in ${unit}</span><div class="rp-fig-in">${pm(-1, 'links')}<input ${WandStuds.kind()} data-seek aria-label="Linie, in ${unit} von links">${pm(1, 'rechts')}</div></div><button type="button" class="rp-go" data-seek-set></button></div>
       <div class="rp-row is-2 rp-next"><p class="rp-say">${n ? (space ? `Abstand ${WandStuds.short(space)}. Gestrichelte sind berechnet.` : 'Such den nächsten, oder wähl den Abstand.') : 'Zieh die Linie auf der Wand dorthin, wo ein Ständer ist.'}</p><button type="button" class="rp-go" data-stud-page="hilfe">Wie finde ich einen?</button><button type="button" class="rp-go" data-seek-none hidden>Doch keiner</button></div>`,
 gefunden: _rpFound(st, few, unit),
-abstand: m == null
-? `<div class="rp-row is-4" role="group" aria-label="Abstand der Ständer">${WandStuds.STANDARD.map(q => _rpAnswer(`spacing:${q.cm}`, st.spacing === q.cm, WandStuds.short(q.cm), '', WandStuds.note(q))).join('')}${_rpAnswer('spacing:0', st.spacing === 0, 'Unklar')}</div>
-        <p class="rp-say is-under">${WandStuds.usual()} ${st.spacing === 0 ? 'Bei „Unklar“ zeichnet die App nur den gefundenen Ständer.' : n ? 'Mit einem zweiten Ständer misst die App den Abstand selbst.' : 'Die App rechnet damit, sobald ein Ständer eingetragen ist.'}</p>`
-: `${std && Math.abs(std.cm - m) >= 0.05 ? `<div class="rp-row is-2" role="group" aria-label="Abstand der Ständer">${_rpAnswer('snap:0', !st.snap, `Gemessen ${WandStuds.short(m)}`)}${_rpAnswer('snap:1', st.snap, `Üblich ${WandStuds.short(std.cm)}`, '', WandStuds.note(std))}</div>`
-: `<div class="rp-fig"><span>Von Mitte zu Mitte, in ${unit}</span><b class="rp-fixed">${WandStuds.figure(space)}</b></div>`}
-        <p class="rp-say is-under">Abstand ${WandStuds.short(space)}${std && !WandUnits.isImperial() && Math.abs(std.cm - space) < 0.05 ? `, also ${std.note.replace(/^.*, /, '')}` : ''}. Die übrigen Ständer sind berechnet.${std && !st.snap && Math.abs(std.cm - m) >= 0.05 ? ` Üblich sind ${WandStuds.short(std.cm)} (${WandStuds.note(std)}).` : ''}</p>`,
+abstand: _rpStudSpace(st),
 };
-return [`<div class="rp-parts" role="tablist" aria-label="Ständer">${_RP_STUD_TABS.map(([id, word]) => `<button type="button" role="tab" id="room-stud-${id}" data-stud-page="${id}" aria-controls="room-stud-${id}-box">${word}</button>`).join('')}</div>${sign('', 'Schliessen', WandIcons.svg('close', 18))}`,
-`<div class="studs rp-finder">${_RP_STUD_TABS.map(([id, word]) => `<div class="rp-part" data-part="${id}" id="room-stud-${id}-box" role="tabpanel" aria-labelledby="room-stud-${id}"><h3>${word}</h3>${parts[id]}</div>`).join('')}</div>`, 'Ständer'];
+return [`<div class="rp-parts" role="tablist" aria-label="Ständer">${tabs.map(([id, word]) => `<button type="button" role="tab" id="room-stud-${id}" data-stud-page="${id}" aria-controls="room-stud-${id}-box">${word}</button>`).join('')}</div>${sign('', 'Schliessen', WandIcons.svg('close', 18))}`,
+`<div class="studs rp-finder">${tabs.map(([id, word]) => `<div class="rp-part" data-part="${id}" id="room-stud-${id}-box" role="tabpanel" aria-labelledby="room-stud-${id}"><h3>${word}</h3>${parts[id]}</div>`).join('')}</div>`, 'Ständer'];
 }
 function _rpFound(st, few, unit) {
 const rows = [...st.found].sort((a, b) => a.c - b.c), edges = st.by === 'edges', wide = rows.find(q => q.w), F = WandStuds.figure;
@@ -716,7 +739,9 @@ const width = !edges ? `<div class="rp-fig"><span>${st.width ? `Breite in ${unit
 return `<div class="rp-measured">${few(`Von links, in ${unit}`, 2, _rpAnswer('by:center', !edges, 'Mitte') + _rpAnswer('by:edges', edges, 'Beide Kanten'), 'Was hast du gemessen?')}${width}</div>${list}`;
 }
 function _rpPageDraw() {
-const pane = _rpEl('room-pane-masse'), i = pane.querySelector('[data-seek]'), set = pane.querySelector('[data-seek-set]');
+const pane = _rpEl('room-pane-masse'), face = _rpHandy() && !WandRoomPage.page ? WandRoomPage.face : '';
+for (const f of pane.querySelectorAll('.rp-face')) { const off = f.dataset.of !== face; if (f.hidden !== off) f.hidden = off; }
+const i = pane.querySelector('[data-seek]'), set = pane.querySelector('[data-seek-set]');
 for (const p of pane.querySelectorAll('.rp-part')) p.toggleAttribute('data-on', p.dataset.part === WandRoomPage.page);
 for (const b of pane.querySelectorAll('[role="tab"]')) { const on = b.dataset.studPage === WandRoomPage.page; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
 if (!i) return;
@@ -730,6 +755,7 @@ for (const b of pane.querySelectorAll('[data-rp-step]')) { const [what, dir] = b
 }
 WandRoomPage.showPage = function (page) {
 page = page || null;
+if (_rpHandy()) { WandRoomPage.face = 'material'; if (page === 'wand' || page === 'abstand') page = null; }      // both stand there
 if (!WandRoomPage.on || page === WandRoomPage.page) return;
 _rpSumDone();
 if (!_rpTake()) return;
@@ -848,7 +874,7 @@ at: () => WandRail.get(state).railYCm,
 next: (cm, dir, by = 1) => _rpRailY(cm + dir * by),
 show: cm => {                                                             // the line runs along, what is saved does not
 const is = state.wall.hanging;
-_rpEl('room-pane-ein').querySelector('[data-built-f="rail"]').value = WandUnits.formatInputValue(cm);
+const field = _rpEl('room-pane-ein').querySelector('[data-built-f="rail"]'); if (field) field.value = WandUnits.formatInputValue(cm);
 state.wall.hanging = { ...WandRail.get(state), railYCm: cm };
 const say = _rpEl('room-pane-ein').querySelector('[data-rail-say]'); if (say) say.textContent = _rpRailText();
 try { render(); } finally { state.wall.hanging = is; }
@@ -1012,6 +1038,7 @@ const _rpHtml = {
 ein: _rpEin,
 masse: _rpMasse,
 decke: _rpDecke,
+einheit: _rpEinheit,
 farbe: _rpFarbe,
 wand: () => WandRoomUI.wallsHtml(WandRoomPage.mark),
 };
@@ -1020,7 +1047,7 @@ function _rpHook(el) {
 if (el.id) return `#${CSS.escape(el.id)}`;
 if (el.dataset.builtSet) return `[data-built-set="${CSS.escape(el.dataset.builtSet)}"][data-v="${CSS.escape(el.dataset.v)}"]`;
 for (const q of ['.wc-field', '.wc-hue', '.wc-code input']) if (el.matches(q)) return q;
-for (const n of ['data-studs', 'data-stud-page', 'data-seek', 'data-seek-set', 'data-seek-none', 'data-stud-c', 'data-stud-edge', 'data-stud-width', 'data-room-unit', 'data-room-shape', 'data-ceil', 'data-room-add-side', 'data-room-wall', 'data-room-corner', 'data-room-take', 'data-room-angle', 'data-room-side', 'data-room-separate', 'data-room-equal', 'data-room-back', 'data-built-f', 'data-f', 'data-built-add', 'data-built-own', 'data-built-close', 'data-colour', 'data-wall-colour', 'data-wall-own', 'data-wall-back', 'data-tone-wall', 'data-zone-delete', 'data-rail-off', 'data-stairs-off', 'data-part-go', 'data-rp-step'])
+for (const n of ['data-studs', 'data-stud-page', 'data-seek', 'data-seek-set', 'data-seek-none', 'data-stud-c', 'data-stud-edge', 'data-stud-width', 'data-room-unit', 'data-room-shape', 'data-ceil', 'data-room-add-side', 'data-room-wall', 'data-room-corner', 'data-room-take', 'data-room-angle', 'data-room-side', 'data-room-separate', 'data-room-equal', 'data-room-back', 'data-built-f', 'data-f', 'data-built-add', 'data-built-own', 'data-built-close', 'data-colour', 'data-wall-colour', 'data-wall-own', 'data-wall-back', 'data-tone-wall', 'data-zone-delete', 'data-rail-off', 'data-stairs-off', 'data-part-go', 'data-rp-step', 'data-dg-step'])
 if (el.hasAttribute(n)) return `[${n}="${CSS.escape(el.getAttribute(n))}"]`;
 return null;
 }
@@ -1083,6 +1110,7 @@ for (const [name, free] of [['--fade-l', r.left - s.left], ['--fade-r', s.right 
 let _rpChosen = null, _rpProject = null, _rpOpened = 0;
 WandRoomPage.draw = function () {
 if (!WandRoomPage.on) { _rpGuest(); return; }
+if (WandRoomPage.tab === 'einheit' && !_rpHandy()) _rpGo('masse');           // the window became a computer's: there the unit stands in the head of "Grösse"
 _rpWhose();
 const made = (WandStuds.of() || {}).material;                                // the pages belong to what the wall is made of: another answer, a step back or another wall ends them
 if (WandRoomPage.page && made !== (WandRoomPage.page === 'klopfen' ? 'unknown' : 'drywall')) WandRoomPage.page = null;
@@ -1199,6 +1227,7 @@ WandRoomPage._more();
 };
 WandRoomPage.first = () => (WandWalls.list(state).length > 1 ? 'wand' : 'masse');
 WandRoomPage.enter = function (tab = 'ein', mark = null) {
+if (tab === 'masse') WandRoomPage.face = 'size';
 if (!window.WandHome || !WandHome.on() || !_rpEl('room-page')) return false;
 const first = !WandRoomPage.on, near = WandFull.where() === 'free';      // somebody went nearer: the room shows the same part of the wall
 if (first) {
@@ -1238,7 +1267,7 @@ const open = WandStuds.unsettled(_rpEl('room-pane-masse'));
 if (!open) return true;
 const [field, text, box] = open;
 if (back) { WandStuds._draft = {}; showRuleToast(`${text} Die Ständer bleiben, wie sie waren.`); const b = _rpEl('room-pane-masse').querySelector('.rp-scroll'); b._html = null; WandRoomPage.draw(); return true; }
-WandRoomPage.page = 'gefunden';                                            // where the fields are
+WandRoomPage.page = 'gefunden'; WandRoomPage.face = 'material';            // where the fields are
 WandRoomPage.show('masse');
 const pane = _rpEl('room-pane-masse'), i = pane.querySelector(field), page = WandRoomPage.column() ? _rpEl('room-page') : pane.querySelector('.rp-scroll');
 WandHome.fieldError(i, text, box);
@@ -1253,6 +1282,7 @@ if (_rpTakeSize(k)) continue;
 const i = _rpEl(`room-wall-${k}`);
 if (!i.hasAttribute('aria-invalid')) return !!back;                       // Gratis said no in its own notice; what counts stands in the field, so the way out is free again
 if (back) { showRuleToast(`${document.querySelector('#room-pane-masse .rp-size + .field-error').textContent} Die Wand bleibt, wie sie war.`); WandHome.fieldError(i, null, '.rp-size'); i.value = i.defaultValue; delete i.dataset.typed; continue; }
+WandRoomPage.face = 'size';
 WandRoomPage.show('masse');
 _rpEl(`room-wall-${k}`).select();
 return false;
@@ -1298,13 +1328,13 @@ return true;
 if (!window.WandHome || !WandHome.on() || !_rpEl('home-dock')) return;
 const page = document.createElement('section');
 page.id = 'room-page'; page.className = 'room-page'; page.setAttribute('aria-label', 'Messen');
-page.innerHTML = '<div class="rp-top"><span aria-hidden="true">Messen</span></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['wand', 'Wände'], ['farbe', 'Wände']]
+page.innerHTML = '<div class="rp-top"><span aria-hidden="true">Messen</span></div>' + [['masse', 'Grösse'], ['ein', 'Einbauen'], ['decke', 'Decke'], ['einheit', 'Einheit'], ['wand', 'Wände'], ['farbe', 'Wände']]
 .map(([id, name]) => `<div class="rp-pane" id="room-pane-${id}" data-pane="${id}" role="group" aria-label="${id === 'farbe' ? 'Farbe der Wände' : name}"><div class="rp-h"><h2 tabindex="-1">${name}</h2><div class="rp-tools"></div></div><div class="rp-scroll"></div></div>`).join('');
 document.querySelector('.app-body').append(page);
 WandRoomUI.bind(_rpEl('room-pane-wand'));
 WandPull.mount(page, _RP_PULL, { begin: _rpPullBegin, move: _rpPullMove, end: _rpPullEnd, back: _rpPullBack });
 const walk = document.createElement('div');                                 // not in the header and not in the switch: job 51 rebuilds both
-walk.id = 'rp-walk'; walk.hidden = true; walk.setAttribute('role', 'group'); walk.setAttribute('aria-label', 'Weiter im Fokus');
+walk.id = 'rp-walk'; walk.hidden = true; walk.setAttribute('role', 'group'); walk.setAttribute('aria-label', 'Weiter im Zoom');
 walk.innerHTML = `<button type="button" data-rp-walk="-1">${_rpLine('<path d="M15 5l-7 7 7 7"/>', 24, 22)}<span>Voriges</span></button><button type="button" data-rp-walk="1"><span>Nächstes</span>${_rpLine('<path d="M9 5l7 7-7 7"/>', 24, 22)}</button>`;
 const said = document.createElement('p');                                   // what is unusual about the stairs, spoken (`_rpPartDraw`)
 said.id = 'rp-said'; said.className = 'visually-hidden'; said.setAttribute('role', 'status');
@@ -1345,6 +1375,8 @@ else if (dot) _rpPaint(dot.dataset.wallColour);
 else if (at('[data-wall-own]')) WandRoomPage.showTones('eigen', e.detail ? '.wc-field' : '.wc-code input');      // by a key to the code; after a finger the keyboard of a phone would cover the wall
 else if (at('[data-wall-back]')) WandRoomPage.showTones('farben', '[data-wall-own]');
 else if (sub) WandRoomPage.showSub(sub.dataset.roomSub);
+else if (at('[data-room-duo]')) { const to = at('[data-room-duo]').dataset.roomDuo; WandRoomPage.show(to); _rpEl(`room-duo-${to}-${to}`)?.focus({ preventScroll: true }); }
+else if (at('[data-stud-cards]')) WandOrt.page('staender');
 else if (who) WandRoomPage.pickWall(who.dataset.toneWall);
 else if (at('[data-room-shape]')) _rpShapeTo(at('[data-room-shape]').dataset.roomShape);
 else if (part) WandRoomPage.showPart(part.dataset.builtPart);
@@ -1433,7 +1465,7 @@ if ((e.ctrlKey || e.metaKey) && state.zoneDrag && 'zy'.includes(e.key.toLowerCas
 const i = e.target, again = e.shiftKey || e.key.toLowerCase() !== 'z', own = field && ((i._since !== undefined && i._since === state.history[state.historyIndex] && (again || !i._undone || i.defaultValue !== i._stood)) || (i.matches('[data-stud-edge]') && WandStuds.waiting()));      // typed, and no step came of it: the line of the studs, one edge alone, a figure that can not be
 const back = (e.ctrlKey || e.metaKey) && !e.altKey && { z: e.shiftKey ? redo : undo, y: redo }[e.key.toLowerCase()];
 if (back && field && !own && i.matches('#room-page input[type="text"]') && !i.closest('.wc') && !i.dataset.typed && i.value === i.defaultValue) { e.preventDefault(); e.stopImmediatePropagation(); delete i._since; delete i._undone; back(); return; }      // after Enter the field has the focus and nothing is half typed: the step goes back; else the browser takes back what is typed
-if (e.key !== 'Escape' || (!WandRoomPage.on && document.querySelector('.ctx-menu'))) return;
+if (e.key !== 'Escape' || (!WandRoomPage.on && document.querySelector('.ctx-menu')) || (_rpHandy() && document.getElementById('room-wall-menu'))) return;      // an open menu closes first, and hears it itself
 e.preventDefault(); e.stopImmediatePropagation();
 if ([..._rpEl('room-page').querySelectorAll('.wc')].some(m => m._colour.back())) return;      // a colour in the middle of a pull goes back first, and the module stays; a code half typed is as it was
 if (WandRoomPage.own && e.target.closest && e.target.closest('.rp-own')) {

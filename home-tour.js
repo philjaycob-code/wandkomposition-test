@@ -3,10 +3,10 @@ WandTour.STEPS = [
 { text: 'Zieh ein Bild an eine andere Stelle.', target: () => document.querySelector('#wall-svg [data-frame-id]'),
 mark: () => state.frames.map(f => `${f.id}:${f.x.toFixed(1)}:${f.y.toFixed(1)}`).join('|'),
 done: (now, before) => now !== before && !state.drag },
-{ text: 'Stell ein Möbel unter die Bilder.', target: () => { const e = document.querySelector('#blatt [data-home="tool:furniture"]'); return e && e.checkVisibility() ? e : document.getElementById('btn-plus'); }, home: true,      // a radiator, fireplace or basin is part of the room
+{ text: 'Stell ein Möbel unter die Bilder.', target: () => { const e = document.querySelector('#blatt [data-home="tool:furniture"]'); return e && e.checkVisibility() ? e : document.querySelector('html[data-handy] #mn [data-mn="Dazu"]') || document.getElementById('btn-plus'); }, home: true,      // a radiator, fireplace or basin is part of the room
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture' && !WandZones.builtIn(z)).length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Messen» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandBlatt.level() !== 'page' ? '#room-tab-wand' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe' : `#room-pane-${WandRoomPage.tab} .bl-back`), home: true,
+{ text: 'Tipp auf «Messen» und gib der Wand eine Farbe.', target: () => document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandMenue.on() && !WandBlatt.level() ? '#mn [data-mn="Wände"]' : WandBlatt.level() !== 'page' ? '#room-tab-wand' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe' : `#room-pane-${WandRoomPage.tab} .bl-back`), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];
@@ -60,7 +60,7 @@ WandTour._sheet = () => [...document.querySelectorAll('#blatt, #home-sheet, #roo
 WandTour._place = function () {
 const el = document.getElementById('home-tour');
 if (!el) return;
-const s = WandTour.STEPS[WandTour.at], t = s && s.target(), r = t && t.getBoundingClientRect(), sheet = WandTour._sheet(), side = WandFull.sideways() || WandFull.wide() || (WandRoomPage.on && WandRoomPage.column());
+const s = WandTour.STEPS[WandTour.at], t = s && s.target(), r = t && t.getBoundingClientRect(), sheet = WandTour._sheet(), side = WandFull.sideways() || WandFull.wide() || (WandMenue.on() && WandMenue.geo.quer) || (WandRoomPage.on && WandRoomPage.column());
 const wall = document.getElementById('svg-wrapper').getBoundingClientRect(), bar = document.getElementById('home-dock').getBoundingClientRect(), low = window.WandBoden && WandBoden.low ? WandBoden.low() : null;
 const end = side ? wall.bottom : Math.min(sheet ? sheet.top : bar.top, low ?? bar.top);      // so far down is free
 const edge = side ? Math.min(sheet ? sheet.left : bar.left, (window.WandBoden && WandBoden.column()) ?? bar.left) : innerWidth;

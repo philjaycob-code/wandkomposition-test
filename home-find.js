@@ -9,7 +9,17 @@ WandFind.PLACES = {
 'messen': ['Messen', ''], 'messen/groesse': ['Messen', 'Grösse'], 'messen/decke': ['Messen', 'Decke'], 'messen/waende': ['Messen', 'Wände'], 'messen/material': ['Messen', 'Material'], 'messen/einheit': ['Messen', 'Einheit'],
 'ort': ['Projekt', ''], 'ort/waende': ['Projekt', 'Wände'], 'ort/ideen': ['Projekt', 'Ideen'], 'ort/projekte': ['Projekt', 'Projekte'], 'ort/sichern': ['Projekt', 'Sichern'], 'ort/einstellungen': ['Projekt', 'Einstellen'], 'ort/hilfe': ['Projekt', 'Hilfe'], 'ort/pass': ['Projekt', 'Pass'],
 'kopf': ['Immer da', ''], '3d': ['3D', ''],
-'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
+'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Zu klären'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
+};
+WandFind.HANDY = {
+'bild/tauschen': ['Bild', 'Foto'], 'bild/rahmen': ['Bild', 'Aussehen'],
+'mehrere': ['Mehrere', ''], 'mehrere/ausrichten': ['Mehrere', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere', 'Verteilen'], 'mehrere/abstand': ['Mehrere', 'Abstand'], 'mehrere/gruppe': ['Mehrere', 'Gruppe'], 'mehrere/mehr': ['Mehrere', 'Mehr'],
+'moebel/farbe': ['Möbel', 'Aussehen'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Aussehen'],
+'plus': ['Dazu', ''], 'plus/bilder': ['Dazu', 'Bilder'], 'plus/museum': ['Dazu', 'Museum'], 'plus/rahmen': ['Dazu', 'Rahmen'], 'plus/typ': ['Dazu', 'Rahmentyp'], 'plus/poster': ['Dazu', 'Poster'], 'plus/leinwand': ['Dazu', 'Leinwand'], 'plus/moebel': ['Dazu', 'Möbel'], 'plus/einbauen': ['Dazu', 'Einbauen'], 'plus/vorlagen': ['Dazu', 'Vorlagen'],
+'wand/farbe': ['Wand', 'Aussehen'], 'haengen/masse': ['Hängen', 'Tabelle'],
+};
+WandFind.NAMES = {
+'wand:Masse zeigen': 'Abstände zeigen', 'haengen/masse:Alle Masse': 'Tabelle mit allen Massen', 'bild/rueckseite:Von oben': 'Ab Oberkante', 'bild/rueckseite:Von der linken Kante': 'Ab linker Kante',
 };
 WandFind.OFTEN = ['bild/rahmen:Farbe', 'wand/farbe:Wandfarbe', 'haengen/drucken:Plan mit allen Massen', 'bild/lage:Abstand halten', 'mehrere/ausrichten:In der Höhe', 'ort/waende:Wand'];
 WandFind.LATER = new Set(['plus/bilder:Mehrere wählen', 'wand/boden:Boden', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
@@ -18,12 +28,15 @@ WandFind.PASS = new Set(['bild/tauschen:Neues Foto', 'bild/rueckseite:Bohrdaten 
 if (!window.WandHome || !WandHome.on()) return;
 const F = WandFind, $ = q => document.querySelector(q), plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
 const placeOf = r => r.key.slice(0, r.key.indexOf(':'));
-let sorted = null;
+const handy = () => !!window.WandMenue && WandMenue.on();
+const where = r => (handy() && F.HANDY[placeOf(r)]) || F.PLACES[placeOf(r)], name = r => (handy() && F.NAMES[r.key]) || r.name;
+let sorted = null, worded = null;
 F.rows = () => {
-if (sorted) return sorted;
+if (sorted && worded === handy()) return sorted;
+worded = handy();
 const order = Object.keys(F.PLACES);
 sorted = window.WandFindRows.map((r, i) => [order.indexOf(placeOf(r)) * 1000 + i, r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-for (const r of sorted) r._words = [plain(r.name), plain(r.also || ''), plain(F.PLACES[placeOf(r)].join(' '))];
+for (const r of sorted) r._words = [plain(name(r) === r.name ? r.name : `${name(r)} ${r.name}`), plain(r.also || ''), plain([...new Set([...where(r), ...F.PLACES[placeOf(r)]])].join(' '))];
 return sorted;
 };
 F.locked = r => WandPlan.isFree() && (F.PASS.has(r.key) || !!(r.locked && r.locked()));
@@ -49,8 +62,8 @@ page.innerHTML = `<div class="hf-page"><h2 class="hf-title">Finden</h2>
     <div id="find-hits" class="hf-hits"></div></div>`;
 document.body.append(page);
 const input = page.querySelector('input'), list = page.querySelector('#find-hits');
-const item = (r, where) => `<button type="button" class="hf-row" data-find="${escHtml(r.key)}"><span>${escHtml(r.name)}</span>${where ? `<small>${escHtml(where)}</small>` : ''}${F.locked(r) ? `<i role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 16)}</i>` : ''}</button>`;
-const home = r => F.PLACES[placeOf(r)].filter(Boolean).join(', ');
+const item = (r, where) => `<button type="button" class="hf-row" data-find="${escHtml(r.key)}"><span>${escHtml(name(r))}</span>${where ? `<small>${escHtml(where)}</small>` : ''}${F.locked(r) ? `<i role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 16)}</i>` : ''}</button>`;
+const home = r => where(r).filter(Boolean).join(', ');
 function draw() {
 const text = input.value.trim();
 let html = '';
@@ -61,7 +74,7 @@ html = can.map(r => item(r, home(r))).join('')
 } else {
 const rows = F.rows().filter(F.can), part = (title, inner) => (inner ? `<h3>${escHtml(title)}</h3>${inner}` : '');
 html = part('Oft gesucht', F.OFTEN.map(k => rows.find(r => r.key === k)).filter(Boolean).map(r => item(r, home(r))).join(''));
-for (const thing of new Set(Object.values(F.PLACES).map(p => p[0]))) html += part(thing, rows.filter(r => F.PLACES[placeOf(r)][0] === thing).map(r => item(r, F.PLACES[placeOf(r)][1])).join(''));
+for (const thing of new Set(rows.map(r => where(r)[0]))) html += part(thing, rows.filter(r => where(r)[0] === thing).map(r => item(r, where(r)[1])).join(''));
 }
 list.innerHTML = html; list.scrollTop = 0;
 }

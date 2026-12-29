@@ -2,14 +2,14 @@ window.WandSchnell = window.WandSchnell || {};
 (function () {
 if (!window.WandHome || !WandHome.on()) return;
 const Q = WandSchnell, B = WandBlatt, byId = id => document.getElementById(id), GAP = 10, GONE_MS = 400;
-const HERE = { bild: ['Fokus', 'Kopie', 'Mehrere', 'Sperren', 'Löschen'], moebel: ['Fokus', 'Kopie', 'Löschen'], einbau: ['Fokus', 'Kopie', 'Löschen'], mehrere: ['Alle', 'Kopie', 'Sperren', 'Löschen'] };
-const SIGN = { Fokus: 'focus', Kopie: 'copy', Mehrere: 'cursor', Sperren: 'lock', Löschen: 'trash', Alle: 'for-all', Offen: 'warning' };
-const ID = { 'bild Kopie': 'hc-copy', 'bild Löschen': 'hc-delete', 'moebel Fokus': 'btn-focus' };      // the ids of the tiles they replace
+const HERE = { bild: ['Zoom', 'Kopie', 'Auswählen', 'Sperren', 'Löschen'], moebel: ['Zoom', 'Kopie', 'Löschen'], einbau: ['Zoom', 'Kopie', 'Löschen'], mehrere: ['Alle', 'Kopie', 'Sperren', 'Löschen'] };
+const SIGN = { Zoom: 'focus', Kopie: 'copy', Auswählen: 'cursor', Sperren: 'lock', Löschen: 'trash', Alle: 'for-all', 'Zu klären': 'warning' };
+const ID = { 'bild Kopie': 'hc-copy', 'bild Löschen': 'hc-delete', 'moebel Zoom': 'btn-focus' };      // the ids of the tiles they replace
 const boxless = thing => thing === 'einbau' && WandRoomPage.live() && !WandFocus.thing();
 Q.has = (thing, word) => B.pc() && !!HERE[thing] && HERE[thing].includes(word) && !boxless(thing);
 Q.sel = (thing, word) => { if (!Q.has(thing, word)) return ''; now(); return `#schnell [data-sm="${word}"]`; };
 Q.room = () => (!B.pc() ? 0 : byId('svg-wrapper').clientWidth - WandFull.insets(true).right < 720 ? 108 : 56);
-Q.keep = wall => (B.pc() && wall === state.activeWallId && getEditMode() !== 'zones' ? [...state.selectedFrameIds].filter(id => getFrame(id)) : []);
+Q.keep = wall => (wall === state.activeWallId && getEditMode() !== 'zones' ? [...state.selectedFrameIds].filter(id => getFrame(id)) : []);
 const bar = document.createElement('div');
 bar.id = 'schnell'; bar.setAttribute('role', 'toolbar'); bar.inert = true;
 document.body.append(bar);
@@ -17,7 +17,7 @@ function about() {
 if (!B.pc() || !state || WandHangMode.on() || WandFirst.on || (window.Wand3D && (Wand3D.active || Wand3D.wanted())) || WandBack.want || (WandCrop.openFor && WandCrop.openFor())) return null;
 if (WandRoomPage.live()) {
 const t = B.route() === 'einbau' && WandFocus.thing(), z = WandRoomPage.thing();
-return t ? { kind: 'einbau', key: t.id, name: z ? z.label : 'Treppe', boxes: [t.box], words: z ? HERE.einbau : ['Fokus', 'Löschen'] } : null;
+return t ? { kind: 'einbau', key: t.id, name: z ? z.label : 'Treppe', boxes: [t.box], words: z ? HERE.einbau : ['Zoom', 'Löschen'] } : null;
 }
 const kind = WandSelect.on ? 'mehrere' : B.route();
 if (kind === 'moebel') { const z = WandZones.list(state).find(q => q.id === state.ui.selectedZoneId); return z ? { kind, key: z.id, name: z.label, boxes: [z], words: HERE.moebel } : null; }
@@ -25,7 +25,7 @@ const l = kind === 'bild' || kind === 'mehrere' ? getSelectedFrames() : [];
 if (!l.length || (kind === 'bild' && l.length > 1)) return null;
 const open = kind === 'bild' ? points(l[0]) : [];
 return { kind, key: kind === 'bild' ? l[0].id : 'mehrere', name: kind === 'bild' ? WandChecks.title(l[0]) : WandFull.chosenGroup() ? B.TITLE.mehrere() : l.length === 1 ? '1 Bild' : `${l.length} Bilder`,
-boxes: l, words: open.length ? ['Offen', ...HERE.bild] : HERE[kind], open, fixed: l.every(f => f.locked) };
+boxes: l, words: open.length ? ['Zu klären', ...HERE.bild] : HERE[kind], open, fixed: l.every(f => f.locked) };
 }
 const points = f => (window.WandWarn && WandWarn._list ? WandWarn.open_().filter(p => p.ids.includes(f.id)) : []);
 let press = null, pulled = false;
@@ -40,8 +40,8 @@ const rests = () => typing() || (pulled && !state.isPanning) || !!state.marquee 
 addEventListener('focusin', () => Q.place()); addEventListener('focusout', () => Q.place());
 let shown = '', drawn = '';
 function draw(w) {
-const on = { Fokus: WandFocus.on, Sperren: w.fixed, Alle: w.boxes.length === state.frames.length };
-const html = w.words.map(t => `<button type="button" data-sm="${t}"${ID[`${w.kind} ${t}`] ? ` id="${ID[`${w.kind} ${t}`]}"` : ''}${t in on ? ` aria-pressed="${!!on[t]}"` : ''}${t === 'Löschen' ? ' class="is-bad"' : t === 'Offen' ? ' class="is-open"' : ''} title="${t === 'Offen' ? escHtml(w.open.map(p => p.text).join(' ')) : t}">${WandIcons.svg(SIGN[t], 20)}<span>${t}</span></button>`).join('');
+const on = { Zoom: WandFocus.on, Sperren: w.fixed, Alle: w.boxes.length === state.frames.length };
+const html = w.words.map(t => `<button type="button" data-sm="${t}"${ID[`${w.kind} ${t}`] ? ` id="${ID[`${w.kind} ${t}`]}"` : ''}${t in on ? ` aria-pressed="${!!on[t]}"` : ''}${t === 'Löschen' ? ' class="is-bad"' : t === 'Zu klären' ? ' class="is-open"' : ''} title="${t === 'Zu klären' ? escHtml(w.open.map(p => p.text).join(' ')) : t}">${WandIcons.svg(SIGN[t], 20)}<span>${t}</span></button>`).join('');
 if (html !== drawn) {
 const at = bar.contains(document.activeElement) && document.activeElement.dataset.sm;
 bar.innerHTML = drawn = html;
@@ -142,10 +142,10 @@ if (!(built && WandRoomPage.said(n, null))) showRuleToast(n.furniture && !WandZo
 }
 const chosenZone = () => WandZones.list(state).find(z => z.id === state.ui.selectedZoneId);
 const ACT = {
-Offen: () => { WandWarn.open(); },
-Fokus: () => { WandFull.look(WandFocus.on ? 'ganz' : 'fokus'); },
+'Zu klären': () => { WandWarn.open(); },
+Zoom: () => { WandFull.look(WandFocus.on ? 'ganz' : 'fokus'); },
 Kopie: k => { if (k === 'moebel' || k === 'einbau') { const z = chosenZone(); if (z) twin(z); } else duplicateSelectedFrames(); },
-Mehrere: () => { const ids = [...state.selectedFrameIds]; WandSelect.start(); _wsSet(ids); },
+Auswählen: () => { const ids = [...state.selectedFrameIds]; WandSelect.start(); _wsSet(ids); },
 Sperren: () => toggleSelectedFramesLocked(),
 Alle: () => { const all = state.frames.map(f => f.id); if (WandSelect.on) _wsSet(all); else for (const id of all) if (!state.selectedFrameIds.has(id)) toggleFrameSelection(id); },
 Löschen: k => {
@@ -154,14 +154,15 @@ else if (k === 'einbau') B.TILES.einbau.find(t => t[0] === 'Löschen')[2]();
 else { deleteSelectedFrames(); if (WandSelect.on) _wsSet([]); }
 },
 };
+Q.act = (word, kind) => ACT[word](kind);
 let dead = 0;                                // after "Löschen" nothing counts for a moment: the second half of a double click must not take the next thing
 bar.addEventListener('click', e => {
 const b = e.target.closest('[data-sm]'), w = b && about(), word = b && b.dataset.sm;
 if (!w || !w.words.includes(word) || performance.now() < dead) return;
-const r = bar.getBoundingClientRect(), text = word === 'Offen' && w.open[0].text;
+const r = bar.getBoundingClientRect(), text = word === 'Zu klären' && w.open[0].text;
 if (word === 'Löschen') dead = performance.now() + GONE_MS;
 ACT[word](w.kind);
-if (e.detail && !['Sperren', 'Fokus'].includes(word)) WandFull._guard(r, word === 'Löschen' ? GONE_MS : WandFull.TURN_MS);      // what lies there now is not meant by a second click
+if (e.detail && !['Sperren', 'Zoom'].includes(word)) WandFull._guard(r, word === 'Löschen' ? GONE_MS : WandFull.TURN_MS);      // what lies there now is not meant by a second click
 B.sync(); now();
 if (text) [...document.querySelectorAll('#warn-page .warn-row')].find(q => q.textContent === text)?.focus({ preventScroll: false });
 });

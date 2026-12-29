@@ -121,13 +121,14 @@ farbe: ['wand', 'Farbe', true, {
 before: () => { all = _rpSame(); },
 html: () => {
 const now = state.wall.color || null, known = WandRoomPage.COLOURS.find(c => c[0] === now);
-return `${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}</div>
+return `${_rpRow().length > 1 ? rows([row('tone-all', 'Für', toneAll() ? 'Alle Wände' : 'Diese Wand')]) : ''}<div class="or-dots" role="group" aria-label="Farbe">${WandRoomPage.COLOURS.map(([hex, name]) => `<button type="button" class="or-dot" data-ort-colour="${hex}" aria-label="${name}" title="${name}" aria-pressed="${hex === now}"><i style="--c:${hex}"></i></button>`).join('')}${blatt().handy() ? `<button type="button" class="or-dot is-own" data-ort="tone-own" aria-label="Eigener Farbcode" title="Eigener Farbcode" aria-pressed="${!!now && !known}"><i${now && !known ? ` style="--c:${now}"` : ''}>${now && !known ? '' : WandIcons.svg('plus', 20)}</i></button>` : ''}</div>
           <h3 class="or-h" role="status">${known ? known[1] : now ? 'Eigene Farbe' : 'Noch keine Farbe'}</h3>`;
 },
-after: module,
+after: () => module('farbe'),
 }],
+eigen: ['wand', 'Eigene Farbe', true, { html: () => '', after: () => module('eigen') }, true],
 linien: ['wand', 'Linien', true, {
-html: () => `<div class="hc-line"><label for="or-eye">Augenhöhe</label><span class="hc-value"><input id="or-eye" ${WandUnits.figureAttrs(WandCentreLine.get(state))} aria-label="Augenhöhe ab Boden, für alle Wände">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>`,
+html: () => `<div class="hc-line"><label for="or-eye">${blatt().handy() ? 'Augenhöhe ab Boden' : 'Augenhöhe'}</label><span class="hc-value"><input id="or-eye" ${WandUnits.figureAttrs(WandCentreLine.get(state))} aria-label="Augenhöhe ab Boden, für alle Wände">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>`,
 node: () => el('hc-lines'), after: () => WandCard._lined(),
 }],
 ansicht: ['wand', 'Ansicht', true, { html: () => rows([turn('figures', 'Masse zeigen', WandHome._figures)]), node: () => el('view-menu') }],
@@ -143,7 +144,7 @@ hoehe: ['haengen', 'Höhe', true, {
 html: () => {
 const by = WandGuide.leveling();
 return `${picks('Höhe mit', [['by-level', 'Wasserwaage', by === 'level'], ['by-laser', 'Laser mit Linie', by === 'laser']])}
-          ${WandFind.can(WandFind.rows().find(r => r.key === 'haengen/hoehe:Laserlinie')) ? rows([row('laser-line', 'Laserlinie einstellen')]) : ''}<p class="or-say is-small">Ein Laser-Distanzmesser zeigt keine Linie. Wähl dann „Wasserwaage“.</p>`;
+          ${WandFind.can(WandFind.rows().find(r => r.key === 'haengen/hoehe:Laserlinie')) ? rows([row('laser-line', 'Laserlinie einstellen')]) : ''}${blatt().handy() && WandFind.can(WandFind.rows().find(r => r.key === 'haengen:Gerade?')) ? rows([row('level', 'Gerade?')]) : ''}<p class="or-say is-small">Ein Laser-Distanzmesser zeigt keine Linie. Wähl dann „Wasserwaage“.</p>`;
 },
 }],
 };
@@ -155,8 +156,9 @@ if (were.every(c => c === hex)) return;
 Wand3D.setWallColor(hex, ids.length > 1 ? ids : false); refreshUI();
 if (new Set(were).size > 1) WandImagePool.showUndoToast('Alle Wände haben jetzt diese Farbe.', () => undo(), 7000);
 }
-function module() {
-const n = nodes.farbe, now = state.wall.color || WandHome.wallFill();
+function module(name) {
+const n = nodes[name], now = state.wall.color || WandHome.wallFill();
+if (name === 'farbe' && blatt().handy()) { n.querySelector('.or-colour')?.remove(); return; }
 let w = n.querySelector('.or-colour');
 if (!w) { w = document.createElement('div'); w.className = 'or-colour'; n.append(w); }
 if (w._now === now) return;
@@ -194,13 +196,14 @@ const lent = p.node && p.node();
 if (lent && lent.parentElement !== n) { homes.set(lent, homes.get(lent) || lent.parentElement); n.append(lent); }
 p.after?.();
 }
+O.lend = name => { fill(name); return node(name); };
 O.page = function (name) {
 const p = O.PAGES[name];
 if (!p || (name === 'pass' && !free()) || (p[2] && !toWall())) return false;
 if (name === 'pass') why = null;
 p[3].before?.();
 fill(name);
-if (!blatt().page(p[0], p[1], node(name), { over: !!p[4] })) return false;
+if (!blatt().page(p[0], name === 'farbe' && blatt().handy() ? 'Aussehen' : p[1], node(name), { over: !!p[4] })) return false;
 fill(name);                                                    // what is only lent went back while the sheet changed
 const strip = node(name).querySelector('.hs-strip'), now = strip && strip.querySelector('.hs-card:has([aria-current])');
 if (now) { const r = now.getBoundingClientRect(), b = strip.getBoundingClientRect(); if (r.right > b.right - 16 || r.left < b.left) strip.scrollLeft += r.left - b.left - 16; }
@@ -268,7 +271,7 @@ const fasten = kind => () => { const f = WandMounting.get(state).fastener; if (!
 const DO = {
 'fast-nail': fasten('nail'), 'fast-screw': fasten('screw'),
 'fast-hook': () => { if ((WandMounting.get(state).fastener || {}).kind !== 'hook') return WandFind.go('haengen/womit:Mass des Hakens'); },      // it counts once its length is measured: that form asks for it
-'hook-size': () => WandFind.go('haengen/womit:Mass des Hakens'), 'by-level': () => WandGuide.setLeveling('level'), 'by-laser': () => WandGuide.setLeveling('laser'), 'laser-line': () => WandFind.go('haengen/hoehe:Laserlinie'),
+'hook-size': () => WandFind.go('haengen/womit:Mass des Hakens'), 'by-level': () => WandGuide.setLeveling('level'), 'by-laser': () => WandGuide.setLeveling('laser'), level: () => WandFind.go('haengen:Gerade?'), 'laser-line': () => WandFind.go('haengen/hoehe:Laserlinie'),
 'wall-new': () => { if (free()) WandPlan.allow('walls'); else away(() => WandRoomUI.addSide('right'))(); },
 'wall-rename': () => _ruRename('wall'), 'room-rename': () => _ruRename('room'),
 'room-new': () => createRoom(), 'wall-clear': () => press('btn-clear'),
@@ -284,7 +287,7 @@ const DO = {
 tolerance: away(() => WandFind.go('ort/einstellungen:Prüftoleranz')), works: away(() => WandFind.go('ort/einstellungen:Werkliste')),
 tour: away(() => WandHome.act('tour')), example: () => press('btn-load-example'),
 'stud-find': () => WandFind.go('messen/material:Ständer suchen'),
-'tone-all': () => { all = !toneAll(); }, figures: () => { if (!WandFull.wide()) blatt().close(); WandHome.act('figures'); },
+'tone-all': () => { all = !toneAll(); }, 'tone-own': () => { O.page('eigen'); }, figures: () => { if (!WandFull.wide()) blatt().close(); WandHome.act('figures'); },
 };
 function onTap(e) {
 const b = e.target.closest('[data-ort], [data-ort-wall], [data-ort-idea], [data-ort-project], [data-ort-colour], [data-ort-type]');

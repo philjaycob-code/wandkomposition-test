@@ -138,7 +138,7 @@ refreshUI();
 };
 WandWarn.open = function (then, back = null, tile = false) {
 if (!WandWarn._list) return false;
-const page = document.createElement('section'), title = tile ? 'Offen' : !WandWarn.open_().length ? 'Plan abschliessen' : then ? 'Vor dem Bohren klären' : 'Offen';
+const page = document.createElement('section'), title = tile ? 'Zu klären' : !WandWarn.open_().length ? 'Plan abschliessen' : then ? 'Vor dem Bohren klären' : 'Zu klären';
 page.id = 'warn-page'; page.setAttribute('aria-labelledby', 'blatt-title'); page._then = typeof then === 'function' ? then : null; page._tile = tile;
 page.innerHTML = '<div class="warn-list"></div><footer></footer>';
 let on = false;
@@ -165,7 +165,7 @@ return true;
 };
 WandWarn.tile = function () {
 const go = () => { WandWarn.check(); WandWarn.open(null, null, true); };
-if (WandExport.ready) go(); else WandExport.load().then(() => { if (WandBlatt.route() === 'haengen' && WandBlatt.level() === 'tiles') go(); }, () => showRuleToast(WandExport.LATER_FAILED));
+if (WandExport.ready) go(); else WandExport.load().then(() => { if (WandBlatt.route() === 'haengen' && (WandBlatt.handy() ? WandBlatt.level() !== 'page' : WandBlatt.level() === 'tiles')) go(); }, () => showRuleToast(WandExport.LATER_FAILED));
 };
 WandWarn.gate = function (back) {
 if (!WandWarn.on() || (window.WandRoomPage && WandRoomPage.on)) return true;
