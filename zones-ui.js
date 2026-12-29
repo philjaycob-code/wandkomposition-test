@@ -1,5 +1,6 @@
 const _inRoom = () => !!window.WandRoomPage && WandRoomPage.on;
-const _isFixed = z => !!z && !!window.WandHome && WandHome.on() && !_inRoom() && WandZones.builtIn(z);
+const _isFixed = z => !!z && !!window.WandHome && WandHome.on() && !_inRoom() && WandZones.builtIn(z) && !(window.WandRoomPage && WandRoomPage.hosts());
+const _aboutRoom = () => !!window.WandRoomPage && !!WandRoomPage.live && WandRoomPage.live();
 const _zoneChosen = () => {
 const z = getEditMode() === 'zones' && WandZones.list(state).find(x => x.id === state.ui.selectedZoneId);
 return z && !_isFixed(z) ? z : null;
@@ -9,6 +10,7 @@ return (state.ui && state.ui.editMode) === 'zones' ? 'zones' : 'frames';
 }
 function setEditMode(mode) {
 mode = mode === 'zones' ? 'zones' : 'frames';
+if (mode === 'frames' && !_inRoom() && _aboutRoom()) WandRoomPage.take();      // a figure half typed counts, as on the way out of "Messen"
 state.ui = state.ui || {};
 const changed = getEditMode() !== mode;
 state.ui.editMode = mode;
@@ -26,11 +28,17 @@ if (changed) { render(); renderZonesPanel(); }
 function letGoOfZone() {
 if (!state.ui) return;
 state.zoneDrag = null;
-if (window.WandHome && WandHome.on()) { if (getEditMode() === 'zones') setEditMode('frames'); state.ui.selectedZoneId = null; }
+if (window.WandHome && WandHome.on()) { state.ui.selectedZoneId = null; if (getEditMode() === 'zones') setEditMode('frames'); }      // the choice first: what was typed about it is not for what is on screen now
 else if (!WandZones.list(state).some(z => z.id === state.ui.selectedZoneId)) state.ui.selectedZoneId = null;
 }
 function renderZoneInspector() {
 if (_inRoom()) { WandRoomPage.draw(); return; }                         // "Dein Raum" has the figures in its own sheet
+if (_aboutRoom()) {                                                     // the same page in "Gestalten"; the card of furniture is not for it
+document.getElementById('inspector-empty-zone')?.replaceChildren();
+WandRoomPage.draw();
+if (!(state.zoneDrag && state.zoneDrag.moved)) { WandFull.bar(); WandBlatt.sync(); }
+return;
+}
 _renderZoneInspector();
 if (window.WandFull) WandFull.bar();                                    // a phone's bar: Grösse, Lage (home-full.js)
 }
@@ -186,7 +194,7 @@ let out = '';
 const finger = editing && _zoneFinger();
 const A = finger ? { x: p.x + Math.min(0, (w - _ZONE_FINGER_PX) / 2), y: p.y + Math.min(0, (h - _ZONE_FINGER_PX) / 2), w: Math.max(w, _ZONE_FINGER_PX), h: Math.max(h, _ZONE_FINGER_PX) } : { x: p.x, y: p.y, w, h };
 if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-hit" data-zone-id="${escHtml(z.id)}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="transparent"/>`;
-if (editing && sel && !(_inRoom() && Math.min(w, h) < _ZONE_GRIP_FROM_PX)) {
+if (editing && sel && !(_aboutRoom() && Math.min(w, h) < _ZONE_GRIP_FROM_PX)) {
 const hs = finger ? 14 : 9;
 if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-box" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
 for (const [hid, hx, hy] of [['nw', A.x, A.y], ['ne', A.x + A.w, A.y], ['sw', A.x, A.y + A.h], ['se', A.x + A.w, A.y + A.h]]) {
@@ -256,7 +264,7 @@ if (state.showDrillPoints && screwsShown(z)) for (const s of _noHoles(z) ? [] : 
 const q = toSvg(s.x, s.y);
 top += `<path class="ledge-screw" d="M${q.x - 4} ${q.y}h8M${q.x} ${q.y - 4}v8" fill="none" stroke="#e63946" stroke-width="1.5" pointer-events="none"/>`;
 }
-top += _zoneKeySvg(z, p, w, h, sel) + (sel ? _zoneGripsSvg(z, p, w, h, true, true) : '');
+top += _zoneKeySvg(z, p, w, h, sel) + (sel ? _zoneGripsSvg(z, p, w, h, !(WandZones.builtIn(z) && WandRoomPage.held(z.id, 'size')), true) : '');
 }
 return out + glow + top + '</g>';
 }
@@ -368,7 +376,7 @@ const up = !!handle && handle.includes('n'), r = zoneDragRect(orig, handle && ha
 if (up) r.height = Math.round((orig.y + orig.height - r.y) * 1e4) / 1e4; else { r.y = orig.y; r.height = orig.height; }
 return r;
 }
-function _doorStays(z) { return _inRoom() && z.kind === 'door'; }
+function _doorStays(z) { return _aboutRoom() && z.kind === 'door'; }
 function _zoneAt(pt) {
 const pad = _zoneFinger() ? _ZONE_FINGER_PX : 24, selId = (_zoneChosen() || {}).id;
 if (_inRoom()) return !WandRoomPage.tinted() ? _zoneAtInRoom(pt, pad) : null;
@@ -392,6 +400,7 @@ return (tiny || near.sort((a, b) => a.area - b.area || a.d - b.d)[0] || {}).z ||
 function _homeZonePress(e) {
 if (e.button !== 0 || (window.WandSelect && WandSelect.on)) return false;
 if (_inRoom()) { if (WandRoomPage.tinted()) return false; WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }      // a figure half typed in the sheet counts first; then the arrow keys are for the wall, whatever had the focus before
+else if (_aboutRoom()) { WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }
 if (_inRoom() && WandRoomPage.seeking() && WandRoomPage.seekPress(e)) return true;      // a stud is looked for: the whole wall is for its line
 const grip = e.target.closest('[data-zone-handle]'), z = grip || e.target.closest('[data-frame-id]') ? null : _zoneAt(getSvgPoint(e));
 if (_inRoom() && !grip && WandRoomPage.railAt(getSvgPoint(e), z)) return WandRoomPage.railPress(e);      // the rail is no zone (room-page.js)
@@ -401,7 +410,7 @@ if (sel && z === sel && _inRoom() && WandRoomPage.coloured()) {            // at
 if (!WandRoomPage.column()) return false;
 WandRoomPage.showPart('mass', true);
 }
-if (sel && (grip || z === sel) && _inRoom() && WandRoomPage.held(sel.id, grip ? 'size' : 'place')) {      // it is measured, so it stays; a pull says so (onZoneMouseMove)
+if (sel && (grip || z === sel) && _aboutRoom() && WandRoomPage.held(sel.id, grip ? 'size' : 'place')) {      // it is measured, so it stays; a pull says so (onZoneMouseMove)
 e.preventDefault();
 state.zonePress = { id: sel.id, held: true, x: e.clientX, y: e.clientY };
 return true;
@@ -440,7 +449,7 @@ function onZoneMouseMove(e) {
 if (state.zonePress && Math.hypot(e.clientX - state.zonePress.x, e.clientY - state.zonePress.y) >= 3) {
 const held = state.zonePress.held;
 state.zonePress = null;
-if (_inRoom() && held) WandRoomPage.no();                // a pull at a thing; a finger that moves the wall never comes here (touch.js)
+if (held && _aboutRoom()) WandRoomPage.no();                // a pull at a thing; a finger that moves the wall never comes here (touch.js)
 }
 const d = state.zoneDrag;
 if (!d) return false;
@@ -466,7 +475,7 @@ state.smartSpacing.currentSuggestions = stays ? p.suggestions.filter(s => s.dire
 _snapSignal();
 } else WandMagnet.clear();
 Object.assign(z, r);
-} else if (_inRoom()) {                                                    // a corner in "Dein Raum": it clicks onto the other things, too; Alt lets go of everything
+} else if (_aboutRoom()) {                                                 // a corner in "Dein Raum": it clicks onto the other things, too; Alt lets go of everything
 const free = !isSnapEnabled() || e.altKey, r = _zoneRect(z, d.orig, d.handle, dx, dy, free ? 0 : _ZONE_SNAP_PX / scale(1));
 WandMagnet.clear();
 if (!free) { const g = WandMagnet.pullCorner(z, r, d.handle, _doorStays(z)); state.snapGuides = { x: g.guideX, y: g.guideY }; _snapSignal(); }
@@ -530,7 +539,7 @@ if (d.pull) return true;
 state.zoneDrag = null;
 WandMagnet.clear();
 if (d.moved) { const z = WandZones.list(state).find(x => x.id === d.id); if (z) WandZones.dragged(z, d.orig, state.wall); _commitZones(); } else renderZonesPanel();
-if (_inRoom()) {
+if (_aboutRoom()) {
 const z = WandZones.list(state).find(x => x.id === d.id), at = !d.moved && d.handle && _zoneAt(toSvg(d.start.x, d.start.y));
 if (d.moved && z) WandRoomPage.said(z, d.orig);
 else if (at && at !== z) selectZone(at.id);                 // a tap on a corner's 44 px that lie over a neighbour means the neighbour
@@ -551,14 +560,15 @@ if (window.WandLedge) WandLedge.follow(state);
 state.zoneDrag = null;
 WandMagnet.clear();
 render();
-if (_inRoom()) WandRoomPage.draw();                                       // its figures go back, too
+if (_aboutRoom()) WandRoomPage.draw();                                    // its figures go back, too
 }
 function _onZoneKeyDown(e) {
 const t = e.target, home = !!(window.WandHome && WandHome.on());
 if (state.zoneDrag && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // in the middle of a pull, on the wall or at a figure: a pull is one step
-if (_inRoom() && t && t.matches && !t.matches('body, #wall-svg, .zone-key')) return;      // "Dein Raum": a tab, a button, a colour, or on the wall a corner or the neighbour wall has the focus, so its keys are not for the chosen thing (Escape: room-page.js)
+if (_aboutRoom() && t && t.matches && !t.matches('body, #wall-svg, .zone-key, .frame-key')) return;      // "Dein Raum": a tab, a button, a colour, or on the wall a corner or the neighbour wall has the focus, so its keys are not for the chosen thing (Escape: room-page.js)
 if (_inRoom() && WandRoomPage.tinted()) return;
 if (_inRoom() && WandRoomPage.coloured() && !((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('.zone-key'))) return;      // at its colour nothing is moved or taken away by a key; another thing, the rail, the stairs are chosen as with a tap
+if (!_inRoom() && _aboutRoom() && WandRoomPage.part === 'farbe' && WandBlatt.level() === 'page' && (e.key.startsWith('Arrow') || e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); return; }      // the same for a guest at its colour
 if (_inRoom() && WandRoomPage.seekKey(e)) return;                                      // the line that looks for a stud
 if (_inRoom() && (WandRoomPage.railKey(e) || WandRoomPage.stairsKey(e))) return;       // the rail or the stairs have the focus, or are chosen
 if (home && t && t.closest && t.closest('.frame-key')) return;                       // a picture has the focus: its own keys
@@ -607,7 +617,7 @@ if (e.altKey) Object.assign(z, _zoneRect(z, was, ax ? 'e' : 'n', ax * step, ay *
 else Object.assign(z, _zoneRect(z, was, null, ax * step, ay * step));
 WandZones.dragged(z, was, state.wall);
 _commitZones();
-if (_inRoom()) WandRoomPage.said(z, was);
+if (_aboutRoom()) WandRoomPage.said(z, was);
 return;
 }
 if (del) {
@@ -709,10 +719,11 @@ const a = lost(ids), b = a ? lost([]) : 0;
 for (const [f, x, y] of at) { f.x = x; f.y = y; }
 return a > b ? null : ids;
 }
+let _pictureStay = false;      // something built in is deleted as a guest: by the time it is written down nothing is chosen any more
 function _commitZones(more = () => '') {
 const left = WandLedge.leaves(state), real = WandMounting.asMeasured(state).wall, on = (state.ui && state.ui._ledge) || {}, was = _then.at,                    // locked pictures a moved ledge leaves behind; who stood where, and where all hung
 rode = state.frames.filter(f => { const m = on[f.id], z = m && !f.locked && WandLedge.list(state).find(q => q.id === m.ledge); return !!z && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw); }).map(f => [f, on[f.id].ledge]), goes = _rideAll(rode);
-if (_inRoom()) {                                                          // "Dein Raum": the pictures stay where they are, whatever is built in changes (the room says which one is in front of it)
+if (_aboutRoom() || _pictureStay) {                                       // "Dein Raum": the pictures stay where they are, whatever is built in changes (the room says which one is in front of it)
 const were = state.frames.map(f => [f, f.x, f.y]);
 applyAndCommit(null, false, false);                                     // without a word: what it would bring back does not come
 for (const [f, x, y] of were) { f.x = x; f.y = y; }
@@ -724,7 +735,7 @@ renderZoneInspector();
 const high = _tooHigh(state.frames.filter(f => {
 const m = on[f.id], z = m && WandLedge.under(f, state), w = was.get(f.id);
 return (z && z.id === m.ledge && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw)) || (w && Math.hypot(f.x - w.x, f.y - w.y) > 0.05 && window.WandShape && !WandShape.over({ ...f, x: w.x, y: w.y }, real).cm);
-})), off = _inRoom() ? [] : rode.filter(([f, id]) => { const z = WandLedge.under(f, state); return !z || z.id !== id; }).map(([f]) => f);
+})), off = _aboutRoom() || _pictureStay ? [] : rode.filter(([f, id]) => { const z = WandLedge.under(f, state); return !z || z.id !== id; }).map(([f]) => f);
 const said = [!off.length ? '' : `${_named(off.map(f => f.id))} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der Leiste.${high || !_tooHigh(off) ? '' : ` ${_tooHigh(off)}`}`, high, more()].filter(Boolean).join(' ');
 if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${left.length === 1 ? 'ist' : 'sind'} gesperrt und ${left.length === 1 ? 'bleibt' : 'bleiben'} an der Wand.${said && ` ${said}`}`);
 else if (said) _sayWith(said);
@@ -771,15 +782,17 @@ if (full.length) showRuleToast(`${high && `${high} `}${full.length === 1 ? 'Ein 
 return placed;
 }
 function deleteZone(id) {
+_pictureStay = _aboutRoom();
 state.wall.zones = WandZones.list(state).filter(z => z.id !== id);
 if (state.ui && state.ui.selectedZoneId === id) {
 state.ui.selectedZoneId = null;
 if (window.WandHome && WandHome.on()) setEditMode('frames');
 }
-_commitZones();
+try { _commitZones(); } finally { _pictureStay = false; }
 }
 function selectZone(id) {
 state.ui = state.ui || {};
+if (id !== state.ui.selectedZoneId && !_inRoom() && _aboutRoom()) WandRoomPage.take();      // from one thing to the next
 if (_isFixed(WandZones.list(state).find(z => z.id === id))) {
 if (state.selectedFrameIds.size || state.selectedFrameId) selectFrame(null);
 setEditMode('frames');

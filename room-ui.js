@@ -133,7 +133,7 @@ return !(row && (row.closed || row.wallIds.length >= WandRoom.MAX_WALLS));
 };
 WandRoomUI.strips = function () {
 if (!window.WandRoom || (window.Wand3D && Wand3D.active) || state.drag) return '';
-if (window.WandRoomPage && WandRoomPage.thing && WandRoomPage.thing()) return '';      // "Dein Raum", something is chosen: its corners may lie on the strip
+if (window.WandRoomPage && WandRoomPage.on && WandRoomPage.thing()) return '';      // "Dein Raum", something is chosen: its corners may lie on the strip
 if (window.WandRoomPage && WandRoomPage.seeking && WandRoomPage.seeking()) return '';      // a stud is looked for: near the wall's end a finger means the line
 const flat = WandRoomUI.flat(), k = state.view.pxPerCm * state.view.zoom, W = state.wall.width, H = state.wall.height;
 const near = WandRoom.neighbours(state, state.activeWallId), add = WandRoomUI.canAdd(), o = toSvg(0, 0), wide = document.getElementById('svg-wrapper').clientWidth;

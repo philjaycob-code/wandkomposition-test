@@ -9,13 +9,13 @@ WandFocus._move = null;          // the last pointer position of a drag
 WandFocus._tap = { at: 0, id: null };
 WandFocus.thing = function () {
 if (!window.WandHome || !WandHome.on() || (window.Wand3D && Wand3D.active) || (window.WandSelect && WandSelect.on)) return null;
-if (window.WandRoomPage && WandRoomPage.on) {                              // what is built in: in "Dein Raum" only (job 32); as a neighbour it counts everywhere
+if (window.WandRoomPage && WandRoomPage.on) {                              // what is built in: in "Dein Raum", and on a computer on the wall as well (jobs 32 and 109); as a neighbour it counts everywhere
 const z = WandRoomPage.thing();
 return z ? { id: z.id, box: z, zone: true } : WandRoomPage.aim();
 }
 if (getEditMode() === 'zones') {
 const z = WandZones.list(state).find(q => q.id === (state.ui && state.ui.selectedZoneId));
-return z && !WandZones.builtIn(z) ? { id: z.id, box: z, zone: true } : null;
+return z && (!WandZones.builtIn(z) || (window.WandRoomPage && WandRoomPage.guest())) ? { id: z.id, box: z, zone: true } : null;
 }
 const f = WandCard.frame();
 return f ? { id: f.id, box: f, zone: false } : null;

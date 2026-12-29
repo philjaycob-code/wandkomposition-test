@@ -5,7 +5,7 @@ const Q = WandSchnell, B = WandBlatt, byId = id => document.getElementById(id), 
 const HERE = { bild: ['Fokus', 'Kopie', 'Mehrere', 'Sperren', 'Löschen'], moebel: ['Fokus', 'Kopie', 'Löschen'], einbau: ['Fokus', 'Kopie', 'Löschen'], mehrere: ['Alle', 'Kopie', 'Sperren', 'Löschen'] };
 const SIGN = { Fokus: 'focus', Kopie: 'copy', Mehrere: 'cursor', Sperren: 'lock', Löschen: 'trash', Alle: 'for-all', Offen: 'warning' };
 const ID = { 'bild Kopie': 'hc-copy', 'bild Löschen': 'hc-delete', 'moebel Fokus': 'btn-focus' };      // the ids of the tiles they replace
-const boxless = thing => thing === 'einbau' && WandRoomPage.on && !WandFocus.thing();
+const boxless = thing => thing === 'einbau' && WandRoomPage.live() && !WandFocus.thing();
 Q.has = (thing, word) => B.pc() && !!HERE[thing] && HERE[thing].includes(word) && !boxless(thing);
 Q.sel = (thing, word) => { if (!Q.has(thing, word)) return ''; now(); return `#schnell [data-sm="${word}"]`; };
 Q.room = () => (!B.pc() ? 0 : byId('svg-wrapper').clientWidth - WandFull.insets(true).right < 720 ? 108 : 56);
@@ -15,7 +15,7 @@ bar.id = 'schnell'; bar.setAttribute('role', 'toolbar'); bar.inert = true;
 document.body.append(bar);
 function about() {
 if (!B.pc() || !state || WandHangMode.on() || WandFirst.on || (window.Wand3D && (Wand3D.active || Wand3D.wanted())) || WandBack.want || (WandCrop.openFor && WandCrop.openFor())) return null;
-if (WandRoomPage.on) {
+if (WandRoomPage.live()) {
 const t = B.route() === 'einbau' && WandFocus.thing(), z = WandRoomPage.thing();
 return t ? { kind: 'einbau', key: t.id, name: z ? z.label : 'Treppe', boxes: [t.box], words: z ? HERE.einbau : ['Fokus', 'Löschen'] } : null;
 }
@@ -69,7 +69,7 @@ draw(w);
 const wrap = byId('svg-wrapper').getBoundingClientRect(), i = WandFull.insets(true), free = { l: wrap.left + i.left - 6, t: Math.max(wrap.top + i.top, WandFull.headEnd() + 4), r: wrap.right - i.right + 6, b: wrap.bottom - i.bottom + 6 };
 const px = q => { const a = toSvg(q.x, q.y), b = toSvg(q.x + q.width, q.y + q.height); return { l: wrap.left + a.x, t: wrap.top + a.y, r: wrap.left + b.x, b: wrap.top + b.y, id: q.id }; };
 const own = w.boxes.map(px), all = { l: Math.min(...own.map(q => q.l)), t: Math.min(...own.map(q => q.t)), r: Math.max(...own.map(q => q.r)), b: Math.max(...own.map(q => q.b)) };
-if (rests() || !own.some(q => Math.min(q.r, free.r) - Math.max(q.l, free.l) > 8 && Math.min(q.b, free.b) - Math.max(q.t, free.t) > 8)) { away(); return; }      // not to be seen: nobody would know what it is about
+if (rests() || !own.some(q => Math.min(q.r, free.r) - Math.max(q.l, free.l) > Math.min(8, (q.r - q.l) / 2) && Math.min(q.b, free.b) - Math.max(q.t, free.t) > Math.min(8, (q.b - q.t) / 2))) { away(); return; }      // not to be seen: nobody would know what it is about. An outlet on a long wall is smaller than 8 px
 const g = _wfSeen(), glides = !!(g.x || g.y || g.s);
 const W = bar.offsetWidth, H = bar.offsetHeight, x0 = free.l, x1 = Math.max(x0, free.r - W), y0 = free.t, y1 = Math.max(y0, free.b - H), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wall = px({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), mid = (all.l + all.r) / 2;
@@ -127,18 +127,18 @@ const quiet = () => performance.now() - keyed < 250;
 addEventListener('keydown', () => { keyed = performance.now(); }, true);
 addEventListener('click', e => { if (e.target.closest?.('#btn-undo, #btn-redo, .wand-pool-toast-action')) keyed = performance.now(); }, true);
 function twin(z) {
-const n = JSON.parse(JSON.stringify(z)), W = state.wall, taken = WandZones.list(state).map(q => q.label), name = z.label.replace(/ \d+$/, ''), clear = x => x >= -0.01 && x + n.width <= W.width + 0.01 && WandZones.sides({ ...n, x }, W).top >= 0
-&& ![...WandZones.list(state).filter(q => !WandZones.isArea(q)), ...(WandRoomPage.on ? state.frames : [])].some(q => x < q.x + q.width - 0.01 && x + n.width > q.x + 0.01 && n.y < q.y + q.height - 0.01 && n.y + n.height > q.y + 0.01);
+const built = WandRoomPage.live(), n = JSON.parse(JSON.stringify(z)), W = state.wall, taken = WandZones.list(state).map(q => q.label), name = z.label.replace(/ \d+$/, ''), clear = x => x >= -0.01 && x + n.width <= W.width + 0.01 && WandZones.sides({ ...n, x }, W).top >= 0
+&& ![...WandZones.list(state).filter(q => !WandZones.isArea(q)), ...(built ? state.frames : [])].some(q => x < q.x + q.width - 0.01 && x + n.width > q.x + 0.01 && n.y < q.y + q.height - 0.01 && n.y + n.height > q.y + 0.01);
 n.id = WandZones.create(z.kind, W).id; delete n.from;
 for (let k = 2; taken.includes(n.label); k++) n.label = `${name} ${k}`;
 n.x = [z.x + z.width + 6, z.x - n.width - 6].find(clear) ?? WandZones.freeX(n, W, state.frames);
 W.zones.push(n);
 state.ui.selectedZoneId = n.id;
 setEditMode('zones');
-if (WandRoomPage.on) _rpNew(n.id);
+if (built) _rpNew(n.id);
 _commitZones();
-if (WandRoomPage.on) { WandRoomPage.draw(); render(); }
-if (!(WandRoomPage.on && WandRoomPage.said(n, null))) showRuleToast(n.furniture && !WandZones.builtIn(n) ? 'Kopie steht.' : 'Kopie ist da.');
+if (built) { WandRoomPage.draw(); render(); }
+if (!(built && WandRoomPage.said(n, null))) showRuleToast(n.furniture && !WandZones.builtIn(n) ? 'Kopie steht.' : 'Kopie ist da.');
 }
 const chosenZone = () => WandZones.list(state).find(z => z.id === state.ui.selectedZoneId);
 const ACT = {

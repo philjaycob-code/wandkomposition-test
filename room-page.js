@@ -13,14 +13,17 @@ WandRoomPage.coloured = () => WandRoomPage.on && WandRoomPage.part === 'farbe' &
 WandRoomPage.tinted = () => WandRoomPage.on && WandRoomPage.tab === 'farbe';
 WandRoomPage.fromAbove = () => WandRoomPage.on && WandRoomPage.tab === 'wand';
 const _rpHands = () => WandRoomPage.plan() && !WandRoomPage.tinted();
-WandRoomPage.thing = () => (WandRoomPage.on && getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId && WandZones.builtIn(z))) || null;
+WandRoomPage.hosts = () => !WandRoomPage.on && !!window.WandBlatt && WandBlatt.pc() && !(window.Wand3D && (Wand3D.active || Wand3D.wanted()));
+WandRoomPage.guest = () => WandRoomPage.hosts() && !!WandRoomPage.thing();
+WandRoomPage.live = () => WandRoomPage.on || WandRoomPage.guest();
+WandRoomPage.thing = () => ((WandRoomPage.on || WandRoomPage.hosts()) && getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId && WandZones.builtIn(z))) || null;
 WandRoomPage.order = zones => [...zones].sort((a, b) => WandZones.builtIn(a) - WandZones.builtIn(b) || b.width * b.height - a.width * a.height);
 const _rpEl = id => document.getElementById(id);
 WandRoomPage.LOW = '(max-width: 760px) and (max-height: 500px) and (orientation: landscape) and (not (pointer: coarse))';
 WandRoomPage.column = () => (!!window.WandFull && WandFull.sideways()) || matchMedia(WandRoomPage.LOW).matches;
 const _rpFresh = { place: new Set(), size: new Set() };
 const _rpHeldKey = id => (id === 'rail' || id === 'stairs' ? `${id}|${state.activeWallId}` : id);
-WandRoomPage.held = (id, what = 'place') => WandRoomPage.on && !_rpFresh[what].has(_rpHeldKey(id));
+WandRoomPage.held = (id, what = 'place') => WandRoomPage.live() && !_rpFresh[what].has(_rpHeldKey(id));
 const _rpNew = id => { for (const q of Object.values(_rpFresh)) q.add(_rpHeldKey(id)); };
 const _rpGiven = (id, what) => { _rpFresh[what].delete(_rpHeldKey(id)); };
 const _rpWhat = f => (['left', 'right', 'top', 'bottom'].includes(f) ? 'place' : ['width', 'height', 'depth'].includes(f) ? 'size' : null);
@@ -438,7 +441,7 @@ box.toggleAttribute('data-gap', !WandFull.sideways());                       // 
 Object.assign(box.style, { left: `${Math.round(r.left + i.left)}px`, top: `${Math.round(r.top + i.top)}px`, width: `${Math.round(r.width - i.left - i.right)}px` });
 };
 WandRoomPage.chosenBox = function () {
-const w = state.wall, t = WandRoomPage.on && (WandRoomPage.thing() || (WandRoomPage.aim() || {}).box), s = WandRoomPage.on && WandRoomPage.tab === 'decke' && WandShape.slope(w);
+const w = state.wall, t = WandRoomPage.live() && (WandRoomPage.thing() || (WandRoomPage.aim() || {}).box), s = WandRoomPage.on && WandRoomPage.tab === 'decke' && WandShape.slope(w);
 const b = t || (WandRoomPage.railOn() && { x: 0, y: WandRail.get(state).railYCm, width: w.width, height: 0 })
 || (s && { x: s.gable || s.side === 'left' ? 0 : w.width - s.run, y: 0, width: s.gable ? w.width : s.run, height: s.drop });
 if (!b) return null;
@@ -447,7 +450,7 @@ return { left: o.left + p.x, top: o.top + p.y, right: o.left + q.x, bottom: o.to
 };
 let _rpNoted = '';
 WandRoomPage.noteStays = function () {
-if (!WandRoomPage.on || !document.querySelector('.wand-pool-toast.show')) { _rpNoted = ''; return; }
+if (!WandRoomPage.live() || !document.querySelector('.wand-pool-toast.show')) { _rpNoted = ''; return; }
 if (state.zoneDrag) return;
 const w = _rpEl('rp-walk'), t = WandFocus.thing(), now = [t ? t.id : WandRoomPage.railOn(), WandFocus.on && WandFocus._key, w.hidden || `${w.style.cssText}${[...w.children].map(b => b.hasAttribute('data-off'))}`].join('|');
 if (now === _rpNoted) return;
@@ -925,8 +928,8 @@ if (_rpTyped) _rpSoon();                                                    // t
 _rpSumSoon();
 }
 function _rpNote(el) {
-const z = WandRoomPage.thing();
-if (!WandRoomPage.picked() || !el.isConnected || (el.type === 'text' && el.value === el.defaultValue && !el.dataset.typed)) return;
+const z = WandRoomPage.thing() || ('gast' in document.body.dataset && WandZones.list(state).find(q => q.id === _rpChosen)) || null;      // the window just became too small for a guest: the figure is still about it
+if (!(z || WandRoomPage.picked()) || !el.isConnected || (el.type === 'text' && el.value === el.defaultValue && !el.dataset.typed)) return;
 const typed = { id: z ? z.id : null, f: el.dataset.builtF || el.dataset.f, v: el.type === 'checkbox' ? el.checked : el.value, el, again: !!el.dataset.typed && el.value === el.defaultValue };      // `again`: the figure that stood there, typed: now it is a measured one
 if (_rpTyped && _rpTyped.el !== el) _rpTake();                    // the figure before it, still waiting: a step of its own
 _rpTyped = typed;
@@ -1079,12 +1082,8 @@ for (const [name, free] of [['--fade-l', r.left - s.left], ['--fade-r', s.right 
 }
 let _rpChosen = null, _rpProject = null, _rpOpened = 0;
 WandRoomPage.draw = function () {
-if (!WandRoomPage.on) return;
-const project = (state.project && state.project.currentProjectId) || null;
-if (!project || project !== _rpProject) {                                    // another project was opened: all in it counts as measured. The first save, or "Als Kopie speichern" (autosave.js), only gives this one another id
-if (WandProjects._opened !== _rpOpened) for (const q of Object.values(_rpFresh)) q.clear();
-_rpProject = project; _rpOpened = WandProjects._opened;
-}
+if (!WandRoomPage.on) { _rpGuest(); return; }
+_rpWhose();
 const made = (WandStuds.of() || {}).material;                                // the pages belong to what the wall is made of: another answer, a step back or another wall ends them
 if (WandRoomPage.page && made !== (WandRoomPage.page === 'klopfen' ? 'unknown' : 'drywall')) WandRoomPage.page = null;
 const z = WandRoomPage.thing();
@@ -1117,6 +1116,36 @@ if (shown) WandRoomPage.toTop('ein'); else WandRoomPage._more();
 if (window.WandBlatt && WandBlatt.named) WandBlatt.named();
 if (other || WandRoomPage.seeking() !== _rpLined) render();                  // the line of the studs comes and goes with their page
 };
+function _rpWhose() {
+const project = (state.project && state.project.currentProjectId) || null;
+if (project && project === _rpProject) return;
+if (WandProjects._opened !== _rpOpened) for (const q of Object.values(_rpFresh)) q.clear();
+_rpProject = project; _rpOpened = WandProjects._opened;
+}
+function _rpGuest() {
+const z = WandRoomPage.thing(), b = document.body.dataset, pane = _rpEl('room-pane-ein');
+if (!pane) return;
+if (!z) {
+if (!('gast' in b)) return;
+delete b.gast;
+_rpWriting = true;                                                        // a field that goes with its thing was not left
+for (const e of pane.querySelectorAll('.rp-tools, .rp-scroll')) { e.textContent = ''; e._html = e._of = null; }
+_rpWriting = false;
+pane.removeAttribute('data-on');
+_rpEl('room-page').setAttribute('aria-label', 'Messen');
+_rpChosen = null; WandRoomPage.part = 'mass'; WandRoomPage.own = false;
+return;
+}
+_rpWhose();
+if (!('gast' in b)) { b.gast = ''; if (b.homeSettings) WandFull.settings(false); }      // the page of a sofa that was chosen before
+WandRoomPage.tab = 'ein'; _rpEl('room-page').setAttribute('aria-label', z.label);
+if (z.id !== _rpChosen) { const had = !!_rpChosen; _rpChosen = z.id; if (!_rpStay) WandBlatt.chose(true, had); WandRoomPage.part = 'mass'; WandRoomPage.own = false; _rpEl('room-page').scrollTop = 0; }
+if (state.zoneDrag && state.zoneDrag.moved) { if (!state.zoneDrag.pull) _rpPut('ein'); return; }
+for (const id of Object.keys(_rpHtml)) _rpEl(`room-pane-${id}`).toggleAttribute('data-on', id === 'ein');
+_rpPut('ein');
+WandRoomPage._more();
+if (WandBlatt.named) WandBlatt.named();
+}
 const _rpStudsOpen = () => !!_rpEl('room-pane-masse').querySelector('.studs [aria-invalid]') || WandStuds.waiting();
 const _rpDecide = () => { WandRoomPage.all = _rpSame(); };      // the wall stays large where it is: the dots beside A, B … say that all are meant
 let _rpSeen = '';                           // the joined walls and their colours when the room was last drawn
@@ -1199,6 +1228,7 @@ if (thing) _rpStays(() => selectZone(thing.id));
 return true;
 };
 WandRoomPage.keep = function (back) {
+if (WandRoomPage.guest()) { WandRoomPage.take(); return true; }              // a figure of the thing is taken, or refused with a word
 if (back) { _rpSumDone(); _rpKeepSize(true); _rpKeepStuds(true); return true; }      // the size first: what the studs draw anew would drop it
 return _rpSumDone() && _rpKeepStuds() && _rpKeepSize();
 };
@@ -1229,15 +1259,15 @@ return false;
 }
 return true;
 }
-WandRoomPage.half = () => WandRoomPage.on && (WandRoomUI.half() || _rpHalf());
+WandRoomPage.half = () => WandRoomPage.live() && (WandRoomUI.half() || _rpHalf());
 const _rpHalf = () => (!!_rpTyped || !!_rpSum || [..._rpEl('room-page').querySelectorAll('.rp-size input')].some(_rpSizeOpen)
 || WandStuds.waiting() || !!_rpEl('room-page').querySelector('[aria-invalid="true"], [data-stud-width][data-typed]'));
 WandRoomPage.settle = function (all) {
-if (!WandRoomPage.on) return true;
+if (!WandRoomPage.live()) return true;
 if (!_rpSumDone()) return false;
 const a = document.activeElement, open = !_rpTyped && !!a && a.matches('#room-page [inputmode]');
 if ((all || !open) && !_rpTake()) return false;
-if (!all) return true;
+if (!all || !WandRoomPage.on) return true;
 if (!WandRoomPage.keep()) return false;
 if (WandRoomUI.takeAngle() !== false) return true;                          // the page stays, so what waits for its button is not named
 WandRoomUI.apply();                                                         // it is no angle: the page says so, as the sheet of the full app does (SV-2)
@@ -1349,7 +1379,7 @@ if (pm) { if (_rpHold) _rpSumDone(); _rpHoldStart(pm); }
 page.addEventListener('contextmenu', e => { if (e.target.closest('.rp-pm')) e.preventDefault(); });      // a finger that stays on it
 for (const t of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(t, e => { if (t !== 'blur' || e.target === window) _rpHoldEnd(); }, true);
 window.addEventListener('click', e => {
-if (!WandRoomPage.on || !e.target.closest || e.target.closest('[data-rp-step]')) return;
+if (!WandRoomPage.live() || !e.target.closest || e.target.closest('[data-rp-step]')) return;
 WandPull.done();                                                          // another finger on "Rückgängig"
 _rpSumDone();
 const f = _rpTyped && _rpTyped.stud, box = f && f.closest('.studs-edges, .rp-fig-in'), about = e.target.closest('[data-studs], [data-seek-set], [data-seek-none], [data-stud-page]');
@@ -1382,6 +1412,7 @@ if (to) { to.focus({ preventScroll: true }); to.select(); to.scrollIntoView({ bl
 }
 });
 page.addEventListener('scroll', WandRoomPage._more, { passive: true, capture: true });      // the sheet and each tab's content
+matchMedia('(min-width: 1000px) and (orientation: landscape)').addEventListener('change', () => { if (!('gast' in document.body.dataset) || WandRoomPage.guest()) return; WandRoomPage.take(); if (!WandRoomPage.on && getEditMode() === 'zones') setEditMode('frames'); else WandRoomPage.draw(); });
 let beside = WandRoomPage.column();
 addEventListener('resize', () => { if (!WandRoomPage.on) return; if (beside !== WandRoomPage.column()) { beside = !beside; WandRoomPage.draw(); } WandRoomPage._more(); });      // turned: "Eigene Farbe" is a page upright and stands below the others in the column
 page.addEventListener('input', e => {
@@ -1395,19 +1426,19 @@ const wall = _rpEl('svg-wrapper');
 for (const t of ['dblclick', 'contextmenu']) wall.addEventListener(t, e => { if (WandRoomPage.on) { e.preventDefault(); e.stopPropagation(); } }, true);
 const asked = () => !!(window.WandDialogs && WandDialogs.top && WandDialogs.top()) || !!_rpEl('wand-ask');
 window.addEventListener('keydown', e => {
-if (!WandRoomPage.on || asked()) return;
+if (!WandRoomPage.live() || asked()) return;
 const field = e.target.matches && e.target.matches('input, textarea, select');
-if ((e.ctrlKey || e.metaKey) && !field && 'avxcdgl2'.includes(e.key.toLowerCase())) { if (/^[dgl]$/i.test(e.key)) e.preventDefault(); e.stopImmediatePropagation(); return; }      // nor do these become a bookmark, a search or the address bar of the browser (KW-8)
+if (WandRoomPage.on && (e.ctrlKey || e.metaKey) && !field && 'avxcdgl2'.includes(e.key.toLowerCase())) { if (/^[dgl]$/i.test(e.key)) e.preventDefault(); e.stopImmediatePropagation(); return; }      // nor do these become a bookmark, a search or the address bar of the browser (KW-8)
 if ((e.ctrlKey || e.metaKey) && state.zoneDrag && 'zy'.includes(e.key.toLowerCase())) { e.preventDefault(); e.stopImmediatePropagation(); cancelZoneDrag(); return; }      // a step back in the middle of a pull: the pull is what goes back
 const i = e.target, again = e.shiftKey || e.key.toLowerCase() !== 'z', own = field && ((i._since !== undefined && i._since === state.history[state.historyIndex] && (again || !i._undone || i.defaultValue !== i._stood)) || (i.matches('[data-stud-edge]') && WandStuds.waiting()));      // typed, and no step came of it: the line of the studs, one edge alone, a figure that can not be
 const back = (e.ctrlKey || e.metaKey) && !e.altKey && { z: e.shiftKey ? redo : undo, y: redo }[e.key.toLowerCase()];
 if (back && field && !own && i.matches('#room-page input[type="text"]') && !i.closest('.wc') && !i.dataset.typed && i.value === i.defaultValue) { e.preventDefault(); e.stopImmediatePropagation(); delete i._since; delete i._undone; back(); return; }      // after Enter the field has the focus and nothing is half typed: the step goes back; else the browser takes back what is typed
-if (e.key !== 'Escape') return;
+if (e.key !== 'Escape' || (!WandRoomPage.on && document.querySelector('.ctx-menu'))) return;
 e.preventDefault(); e.stopImmediatePropagation();
 if ([..._rpEl('room-page').querySelectorAll('.wc')].some(m => m._colour.back())) return;      // a colour in the middle of a pull goes back first, and the module stays; a code half typed is as it was
 if (WandRoomPage.own && e.target.closest && e.target.closest('.rp-own')) {
 WandRoomPage.showOwn(false);
-} else if (WandRoomPage.tab === 'farbe' && ((WandRoomPage.tones === 'eigen' && !WandRoomPage.column()) || (e.target.closest && e.target.closest('#room-pane-farbe .wc')))) {      // from "Eigene Farbe" back to the ready-made ones; in the column, where both are there, out of the field
+} else if (WandRoomPage.tab === 'farbe' && WandRoomPage.on && ((WandRoomPage.tones === 'eigen' && !WandRoomPage.column()) || (e.target.closest && e.target.closest('#room-pane-farbe .wc')))) {      // from "Eigene Farbe" back to the ready-made ones; in the column, where both are there, out of the field
 if (WandRoomPage.column()) _rpEl('room-pane-farbe').querySelector('[data-wall-own]').focus({ preventScroll: true }); else WandRoomPage.showTones('farben', '[data-wall-own]');
 } else if (field && _rpEl('room-page').contains(e.target)) {
 if (e.target.matches('.rp-size input')) WandHome.fieldError(e.target, null, '.rp-size');
@@ -1419,6 +1450,7 @@ _rpBar(WandRoomPage.tab).focus({ preventScroll: true });
 } else if (state.zoneDrag) cancelZoneDrag();
 else if (WandRoomPage.part === 'rule' && !WandRoomPage.column()) { WandRoomPage.showPart('mass'); _rpEl('room-pane-ein').querySelector('[data-part-go="rule"]')?.focus({ preventScroll: true }); }
 else if (WandRoomPage.picked() && WandBlatt.level() === 'page') WandBlatt.back();
+else if (WandRoomPage.guest()) { _rpUnpick(); _rpEl('btn-step-design').focus({ preventScroll: true }); }
 else if (WandRoomPage.picked()) { _rpUnpick(); (_rpEl('room-tab-ein').checkVisibility() ? _rpEl('room-tab-ein') : _rpEl('btn-step-room')).focus({ preventScroll: true }); }
 else if (WandRoomPage.page && WandRoomPage.tab === 'masse') WandRoomPage.showPage(WandRoomPage.page === 'hilfe' ? 'suchen' : null);
 else if (WandRoomPage.tab === 'wand' && WandRoomUI.page()) WandRoomUI.back();

@@ -85,6 +85,7 @@ closeContextMenu(); closeFloatingMenus(); closeNudgeModal();
 if (window.WandTour && WandTour.running()) WandTour.stop();
 if ($('#home-ready')) WandReady.close();
 if (!keeps && WandRoomPage.on && WandRoomPage.picked() && WandRoomPage.take() !== false) WandRoomPage.unpick();
+if (!keeps && WandRoomPage.guest()) setEditMode('frames');      // the same in "Gestalten"; a figure half typed counts
 if (window.WandBlatt) WandBlatt.rest();
 WandImagePool._toastDismiss();
 };

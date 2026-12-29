@@ -3394,3 +3394,16 @@ html[data-app="home"] #schnell { display: none; }
 }
 @media (hover: hover) and (pointer: fine) { html[data-app="home"] #schnell button:not([aria-pressed="true"]):hover { background: var(--quiet); } }
 @media (prefers-reduced-motion: reduce) { html[data-app="home"] #schnell { transform: none; } html[data-app="home"] #schnell[data-on] { transition: opacity 160ms ease; } }
+
+/* ---- Job 109: something built in, chosen in "Gestalten", on the computer only (room-page.js, WandRoomPage.guest) ----
+   The page of "Messen" for this one thing, in the colours of the column: what is said there by --room-* comes from the roles here.
+   `data-kopf`: a page is open. The tiles stand in #blatt as always. */
+@media (min-width: 1000px) and (orientation: landscape) {
+  html[data-app="home"] body[data-gast] :is(#home-sheet, #home-ask, .app-body > .panel) { display: none !important; }
+  html[data-app="home"] body[data-gast][data-kopf] #room-page {
+    --room-line: var(--hair); --room-soft: var(--text-muted); --room-word: var(--ink); --room-pick: var(--blue);
+    display: block; position: fixed; z-index: 75; top: calc(var(--header-h) + var(--edge-t) + 52px); right: calc(var(--bar-w) + var(--edge-r)); bottom: 0; box-sizing: border-box;
+    width: calc(var(--col-w, 320px) - 1px); overflow-y: auto; overscroll-behavior: contain; background: var(--desk); color: var(--ink);
+  }
+  html[data-app="home"] body[data-gast] #room-page .rp-tones i { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }      /* white is seen on the pale ground, too */
+}

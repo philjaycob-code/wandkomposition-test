@@ -316,7 +316,7 @@ const PARTS = ['doors', 'drawers', 'legHeightCm', 'cols'], partOf = z => (params
 const designs = z => (z.furniture && WandFurniture.DESIGNS[z.furniture.model]) || null;
 const hasColour = z => !!z.furniture && WandFurniture.coloursFor(z.furniture.model).length > 0;
 const ikea = m => WandFurnitureUI.items().some(x => x.model === m);
-const built = () => zones().filter(z => WandZones.builtIn(z)), inRoom = () => WandRoomPage.thing();
+const inRoom = () => WandRoomPage.thing(), built = () => zones().filter(z => WandZones.builtIn(z) && (!(window.WandBlatt && WandBlatt.asks) || !WandRoomPage.guest() || z === inRoom()));
 const thing = (ok = any) => { const h = inRoom(); return h && ok(h) ? h : built().find(ok) || null; };
 const room = (ok, say) => () => { const h = inRoom(), z = known(h && ok(h) ? h : null, built().filter(ok)); return z ? say(z) : null; };
 async function build(z, part, sel, stairs) {
@@ -324,7 +324,7 @@ const up = stairs && WandStairs.on() && (WandRoomPage.stairsOn() || !z);      //
 if ((!z && !up) || !await clear()) return null;
 if (WandFocus.on) WandFocus.stop();
 if (WandHome._settings) WandHome._settings = null;
-if (!WandRoomPage.on || WandRoomPage.tab !== 'ein') WandRoomPage.enter('ein', up ? null : z.id);
+if (!(!up && WandRoomPage.guest() && inRoom().id === z.id) && (!WandRoomPage.on || WandRoomPage.tab !== 'ein')) WandRoomPage.enter('ein', up ? null : z.id);
 if (up) WandRoomPage.chooseStairs(); else if (!inRoom() || inRoom().id !== z.id) selectZone(z.id);
 if (WandRoomPage.own) WandRoomPage.showOwn(false);
 if (!part) { WandBlatt.show('einbau'); return shown(sel); }              // its tiles
