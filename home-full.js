@@ -1,5 +1,5 @@
 window.WandFull = window.WandFull || {};
-window.WandWandel = window.WandWandel || { soon() {}, off: () => 0, pull: () => false, leave() {}, stay() {} };      // until home-wandel.js is there
+window.WandWandel = window.WandWandel || { soon() {}, off: () => 0, pull: () => false, leave() {}, stay() {}, sign: () => () => {}, flat: () => () => {} };      // until home-wandel.js is there
 WandFull.SIDEWAYS = '(min-width: 1000px) and (orientation: landscape)';      // the column of a computer. Phone and tablet have one menu either way up (job 110, home-menue.js)
 WandFull.on = () => !!window.WandHome && WandHome.on();
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
@@ -322,7 +322,7 @@ const box = document.getElementById('inspector-empty-zone'), at = open ? `${stat
 if (!box) return;
 if (at && at !== WandFull._zoneAt) box.scrollTop = 0;
 WandFull._zoneAt = at;
-WandFull._zoneMore();
+if (open || !window.WandMenue || !WandMenue.on()) WandFull._zoneMore();      // phone and tablet: it is not seen then, and asking costs the whole page
 };
 WandFull._zoneMore = () => { const e = document.getElementById('inspector-empty-zone'); e.toggleAttribute('data-more', e.scrollHeight - e.scrollTop - e.clientHeight > 8); };      // 8: the air at its end
 WandFull.bar = function () {

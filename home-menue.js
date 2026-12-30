@@ -268,11 +268,13 @@ return led ? 'Mehr' : ((hit.find(p => !p[3].soft) || hit[0] || [''])[0]);
 function put(b, p, open, i = 0) {
 const [word, mark, , o = {}] = p, sign = typeof mark === 'function' ? mark() : mark, name = o.word ? o.word() : word, dead = o.when ? !o.when() : false, lock = !!(o.lock && o.lock()), dot = !!(o.dot && !dead && o.dot());
 const key = [name, sign, lock, dot].join('|');
+let comes = () => {};
 if (b._key !== key) {
 const other = b._word !== undefined && b._word !== name;
+if (other) comes = WandWandel.sign(b, i);                                 // what stood here goes while the new one comes (home-wandel.js)
 b._key = key; b._word = name;
 b.innerHTML = `${ic(sign, 22)}<span>${escHtml(name)}</span>${lock ? `<i role="img" aria-label="Mit dem Pass">${ic('lock', 13)}</i>` : ''}${dot ? '<i class="mn-dot"></i>' : ''}`;
-if (other && WandFeel.wanted()) b.animate(WandFeel.reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.23, 1, .32, 1)' });      // only where the word changes, one after the other
+if (other) comes();                                                       // only where the word changes, one after the other
 }
 b.dataset.mn = word;
 if (b.classList.contains('is-voll') !== !!o.voll) { b.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => b.style.removeProperty('transition'))); }      // the green tile goes with its word, it does not fade out behind the next one
@@ -287,6 +289,11 @@ if (thing === 'mehrere') { const n = chosen().length; return [WandFull.chosenGro
 const f = thing === 'bild' && WandCard.frame(), p = f ? points(f) : [];
 return p.length ? [p.length > 1 ? `${p.length} Punkte offen` : p[0].text.length < 41 ? p[0].text.replace(/\.$/, '') : '1 Punkt offen', 'Zu klären', () => WandWarn.open()] : null;      // the whole line leads there
 }
+let quiet = -1e9;
+M.calm = () => { if (window.event && /^key/.test(window.event.type)) quiet = performance.now(); return performance.now() - quiet < 250; };      // asked while the key is still being answered: whoever answers first (home-blatt.js, Escape) may keep it from the line below
+for (const t of ['keydown', 'keyup']) addEventListener(t, () => { quiet = performance.now(); }, true);
+addEventListener('pointerdown', () => { quiet = -1e9; }, true);
+addEventListener('click', e => { if (e.target.closest?.('#btn-undo, #btn-redo, .wand-pool-toast-action')) quiet = performance.now(); }, true);
 const flag = (e, name, v) => { if (v == null || v === false) delete e.dataset[name]; else if (e.dataset[name] !== String(v === true ? '' : v)) e.dataset[name] = v === true ? '' : v; };
 M.draw = function () {
 seat();
@@ -303,14 +310,14 @@ M.PLACES[thing].forEach((p, i) => put(rows.one.children[i], p, now, i));
 say.hidden = !said;
 if (said) { const [t, w, act] = said; if (say.firstChild.textContent !== t) say.firstChild.textContent = t; if (say.lastChild.textContent !== w) say.lastChild.textContent = w; say._act = act; say.classList.toggle('is-open', w === 'Zu klären'); }
 if (moreOpen()) { if (of !== thing) B.drop(true); else fill(); }
-snug();
-cut();
+if (!pressing) fit();                                                       // while a page is on its way it is measured once, by the last of these calls (`press`), and not by each
 ends();
 WandWandel.soon();
 };
 M.SNUG = /^(plus$|ort$|own (plus|ort|wand|haengen|messen|moebel|einbau|mehrere) |messen (material|size)|moebel |einbau |bild )/;
 const LOW = () => /^messen (wand|boden)/.test(B.at()) && !!WandRoomUI.sheet() && !WandRoomUI.page();
-const grown = new ResizeObserver(() => requestAnimationFrame(() => { snug(); cut(); ends(); })); let seenIn = '';
+const grown = new ResizeObserver(() => requestAnimationFrame(() => { fit(); ends(); })); let seenIn = '';
+const fit = () => { const back = WandWandel.flat(); snug(); cut(); back(); };      // lines on their way would count as further down
 function snug() {
 if ('typing' in body.dataset || !geo.mh) return;
 const it = !('mnPage' in body.dataset) || 'mnFull' in body.dataset || (moreOpen() && !tabs.hidden) || !(M.SNUG.test(B.at()) || LOW()) || (WandCard._own && thing === 'bild') ? null : moreOpen() ? box : /^(bild|moebel) /.test(B.at()) || (B.level() === 'page' && !B.own() && !WandRoomPage.live()) ? $('.app-body > .panel-right') : B.level() === 'page' && !B.own() ? $('#room-page .rp-pane[data-on] > .rp-scroll') : $('#blatt > :is(.bl-own, .bl-panes):not([hidden])');
@@ -329,7 +336,7 @@ if (key !== seenIn) { seenIn = key; grown.disconnect(); if (it) for (const c of 
 const isFull = () => !!byId('blatt') && (byId('blatt').hasAttribute('data-tall') || WandHome._big);
 const SCROLLS = '#blatt .bl-own, .mn-box, #home-sheet .home-sheet-body, .app-body > .panel, .app-body > .panel > .panel-content, #room-page, #room-page .rp-scroll, #home-list, #home-list .hl-body, #inspector-empty-zone';
 let late = 0;
-const ends = () => { if (!late) late = requestAnimationFrame(() => { late = 0; flag(body, 'mnEnds', 'mnPage' in body.dataset && [...document.querySelectorAll(SCROLLS)].some(e => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight - e.scrollTop - e.clientHeight > 6)); }); };
+const ends = () => { if (!late) late = requestAnimationFrame(() => { late = 0; const back = WandWandel.flat(); flag(body, 'mnEnds', 'mnPage' in body.dataset && [...document.querySelectorAll(SCROLLS)].some(e => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight - e.scrollTop - e.clientHeight > 6)); back(); }); };
 let cutFor = '';
 function cut() {
 if (!('mnPage' in body.dataset) || 'typing' in body.dataset) return;

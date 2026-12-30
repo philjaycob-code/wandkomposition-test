@@ -1150,7 +1150,7 @@ const pane = _rpEl(`room-pane-${id}`), tools = pane.querySelector('.rp-tools'), 
 const html = said[1];
 if (title && h.textContent !== title) h.textContent = title;
 if (tools._html === head && box._html === html) { if (id === 'ein') _rpPartDraw(); if (id === 'masse') _rpPageDraw(); if (id === 'farbe') _rpToneDraw(); return; }
-const a = document.activeElement, hook = pane.contains(a) ? _rpHook(a) : null, top = box.scrollTop, walls = box.querySelector('.rp-walls'), along = walls && walls.scrollLeft;
+const a = document.activeElement, hook = pane.contains(a) ? _rpHook(a) : null, here = WandRoomPage.column() || pane.hasAttribute('data-on'), top = here ? box.scrollTop : 0, walls = box.querySelector('.rp-walls'), along = walls && walls.scrollLeft;
 const of = [state.activeWallId, WandUnits.getSystem(), state.wall.width, state.wall.height].join('|');
 const wrong = i => i.hasAttribute('aria-invalid') && box.querySelector('.field-error').textContent;
 const typed = box._of === of || _rpSetting ? [...box.querySelectorAll('.rp-size input')].filter(_rpSizeOpen).map(i => [i.id, i.value, i.dataset.typed, wrong(i)]) : [];
@@ -1158,7 +1158,7 @@ const low = _rpIn && _rpIn !== pane && WandRoomPage.column() ? _rpIn : null, sto
 _rpWriting = true;                                                          // a field that goes with the old text was not left
 if (tools._html !== head) tools.innerHTML = tools._html = head;
 if (box._html !== html) {
-box.innerHTML = box._html = html; box._of = of; box.scrollTop = top;
+box.innerHTML = box._html = html; box._of = of; if (here) box.scrollTop = top;      // a tab that is not seen has no such place, and to ask for it would make the browser reckon the whole page anew, once for every tab
 for (const [f, v, t, no] of typed) { const i = _rpEl(f); if (!i) continue; i.value = v; if (t) i.dataset.typed = t; if (no) WandHome.fieldError(i, no, '.rp-size'); }
 }
 _rpWriting = false;
