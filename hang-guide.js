@@ -12,19 +12,19 @@ G = _wgFresh();
 G.returned = WandGuide._back != null && WandGuide._back === (state.activeWallId || '');
 WandGuide._back = null;
 };
+const _wgCut = s => !!WandShape.slope(s.wall) && [...s.frames, ...WandLedge.list(s)].some(q => { const y = q.y - (WandHardware.above(q) ? WandHardware.CORD_CM : 0) - (WandMounting.get(s).fastener?.hookCm || 0); return [0, s.wall.width].some(x => WandShape.ceilingY(s.wall, x) > Math.max(0, y) + 0.05); });      // CORD_CM: how far a nail lies above a picture at most
 WandGuide.blocked = function (s = state) {
 if (!s.frames.length && !WandLedge.list(s).length) return 'An dieser Wand ist noch kein Bild geplant.';
 if (!WandRail.toScrew(s)) return 'Die Bilder dieser Wand hängen an der Galerieschiene. Dafür braucht es keine einzelnen Löcher. Die Schiene änderst du unter „Messen“.';
-if (s.wall.type === 'staircase' && WandShape.slope(s.wall)) return 'An einer Treppe mit Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';      // neither the floor nor the wall's end can be reached
+if (s.wall.type === 'staircase' && _wgCut(s)) return 'An einer Treppe mit Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';      // neither the floor nor the wall's end can be reached
 return null;
 };
 WandGuide.slopeInWay = (height, side) => WandShape.ceilingY(state.wall, side === 'left' ? 0 : state.wall.width) > state.wall.height - height + 0.05;
 WandGuide.foot = function (left) {
 if (state.wall.type !== 'staircase') return null;
-const s = WandStairs.shape(state.wall);
-if (!s) return { x: left };
-const [x1, y1, x2, y2] = s.line, [low, high] = y1 >= y2 ? [x1, x2] : [x2, x1], up = Math.sign(high - low) || 1;
-return (left - low) * up > 0 || Math.max(y1, y2) < state.wall.height - 0.5 ? { x: Math.max(0, Math.min(state.wall.width, low - up * 12)) } : null;
+const q = WandStairs.geo(state.wall), W = state.wall.width;
+if (!q) return { x: left };
+return (left - q.low.x) * q.sx > 0 || q.low.y < state.wall.height - 0.5 ? { x: Math.max(0, Math.min(W, q.low.x - q.sx * 12)), away: q.low.x < -0.5 || q.low.x > W + 0.5 } : null;
 };
 WandGuide.niche = (left, height) => WandShape.niches(state.wall).find(z => left > z.x && left < z.x + z.width && state.wall.height - height > z.y && state.wall.height - height < z.y + z.height) || null;
 WandGuide.wall = () => WandRail.toScrew(state) || state;
@@ -162,7 +162,7 @@ const _wgNear = p => (p.f ? WandChecks.nearFurniture([p.f], WandZones.list(_wgM.
 WandGuide.step = () => (G.view === 'check' ? 1 : G.view === 'drill' || G.view === 'end' ? 2 : 0);
 WandGuide.tabs = function () {
 const it = WandGuide.items(), s = WandGuide.screen();
-if (G.sub || ['fastener', 'leveling', 'place', 'width'].includes(s.kind)) return [false, false, false];
+if (G.sub || ['material', 'fastener', 'leveling', 'place', 'width'].includes(s.kind)) return [false, false, false];
 return [it.pics.some(_wgOpen), it.pics.some(_wgUnchecked), !!_wgToHang(it)];
 };
 WandGuide.toTab = function (i) {
@@ -173,6 +173,7 @@ WandGuide.screen = function () {
 const it = WandGuide.items(), m = _wgM.get(state), hung = it.all.filter(p => WandGuide.stateOf(p) === 'hung').length;
 const todo = it.pics.some(p => WandGuide.stateOf(p) !== 'hung');
 if (G.sub) return { ...G.sub, hung };
+if (WandStuds.due() && [...it.pics, ...it.ledges].some(p => !['hung', 'putOff'].includes(WandGuide.stateOf(p)))) return { kind: 'material' };      // before the first plug or screw
 if (it.pics.some(p => p.f && WandGuide.stateOf(p) !== 'hung') && !m.fastener && !G.later.fastener) return { kind: 'fastener', later: !!_wgPlace() };
 if (!WandGuide.leveling() && !G.later.leveling && it.pics.filter(p => WandGuide.stateOf(p) === 'open').length > 1) return { kind: 'leveling', hung };
 const place = todo || it.plain.some(_wgOpen) || it.ledges.some(_wgOpen) ? _wgPlace() : null;
@@ -227,6 +228,8 @@ WandGuide.fastenerAgain = () => { G.sub = { kind: 'fastener', again: true }; };
 WandGuide.askHook = () => { G.sub = { kind: 'hook' }; };
 WandGuide.fastenerLater = () => { G.later.fastener = true; };
 WandGuide.cancel = () => { G.sub = null; };
+WandGuide.material = function (kind, guess = false) { WandStuds.made(kind, guess); G.sub = kind === 'unknown' ? { kind: 'knock' } : null; };
+WandGuide.materialAgain = () => { G.sub = { kind: 'material', again: true }; };
 WandGuide.setLeveling = function (kind) { _wgM.setLeveling(kind); G.leveling = kind; G.sub = null; if (kind === 'level') G.line = null; };
 WandGuide.levelingAgain = () => { G.sub = { kind: 'leveling', again: true }; };
 WandGuide.levelingLater = () => { G.later.leveling = true; };

@@ -12,6 +12,7 @@ WandHome.wallFill = function (d) {
 const c = WandHome.on() && (d || state).wall && (d || state).wall.color;
 return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#fdfbf5';
 };
+if (WandHome.on() && window.WandFurniture) WandFurniture.ground = () => WandHome.wallFill();      // furniture of the wall's own colour stays to be seen (furniture.js)
 WandHome.WALL_DARK = 0.18;
 WandHome.wallLum = function (d) {
 const hex = WandHome.wallFill(d), c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -496,7 +497,7 @@ if (no) { WandHome.fieldError(i, no, '.home-sizes-row'); i.select(); }
 return;
 }
 };
-document.addEventListener('input', e => { if (e.target.id === 'room-wall-width' || e.target.matches('#room-page [data-stud-width], #room-pane-ein :is([data-built-f="left"], [data-built-f="right"], [data-built-f="top"], [data-built-f="bottom"])')) { if (e.inputType === 'historyUndo' && e.target.value === e.target.defaultValue) delete e.target.dataset.typed; else e.target.dataset.typed = '1'; } });      // the browser took all of it back: nothing was typed
+document.addEventListener('input', e => { if (e.target.id === 'room-wall-width' || e.target.matches('#room-page [data-stud-width], #room-pane-ein :is([data-built-f="left"], [data-built-f="right"], [data-built-f="top"], [data-built-f="bottom"], [data-built-f^="stairs:"])')) { if (e.inputType === 'historyUndo' && e.target.value === e.target.defaultValue) delete e.target.dataset.typed; else e.target.dataset.typed = '1'; } });      // the browser took all of it back: nothing was typed
 const onward = e => {
 const t = document.getElementById('wand-toast-pool');
 if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && !((e.type === 'pointerdown' || e.key === 'Enter' || e.key === ' ') && window.WandIdeas && WandIdeas.again(e.target)) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)

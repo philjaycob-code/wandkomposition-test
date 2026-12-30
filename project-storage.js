@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 29;
+const SCHEMA_VERSION = 30;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -662,6 +662,23 @@ if (r.place === undefined) r.place = null;
 for (const w of Array.isArray(project.state.walls) ? project.state.walls : []) if (w && w.letter === undefined) w.letter = null;
 },
 });
+SCHEMA_MIGRATIONS.push({
+to: 30,
+name: 'real-stairs',
+up(project) {
+const s = project.state, walls = [s.wall, ...(Array.isArray(s.walls) ? s.walls : []).map(w => w && w.data && w.data.wall)];
+for (const w of walls) {
+if (!w || typeof w !== 'object') continue;
+const sc = w.staircase, k = w.slope;
+if (sc && typeof sc === 'object') {
+if (sc.landingStep === undefined) sc.landingStep = null;
+if (sc.landingLengthCm === undefined) sc.landingLengthCm = null;
+if (sc.assumed === undefined) sc.assumed = [];
+}
+if (k && typeof k === 'object' && k.flatCm === undefined) k.flatCm = 0;
+}
+},
+});
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';
 if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -670,10 +687,6 @@ const sc = wall.staircase;
 if (sc.safetyDistanceCm === undefined) sc.safetyDistanceCm = 20;
 if (sc.showSafetyLine === undefined) sc.showSafetyLine = true;
 if (sc.showSafetyBand === undefined) sc.showSafetyBand = true;
-sc.steps = Number.isInteger(sc.steps) && sc.steps >= 2 && sc.steps <= 40 ? sc.steps : null;
-sc.handrail = sc.handrail === true;
-sc.handrailCm = Number.isFinite(sc.handrailCm) ? Math.max(60, Math.min(120, sc.handrailCm)) : 90;
-sc.landing = sc.landing === true;
 if (sc.snapToSafetyLine === undefined) {
 sc.snapToSafetyLine = sc.snapBottomCenterToSafetyLine !== undefined ? sc.snapBottomCenterToSafetyLine : true;
 }
@@ -729,6 +742,7 @@ if (!project.dataVersion) project.dataVersion = 1;
 return project;
 };
 const PLACE_CM = 10000;
+const _stairSaid = warnings => warnings.find(w => w.includes('So gross ist keine Treppe')) || '';
 WandProjects.sanitizeProjectState = function(projectState) {
 if (!projectState) return { warnings: [] };
 const d = projectState;
@@ -750,10 +764,10 @@ d.wall.staircase = { direction: 'ascending', inputMode: 'points', startXcm: 0, s
 const wsc = d.wall.staircase;
 if (!['ascending', 'descending'].includes(wsc.direction)) wsc.direction = 'ascending';
 if (!['points', 'diagonal', 'runRise', 'percent'].includes(wsc.inputMode)) wsc.inputMode = 'points';
-wsc.startXcm = _safeNum(wsc.startXcm, -500, 10000, 0);
-wsc.startYcm = _safeNum(wsc.startYcm, -500, 10000, d.wall.height * 0.75);
-wsc.endXcm = _safeNum(wsc.endXcm, -500, 10000, d.wall.width);
-wsc.endYcm = _safeNum(wsc.endYcm, -500, 10000, d.wall.height * 0.25);
+wsc.startXcm = _safeNum(wsc.startXcm, -PLACE_CM, PLACE_CM, 0);
+wsc.startYcm = _safeNum(wsc.startYcm, -PLACE_CM, PLACE_CM, d.wall.height * 0.75);
+wsc.endXcm = _safeNum(wsc.endXcm, -PLACE_CM, PLACE_CM, d.wall.width);
+wsc.endYcm = _safeNum(wsc.endYcm, -PLACE_CM, PLACE_CM, d.wall.height * 0.25);
 wsc.diagonalLengthCm = _safeNum(wsc.diagonalLengthCm, 0, 20000, 0);
 wsc.runCm = _safeNum(wsc.runCm, 0, 10000, d.wall.width);
 wsc.riseCm = _safeNum(wsc.riseCm, 0, 10000, 0);
@@ -763,6 +777,8 @@ if (typeof wsc.showSafetyLine !== 'boolean') wsc.showSafetyLine = true;
 if (typeof wsc.showSafetyBand !== 'boolean') wsc.showSafetyBand = true;
 if (typeof wsc.snapToSafetyLine !== 'boolean') wsc.snapToSafetyLine = true;
 }
+const stair = window.WandStairs && WandStairs.sanitize ? WandStairs.sanitize(d.wall) : '';
+if (stair) warnings.push(stair);
 if (window.WandZones) {
 const before = Array.isArray(d.wall.zones) ? d.wall.zones.length : 0;
 d.wall.zones = WandZones.sanitize(d.wall.zones, d.wall);
@@ -1165,7 +1181,7 @@ return false;
 const sanitizeResult = WandProjects.sanitizeProjectState(project.state);
 if (sanitizeResult.warnings.length > 0) {
 console.warn('Projekt-Bereinigung:', sanitizeResult.warnings);
-WandProjects._showToast(`Projekt bereinigt (${sanitizeResult.warnings.length} Problem${sanitizeResult.warnings.length > 1 ? 'e' : ''} behoben).`);
+WandProjects._showToast(_stairSaid(sanitizeResult.warnings) || `Projekt bereinigt (${sanitizeResult.warnings.length} Problem${sanitizeResult.warnings.length > 1 ? 'e' : ''} behoben).`);
 }
 if (project._newerSchema) {
 WandProjects._showToast('Dieses Projekt stammt aus einer neueren App-Version. Beim Speichern können neuere Daten verloren gehen.');
@@ -1521,7 +1537,7 @@ console.warn('Import-Bereinigung:', sanitizeResult.warnings);
 migrated.id = WandProjects._generateId();
 migrated.updatedAt = new Date().toISOString();
 WandProjects.saveProject(migrated);
-WandDialogs.confirm('Projekt „' + migrated.name + '“ importiert. Jetzt öffnen?', { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+WandDialogs.confirm('Projekt „' + migrated.name + '“ importiert. Jetzt öffnen?' + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
 if (result !== 'cancel') WandProjects.openProject(migrated.id);
 }));
 WandProjects.renderProjectManagerList();
@@ -1617,7 +1633,7 @@ catch (err) { localStorage.removeItem(_PK.PREFIX + migrated.id); throw err; }   
 finally { WandProjects._quiet = false; }
 const imgCount = stored.length + _insidePictures(migrated), gone = _picturesGone(migrated, stored);
 WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
-WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?' + (gone ? `\n\n${_goneText(gone)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?' + (gone ? `\n\n${_goneText(gone)}` : '') + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
 if (result !== 'cancel') WandProjects.openProject(migrated.id);
 }));
 WandProjects.renderProjectManagerList();

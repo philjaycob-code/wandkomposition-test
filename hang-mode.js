@@ -24,10 +24,10 @@ const _hmLip = p => (p.z ? 'Gemeint ist die Fläche, auf der die Bilder stehen, 
 const _hmOf = p => `${_hmOne(p)}${_hmVon(p)}`;      // "das Kreuz" + " von Bild 1" or " für Loch 1 (links) von Bild 1"
 const _hmFromLeft = height => (WandGuide.slopeInWay(height, 'left') ? 'von links, unten am Boden gemessen' : 'von links');
 const _hmFromRight = height => (WandGuide.slopeInWay(height, 'right') ? 'von rechts, unten am Boden gemessen' : 'von rechts');
-const _hmFromFloor = left => (WandGuide.foot(left) ? 'vom Boden am Fuss der Treppe' : 'vom Boden');
+const _hmFromFloor = left => { const foot = WandGuide.foot(left); return !foot ? 'vom Boden' : foot.away ? 'vom untersten Boden' : 'vom Boden am Fuss der Treppe'; };
 const _hmDeep = (n, pic) => !!n && !(pic && (pic.x >= n.x + n.width || pic.x + pic.width <= n.x || pic.y >= n.y + n.height || pic.y + pic.height <= n.y));
 const _hmHold = (left, height, floor, both, pic) => [(WandGuide.slopeInWay(height, 'left') || (both && WandGuide.slopeInWay(height, 'right'))) && 'Übertrag die Stelle vom Boden senkrecht nach oben.',
-floor && WandGuide.foot(left) && 'Miss die Höhe am Fuss der Treppe, nicht ab einer Stufe, und übertrag sie waagrecht.',
+floor && WandGuide.foot(left) && (WandGuide.foot(left).away ? 'Miss die Höhe vom untersten Boden, nicht ab einer Stufe, und übertrag sie waagrecht.' : 'Miss die Höhe am Fuss der Treppe, nicht ab einer Stufe, und übertrag sie waagrecht.'),
 _hmDeep(WandGuide.niche(left, height), pic) && 'Die Stelle liegt in der Nische. Miss vorne an der Wand und übertrag sie gerade nach hinten.'].filter(Boolean);
 const _hmSloped = left => WandShape.ceilingY(state.wall, left) > 0.05;
 const _hmKnown = (holes, stop) => WandSafety.said(holes.flatMap(h => h.findings).filter(q => (q.level === 'danger') === stop));
@@ -83,7 +83,7 @@ const l = past(Math.max(...all.map(q => -q.x)), W), r = past(Math.max(...all.map
 const u = 0.94 / WandFull.fit({ x: 0, y: 0, width: W, height: H }).pxPerCm, sticks = l + r + t + b > 0;
 const sel = s.item && s.item.id, ref = WandGuide.reference(), line = (d, c, w = 3) => `<path class="${c}" d="${d}" stroke-width="${w * u}"/>`;
 const slope = WandShape.slope(wall), runs = WandShape.runs(wall), stair = window.WandStairs && WandStairs.shape(wall), pts = list => list.map(([x, y]) => `${x},${y}`).join(' ');
-const ends = y => { const cut = slope && y < slope.drop ? 1 - y / slope.drop : 0; return [cut && runs.left ? runs.left * cut : 0, cut && runs.right ? runs.end - runs.right * cut : W]; };
+const ends = y => { const cut = slope && y < slope.drop ? 1 - y / slope.drop : 0; return [cut && runs.left ? runs.low + runs.left * cut : 0, cut && runs.right ? runs.end - runs.right * cut : W]; };
 let out = `<polygon class="hm-wall" points="${pts(WandShape.outline(wall))}"/>`;
 for (const z of WandShape.niches(wall)) out += `<rect class="hm-niche" x="${z.x}" y="${z.y}" width="${z.width}" height="${z.height}" stroke-width="${1.5 * u}"/>`;
 const real = _hmReal(wall, '.wall-zones', 'hm-things');
@@ -158,10 +158,14 @@ const _hmPlanOr = (s, link = '') => (s.hung ? `${link}${_hmFoot(_hmBtn('plan-pla
 const _hmHanging = n => (!n ? '' : n === 1 ? ' 1 Bild hängt schon nach diesem Plan.' : ` ${n} Bilder hängen schon nach diesem Plan.`);
 const _hmRight = d => (d > 0 ? 'rechts' : 'links');
 const _hmAll = s => s.kind === 'end' && !s.open.length && !s.off.length && !s.moved.length;
-const _hmLow = () => (WandShape.slope(state.wall) ? ' Miss unten am Boden, dort ist sie ganz.' : state.wall.type === 'staircase' ? ' Miss waagrecht, nicht der Treppe entlang.' : '');
+const _hmLow = () => (WandShape.slope(state.wall) && state.wall.type === 'staircase' ? ' Miss waagrecht, unter der Schräge und über den Stufen.' : WandShape.slope(state.wall) ? ' Miss unten am Boden, dort ist sie ganz.' : state.wall.type === 'staircase' ? ' Miss waagrecht, nicht der Treppe entlang.' : '');
 const _hmList = (list, start) => { const n = list.map((p, i) => _hmThe(p, start && !i).replace('&nbsp;', '\u00a0')); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n[n.length - 1]}`; };
 const _hmCall = hits => i => { const h = hits.find(q => q.i === i); return h ? h.p.name : ''; };
 const _HM = {
+material: s => `<h1>Woraus ist die Wand?</h1><p>Davon hängt ab, welcher Dübel hält. ${WandStuds.WHAT}</p>
+    <div class="hm-choices">${WandStuds.MATERIALS.map(([k, t]) => _hmBtn(`made-${k}`, t)).join('')}</div>${s.again ? _hmFoot(_hmBtn('cancel', 'Zurück')) : ''}`,
+knock: () => `<h1>Klopf an mehreren Stellen.</h1><p>${WandStuds.KNOCK_SHORT}</p>
+    <div class="hm-choices">${_hmBtn('knock-drywall', 'Hohl')}${_hmBtn('knock-solid', 'Dumpf')}</div>${_hmFoot(_hmBtn('cancel', 'Bleibt unklar'))}`,
 fastener: s => `<h1>Womit hängst du auf?</h1><p>Beim Bilderhaken sitzt der Nagel höher als der Aufhänger. Wir rechnen das ein.</p>
     <div class="hm-choices">${_hmBtn('nail', 'Nagel')}${_hmBtn('screw', 'Schraube')}${_hmBtn('hook', 'Bilderhaken')}</div>${s.again ? _hmFoot(_hmBtn('cancel', 'Zurück')) : s.later ? _hmFoot(_hmBtn('fastener-later', 'Später')) : ''}`,
 leveling: s => `<h1>Womit überträgst du die Höhe?</h1><div class="hm-choices">${_hmBtn('level-tool', 'Wasserwaage')}${_hmBtn('laser-tool', 'Laser mit Linie')}</div>
@@ -257,7 +261,7 @@ return `<h1>Kontrollier, bevor du bohrst.</h1>
 again: s => `${_hmHead(s.item)}<h1>Miss zuerst ${_hmThe(s.item)} nochmals.</h1>${_hmBoth(s.left, s.floor)}${_hmFig('hm-is-v', _hmBig(s.floor), _hmFromFloor(s.left))}${_hmHold(s.left, s.floor, true, true).map(t => `<p class="hm-say">${t}</p>`).join('')}${_hmAgain(s, `<p>Alles andere geht vom${_hmAdj(s.item)} Kreuz aus. Miss nicht ab der Sockelleiste.</p>`)}`,
 hungRight: s => `${_hmHead(s.item)}<h1>Hängt ${_hmThe(s.item)} genau nach Plan?</h1><p>${_hmEdges(s.item)}, nicht ab der Sockelleiste.${s.item.z ? ` ${_hmLip(s.item)}` : ''}</p>${_hmFoot(_hmBtn('hung-no', 'Nein'), _hmBtn('hung-yes', 'Ja', true))}`,
 drill: s => { const stop = _hmKnown(s.holes, true); return `${_hmHead(s.item)}${stop.length ? `<div class="hm-warn"><h1>Hier nicht bohren.</h1>${stop.map(t => `<p>${escHtml(t)}</p>`).join('')}</div>`
-: s.item.z ? `<h1>${s.holes.length > 1 ? 'Löcher bei den Kreuzen.' : 'Loch beim Kreuz.'}</h1><p>Zieh danach das Klebeband ab und schraub ${_hmThe(s.item)} an.</p>` : '<h1>Loch beim Kreuz.</h1><p>Zieh danach das Klebeband ab und häng das Bild auf.</p>'}${_hmKnown(s.holes, false).map(t => `<p class="hm-caution">${escHtml(t)}</p>`).join('')}${s.unchecked ? '<p class="hm-caution">Dieses Kreuz ist nicht kontrolliert.</p>' : ''}
+: s.item.z ? `<h1>${s.holes.length > 1 ? 'Löcher bei den Kreuzen.' : 'Loch beim Kreuz.'}</h1><p>${_hmHolds(s)}Zieh danach das Klebeband ab und schraub ${_hmThe(s.item)} an.</p>` : `<h1>Loch beim Kreuz.</h1><p>${_hmHolds(s)}Zieh danach das Klebeband ab und häng das Bild auf.</p>`}${_hmKnown(s.holes, false).map(t => `<p class="hm-caution">${escHtml(t)}</p>`).join('')}${s.unchecked ? '<p class="hm-caution">Dieses Kreuz ist nicht kontrolliert.</p>' : ''}
     <p class="hm-small">${_hmLen(s.holes[0].left)} ${_hmFromLeft(s.holes[0].floor)}, ${_hmLen(s.holes[0].right)} ${_hmFromRight(s.holes[0].floor)}, ${_hmLen(s.holes[0].floor)} ${_hmFromFloor(s.holes[0].left)}. ${s.item.z ? `Das Loch liegt ${_hmLen(s.holes[0].drop)} unter der Fläche, auf der die Bilder stehen` : s.holes[0].drop < 0 ? `Die Schnur reicht ${_hmLen(-s.holes[0].drop)} über die Oberkante` : `Der Aufhänger liegt ${_hmLen(s.holes[0].drop)} unter der Oberkante`}.</p>${_hmMore(s.holes, s.item.z).map(t => `<p class="hm-small">${t}</p>`).join('')}
     ${_hmFoot(_hmLevel(), stop.length ? _hmMove() : _hmBtn('remark', 'Neu anzeichnen'), _hmBtn('hung', 'Hängt', true))}`; },
 glue: s => { const f = s.item.f, top = state.wall.height - f.y; return `${_hmHead(s.item)}<h1>Zeichne die Ecken an.</h1>${_hmNear(s)}<p class="hm-say">Linke obere Ecke: ${_hmLen(f.x)} ${_hmFromLeft(top)}, ${_hmTop(top, s.ref, f.x)}.</p><p class="hm-say">Rechte obere Ecke: ${_hmLen(f.width)} weiter rechts, gleich hoch. Nimm die Wasserwaage, nicht den Boden.</p>${_hmHold(f.x + 0.1, top - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p class="hm-small">Kleb die Streifen nach der Packung auf. Zeichne fein, mit Bleistift.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Klebt', true))}`; },
@@ -265,7 +269,7 @@ plain: s => s.how !== 'standing' && WandKind.glued(s.item.f) ? _HM.glue(s) : `${
 : `<p class="hm-say">Oberkante: ${_hmTop(state.wall.height - s.item.f.y, s.ref, s.item.f.x)}.</p><p class="hm-say">Linke Kante: ${_hmLen(s.item.f.x)} ${_hmFromLeft(state.wall.height - s.item.f.y)}.</p>${_hmHold(s.item.f.x + 0.1, state.wall.height - s.item.f.y - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p>Es zählt die Bildkante.${s.ref && s.ref.kind === 'hung' && s.ref.item.z ? ` ${_hmLip(s.ref.item)}` : ''}</p>`}${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', s.how === 'standing' ? 'Steht' : 'Hängt', true))}`,
 ledge: s => {
 const z = s.item.z, top = state.wall.height - z.y, high = _hmTop(top, s.ref, z.x);
-return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} ${_hmFromLeft(top)}.</p>${_hmHold(z.x + 0.1, top - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p>${_hmLip(s.item)}</p><p>Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
+return `${_hmHead(s.item)}<h1>Montier zuerst ${_hmThe(s.item)}.</h1><p class="hm-say">Oberkante: ${high}.</p><p class="hm-say">Linkes Ende: ${_hmLen(z.x)} ${_hmFromLeft(top)}.</p>${_hmHold(z.x + 0.1, top - 0.1, !s.ref).map(t => `<p class="hm-say">${t}</p>`).join('')}<p>${_hmLip(s.item)}</p><p>${_hmHolds(s)}Löcher nach der Anleitung der Leiste, vorher mit dem Ortungsgerät prüfen.</p>${_hmFoot(_hmLevel(), _hmBtn('later', 'Später'), _hmBtn('hung', 'Hängt', true))}`;
 },
 end: s => {
 if (_hmAll(s)) return `${WandBrand.ours ? `<img class="hm-sign" src="${escHtml(WandBrand.mark)}" alt="" width="44" height="44">` : ''}${WandGuide.wall().frames.length < state.frames.length ? '<h1 class="hm-all">Hier ist alles fertig.</h1><p>Was noch fehlt, kommt an die Galerieschiene.</p>' : '<h1 class="hm-all">Alles hängt.</h1><p>Schau nochmals aus zwei Metern Abstand.</p>'}${_hmFoot(_hmLevel(), _hmBtn('close', 'Fertig', true))}`;
@@ -275,6 +279,7 @@ return `<h1>${s.hung === 1 ? '1 hängt.' : `${s.hung} hängen.`}</h1>${s.open.le
 },
 blocked: s => `<h1>Hier geht es nicht.</h1><p>${s.why}</p>${_hmFoot(_hmBtn('close', 'Zurück zum Plan', true))}`,
 };
+const _hmHolds = s => { const text = WandStuds.advice(s.holes || [], s.item.z ? 'screw' : (WandMounting.get(state).fastener || {}).kind); return text ? `${escHtml(text)} ` : ''; };
 const _hmLevel = () => (window.WandLevel && WandLevel.available() ? _hmBtn('level', 'Gerade?') : '');
 const _hmAlready = s => `<p><button type="button" class="hm-link" data-hang="already">Hängt schon</button></p>`;
 function _hmNote(n) {
@@ -304,7 +309,7 @@ if (!list.length) return (kind === 'figures' ? WandChecks.hungOverTexts(WandChec
 const rest = list.length - 1;
 return `Der Plan geht so noch nicht auf: ${list[0]}${rest ? ` Dazu ${rest === 1 ? 'kommt 1 weiterer Punkt' : `kommen ${rest} weitere Punkte`}, alle stehen im Fenster „Plan zum Aufhängen“.` : ''}${rim.map(t => ` ${t}`).join('')}`;
 };
-WandHangMode.START = ['fastener', 'hook', 'hookForm', 'leveling', 'nothing', 'missing', 'width', 'place'];
+WandHangMode.START = ['material', 'knock', 'fastener', 'hook', 'hookForm', 'leveling', 'nothing', 'missing', 'width', 'place'];
 const _hmUpright = () => matchMedia('(orientation: portrait)').matches;      // a low, narrow window with a mouse is neither upright nor "sideways": there the mode keeps its own layout
 function _hmPlace(root) {
 const svg = root.querySelector('.hm-svg'), side = WandFull.sideways() || (!!window.WandMenue && WandMenue.on() && !_hmUpright()), still = !!svg && !svg.classList.contains('is-out') && (side || (_hmUpright() && (WandHangMode._waits || WandHangMode.START.includes(root.dataset.screen) || (_hmHandy() && root._tight !== root._key))));
@@ -349,7 +354,7 @@ const plan = why || s.kind === 'end' ? '' : WandHangMode.planNotice(), notice = 
 const place = WandHangMode.where(), where = place ? `<p class="hm-where">${escHtml(place)}</p>` : '';      // twice, the stylesheet shows one; the light end has only the second
 const waits = WandHangMode._waits, it = s.item;
 const go = waits && `<h1>${it ? `Weiter mit ${_hmName(it)}.` : 'Weiter, wo du warst.'}</h1>${_hmFoot(_hmBtn('go-on', 'Weiter', true))}`;
-root.innerHTML = `${done ? '' : `<header class="hm-top">${_hmTitle(s)}${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${go || `${row([link('fastener', name), link('leveling', tool)].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}`}</section>`;
+root.innerHTML = `${done ? '' : `<header class="hm-top">${_hmTitle(s)}${steps}${where}</header>`}<div class="hm-view">${why ? '' : _hmWall(s)}</div><section class="hm-body" aria-live="polite">${where}${saved}${off}${go || `${row([link('fastener', name), link('leveling', tool), s.kind === 'drill' && link('material', WandStuds.word())].filter(Boolean), 'is-fastener')}${low ? '' : notice}${_HM[s.kind](s)}${low ? notice : ''}${row(s.kind === 'hanger' ? [] : WandGuide.notes().map(_hmNote), 'is-notes')}`}</section>`;
 const about = root.querySelector('.hm-body .hm-item > span'), title = root.querySelector('.hm-title h2');
 if (about && title && about.textContent) title.after(about.cloneNode(true));      // its size, or "Gegenprobe"
 _hmSeat(root);
@@ -422,6 +427,7 @@ WandHangMode._from = null;
 }
 function _hmZone(z) { if (!(WandZones.builtIn(z) && WandRoomPage.enter('ein', z.id))) selectZone(z.id); }
 const _hmDo = {
+...Object.fromEntries(['solid', 'drywall', 'unknown'].map(k => [`made-${k}`, () => WandGuide.material(k)])), 'knock-drywall': () => WandGuide.material('drywall', true), 'knock-solid': () => WandGuide.material('solid', true), material: WandGuide.materialAgain,
 nail: () => WandGuide.fastener('nail'), screw: () => WandGuide.fastener('screw'), hook: WandGuide.askHook, 'fastener-later': WandGuide.fastenerLater, fastener: WandGuide.fastenerAgain, cancel: WandGuide.cancel,
 'place-ok': WandGuide.placeOk, 'place-later': WandGuide.placeLater, 'place-form': WandGuide.placeForm, 'place-nothing': WandGuide.placeNothing, 'place-other': WandGuide.placeOther, 'go-on': WandGuide.goOn,
 'plan-place': s => { WandGuide.leaveForPlace(); WandHangMode.close(); if (s.z) _hmZone(s.z); },

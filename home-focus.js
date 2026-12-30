@@ -58,7 +58,7 @@ edge('l', p.x, L, cy, L > 0.05 ? 'Schräge' : 'Wand');
 edge('r', p.x + p.width, R, cy, R < W - 0.05 ? 'Schräge' : 'Wand');
 const at = up.slope ? WandShape.reach(p, state.wall) : { x: cx, y: p.y };
 edge('o', at.y, at.y - up.top, at.x, up.slope ? 'Schräge' : 'Decke');
-const step = isStaircaseWall() && isXWithinStaircaseSegment(cx) ? Math.min(H, getStaircaseYAtX(cx)) : H;
+const step = Math.min(H, WandStairs.treadY(state.wall, cx) ?? H);
 edge('u', p.y + p.height, step, cx, step < H - 0.05 ? 'Stufe' : 'Boden');
 return Object.values(best);
 };
@@ -88,8 +88,8 @@ const _wfoPen = document.createElement('canvas').getContext('2d');
 function _wfoWide(text, size) { _wfoPen.font = `400 ${size}px ${getComputedStyle(document.getElementById('wall-svg')).fontFamily}`; return _wfoPen.measureText(text).width; }
 WandFocus.TAG = { size: 13, air: 8, h: 23 };
 WandFocus.tagWide = text => Math.ceil(_wfoWide(text, WandFocus.TAG.size)) + 2 * WandFocus.TAG.air;
-WandFocus.tag = function (x, y, rows, attrs, more = '') {
-const { size, h } = WandFocus.TAG, step = size + 2, w = Math.max(...rows.map(WandFocus.tagWide)), hh = h + (rows.length - 1) * step;
+WandFocus.tag = function (x, y, rows, attrs, more = '', extra = 0) {      // extra: px added to the width, for rows with many spaces (feet and inches twice)
+const { size, h } = WandFocus.TAG, step = size + 2, w = Math.max(...rows.map(WandFocus.tagWide)) + extra, hh = h + (rows.length - 1) * step;
 return `<g ${attrs}>${more}<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="7.5"/><text x="${x}" y="${y - (rows.length - 1) * step / 2}" text-anchor="middle" dominant-baseline="central" font-size="${size}" pointer-events="none">${rows.map((t, i) => (i ? ` <tspan x="${x}" dy="${step}">${escHtml(t)}</tspan>` : escHtml(t))).join('')}</text></g>`;
 };
 WandFocus.insets = function () {

@@ -406,6 +406,8 @@ if (had) sw._had = true;
 const back = document.getElementById('btn-view-back'), look = document.getElementById('btn-look');
 if (back.hidden !== !(in3d && where === 'free')) back.hidden = !(in3d && where === 'free');
 if (look && look.hidden === in3d) look.hidden = !in3d;
+if (window.WandEcke) WandEcke.place();                                      // 3D: "Ecke B"
+if (window.WandAbend) WandAbend.place();                                    // 3D: "Abend"
 WandFull._float();
 if (sw._had) {                                                             // pressed with a key: the focus goes on to what stands there now
 sw._had = false;

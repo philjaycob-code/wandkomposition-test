@@ -138,12 +138,19 @@ X.pin = () => { if (WandWalls.rooms(state).length > 1 && state.rooms.some(r => !
 X.followed = function () {
 if (!WandWalls.rooms(state).some(_placed)) { seen = null; return null; }
 const now = _read(); if (!(state.history || []).length) { _see(now); return null; }      // just opened, or another idea on the wall: nobody changed anything
-const r = WandFlat.follow(now, _before()), any = r.rooms.length || r.doors.length;
+const r = WandFlat.follow(now, _before(), _hint), any = r.rooms.length || r.doors.length;
 if (!any) { _see(now); return null; }
 const w = _write(r);
 _see(_read());
 if (w && r.apart.length) setTimeout(() => _madeRoom(r.apart), 0);      // when the step is saved and whatever it says itself is said
 return w ? { rooms: r.rooms, doors: r.doors } : null;
+};
+let _hint = null;
+X.moving = function (roomId, move, fn) { _hint = { roomId, move }; try { return fn(); } finally { _hint = null; } };
+X.tight = function (roomId, shape, move) {
+if (WandWalls.rooms(state).length < 2 || !WandWalls.rooms(state).some(_placed)) return null;
+const f = _read(); if (!f.rooms.some(r => r.id === roomId)) return null;
+return WandFlat.follow(WandFlat.shaped(f, roomId, shape, move), WandFlat.pin(f).flat, { roomId, move }).stuck;
 };
 function _madeRoom(ids) {
 const n = ids.map(id => (roomOf(id) || {}).name).filter(Boolean), text = n.length === 1 ? `${n[0]} hat Platz gemacht.` : `${n.length} Räume haben Platz gemacht.`;

@@ -76,12 +76,14 @@ holes: open ? null : Wand3D._holesOf(WandRoom.stateOf(state, w.wallId).wall),
 Wand3D._stairOf = function (wall) {
 const s = wall && wall.staircase, H = wall && wall.height;
 if (!wall || wall.type !== 'staircase' || !s || !Number.isFinite(s.startXcm)) return null;
-const clampY = y => Math.max(0, Math.min(H, H - y));
+const seen = WandStairs.visible(wall);
+if (!seen) return null;
 return { x1: Math.min(s.startXcm, s.endXcm), x2: Math.max(s.startXcm, s.endXcm),
-y1: clampY(s.startXcm <= s.endXcm ? s.startYcm : s.endYcm),
-y2: clampY(s.startXcm <= s.endXcm ? s.endYcm : s.startYcm),
+y1: H - (s.startXcm <= s.endXcm ? s.startYcm : s.endYcm),
+y2: H - (s.startXcm <= s.endXcm ? s.endYcm : s.startYcm),
 steps: s.steps || Math.max(2, Math.round(Math.abs(s.endYcm - s.startYcm) / 17.5)),          // stairs-ui.js
-handrail: s.handrail ? (s.handrailCm || 90) : null };
+handrail: s.handrail ? (s.handrailCm || 90) : null,
+blocks: seen.blocks.map(b => ({ x1: b.x1, x2: b.x2, top: H - b.y })), rail: (seen.rail || []).map(part => part.map(([x, y]) => [x, H - y])) };
 };
 Wand3D._outlineOf = wall => (window.WandShape && wall && WandShape.slope(wall) ? WandShape.outline(wall).map(([x, y]) => [x, wall.height - y]) : null);
 Wand3D._holesOf = wall => { const n = window.WandShape ? WandShape.niches(wall) : []; return n.length ? n.map(z => [z.x, wall.height - z.y - z.height, z.width, z.height]) : null; };
@@ -128,6 +130,11 @@ load.stale = true;                                                       // undo
 if (_w3Away(load)) queueMicrotask(() => { if (Wand3D._load === load && _w3Away(load)) Wand3D._stopLoading(); });      // not in the middle of render()
 return;
 }
+const out = Wand3D._out;
+if (out) {                                                                 // on its way back to the wall: it shows what was there; something else to do, and it is gone sooner
+if (_w3Turned(out)) queueMicrotask(() => { if (Wand3D._out === out && _w3Turned(out)) _w3Fades(out); });
+return;
+}
 if (!Wand3D.active || !Wand3D.view || Wand3D._syncQueued) return;
 Wand3D._syncQueued = true;
 requestAnimationFrame(Wand3D.syncNow);
@@ -136,21 +143,22 @@ Wand3D._syncUI = function () {
 const on = Wand3D.active;
 document.getElementById('btn-view-2d')?.setAttribute('aria-pressed', String(!on));
 document.getElementById('btn-view-3d')?.setAttribute('aria-pressed', String(on));
-document.getElementById('canvas-area')?.classList.toggle('is-3d', on);
+document.getElementById('canvas-area')?.classList.toggle('is-3d', on || !!Wand3D._out);
 if (window.WandFocus) WandFocus.sync();
 if (window.WandFloorPage && WandFloorPage.lift) WandFloorPage.lift();                     // the room stands above an open sheet (home-floor.js)
 const host = document.getElementById('wall3d');
-if (host) { host.hidden = !on && !Wand3D._load; host.toggleAttribute('data-waiting', !!Wand3D._load); }      // on its way it has its size but is not seen (theme-home.css)
+if (host) { host.hidden = !on && !Wand3D._load && !Wand3D._out; host.inert = !!Wand3D._out; host.toggleAttribute('data-waiting', !!Wand3D._load); }      // on its way it has its size but is not seen (theme-home.css)
 const color = document.getElementById('wall3d-color');
 if (color) color.value = Wand3D.wallColor();
 if (window.WandFull) WandFull.update();                                  // Zuhause: the one button says where it leads now
+if (Wand3D.view && Wand3D.view._way) Wand3D.view.resize();                                 // an open page or the column gives the stage another size: drawn anew before anything is seen of it
 };
 Wand3D.setViewMode = async function (mode) {
 if (mode !== '3d') {
 Wand3D._stopLoading();
-Wand3D.lookStop();
+if (Wand3D.active) _w3Leaves(); else Wand3D.lookStop();
 Wand3D.active = false;
-if (Wand3D.view) Wand3D.view.stop();
+if (Wand3D.view && !Wand3D._out) Wand3D.view.stop();
 Wand3D._syncUI();
 if (typeof render === 'function') render();
 return true;
@@ -158,6 +166,7 @@ return true;
 if (Wand3D.active) return true;
 if (Wand3D._load) return Wand3D._load.done;
 if (window.getEditMode && getEditMode() === 'zones') setEditMode('frames');
+if (Wand3D._out && _w3Again()) return true;
 if (window.WandHome && WandHome.on()) return Wand3D._bring();
 const status = document.getElementById('wall3d-status');
 Wand3D.active = true;
@@ -184,6 +193,9 @@ function _w3View(mod) {
 if (Wand3D.view) return;
 Wand3D.view = new mod.Wall3D(document.getElementById('wall3d-stage'));
 Wand3D.view.onRender = () => { if (window.WandFull) WandFull.update(); };   // "Von vorn" appears once the camera moved
+Wand3D.view.onWay = u => { const h = _w3Host(), v = Wand3D.view, dusk = v.evening.shown > 0 && v.evening.level > 0; h.style.backgroundColor = ''; if (dusk) h.style.backgroundColor = `#${v.scene.background.getHexString()}`; else if (u < 1) h.style.backgroundColor = `color-mix(in srgb, ${_w3Ground()}, ${getComputedStyle(h).backgroundColor} ${u * 100}%)`; };      // beside and under an open page there is no stage: the same colour as around the wall
+Wand3D.view.onLight = () => Wand3D.view.onWay(Wand3D.view._way ? Wand3D.view._way.at : 1);                                     // and in the evening as dark as there
+if (window.WandAbend) WandAbend.meet(Wand3D.view);                          // the light that was left (job 113)
 if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
 }
 function _w3Failed() {
@@ -224,12 +236,16 @@ do await wait(40); while (here() && (finger() || (!v.dressed() && performance.no
 if (here() && _w3Away(load)) Wand3D._stopLoading();
 if (!here()) return false;
 } while (load.stale);
+const turns = WandFeel.gliding() && Wand3D._fits();
+v.goHome(null);
+if (turns) v.wayFrom(0, Wand3D._flat, _w3Ground());                                 // the room seen as the drawing shows the wall (job 85)
 v.renderOnce();                                                        // with the photos, right before it is seen
 Wand3D._load = null; Wand3D.active = true;
 Wand3D._syncUI();
 const room = WandFeel.fade(document.getElementById('wall3d')), look = document.getElementById('btn-look');
 if (room && look && !look.hidden) look.animate([{ opacity: 0 }, { opacity: 1 }], room.effect.getTiming());                         // it comes with the room, not before it (VX-4)
 v.start();
+if (turns) _w3Turns(room);
 _w3Sign(load3D, false);
 return true;
 } catch (err) {
@@ -242,6 +258,64 @@ return false;
 })();
 return load.done;
 };
+Wand3D._out = null;              // { place, picked, busy, fade }: the room on its way back
+const _w3Host = () => document.getElementById('wall3d');
+const _w3Place = () => [state.activeWallId || '', state.wall.width, state.wall.height].join();
+const _w3There = () => { if (window.WandFull) WandFull.update(); };
+Wand3D._flat = function () {
+const r = document.getElementById('svg-wrapper').getBoundingClientRect(), o = WandFeel.seen(document.getElementById('wall-svg')), at = c => (o[c] ? o[c].p : 0), s = 1 + at('s'), v = state.view;
+return { left: r.left + at('x') + s * v.panX, top: r.top + at('y') + s * v.panY, k: s * v.pxPerCm * v.zoom };
+};
+const _w3Ground = () => getComputedStyle(document.getElementById('canvas-area')).backgroundColor;
+Wand3D._fits = () => !(window.WandRoomPage && WandRoomPage.fromAbove && WandRoomPage.fromAbove());
+const _w3Turned = out => !out.fade && (out.place !== _w3Place() || out.picked !== _w3Picked() || _w3Busy().some((on, i) => on !== out.busy[i]) || !Wand3D._fits());
+function _w3Turns(comes) {
+const v = Wand3D.view, go = () => { if (Wand3D.active && v._way && v._way.to === 0) v.wayTo(1, _w3There); };
+if (comes && v._way.at < 0.01) comes.addEventListener('finish', go); else go();
+}
+function _w3Leaves() {
+const v = Wand3D.view, looks = Wand3D.look.on, went = v && window.WandHome && WandHome.on() && WandFeel.wanted() && _w3Host().animate;
+if (!went) { Wand3D.lookStop(); if (v) v._wayEnd(); return; }
+const out = Wand3D._out = { place: _w3Place(), picked: _w3Picked(), busy: _w3Busy(), fade: null };
+if (looks) { v.stop(); Wand3D.lookStop(); }                                 // somewhere in the room, the head turned anywhere: from there it fades
+const early = v._way && !v._way.run && v._way.to === 0;                     // it was still fading in
+if (looks || early || !WandFeel.gliding() || !Wand3D._fits()) { _w3Fades(out); return; }
+if (!v._way) v.wayFrom(1, Wand3D._flat, _w3Ground());
+v.wayTo(0, () => { if (Wand3D._out === out) _w3Fades(out); });
+}
+function _w3Fades(out) {
+if (out.fade) return;
+const host = _w3Host(), o = +getComputedStyle(host).opacity, a = out.fade = host.animate([{ opacity: o }, { opacity: 0 }], { duration: Math.max(1, WandFeel.ms('normal') * o), easing: 'linear', fill: 'forwards' });
+a.addEventListener('finish', () => { if (Wand3D._out === out) _w3Gone(); });
+}
+function _w3Gone() {
+const out = Wand3D._out;
+if (!out) return;
+Wand3D._out = null;
+Wand3D.view.stop(); Wand3D.view._wayEnd();
+Wand3D._syncUI();
+if (out.fade) out.fade.cancel();
+}
+function _w3Again() {
+const out = Wand3D._out, v = Wand3D.view, host = _w3Host();
+if (!v._way || !WandFeel.gliding() || out.place !== _w3Place() || !Wand3D._fits()) { _w3Gone(); return false; }
+const o = +getComputedStyle(host).opacity;
+let comes = null;
+Wand3D._out = null; Wand3D.active = true;
+if (out.fade) { out.fade.cancel(); comes = host.animate([{ opacity: o }, { opacity: 1 }], { duration: Math.max(1, WandFeel.ms('normal') * (1 - o)), easing: 'linear' }); }
+Wand3D._syncUI();
+Wand3D.requestSync();                                                      // a colour changed meanwhile
+_w3Turns(comes);
+if (typeof render === 'function') render();
+return true;
+}
+Wand3D._settle = function () {
+if (Wand3D._out) _w3Gone();
+else if (Wand3D.active && Wand3D.view && Wand3D.view._way) { Wand3D.view._wayEnd(); Wand3D.view.renderOnce(); }
+};
+addEventListener('beforeprint', () => Wand3D._settle());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Wand3D._settle(); });
+document.addEventListener('pointerdown', e => { if (Wand3D._out && e.target.closest && e.target.closest('#svg-wrapper')) _w3Fades(Wand3D._out); }, true);
 const _W3_ROUND = 3000, _W3_REST = 0.09;      // once around, and the share of it every place is held (the draft "Umhängen", owner, 26.12.2026)
 const load3D = {}, _w3Waits = new Map();                                       // who waits, and its words for a screen reader: the sign goes with the last of them
 let _w3Moves = [], _w3SignTimer = 0, _w3SayTimer = 0;
@@ -353,6 +427,7 @@ clearTimeout(_w3Say.timer);
 t.textContent = text; t.hidden = !text;
 if (ms) _w3Say.timer = setTimeout(() => { t.hidden = true; }, ms);
 }
+Wand3D.say = _w3Say;
 function _w3Turn(e) {
 if (!Wand3D.look.on || !Wand3D.view || (e.alpha == null && e.beta == null)) return;
 Wand3D.look.last = Date.now();

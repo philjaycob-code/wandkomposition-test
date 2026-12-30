@@ -72,12 +72,18 @@ function _moTarget() {
 const ids = [...(state.selectedFrameIds || [])];
 return ids.length === 1 ? state.frames.find(f => f.id === ids[0]) || null : null;
 }
+function _moRows(cats) {
+const long = c => c[1].length > 11, short = cats.filter(c => !long(c)), out = [];
+const lay = (list, n) => { for (let i = 0; i < list.length; i += n) { const row = list.slice(i, i + n); out.push(...row.map(([id, label]) => [id, label, 6 / row.length])); } };
+lay(short.slice(0, 3), 3); lay(cats.filter(long), 2); lay(short.slice(3), 3);
+return out;
+}
 WandMotifs._render = function () {
 const tabs = document.getElementById('motifs-tabs'), list = document.getElementById('motifs-list');
 if (!tabs || !list) return;
 const cats = [['alle', 'Alle'], ...((window.WandMotifData && WandMotifData.categories) || [])];
-tabs.innerHTML = cats.map(([id, label]) =>
-`<button type="button" role="tab" class="furniture-tab" data-cat="${escHtml(id)}" aria-selected="${id === WandMotifs._cat}">${escHtml(label)}</button>`).join('');
+tabs.innerHTML = (_moHome() ? _moRows(cats) : cats).map(([id, label, w]) =>
+`<button type="button" role="tab" class="furniture-tab" data-cat="${escHtml(id)}" aria-selected="${id === WandMotifs._cat}"${w ? ` style="--w:${w}"` : ''}>${escHtml(label)}</button>`).join('');
 const target = _moTarget();
 list.innerHTML = WandMotifs.inCategory(WandMotifs._cat).map(m => {
 const inPool = !!WandMotifs.assetOf(m.id);

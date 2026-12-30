@@ -158,6 +158,7 @@ row('bild/lage:Abstand halten', 'fixieren fest binden', 'b56', { ...ruled('[data
 row('bild/lage:Höhe halten', 'regel fix deckenabstand', 'b57 b50', { ...ruled('[data-bi-hold="eye"]', kept(holds, menu(), 'Mitte auf Augenhöhe halten')), say: f => { const c = holds(f)[0]; return !c ? 'Frei' : c.type === 'CENTER_AT_FLOOR' ? 'Augenhöhe' : 'Decke'; } });
 row('bild/lage:Auf Augenhöhe', 'bildmitte 150', 'b50', { at: one('#hc-eye'), act: true, say: () => len(WandCentreLine.get(state)) });
 row('bild/lage:Auf Wandmitte', 'zentrieren mitte', 'b51', { at: one('#hc-middle'), act: true });
+row('bild/lage:Gleich weit zur Ecke', 'abstand über eck eckabstand', 'neu', { ok: f => WandEcke.at(f).some(c => !c.same), at: one('#hc-corner [data-ec-ask]'), act: true });
 row('bild/lage:Andere Wand', 'umziehen', 'b52', { ok: f => !!(WandCard.acrossTo(f, 'left') || WandCard.acrossTo(f, 'right')), at: one('#hc-across button'), act: true, say: () => { const w = WandWalls.active(state); return w ? WandHome.wallName(w) : null; } });
 row('bild/lage:Auf die Bilderleiste', 'leiste stellen', 'b63', { when: () => WandLedge.list(state).length > 0, ok: f => !WandLedge.under(f), at: one('#hc-stand'), act: true });
 const high = f => WandShape.over(f, WandMounting.asMeasured(state).wall).cm > 0 && !WandExport.hangs(f, state), low = f => !!window.WandStairs && WandStairs.on() && !!getFrameStaircaseViolation(f);
@@ -322,11 +323,11 @@ if (tab && !open) WandFull.zoneTab(tab);
 return shown(sel);
 }
 const own = f => `#inspector-empty-zone [data-f="${f}"]`;
-const colourWord = (model, hex) => { const c = WandFurniture.coloursFor(model).find(x => x.hex === hex); return c ? c.label : hex ? 'Eigene' : null; };
+const colourWord = (model, hex) => { const c = WandFurniture.palette(model).find(x => x.hex === hex); return c ? c.label : hex ? 'Eigene' : null; };
 const any = () => true, isLedge = z => WandLedge.is(z), hasSeats = z => params(z).some(p => p[0] === 'seats');
 const PARTS = ['doors', 'drawers', 'legHeightCm', 'cols'], partOf = z => (params(z).find(p => PARTS.includes(p[0])) || [])[0], hasParts = z => !!partOf(z);
 const designs = z => (z.furniture && WandFurniture.DESIGNS[z.furniture.model]) || null;
-const hasColour = z => !!z.furniture && WandFurniture.coloursFor(z.furniture.model).length > 0;
+const hasColour = z => !!z.furniture && WandFurniture.palette(z.furniture.model).length > 0;
 const ikea = m => WandFurnitureUI.items().some(x => x.model === m);
 const inRoom = () => WandRoomPage.thing(), built = () => zones().filter(z => WandZones.builtIn(z) && (!(window.WandBlatt && WandBlatt.asks) || !WandRoomPage.guest() || z === inRoom()));
 const thing = (ok = any) => { const h = inRoom(); return h && ok(h) ? h : built().find(ok) || null; };
@@ -428,6 +429,11 @@ row('moebel/modell', 'Modell', 'form design', ['r44'], 'furniture', () => furnit
 row('moebel/modell', 'Türen und Beine', 'schublade boden', ['r44'], 'furniture', () => { const z = piece(hasParts); return z ? furniture(z, 'size', own(`param:${partOf(z)}`)) : null; }, { when: () => loose().some(hasParts), value: its(hasParts, z => { const p = partOf(z), v = z.furniture.params[p]; return v == null ? null : p.endsWith('Cm') ? len(v) : String(v); }) });
 row('moebel/modell', 'Schrauben', 'bilderleiste löcher', ['h52'], 'furniture', () => furniture(piece(isLedge), 'size', own('param:screws')), { when: () => loose().some(isLedge), value: its(isLedge, z => (z.furniture.params.screws ? String(z.furniture.params.screws) : null)) });
 row('moebel/farbe', 'Farbe', 'stoff holz', ['r44'], 'furniture', () => furniture(piece(hasColour), 'size', () => q('#inspector-empty-zone .furniture-colour[aria-pressed="true"]') || q('#inspector-empty-zone .furniture-colour')), { when: () => loose().some(hasColour), value: its(hasColour, z => colourWord(z.furniture.model, z.furniture.colorHex)) });
+row('moebel/farbe', 'Eigene Farbe', 'farbcode hex rgb hlc', ['r44'], 'furniture', async () => {
+if (!await furniture(piece(hasColour), 'size', () => null)) return null;
+WandDinge.showOwn(true);
+return shown('#inspector-empty-zone .wc-code input');
+}, { when: () => loose().some(hasColour), value: its(hasColour, z => WandColour.code(z.furniture.colorHex)) });
 for (const [name, also, f, get] of [['Von links', 'abstand', 'left', z => sides(z).left], ['Von rechts', 'abstand', 'right', z => sides(z).right], ['Bis zum Boden', 'hängend', 'bottom', z => sides(z).bottom], ['Luft bis zum Bild', 'bildabstand', 'clearance', z => z.clearanceCm || 0]])
 row('moebel/lage', name, also, ['r45'], 'furniture', () => furniture(piece(), 'place', own(f)), { value: its(any, z => len(get(z))) });
 row('einbau', 'Zoom', 'fokus gross zeigen', ['r27'], 'opening', () => build(thing(), null, () => q(tile('einbau', 'Zoom'))));
@@ -435,16 +441,26 @@ row('einbau', 'Löschen', 'entfernen', ['r25'], 'opening', () => build(thing(), 
 row('einbau/groesse', 'Breite', 'fensterbreite', ['r25'], 'opening', () => build(thing(), 'mass', fig('width'), ['mass', fig('stairs:length')]), { value: room(any, z => len(z.width)) });
 row('einbau/groesse', 'Höhe', 'fensterhöhe', ['r25'], 'opening', () => build(thing(), 'mass', fig('height'), ['mass', fig('stairs:rise')]), { value: room(any, z => len(z.height)) });
 row('einbau/groesse', 'Tiefe', 'nische heizkörper', ['r14', 'r18'], 'opening', () => build(thing(deep), 'mass', fig('depth')), { when: () => built().some(deep), value: room(deep, z => len(niche(z) ? z.niche.depthCm : z.furniture.depthCm)) });
-row('einbau/lage', 'Von links', 'abstand', ['r25'], 'opening', () => build(thing(), 'mass', fig('left'), ['mass', fig('stairs:left')]), { value: room(any, z => len(sides(z).left)) });
+row('einbau/lage', 'Von links', 'abstand', ['r25'], 'opening', () => build(thing(), 'mass', fig('left'), ['way', fig('stairs:left')]), { value: room(any, z => len(sides(z).left)) });
 row('einbau/lage', 'Bis zum Boden', 'brüstung', ['r25'], 'opening', () => build(thing(lifted), 'mass', fig('bottom')), { when: () => built().some(lifted), value: room(lifted, z => len(sides(z).bottom)) });
 row('einbau/lage', 'Luft bis zum Bild', 'bildabstand', ['r12'], 'opening', () => build(thing(z => !niche(z)), 'mass', fig('clearance')), { when: () => built().some(z => !niche(z)), value: room(z => !niche(z), z => len(z.clearanceCm || 0)) });
 row('einbau/lage', 'Name', 'fläche beschriften', ['r22', 'r23'], 'opening', () => build(thing(area), 'name', fig('label')), { when: () => built().some(area), value: room(area, z => z.label) });
 row('einbau/form', 'Form', 'flügel füllung glas', ['r12', 'r13'], 'opening', () => build(thing(look), 'form', on('look:design')), { when: () => built().some(look), value: room(look, z => { const l = look(z); return (_RP_FORMS[z.kind][l.design] || [l.design])[0]; }) });
-row('einbau/form', 'Richtung der Treppe', 'handlauf podest stufen', ['r15'], 'opening', () => { if (WandRoomPage.on && inRoom()) WandRoomPage.unpick(); return build(null, '', '', ['way', on('stairs:right')]); }, { when: () => WandStairs.on(), value: () => (WandStairs.on() ? (WandStairs.figures().right ? 'Rechts' : 'Links') : null) });
 row('einbau/form', 'Bilder darin', 'nische', ['r14'], 'opening', () => build(thing(niche), 'mass', '[data-dg-turn="pictures"]'), { when: () => built().some(niche), value: room(niche, z => (z.niche.pictures ? 'Ja' : 'Nein')) });
-row('einbau/farbe', 'Farbe', 'fensterfarbe türfarbe', ['r24'], 'opening', () => build(thing(toned), 'farbe', '.rp-tones [aria-pressed="true"]'), { when: () => built().some(toned), value: room(toned, z => colourWord('window', zoneColourOf(z))) });
+row('einbau/farbe', 'Farbe', 'fensterfarbe türfarbe', ['r24'], 'opening', () => build(thing(toned), 'farbe', '.rp-tones [aria-pressed="true"]'), { when: () => built().some(toned), value: room(toned, z => colourWord(z.furniture ? z.furniture.model : 'window', zoneColourOf(z))) });
 row('einbau/leitung', 'Leitung', 'strom kabel rohr', ['r16', 'r17', 'r18', 'r19'], 'opening', () => build(thing(lane), 'lane', on('cables')), { when: () => built().some(lane), value: room(lane, z => LANES[z.cables || 'vertical']) });
 row('einbau/leitung', 'Kaminzug', 'cheminée', ['r20'], 'opening', () => build(thing(flue), 'lane', on('cables')), { when: () => built().some(flue), value: room(flue, z => (z.cables === 'none' ? 'Keiner hier' : 'Bis zur Decke')) });
+const stair = (name, also, part, sel, say) => row('einbau/treppe', name, `treppe ${also}`, ['r15'], 'opening', () => { if (WandRoomPage.live() && inRoom()) WandRoomPage.unpick(); return build(null, part, sel, [part, sel]); },
+{ when: () => WandStairs.on() && !(WandBlatt.asks && inRoom()), value: () => (WandStairs.on() ? say(WandStairs.figures()) : null) });
+const told = (k, text) => f => `${text(f)}${f.guessed.includes(k) ? ', angenommen' : ''}`, turned = k => `[data-built-set="stairs:${k}"]`;
+stair('Länge der Treppe', 'lauf', 'mass', fig('stairs:length'), told('length', f => len(f.length)));
+stair('Höhe der Treppe', 'stockwerk', 'mass', fig('stairs:rise'), told('rise', f => len(f.rise)));
+stair('Stufen', 'tritte anzahl zählen', 'mass', fig('stairs:steps'), told('steps', f => f.steps));
+stair('Richtung der Treppe', 'steigt hinauf', 'way', on('stairs:right'), f => (f.right ? 'Rechts' : 'Links'));
+stair('Anfang der Treppe', 'von links neben der wand', 'way', ':is([data-built-f="stairs:left"], [data-built-f="stairs:out"])', told('left', f => (f.left < 0 ? `${len(f.out)} daneben` : len(f.left))));
+stair('Podest', 'absatz zwischenpodest', 'landing', turned('landing'), f => (f.landing ? 'Ja' : 'Nein'));
+stair('Handlauf', 'geländer', 'rule', turned('handrail'), f => (f.handrail ? len(f.handrailCm) : 'Nein'));
+stair('Bilder über der Treppe', 'faustregel abstand höhe', 'rule', '#rp-rule-name', () => null);
 })();
 (function () {
 const rows = window.WandFindRows = window.WandFindRows || [];
@@ -727,8 +743,9 @@ add('wand/farbe', 'Für', 'überall', 'r40', { when: () => _rpRow().length > 1, 
 add('wand/boden', 'Boden', 'holz fussboden parkett dielen fischgrat fliesen platten teppich beton laminat', 'neu', { value: () => WandFloorPage.say(), go: async () => (design() && WandFloorPage.show(true) ? show('#ort-farbe .fb-kind[aria-pressed="true"]') : null) });
 const loose = () => $('#hc-lines [data-line="drop"]') || $('#hc-lines [data-line][aria-pressed="true"]');
 add('wand/linien', 'Augenhöhe', 'bildmitte höhe', 'b50 b53', { value: () => len(WandCentreLine.get(state)), go: () => ofWall('linien', '#or-eye') });
-add('wand/linien', 'Linie zeigen', 'hilfslinie', 'b53', { value: () => WandCard.LINES.filter(l => (state.guides || []).some(l[2])).map(l => l[1]).join(', ') || 'Keine', go: () => ofWall('linien', '#hc-lines [data-line="eye"]') });
+add('wand/linien', 'Linie zeigen', 'hilfslinie', 'b53', { value: () => WandCard.LINES.filter(l => (state.guides || []).some(l[2]) || (l[0] === 'eye' && WandEcke.eye())).map(l => l[1]).join(', ') || 'Keine', go: () => ofWall('linien', '#hc-lines [data-line="eye"]') });
 add('wand/linien', 'Neue Linie', 'hilfslinie eigene', 'b53', { go: () => ofWall('linien', '#hc-lines [data-line="own-h"]') });
+add('wand/linien', 'Linie für alle Wände', 'raum ecke höhe durchgehend', 'neu', { act: true, when: () => !!WandEcke.row(), go: () => (WandEcke.row() ? ofWall('linien', '#hc-lines [data-line="all-new"]') : null) });
 add('wand/linien', 'Linie lösen', 'entfernen', 'b55 b53', { act: true, when: () => (state.guides || []).length > 0, go: () => ((state.guides || []).length ? ofWall('linien', loose) : null) });
 const handy = () => !!window.WandMenue && WandMenue.on();
 const part = id => async () => {
@@ -747,6 +764,7 @@ add('messen/groesse', 'Höhe', 'wandhöhe raumhöhe', 'r3 r4 w5 w37', { value: (
 const slope = () => WandShape.slope(state.wall);
 add('messen/decke', 'Decke', 'dachschräge schräge', 'r28', { value: () => _RP_CEILINGS.find(c => c[0] === WandShape.kind(state.wall))[1], go: () => (room('decke') ? show('#room-pane-decke [data-room-shape][aria-pressed="true"]') : null) });
 add('messen/decke', 'Höhe am Ende', 'kniestock', 'r28', { when: slope, value: () => (slope() ? len(slope().low) : null), go: () => (slope() && room('decke') ? show('#room-pane-decke [data-ceil="low"]') : null) });
+add('messen/decke', 'Danach gerade', 'decke flach am ende treppenhaus', 'r28', { when: () => !!slope() && !slope().gable, value: () => (slope() ? len(slope().flat) : null), go: () => (slope() && room('decke') ? show('#room-pane-decke [data-ceil="flat"]') : null) });
 add('messen/decke', 'Neigung', 'winkel grad', 'r28', { when: slope, value: () => (slope() ? `${_rpDegrees(slope().angle)}°` : null), go: () => (slope() && room('decke') ? show('#room-pane-decke [data-ceil="angle"]') : null) });
 const corners = () => {
 const near = WandRoom.neighbours(state, state.activeWallId), row = WandRoom.row(state, state.activeWallId);
@@ -822,6 +840,8 @@ return Wand3D.active;
 };
 add('3d', '3D', 'raum räumlich', 'r48', { value: () => onOff(Wand3D.active), go: async () => ((await space()) ? show('#wall3d-stage') : null) });
 add('3d', 'Umschauen', 'bewegen sensor', 'r50', { act: true, go: async () => ((await space()) ? show('#btn-look') : null) });
+add('3d', 'In die Ecke', 'schauen eck nachbarwand', 'neu', { act: true, when: () => ['left', 'right'].some(s => WandRoom.neighbours(state, state.activeWallId)[s]), go: async () => ((await space()) ? show('#btn-look-corner') : null) });
+add('3d', 'Tag und Abend', 'licht lampe nacht dunkel dämmerung stimmung', 'neu', { value: () => (WandAbend.on() ? 'Abend' : 'Tag'), go: async () => ((await space()) ? show('#btn-light') : null) });
 add('3d', 'Von vorn', 'drehen zurück', 'r49', { go: async () => { if (!(await space())) return null; Wand3D.lookStop(); await WandFull.look('3d'); return show('#wall3d-stage'); } });      // its button is there only after a turn, so it is done here
 })();
 (function () {
@@ -1044,7 +1064,7 @@ const free = kind => () => (WandPlan.isFree() ? kind : null);
 function refused(kind) { clear(); WandPlan.refuse(kind); return still(() => $('#blatt #ort-pass .or-say') || $('#pass-overlay').firstElementChild); }
 const can = safe(() => !WandGuide.blocked(), false);
 const main = () => first(`${root} .hm-body .is-main`, `${root} .hm-choices button`, `${root} .hm-body button`);
-const ahead = () => (['fastener', 'hook', 'leveling', 'place', 'nothing', 'off', 'width', 'widthDiff', 'cross', 'line'].includes($(root).dataset.screen) ? first(`${root} .hm-body h1`, `${root} .hm-item`) : null);
+const ahead = () => (['material', 'knock', 'fastener', 'hook', 'leveling', 'place', 'nothing', 'off', 'width', 'widthDiff', 'cross', 'line'].includes($(root).dataset.screen) ? first(`${root} .hm-body h1`, `${root} .hm-item`) : null);
 function show(change) { WandHangMode._waits = false; WandHangMode._row = null; change(); WandHangMode.render('.is-main'); }
 async function hang(then, find) {
 if (WandPlan.isFree()) return refused('hang');

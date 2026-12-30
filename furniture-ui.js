@@ -8,7 +8,7 @@ const _fuOffers = id => !_fuHome() || (id !== 'treppe' && !WandZones.BUILT_IN_MO
 const _fuCategory = () => (WandFurnitureUI._category && _fuOffers(WandFurnitureUI._category) ? WandFurnitureUI._category : _fuHome() ? 'sofa' : WandFurniture.MODEL_IDS[0]);
 WandFurnitureUI._colour = {};      // chosen colour of the bare form, per category
 WandFurnitureUI.KINDS = ['sofa', 'sideboard', 'kommode', 'esstisch', 'schreibtisch', 'beistelltisch', 'stuhl', 'sessel', 'regal', 'tv-bank', 'tv', 'wandregal', 'bett', 'spiegel', 'pflanze', 'stehlampe', 'wandlampe', 'garderobe'];
-WandFurnitureUI._view = 'arten';   // Zuhause: 'arten' | 'modelle' | 'ikea'
+WandFurnitureUI._view = 'arten';   // Zuhause: 'arten' | 'modelle' | 'farbe' (of the models) | 'ikea'
 WandFurnitureUI.fresh = () => { WandFurnitureUI._view = 'arten'; };
 const _fuProducts = id => WandFurnitureUI.items().some(x => x.model === id);
 WandFurnitureUI.show = function (view, kind) {
@@ -18,6 +18,7 @@ if (view === 'ikea' && !_fuProducts(_fuCategory())) WandFurnitureUI._category = 
 WandFurnitureUI._view = view;
 WandFurnitureUI._render();
 if (view === 'arten') { WandSeiten.part('furniture-overlay'); document.querySelector(`#furniture-kinds [data-furniture-view="${was}"]`)?.focus(); }
+else if (view === 'farbe') WandSeiten.part('furniture-overlay', 'Farbe', () => { WandFurnitureUI.show('modelle'); document.querySelector('#furniture-palette [data-furniture-view]')?.focus(); });
 else WandSeiten.part('furniture-overlay', view === 'ikea' ? 'IKEA-Möbel' : 'Modelle', () => WandFurnitureUI.show('arten'));
 };
 function _fuKinds() {
@@ -39,6 +40,17 @@ const z = { kind: 'furniture', width: w, height: h, furniture: WandFurniture.san
 return `<svg class="furniture-pic" viewBox="0 0 ${W} ${H}" aria-hidden="true">${WandFurniture.frontSvg(z, (W - w * k) / 2, hangs ? (H - h * k) / 2 : H - 3 - h * k, w * k, h * k)}</svg>`;
 }
 function _fuNum(v) { return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); }
+const _fuTone = (cat, hex) => (WandFurniture.palette(cat).find(c => c.hex === hex) || { label: 'Eigene Farbe' }).label;
+function _fuColour(cat, now) {
+const list = document.getElementById('furniture-list'), def = WandFurniture.MODELS[cat];
+let li = list.querySelector('.fu-colour');
+if (!li || li.dataset.of !== cat) { list.innerHTML = `<li class="fu-colour dg" data-of="${cat}"><div class="fu-seen"></div><div class="fu-tones"></div><div class="fu-own"></div></li>`; li = list.firstChild; }
+const [seen, tones, box] = li.children, ready = WandFurniture.palette(cat), pic = hex => { seen.innerHTML = _fuDrawing(cat, def.w, def.h, null, hex, def); };
+pic(now);
+tones.innerHTML = WandDinge.tones(ready, now, WandDinge.used(ready));
+if (box._colour) box._colour.set(now);
+else WandColour.mount(box, { value: now, label: `Farbe, ${def.label}`, onInput: pic, onDone: hex => { WandFurnitureUI._colour[cat] = hex; WandFurnitureUI._render(); } });
+}
 WandFurnitureUI.add = function (itemId, model, inch, colorHex, design) {
 const it = itemId ? WandFurnitureUI.items().find(x => x.id === itemId) : null;
 if (itemId && !it) return null;
@@ -47,7 +59,7 @@ const spec = it
 widthCm: it.width, heightCm: it.height, depthCm: it.depth, colorHex: it.colourHex, params: it.params,
 catalog: { source: 'ikea', article: it.article, series: it.series, name: it.name, url: it.url,
 retrieved: it.retrieved || WandIkeaFurniture.retrieved } }
-: (model === 'tv' && WandFurniture.TV_INCHES.includes(inch)) ? { model, label: `Fernseher ${inch} Zoll`, ...WandFurniture.tvSize(inch) }
+: (model === 'tv' && WandFurniture.TV_INCHES.includes(inch)) ? { model, colorHex, label: `Fernseher ${inch} Zoll`, ...WandFurniture.tvSize(inch) }
 : { model, colorHex, ...(design ? { params: { design } } : {}) };
 const z = WandFurniture.createZone(spec, state.wall);
 if (!z) return null;
@@ -98,13 +110,14 @@ const card = (title, sub, meta, drawing, attrs, link) => `<li class="ikea-item f
 const screens = cat !== 'tv' ? '' : WandFurniture.TV_INCHES.map(i => {
 const s = WandFurniture.tvSize(i);
 return card(`${i} Zoll <span class="ikea-colour">Bildformat 16:9</span>`, `Bilddiagonale ${Math.round(i * 2.54)} cm, mit schmalem Rand. Dein Gerät kann etwa 1 cm abweichen.`,
-`Breite ${_fuNum(s.widthCm)} · Tiefe ${_fuNum(def.d)} · Höhe ${_fuNum(s.heightCm)} cm`, pic(s.widthCm, s.heightCm, null, def.color), `data-model="tv" data-inch="${i}"`, '');
+`Breite ${_fuNum(s.widthCm)} · Tiefe ${_fuNum(def.d)} · Höhe ${_fuNum(s.heightCm)} cm`, pic(s.widthCm, s.heightCm, null, own), `data-model="tv" data-inch="${i}"`, '');
 }).join('');
 const own3 = (WandFurniture.DESIGNS[cat] || [[null, screens ? 'Eigene Grösse' : '']]).map(([id, name]) => card(
 escHtml(name || def.label), '',
 `${_fuNum(def.w)} × ${_fuNum(def.h)} cm, ${_fuNum(def.d)} cm tief`, pic(def.w, def.h, { design: id, ...(cat === 'wandregal' && id === 'versetzt' ? { boards: 3 } : {}) }, own),
 `data-model="${cat}"${id ? ` data-design="${id}"` : ''}`, '')).join('');
-document.getElementById('furniture-palette').innerHTML = WandFurnitureUI.colourButtons(cat, own);
+document.getElementById('furniture-palette').innerHTML = view ? `<button type="button" class="dg-tone" data-furniture-view="farbe" aria-label="Farbe: ${escHtml(_fuTone(cat, own))}"><i style="--c:${own}"></i><span>${escHtml(_fuTone(cat, own))}</span></button>` : WandFurnitureUI.colourButtons(cat, own);
+if (view === 'farbe') { _fuColour(cat, own); return; }
 const products = () => items.map(it => card(
 `${escHtml(it.series)} <span class="ikea-colour">${escHtml(it.colour || '')}</span>`,
 `${escHtml(it.name)}`,
@@ -171,6 +184,14 @@ if (!c) return;
 WandFurnitureUI._colour[_fuCategory()] = c.dataset.colour;
 WandFurnitureUI._render();
 document.querySelector(`#furniture-palette [data-colour="${c.dataset.colour}"]`)?.focus();
+});
+document.getElementById('furniture-overlay').addEventListener('click', e => {      // Zuhause: to the page of the colour, and a ready-made one there
+if (e.target.closest('#furniture-palette [data-furniture-view]')) { WandFurnitureUI.show('farbe'); return; }
+const c = e.target.closest('.fu-tones [data-colour]');
+if (!c) return;
+WandFurnitureUI._colour[_fuCategory()] = c.dataset.colour;
+WandFurnitureUI._render();
+document.querySelector(`#furniture-list .fu-tones [data-colour="${c.dataset.colour}"]`)?.focus({ preventScroll: true });
 });
 document.getElementById('furniture-list').addEventListener('click', e => {
 const li = e.target.closest('.furniture-item');

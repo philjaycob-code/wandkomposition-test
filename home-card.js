@@ -468,6 +468,7 @@ state.guideLocks = (state.guideLocks || []).filter(l => !gone.has(l.guideId));
 if (gone.has(state.selectedGuideId)) state.selectedGuideId = null;
 };
 WandCard._line = function (what, id) {
+if (window.WandEcke && WandEcke.line(what, id)) return;                      // for all walls of the room (home-ecke.js)
 const known = WandCard.LINES.find(l => l[0] === what), before = state.historyIndex;
 if (known) { if ((state.guides || []).some(known[2])) WandCard._dropLines(known[2]); else known[3](); }
 else if (what === 'none') { if (!(state.guides || []).some(g => WandCard.LINES.some(l => l[2](g)))) return; WandCard._dropLines(g => WandCard.LINES.some(l => l[2](g))); }
@@ -484,16 +485,16 @@ else if (cm !== null) showRuleToast(`Der Abstand zum Rand geht von ${WandUnits.f
 WandCard._lined(true);
 };
 WandCard._lined = function (anew) {
-const box = document.getElementById('hc-lines'), list = state.guides || [];
+const box = document.getElementById('hc-lines'), list = state.guides || [], wide = window.WandEcke || { eye: () => false, row: () => null, linesHtml: () => '' };      // joined walls: the eye line and one's own can be for all of them
 if (!box) return;
 const own = list.filter(g => !WandCard.LINES.some(l => l[2](g))), rim = list.some(g => g.type === 'safe-zone'), cm = WandCard._rimCm();
-const pick = (key, word, on) => `<button type="button" class="dg-pick" data-line="${key}"${on == null ? '' : ` aria-pressed="${on}"`}><span>${word}</span></button>`, known = key => { const l = WandCard.LINES.find(q => q[0] === key); return pick(key, l[1], list.some(l[2])); };
+const pick = (key, word, on) => `<button type="button" class="dg-pick" data-line="${key}"${on == null ? '' : ` aria-pressed="${on}"`}><span>${word}</span></button>`, known = key => { const l = WandCard.LINES.find(q => q[0] === key); return pick(key, l[1], list.some(l[2]) || (key === 'eye' && wide.eye())); };
 const group = (word, mark, rows) => `<div class="dg-group"><h3 aria-hidden="true">${WandBlatt.handy() ? WandIcons.svg(mark, 20) : ''}${word}</h3>${rows.map(r => `<div class="dg-picks" role="group" aria-label="${word}" style="--n:${r.length}">${r.join('')}</div>`).join('')}</div>`;
-const html = `<div class="dg">${group('Linie zeigen', 'linie', [[known('eye'), known('rim'), pick('none', 'Keine', !list.some(g => WandCard.LINES.some(l => l[2](g))))], [known('mid-v'), known('mid-h')]])}${group('Neue Linie', 'plus', [[pick('own-h', 'Waagrecht'), pick('own-v', 'Senkrecht')]])}</div>
+const html = `<div class="dg">${group('Linie zeigen', 'linie', [[known('eye'), known('rim'), pick('none', 'Keine', !wide.eye() && !list.some(g => WandCard.LINES.some(l => l[2](g))))], [known('mid-v'), known('mid-h')]])}${group('Neue Linie', 'plus', [[pick('own-h', 'Waagrecht'), pick('own-v', 'Senkrecht')], ...(wide.row() ? [[pick('all-new', 'Für alle Wände')]] : [])])}</div>${wide.linesHtml()}
     ${rim ? `<div class="hc-line"><label for="hc-rim-cm">Abstand zum Rand</label><span class="hc-value"><input id="hc-rim-cm" ${WandUnits.figureAttrs(cm)}>${_hcTape() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>` : ''}
     ${own.length ? `<ul class="hc-ties">${own.map(g => { const v = g.orientation === 'vertical', text = `${v ? 'Senkrecht' : 'Waagrecht'}, ${WandUnits.formatLength(v ? g.position : state.wall.height - g.position)} ${v ? 'von links' : 'vom Boden'}`; return `<li><span>${escHtml(text)}</span><button type="button" class="btn btn-secondary" data-line="drop" data-line-id="${escHtml(g.id)}" aria-label="${escHtml(`Linie entfernen: ${text}`)}">Entfernen</button></li>`; }).join('')}</ul>` : ''}`;
 if (box._html === html && !anew) return;
-const at = document.activeElement, key = box.contains(at) ? (at.id ? `#${at.id}` : `[data-line="${at.dataset.line}"]`) : null;
+const at = document.activeElement, key = box.contains(at) ? (at.id ? `#${at.id}` : `[data-line="${at.dataset.line}"]${at.dataset.lineId && at.dataset.line.startsWith('all-') ? `[data-line-id="${CSS.escape(at.dataset.lineId)}"]` : ''}`) : null;
 box.innerHTML = box._html = html;
 if (key) (box.querySelector(key) || box.querySelector('button')).focus({ preventScroll: true });
 };
@@ -584,6 +585,7 @@ img.style.borderColor = own || '#26262a';
 const across = document.getElementById('hc-across'), sides = ['left', 'right'].map(side => [side, WandCard.acrossTo(f, side)]).filter(([, t]) => t);
 const acrossHtml = sides.map(([side, t]) => `<button type="button" class="btn btn-secondary" data-across="${side}">${escHtml(`An Wand ${t.letter} platzieren`)}</button>`).join('');
 if (across._html !== acrossHtml) { across.innerHTML = across._html = acrossHtml; across.hidden = !sides.length; }
+if (window.WandEcke) WandEcke.draw(f);
 const turn = document.getElementById('hc-turn'), up_ = f.width > f.height;
 turn.setAttribute('aria-label', up_ ? 'Hoch drehen' : 'Quer drehen');
 turn.querySelector('i').className = `hc-shape ${up_ ? 'is-up' : 'is-wide'}`;
@@ -643,7 +645,9 @@ const slope = !out.cm ? '' : WandExport.hangs(f, state) ? `<div class="nail-box"
     <p>${WandShape.overText(f, out)} So kann das Bild nicht hängen.</p>
     <div class="hc-size-acts"><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div></div>`;
 const st = document.getElementById('hc-stairs');
-if (st && st._html !== slope + stairs) st.innerHTML = st._html = slope + stairs;
+const at = low && !WandExport.hangs(f, state) ? WandShape.room(f, WandMounting.asMeasured(state).wall, 0) : null;
+const both = !at || at.lo <= at.hi + 0.05 ? slope + stairs : `<div class="nail-box is-open hc-stairs-low" role="status"><h2>Passt hier nicht</h2><p>Zwischen Decke und Treppe ist hier zu wenig Platz (Faustregel, keine Norm). Ein kleineres Bild passt eher.</p></div>`;
+if (st && st._html !== both) st.innerHTML = st._html = both;
 if (window.WandNail && WandNail.update) WandNail.update(f);
 if (other && document.querySelector('#hc-size .nail-box') && !(window.WandBack && WandBack.want)) { WandCard.showTab('rahmen'); WandCard.sub.rahmen = 'groesse'; }
 for (const tab of Object.keys(WandCard.SUBS)) WandCard.showSub(tab);

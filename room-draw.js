@@ -3,7 +3,8 @@ window.WandRoomDraw = window.WandRoomDraw || {};
 const V = WandRoomDraw, NS = 'http://www.w3.org/2000/svg', byId = id => document.getElementById(id);
 const EDGE = 60, TOP = 96, STRIP = 56, FLOOR_PAGE = 218, DOCK = 62, MOST_K = 1.3, NEAR_K = 2.6, LONG = 132, BOTH = 104, NUMBER_FROM = 60, PULL_PX = 7, FLAT_TOP = 64, MEET_PX = 24, REST_MS = 400, KEYS_MS = 600, GIVE_PX = 8, WORD_K = 0.36;
 const HERE = '*', MS = { shape: 320, fresh: 380, corner: 300, back: 280, near: 320, come: 460, wide: 420, glow: 260, sure: 200, fade: 160 };
-const n1 = v => Math.round(v * 10) / 10 + 0, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => 1 - (1 - clamp(t, 0, 1)) ** 4, now = () => performance.now();
+const n1 = v => Math.round(v * 10) / 10 + 0, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => 1 - (1 - clamp(t, 0, 1)) ** 4, now = () => hold ?? performance.now() - lag;
+let lag = 0, drawnAt = 0, hold = null, ticking = false;                         // the clock of all motions: it stands from the change until the next picture, and while a picture takes long. Else they would be half over before they are seen
 const sheet = () => window.WandRoomSheet || {}, idOf = id => (id == null ? HERE : id), sameSel = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
 const moves = () => WandFeel.gliding() && !document.hidden, free = () => !!window.WandPlan && WandPlan.isFree();
 let host = null, svg = null, live = null;
@@ -14,7 +15,7 @@ let things = new Map(), spots = new Map(), pictures = new Map(), sel = null, was
 let glows = new Map(), floorOn = false, floorTry = null, floorAt = 0, floorD = null, pull = null, down = null, hover = null, last = null, frame = 0, later = 0, top = null, mode;
 const fingers = new Map(); let pinch = null;
 let site = null, TL = [], manyWas = false, many = false, flat = false, going = null;      // the room with its loose walls; those as they are drawn; several rooms; the flat is seen; from one view to another: { t0, ms, to }
-const LO = () => window.WandRoomLoose, FL = () => window.WandRoomFlat;
+const LO = () => window.WandRoomLoose, FL = () => window.WandRoomFlat, TI = () => window.WandRoomTilt;
 const chosen = () => { const s = sheet().sel; return !s ? null : 'room' in s ? { room: s.room } : 'corner' in s ? { corner: idOf(s.corner) } : 'wall' in s ? { wall: idOf(s.wall) } : null; };
 const at = id => (S ? S.walls.findIndex(w => idOf(w.id) === idOf(id)) : -1);
 const keyOf = (s, i) => (s.walls[i].id == null ? `new${s.walls.length ? (i - s.first + s.walls.length) % s.walls.length : 0}` : s.walls[i].id);
@@ -67,20 +68,35 @@ const find = (i, k) => old.get(next[i].key) || (orderWas[k] && !ids.has(orderWas
 const from = new Map(order.map((i, k) => [i, find(i, k)]));
 for (const i of order) {
 const w = next[i]; let p = from.get(i), late = 0, long = ms;
-if (p) p = faced(p, w);
+if (grow) {                                                               // a new room comes out of the back of the wall it lies at
+const o = roomOf(), q = next.find(z => o && o.place && z.key === o.place.wallId) || next[0], d = dirOf(q), on = (x, y) => { const m = (x - q.x1) * d[0] + (y - q.y1) * d[1]; return [q.x1 + d[0] * m, q.y1 + d[1] * m]; }, a = on(w.x1, w.y1), b = on(w.x2, w.y2);
+p = { x1: a[0], y1: a[1], x2: b[0], y2: b[1], len: w.len, f: w.f };
+}
+if (p && !grow) p = faced(p, w);
 if (!p) {                                                                 // a new wall
 const b = WandGeo.beside(s, i, -1), a = WandGeo.beside(s, i, 1), pb = b >= 0 && from.get(b), pa = a >= 0 && from.get(a), [x, y] = pb ? [pb.x2, pb.y2] : pa ? [pa.x1, pa.y1] : [w.x1, w.y1];
 p = { x1: x, y1: y, x2: x, y2: y, len: w.len, f: w.f }; late = 40 * fresh++; long = Math.max(200, MS.fresh - late);
 from.set(i, p);
 }
-const d = { late, ms: long, f: p.f - w.f }; let any = Math.abs(d.f) > 0.001;
+const d = { late, ms: long, f: p.f - w.f, fresh: grow || !old.size || !find(i, order.indexOf(i)) }; let any = Math.abs(d.f) > 0.001;
 for (const k of PARTS) { d[k] = p[k] - w[k]; if (Math.abs(d[k]) > 0.005) any = true; }
 if (any) off.set(w.key, d);
 }
 for (const w of loose) { const o = old.get(w.key), p = o && faced(o, w), d = p && { late: 0, ms, f: p.f - w.f }; if (!d) continue; let any = Math.abs(d.f) > 0.001; for (const k of PARTS) { d[k] = p[k] - w[k]; if (Math.abs(d[k]) > 0.005) any = true; } if (any) off.set(w.key, d); }
-D = off.size ? { t0: now(), off } : null;
+D = off.size ? { t0: now(), off, only: T.length === next.length && TL.length === loose.length && !loose.some(w => off.has(w.key)) && onlyLong(off, next, D) } : null;
 } else D = null;
 S = s; T = next; TL = loose; pose = s.pose;
+}
+const onlyLong = (off, next, d) => (!d || d.only) && [...off].every(([k, o]) => { const w = next.find(q => q.key === k); if (!w || o.late) return false; const x = w.x2 - w.x1, y = w.y2 - w.y1, X = x + o.x2 - o.x1, Y = y + o.y2 - o.y1; return Math.abs(x * Y - y * X) <= 0.02 * Math.hypot(x, y) * Math.hypot(X, Y) + 0.01 && x * X + y * Y > 0; });
+const shy = new Map(); let shyAt = 0;                                          // wall → how much of its figures is seen, 0 to 1; not there: all
+function veil(cur, t, k) {
+const step = clamp((t - shyAt) / 120, 0, shyAt ? 0.3 : 0.15); shyAt = t;
+for (const w of cur) {
+const d = D && !D.only && D.off.get(w.key), q = d && every().find(o => o.key === w.key), far = q ? Math.max(Math.hypot(w.x1 - q.x1, w.y1 - q.y1), Math.hypot(w.x2 - q.x2, w.y2 - q.y2)) * k : 0, v = shy.get(w.key) ?? (d && d.late !== undefined && d.fresh ? 0 : 1), n = clamp(v + (far > 2 ? -step : step), 0, 1);
+if (n >= 1) shy.delete(w.key); else shy.set(w.key, n);
+}
+for (const k0 of [...shy.keys()]) if (!cur.some(w => w.key === k0)) shy.delete(k0);
+if (!shy.size) shyAt = 0;
 }
 const faced = (p, w) => ((p.x2 - p.x1) * (w.x2 - w.x1) + (p.y2 - p.y1) * (w.y2 - w.y1) < 0 ? { ...p, x1: p.x2, y1: p.y2, x2: p.x1, y2: p.y1 } : p);
 function setView(v, l, ms = 0) {
@@ -288,11 +304,14 @@ const shineBox = (key, q, h, op) => [key, 'g', { class: 'rd-glow is-dot', opacit
 const light = (g, t) => clamp((t - g.t0) / 200, 0, 1) * (t < g.end ? 1 : 1 - clamp((t - g.end) / 600, 0, 1));
 const pill = (key, cls, q, h = 26) => [key, 'g', { class: `rd-pill ${cls}${q.sure ? '' : ' is-guess'}` }, [['r', 'rect', { x: q.x - q.w / 2, y: q.y - h / 2, width: q.w, height: h, rx: 9 }], ['t', 'text', { x: q.x, y: q.y + 5 }, q.text]]];
 function paint() {
+const real = performance.now(); if (ticking && hold !== null) { lag = real - hold; hold = null; } else if (ticking && drawnAt && real - drawnAt > 50) lag += real - drawnAt - 16;
 if (painting) { again = true; return; }
 painting = true; again = false;
 try { draw(); } finally { painting = false; }
-if (again) paint();
+if (again) { paint(); return; }
+if (TI() && TI().on && host) TI().again(still());
 }
+const tick = () => { ticking = true; try { paint(); } finally { ticking = false; } };
 let painting = false, again = false;
 function draw() {
 if (!host || !T || !S) return;
@@ -305,7 +324,7 @@ if (floorD && t - floorD.t0 >= MS.back) floorD = null;
 for (const [k, g] of glows) if (t > g.end + 600) glows.delete(k);
 if (going && t - going.t0 >= going.ms) going = null;
 const v = view(t), cur = seen(t), curAll = TL.length ? cur.concat(seen(t, TL)) : cur, l = lines(cur, v), n = l.length, ls = TL.length ? lines(curAll, v) : l, tg = targets(ls), hot = pull && pull.on ? pull : null, out = [], fg = [], gap = gapHere(), glow = key => (glows.has(key) ? light(glows.get(key), t) : 0);
-const lit = floorAt > 0 || !!floorD;         // over a floor of wood or stone everything white gets a dark edge
+const lit = floorAt > 0 || !!floorD, bare = veil(curAll, t, v.k) || (key => shy.get(key) ?? 1), hush = (q, ...keys) => { const o = Math.min(...keys.map(k => (k == null ? 1 : bare(k)))); if (o <= 0) return; if (o < 1) q[2].opacity = round(o * (q[2].opacity ?? 1)); fg.push(q); };         // over a floor of wood or stone everything white gets a dark edge
 if (many) FL().paint(out, v, t);             // the other rooms; in the flat all of them
 if (!flat) {
 if (S.closed && !gap && n > 2) {
@@ -360,16 +379,16 @@ if (o.kind === 'picture') out.push(L(`p|${w.key}|${o.id}`, `rd-bar${o.x + o.w > 
 if (!hot && !floorOn && (!flat || going)) ls.forEach((w, i) => {
 const s = spots.get(`letter|${w.key}`); if (s === undefined || w.L < 26) return;
 const text = short(letter(i)), far = Math.max(18, 10 + Math.abs(w.n[0]) * (wide(text, 13) / 2 + 2) + Math.abs(w.n[1]) * 8);
-fg.push([`l|${w.key}`, 'text', { class: `rd-letter${lit ? ' is-cased' : ''}`, x: w.a[0] + (w.b[0] - w.a[0]) * s + w.n[0] * far, y: w.a[1] + (w.b[1] - w.a[1]) * s + w.n[1] * far + 4.5 }, text]);
+hush([`l|${w.key}`, 'text', { class: `rd-letter${lit ? ' is-cased' : ''}`, x: w.a[0] + (w.b[0] - w.a[0]) * s + w.n[0] * far, y: w.a[1] + (w.b[1] - w.a[1]) * s + w.n[1] * far + 4.5 }, text], w.key);
 });
 if (!hot || hot.what === 'plus') for (const p of tg.plus) if (!hot || (p.side !== hot.side && n > 2 && !hot.meets)) {
 const kids = [['c', 'circle', { cx: p.x, cy: p.y, r: 14 }], ['s', 'path', { d: `M${n1(p.x - 6)} ${n1(p.y)}h12M${n1(p.x)} ${n1(p.y - 6)}v12` }]];
 if (free()) kids.push(['b', 'circle', { class: 'rd-lock', cx: p.x + 11, cy: p.y - 11, r: 9 }], ['k', 'path', { class: 'rd-key', transform: `translate(${n1(p.x + 5)} ${n1(p.y - 17)}) scale(.5)`, d: 'M8 10.5V7a4 4 0 0 1 8 0v3.5M5 10.5h14V21H5z' }]);
 const m = V.mark === p.side; if (m) fg.push(shineDot(`mark|${p.side}`, p.x, p.y, 1));
-fg.push([`+|${p.side}`, 'g', { class: 'rd-plus' }, kids]);
+hush([`+|${p.side}`, 'g', { class: 'rd-plus' }, kids], (p.side === 'left' ? cur[0] : cur[n - 1]).key);
 }
-for (const c of tg.corners) if (!hot || hot.corner === c.i) fg.push([`c|${c.id}`, 'circle', { class: `rd-dot${c.ring ? ' is-ring' : ''}`, cx: c.x, cy: c.y, r: c.ring ? 7 : 7.5 }]);
-if (tg.ends.length) LO().paint(fg, tg.ends, hot);
+for (const c of tg.corners) if (!hot || hot.corner === c.i) hush([`c|${c.id}`, 'circle', { class: `rd-dot${c.ring ? ' is-ring' : ''}`, cx: c.x, cy: c.y, r: c.ring ? 7 : 7.5 }], cur[c.i].key, (cur[WandGeo.beside(S, c.i, 1)] || cur[c.i]).key);
+if (tg.ends.length) { const ends = []; LO().paint(ends, tg.ends, hot); for (const q of ends) hush(q, String(q[0]).split('|')[1]); }
 if (gap && !hot) {
 const z = l[(S.first - 1 + n) % n], a = l[S.first], m = [(z.b[0] + a.a[0]) / 2, (z.b[1] + a.a[1]) / 2], c = l.reduce((s, w) => [s[0] + w.a[0] / n, s[1] + w.a[1] / n], [0, 0]), d = Math.hypot(c[0] - m[0], c[1] - m[1]) || 1, u = [(c[0] - m[0]) / d, (c[1] - m[1]) / d], text = cmText(gap < 1 ? gap : Math.round(gap)), w = pillWide(text), far = 24 + Math.abs(u[0]) * w / 2 + Math.abs(u[1]) * 13;
 fg.push(pill('gap-n', 'is-gap', { x: m[0] + u[0] * far, y: m[1] + u[1] * far, w, text, sure: true }));
@@ -379,9 +398,9 @@ for (const q of tg.nums) {
 const g = glow(`w|${q.id}`), moving = D && Math.abs(curAll[q.i].len - lenAt(q.i)) > 0.4;
 if (g) fg.push(shineBox(`gn|${q.id}`, q, 26, g));
 if (moving) { q.text = cmText(Math.round(curAll[q.i].len)); q.w = pillWide(q.text); }
-fg.push(pill(`n|${curAll[q.i].key}`, isSel(q.i) ? 'is-chosen' : '', q));
+hush(pill(`n|${curAll[q.i].key}`, isSel(q.i) ? 'is-chosen' : '', q), curAll[q.i].key);
 }
-if (tg.angle) fg.push(pill('angle', 'is-chosen', tg.angle));
+if (tg.angle) hush(pill('angle', 'is-chosen', tg.angle), curAll[tg.angle.i].key);
 } else {
 const held = hot.held && hot.held.index != null && ['measured', 'holes', 'keeps', 'thing'].includes(hot.held.why) ? hot.held.index : -1; let up = 0;
 for (const w of [...hot.changed]) {
@@ -408,12 +427,25 @@ if (!flat) for (const p of tg.plus) ways.push([`+|${p.side}`, 'g', { role: 'butt
 if (!flat) LO().ways(ways, tg.ends, ls);
 if (many || mode === 'hinter') FL().ways(ways, v);
 const act = document.activeElement, mine = act && svg._ways.contains(act) ? act : null, place0 = mine ? [...svg._ways.children].indexOf(mine) : -1;
+const had = moves() && !hot ? new Map(svg._draw._kids) : null;
 patch(svg._draw, out); patch(svg._ways, ways);
+if (had) gone(had, v); fading(v, t);
 if (mine && !mine.isConnected) { const next = svg._ways.children[Math.min(place0, svg._ways.children.length - 1)]; if (next) next.focus({ preventScroll: true }); }      // the wall got its name in the project only now
 const name = roomName(), say = flat ? `Wohnung von oben, ${WandWalls.rooms(state).length} Räume` : `${name} von oben, ${count === 1 ? '1 Wand' : `${count} Wände`}${TL.length ? `, ${TL.length === count - 1 && count > 1 && S.walls.length === 1 ? 'alle' : TL.length} davon lose` : ''}`;
 if (host._say !== say) host.setAttribute('aria-label', host._say = say);
 grid(v);
-if (D || vD || glowWay || floorD || going || (many && FL().busy(t)) || [...glows.values()].some(g => t < g.t0 + 200 || (t >= g.end && t <= g.end + 600) || (g.end < Infinity))) frame = requestAnimationFrame(paint);
+if (D || shy.size || off0.length || vD || glowWay || floorD || going || (many && FL().busy(t)) || [...glows.values()].some(g => t < g.t0 + 200 || (t >= g.end && t <= g.end + 600) || (g.end < Infinity))) { if (!ticking) hold = t; frame = requestAnimationFrame(tick); drawnAt = performance.now(); } else hold = null;
+}
+let last0 = null, off0 = [], known = new Set();
+function gone(had, v) {
+const lies = new Set(every().map(w => w.key)), rooms = new Set(WandWalls.rooms(state).map(q => q.id)), away = [];
+if (last0 && last0.room === room && mode !== 'l') for (const [k, e] of had) if (!svg._draw._kids.has(k)) { const [kind, id] = k.split('|'); if (/^(d|s|o1|o2|p)$/.test(kind) ? !lies.has(id) && last0.walls.has(id) && !/^(new|\*)/.test(id) && !wallRec(id) : kind === 'r' && !rooms.has(id)) away.push(e); }
+if (last0 && last0.room !== room) for (const [k, e] of had) { const [kind, id] = k.split('|'); if (!svg._draw._kids.has(k) && (kind === 'r' ? !rooms.has(id) : /^(d|s|o1|o2|p)$/.test(kind) && last0.walls.has(id) && !wallRec(id))) away.push(e); }
+if (away.length && last0) { const g = document.createElementNS(NS, 'g'); g.append(...away); svg.insertBefore(g, svg._draw); g.setAttribute('class', 'rd-draw'); off0.push({ g, v: last0.v, t0: now() }); }
+last0 = { room, v, walls: lies };
+}
+function fading(v, t) {
+off0 = off0.filter(q => { const o = 1 - (t - q.t0) / MS.fade; if (o <= 0 || !q.g.isConnected) { q.g.remove(); return false; } const k = v.k / q.v.k; q.g.setAttribute('opacity', round(o)); q.g.setAttribute('transform', `translate(${n1(v.x - q.v.x * k)} ${n1(v.y - q.v.y * k)}) scale(${k})`); return true; });
 }
 function figures(t) {
 if (!going) return flat ? 0 : 1;
@@ -463,25 +495,27 @@ function read(ms) {
 if (!host || (pull && pull.on)) return;
 turned();
 const r = roomOf(), rid = r ? r.id : '', undone = stepped(); many = WandWalls.rooms(state).length > 1;
-const another = room !== null && room !== rid && !(room === '' && S && S.walls[0].id === HERE), moved = another && many && manyWas && !!S, other = another && !moved;      // moved: the other room is in the same drawing, the view glides there
+const another = room !== null && room !== rid && !(room === '' && S && S.walls[0].id === HERE), moved = another && manyWas && !!S && (many || !!FL().pose(rid)), other = another && !moved;      // moved: the other room is in the same drawing, the view glides there
 if (other) pose = undefined;
 if (another) { close = null; near = false; typed = null; spots = new Map(); }
-room = rid; site = WandLooseForm.read();
+room = rid; site = WandLooseForm.read(); const knew = known; known = new Set(WandWalls.rooms(state).map(q => q.id));
 const first = !S || other;
-let glide = dirty ? dirty.ms : ms !== undefined ? ms : undone || first ? 0 : MS.shape;
+let glide = dirty ? dirty.ms : ms !== undefined ? ms : first ? 0 : MS.shape;
 if (!moves()) glide = 0;
 let rooms = false;
 if (many) {
-rooms = FL().load(first ? 0 : glide, first); const q = FL().pose(rid);
+rooms = FL().load(first ? 0 : glide, first, id => knew.has(id)); const q = FL().pose(rid);
 if (q) { if (!manyWas && !first) rebase(q); pose = q; }
-} else { if (manyWas) FL().reset(); if (undone && !first && site && (TL.length || site.parts.length)) pose = stayed(); }
+} else { if (manyWas) { if (moved) pose = FL().pose(rid); FL().reset(); } if (undone && !first && site && (TL.length || site.parts.length)) pose = stayed(); }
 manyWas = many;
-const s = sheet().draft || trial || WandForm.read(baseId(), pose), loose = site ? LO().lay(site, s.pose || zero()) : [];
+let s = sheet().draft || trial || WandForm.read(baseId(), pose);
+if (many && !flat && (sheet().draft || trial) && s.pose && pose) { const q = FL().follow(FL().follows(s, pose), glide); if (q) s = { ...s, pose: q }; }      // − and +, how the L lies: the others go along with what is only shown, too
+const loose = site ? LO().lay(site, s.pose || zero()) : [];
 const changed = first || !!dirty || moved || sig(s) !== sig(S) || (s.pose && S.pose && (s.pose.x !== S.pose.x || s.pose.y !== S.pose.y || s.pose.turn !== S.pose.turn)) || sigLoose(loose) !== sigLoose(TL), before = rest;
 const selNow = chosen(), selNew = !sameSel(selNow, sel), modeWas = mode; mode = sheet().mode;
 const flatWas = flat; flat = many && !!sheet().wide;
 const way = flat !== flatWas && !first ? 'wide' : moved && !flat ? 'come' : null;
-if ((changed || way || rooms) && !first && glide === 0 && !undone && !dirty && ms !== 0) crossfade();      // "Weniger Bewegung": it fades
+if ((changed || way || rooms) && !first && glide === 0 && !dirty && ms !== 0) crossfade();      // "Weniger Bewegung": it fades
 going = way && glide ? { t0: now(), ms: MS[way], from: flatWas ? 'flat' : 'room' } : way || !glide ? null : going;
 const grows = moved && FL().fresh(rid);
 if (changed) setShape(s, first || (moved && !grows) ? 0 : grows && glide ? MS.fresh : glide, loose, grows);
@@ -489,7 +523,7 @@ const old = sigThings.was; readThings(); sigThings.was = sigThings();
 if (many) FL().shade(way && glide ? MS[way] : 0);
 if (selNew) {
 const from = sel && sel.wall; sel = selNow;
-glowWay = moves() && !undone && ms !== 0 ? { t0: now(), from: sel && sel.wall !== undefined ? from : null } : null;
+glowWay = moves() && ms !== 0 ? { t0: now(), from: sel && sel.wall !== undefined ? from : null } : null;
 } else if (sel && sel.room === undefined && find(sel.wall ?? sel.corner) < 0) sel = null;
 if (typed && find(typed.id) < 0 && mode !== 'dicke') typed = null;
 if (mode === 'hinter') FL().peek();
@@ -535,6 +569,15 @@ const held = { why: 'free', wall: r.shape.walls[i].id, index: i, letter: WandGeo
 for (let t = 0.95; t > 0; t -= 0.05) { r = make(t); if (over(r) < 0) return { ...r, held: [held, ...r.held] }; }
 return { ...make(0), held: [held] };
 }
+const turnOff = (a, b) => (((a.turn || 0) - (b.turn || 0) + 540) % 360) - 180;
+function roomy(p, dx, dy) {
+const r = limited(p, dx, dy); if (!many) return [r, null];
+const ask = q => (q.shape ? FL().follows(q.shape, p.s.pose) : null), all = ask(r); if (!all || !all.stuck) return [r, all];
+let lo = 0, hi = 1, best = null;
+for (let n = 0; n < 7; n++) { const t = (lo + hi) / 2, q = limited(p, dx * t, dy * t), a = ask(q); if (a && a.stuck) hi = t; else { lo = t; best = [q, a]; } }
+if (!best) { const q = limited(p, 0, 0); best = [q, ask(q)]; }
+return [{ ...best[0], held: [all.stuck, ...(best[0].held || [])] }, best[1]];
+}
 function reckon(p, dx, dy) {
 const px = p.keys ? 0 : 1, k = p.k;
 if (p.what === 'corner') return WandGeo.dragCorner(p.s, p.i, dx, dy, { snap: 11 / k, loose: 12 * px / k, ...(p.step ? { step: p.step } : {}) });
@@ -571,10 +614,15 @@ return true;
 }
 function go(dx, dy, x, y) {
 const p = pull; if (p.by) return p.by.go(p, dx, dy, x, y);
-const cm = [dx / p.k, dy / p.k], r = limited(p, ...cm);
+const [r, flatNow] = roomy(p, dx / p.k, dy / p.k);
 p.r = r; p.x = x; p.y = y; p.way = Math.hypot(dx, dy); p.meets = r.meets;
-const s = r.shape || p.s, n = scene(s), h = r.held && r.held[0] ? r.held[0] : null;
-if (h && !p.keys) {                                                            // it gives way by at most 8 px, and what holds it glows
+let s = r.shape || p.s, bent = false; const h = r.held && r.held[0] ? r.held[0] : null;
+if (many) {                                                                    // the other rooms go along, as they will when it is let go
+const q = FL().follow(flatNow); if (q && s.pose && (Math.abs(turnOff(q, s.pose)) > 0.05 || Math.hypot(q.x - s.pose.x, q.y - s.pose.y) > 0.05)) { s = { ...s, pose: q }; bent = true; }
+if (flatNow) { const at0 = new Map(FL().doors()); for (const l of things.values()) for (const o of l) if (o.kind === 'door' && at0.has(o.id)) o.x = at0.get(o.id); }
+}
+const n = scene(s);
+if (h && !p.keys && !bent) {                                                            // it gives way by at most 8 px, and what holds it glows
 const b = WandGeo.points(p.s), a = n; let away = null;
 if (p.what === 'wall') { const d = dirOf(n[p.i]), N = [-d[1], d[0]], far = (dx * N[0] + dy * N[1]) - ((a[p.i].x1 - b[p.i].x1) * N[0] + (a[p.i].y1 - b[p.i].y1) * N[1]) * p.k; away = [N[0] * far, N[1] * far]; }
 else if (p.what === 'corner') away = [dx - (a[p.i].x2 - b[p.i].x2) * p.k, dy - (a[p.i].y2 - b[p.i].y2) * p.k];
@@ -586,7 +634,6 @@ if (key !== p.heldKey) { release(); p.heldKey = key; p.held = h; if (h) lightHel
 if (!S || S.walls.length !== s.walls.length) D = null;
 S = s; T = n;
 if (p.what === 'plus' && r.added !== undefined) { things.set(keyOf(s, r.added), []); pose = p.s.pose; }      // no wall fits there: nothing is added, what holds glows
-if (many) FL().follow(s);                                                      // what hangs on this room goes along
 p.changed = new Set(r.changed || []); p.turned = new Set(r.turned || []);
 if (p.meets) p.changed = new Set([r.added]);
 paint();
@@ -794,6 +841,7 @@ const end = ms === Infinity ? Infinity : now() + Math.max(200, ms), id = i => (s
 const here = h.by && h.by.id && [...things.values()].some(l => l.some(o => o.id === h.by.id));
 if (h.corner != null && id(h.corner) != null && ['angle', 'straight', 'sharp'].includes(h.why)) add(`c|${id(h.corner)}`);
 else if (here) add(`t|${h.by.id}`);
+else if (h.room != null) add(`r|${h.room}`);
 else if (h.index != null) add(`w|${id(h.index)}`); else if (h.wall) add(`w|${idOf(h.wall)}`);
 if (h.withIndex != null && id(h.withIndex) != null) add(`w|${id(h.withIndex)}`);
 }
@@ -826,8 +874,8 @@ document.addEventListener('raum', heard);
 if (window.visualViewport) { visualViewport.addEventListener('resize', keysSoon); visualViewport.addEventListener('scroll', keysSoon); }
 document.addEventListener('focusin', keysSoon); document.addEventListener('focusout', keysSoon);
 addEventListener('pagehide', V.settle); document.addEventListener('pointerdown', outsideDown, true); addEventListener('keydown', outsideKey, true);
-S = T = D = vD = rest = dirty = site = going = null; TL = []; many = manyWas = flat = false; FL().reset(); pose = undefined; room = null; close = null; near = false; typed = null; cover = keyboard = null; lift = 0; sel = null; glows.clear(); spots.clear(); defsWas = gridWas = stood = ''; placed = null; top = null; hover = null; floorAt = floorOn ? 1 : 0; floorD = null; fingers.clear(); down = pinch = tap = null; pull = null;
-read(0); come();
+shy.clear(); shyAt = 0; last0 = null; off0 = []; S = T = D = vD = rest = dirty = site = going = null; TL = []; many = manyWas = flat = false; FL().reset(); pose = undefined; room = null; close = null; near = false; typed = null; cover = keyboard = null; lift = 0; sel = null; glows.clear(); spots.clear(); defsWas = gridWas = stood = ''; placed = null; top = null; hover = null; floorAt = floorOn ? 1 : 0; floorD = null; fingers.clear(); down = pinch = tap = null; pull = null;
+read(0); if (!(TI() && TI().up(still()))) come();
 watch = new ResizeObserver(() => { if (!host || !S || (pull && !pull.keys)) return; if (turned()) { spot(); paint(); } });
 watch.observe(el);
 };
@@ -841,6 +889,11 @@ const onWheel = e => { if (!T || pull || mode === 'l') return; e.preventDefault(
 const onOut = () => { if (hover) { hover = null; host.style.cursor = ''; paint(); } }, noMenu = e => { if (fingers.size) e.preventDefault(); };
 const onBlur = e => { if (!host || !host.contains(e.relatedTarget)) settleKeys(); };
 const LISTEN = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp], ['pointerleave', onOut], ['click', onClick], ['keydown', onKey], ['wheel', onWheel, { passive: false }], ['contextmenu', noMenu], ['focusout', onBlur]];
+function still() {
+if (!T || !S || !svg) return null;
+const v = view(), order = WandGeo.order(S);
+return { g: svg._draw, defs: svg._defs, at: host.offsetWidth ? host.getBoundingClientRect() : host.parentElement.getBoundingClientRect(), walls: lines(seen(), v).concat(lines(seen(now(), TL), v)), n: T.length, order, closed: S.closed, open: find(state.activeWallId) };
+}
 function come() {
 if (!T || !WandFeel.wanted() || document.hidden || !svg.animate) return;
 svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: moves() ? 240 : MS.fade, easing: 'linear' });
@@ -854,8 +907,8 @@ if (!host) return;
 settleKeys(); if (pull) V.cancel();
 const el = host, p = el.parentElement;
 cancelAnimationFrame(frame); cancelAnimationFrame(asked); cancelAnimationFrame(soon); clearTimeout(later); frame = asked = 0;
-if (p && svg && WandFeel.wanted() && !document.hidden && svg.animate) {
-const g = document.createElement('div'), r = el.getBoundingClientRect(), q = p.getBoundingClientRect(), s = document.createElementNS(NS, 'svg');
+if (!(TI() && TI().down(still())) && p && svg && WandFeel.wanted() && !document.hidden && svg.animate) {
+const g = document.createElement('div'), r = (el.offsetWidth ? el : p).getBoundingClientRect(), q = p.getBoundingClientRect(), s = document.createElementNS(NS, 'svg');
 g.className = 'rd-away'; g.setAttribute('aria-hidden', 'true'); s.append(svg._draw.cloneNode(true)); g.append(s); if (r.width) { p.append(g); g.style.cssText = `left:${r.left - q.left}px;top:${r.top - q.top}px;width:${r.width}px;height:${r.height}px`; g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: moves() ? 220 : MS.fade, easing: 'linear' }).onfinish = () => g.remove(); }
 }
 if (watch) watch.disconnect(); watch = null;

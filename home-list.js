@@ -47,7 +47,7 @@ if (at) { WandCard.reveal(at); at.scrollIntoView({ block: 'center' }); at.focus(
 WandList.update = function () {
 const el = document.getElementById('home-list'), on = WandList.on() && WandHome.view() !== 'picture' && !WandHome._sheet;      // a sheet ("Mehr", "Bilder") takes the place while it is open: it was empty
 document.body.dataset.homeList = on ? 'on' : 'off';
-const html = on ? WandList.html() : '';
+const html = on ? WandList.html().replace('</header>', `$&${window.WandEcke ? WandEcke.listHtml().replace(/\$/g, '$$$$') : ''}`) : '';      // under its head: the corners of this wall (home-ecke.js)
 if (el._html !== html) el.innerHTML = el._html = html;
 };
 (function initList() {

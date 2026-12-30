@@ -42,7 +42,7 @@ WandRail.slope = function (s) {
 const wall = (s || window.state).wall, k = window.WandShape ? WandShape.slope(wall) : null;
 if (!k) return null;
 const y = WandRail.get(s).railYCm, r = WandShape.runs(wall), cut = run => run * (1 - Math.min(1, y / k.drop));      // the slope is lower than the rail over this stretch from the end
-return { floorCm: wall.height - y, from: r.left ? cut(r.left) : 0, to: r.right && cut(r.right) ? r.end - cut(r.right) : wall.width };
+return { floorCm: wall.height - y, from: r.left && cut(r.left) ? r.low + cut(r.left) : 0, to: r.right && cut(r.right) ? r.end - cut(r.right) : wall.width };
 };
 function _wrHooks(f, s) {
 const mounts = typeof getFrameDrillMounts === 'function' ? getFrameDrillMounts(f, s) : [];

@@ -29,6 +29,11 @@ state.projectSettings = { ...(state.projectSettings || { unitSystem: 'metric' })
 for (const g of (state.guides || [])) {
 if (g.type === 'eye-level') { g.position = state.wall.height - cm; g.name = `Augenhöhe (${WandUnits.formatLength(cm, 0)})`; }
 }
+const lay = d => (d && Array.isArray(d.guides) ? d.guides : []).filter(g => g && g.type === 'eye-level');
+const follow = (d, H) => { for (const g of lay(d)) { g.position = H - cm; g.name = `Augenhöhe (${WandUnits.formatLength(cm, 0)})`; } };
+const ideas = (d, H) => { for (const v of (d.variants || [])) if (v && v.layout) follow(v.layout, H); };
+ideas(state, state.wall.height);
+for (const w of (window.WandWalls ? WandWalls.list(state) : [])) if (w.data && w.id !== state.activeWallId && w.data.wall) { follow(w.data, w.data.wall.height); ideas(w.data, w.data.wall.height); }
 applyAndCommit();
 saveToHistory();
 refreshUI();

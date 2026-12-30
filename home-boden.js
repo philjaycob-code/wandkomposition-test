@@ -41,7 +41,7 @@ if (pile._kind === 'start') { high -= 52; high = Math.min(92, side && !handy() &
 else high = Math.min(wide && pile.childElementCount > 6 ? B.MANY : handy() && !side ? 124 : B.HIGH, high);
 pile.hidden = !pile.childElementCount || high < B.LOW;
 css.setProperty('--floor-high', `${Math.max(0, high)}px`);
-if (window.Wand3D && Wand3D.active) at = 'view';
+if (window.Wand3D && (Wand3D.active || (wide && Wand3D._out))) at = 'view';      // a computer: also on the way back to the wall, the column comes after it
 else if (!wide && v.userAdjusted !== false) {                          // does the enlarged wall come over the floor?
 const over = side ? w.left + v.panX + (b.x + b.width) * k > (handy() ? WandMenue.geo.mx : pills.getBoundingClientRect().left) + 1 : w.top + v.panY + (b.y + b.height) * k > end - row - (pile.hidden ? 0 : high + 14) + 1;
 if (over) at = 'view';

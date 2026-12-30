@@ -7,7 +7,7 @@ const SHEETS = '#blatt, #room-page, #home-sheet, .app-body > .panel-right', FIEL
 const HEADS = ':scope :is(.bl-top, .rp-top, .rp-h, .home-sheet-head, .hc-title, .hc-subs, .home-back, .iez-title, .inspector-header, .mn-tabs)';
 let timer = 0;
 const keyboard = () => (Math.abs(view.scale - 1) > 0.02 ? 0 : innerHeight - view.height);      // pinched larger: the same figures say something else
-const field = () => { const a = document.activeElement; return a && a.matches(FIELDS) && !WandFull.wide() && !WandFull.sideways() ? a : null; };
+const field = () => { const a = document.activeElement; return a && a.matches(FIELDS) && !WandFull.wide() && (!WandFull.sideways() || a.closest('#home-first')) ? a : null; };
 function off() {
 const s = T.on;
 if (!s) return;

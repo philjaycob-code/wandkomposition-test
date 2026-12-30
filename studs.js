@@ -78,6 +78,32 @@ WandStuds.verdict = function (q, studs) {
 const rank = { good: 0, tight: 1, off: 2 };
 return q.xs.map(x => WandStuds.at(x, studs)).sort((a, b) => rank[b.level] - rank[a.level] || (b.stud && !b.stud.found) - (a.stud && !a.stud.found))[0];
 };
+WandStuds.WHAT = 'Massiv ist Beton oder Ziegel, auch verputzt.';
+WandStuds.KNOCK = 'Klopf an mehreren Stellen. Klingt es hohl und federt leicht, ist es wahrscheinlich Gipskarton. Klingt es dumpf und bleibt hart, ist es wahrscheinlich Beton oder Ziegel. Bist du unsicher, frag die Verwaltung oder eine Fachperson.';
+WandStuds.KNOCK_SHORT = 'Hohl ist wahrscheinlich Gipskarton, dumpf wahrscheinlich Beton oder Ziegel. Unsicher? Frag die Verwaltung oder eine Fachperson.';      // under the heading "Klopf an mehreren Stellen"
+WandStuds.due = (s = state) => WandStuds.on() && !(WandStuds.of(s) || {}).material;
+WandStuds.made = function (material, guess = false, wall = null) {
+if (!wall || wall === state.wall) { WandStuds.change(st => { st.material = material; st.guess = guess; }); return; }
+wall.studs = WandStuds.sanitize({ ...(wall.studs || {}), material, guess });
+saveToHistory();
+};
+WandStuds.word = function (s = state) {
+const st = WandStuds.of(s), q = st && WandStuds.MATERIALS.find(m => m[0] === st.material);
+return !q ? '' : st.material === 'unknown' ? 'Wand unklar' : st.guess ? `${q[1]}?` : q[1];
+};
+const _snMade = st => (st.material === 'drywall' ? (st.guess ? 'Nach der Klopfprobe wahrscheinlich Gipskarton.' : 'Die Wand ist aus Gipskarton.') : st.guess ? 'Nach der Klopfprobe wahrscheinlich Beton oder Ziegel.' : 'Die Wand ist massiv, aus Beton oder Ziegel.');
+WandStuds.sheetText = function (s = state) {
+const st = WandStuds.on() ? WandStuds.of(s) : null;
+return !st || !st.material ? '' : st.material === 'unknown' ? 'Woraus die Wand ist, ist noch unklar. Klär das, bevor du bohrst.' : _snMade(st);
+};
+WandStuds.advice = function (holes, kind, s = state) {
+const st = WandStuds.on() ? WandStuds.of(s) : null;
+if (!st || !st.material || st.material === 'unknown') return 'Woraus die Wand ist, ist noch unklar. Davon hängt ab, was hält.';
+const short = `${st.guess ? 'Wahrscheinlich ' : ''}${st.material === 'drywall' ? 'Gipskarton' : 'Beton oder Ziegel'}.`;
+if (st.material === 'solid') return kind === 'screw' ? `${short} Nimm Dübel dafür und beachte das Gewicht auf der Packung.` : '';
+const said = [...new Set(holes.map(h => h.fixing).filter(Boolean).map(f => `${f.title}. ${f.text}`))];
+return said.length ? said.join(' ') : `${short} Nimm Dübel dafür und beachte das Gewicht auf der Packung.`;
+};
 WandStuds.fixing = function (r, st) {
 const len = _snLen;
 const where = r.d != null ? `${r.d === 0 ? 'Genau in der' : `${len(r.d)} neben der`} Mitte${r.stud && !r.stud.measured ? ', Breite angenommen' : ''}` : '';

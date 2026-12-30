@@ -255,3 +255,11 @@ for (const el of document.querySelectorAll('[data-price]')) el.textContent = us 
 const tax = document.getElementById('terms-tax');
 if (tax) tax.hidden = !us;
 })();
+addEventListener('pageswap', e => {
+const wall = document.getElementById('hero-wall'), to = e.activation && e.activation.entry && e.activation.entry.url;
+if (!e.viewTransition) return;
+if (!to || !/\/(gratis|zuhause)\.html$/.test(new URL(to).pathname)) { e.viewTransition.skipTransition(); return; }
+const r = wall && wall.getBoundingClientRect();
+if (r && r.bottom > 0 && r.top < innerHeight) wall.style.viewTransitionName = 'wand';
+});
+addEventListener('pageshow', () => { const wall = document.getElementById('hero-wall'); if (wall) wall.style.viewTransitionName = ''; });      // back again, from the cache of the browser

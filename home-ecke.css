@@ -1,0 +1,45 @@
+/* Lines and distances round the corner (home-ecke.js, job 68). Zuhause and Gratis. */
+
+/* On the wall: a line of the whole room is a little quieter than the one a picture clicks onto; the heights of the other wall are faint and thin */
+html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near) line { stroke: var(--blue); }
+html[data-app="home"] #wall-svg .ec-lines line { stroke-width: 1.2; opacity: 0.5; }
+html[data-app="home"] #wall-svg .ec-near line { stroke-width: 1; }
+html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near).on-mid line { stroke: var(--glow-mid); }
+html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near).on-dark line { stroke: var(--glow-dark); }
+@media screen { html[data-app="home"] #wall-svg[data-grows] :is(.ec-lines, .ec-near, .ec-tag) { visibility: hidden; } }      /* drawn at their size for the end of the glide, as the figures */
+
+html[data-app="home"] #wall-svg .ec-tag { user-select: none; -webkit-user-select: none; }
+
+/* "Ecke zu Wand B": in "Lage" and in "Abstände" */
+html[data-app="home"] .ec-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 4px 0; border-top: 1px solid var(--hair); box-sizing: border-box; }
+html[data-app="home"] .ec-row > p { flex: 1; display: grid; gap: 4px; min-width: 0; margin: 0; color: var(--ink); font: 400 16px/1.2 var(--font-ui); letter-spacing: -0.01em; }
+html[data-app="home"] .ec-row small { color: var(--text-muted); font-size: 13px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+html[data-app="home"] .ec-row small > span { display: inline-block; }
+html[data-app="home"] .ec-btn { flex: none; min-width: 84px; height: 44px; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: calc(13px * var(--ecke, 1)); background: var(--quiet); box-shadow: none; color: var(--ink); font: 500 15px/1 var(--font-ui); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+html[data-app="home"] .ec-btn[aria-expanded="true"] { background: var(--accent-bg); box-shadow: var(--halo); }
+html[data-app="home"] .ec-btn:disabled { color: var(--faint); cursor: default; }
+html[data-app="home"] .ec-picks { display: flex; gap: 8px; padding: 4px 0 10px; }
+html[data-app="home"] .ec-picks > .ec-btn { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+html[data-app="home"] #hc-corner:not([hidden]) { margin: 8px 0; border-bottom: 1px solid var(--hair); }
+@media (min-width: 1024px) { html[data-app="home"] #home-card .bi #hc-across:not([hidden]) { display: flex; gap: 8px; } html[data-app="home"] #home-card .bi #hc-across > .btn { flex: 1 1 0; } }
+html[data-app="home"] .ec-list { margin: 0; }
+html[data-app="home"] .ec-list > .ec-row:first-child { border-top: 0; }
+
+/* A line for all walls, in "Linien" */
+html[data-app="home"] .ec-line-row { display: flex; align-items: center; gap: 4px; min-height: 50px; margin-top: 6px; }
+html[data-app="home"] .ec-word { flex: 1 0 auto; color: var(--ink); font: 400 16px/1.2 var(--font-ui); letter-spacing: -0.02em; white-space: nowrap; }
+html[data-app="home"] .ec-fig { flex: 0 1 164px; display: flex; align-items: center; min-width: 134px; height: 44px; border-radius: calc(13px * var(--ecke, 1)); background: var(--quiet); }
+html[data-app="home"] .ec-fig:focus-within { box-shadow: var(--halo); }
+html[data-app="home"] .ec-fig > label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 44px; margin: 0; color: var(--ink); font: 400 16px/1 var(--font-ui); }
+html[data-app="home"] #hc-lines .ec-fig input { box-sizing: border-box; flex: none; field-sizing: content; width: auto; min-width: 12px; max-width: 76px; height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font: 400 16px/44px var(--font-ui); text-align: center; outline: 0; appearance: textfield; -moz-appearance: textfield; }
+html[data-app="home"] .ec-fig input::-webkit-inner-spin-button { display: none; }
+html[data-app="home"] :is(.ec-pm, .ec-gone) { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: calc(13px * var(--ecke, 1)); background: none; color: var(--blue); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 359px) { html[data-app="home"] .ec-word { font-size: 15px; } }
+
+@media (hover: hover) { html[data-app="home"] :is(.ec-btn:not(:disabled), .ec-pm, .ec-gone):hover { background: var(--accent-bg); } }
+html[data-app="home"] :is(.ec-btn, .ec-pm, .ec-gone):active { transform: scale(0.97); }
+html[data-app="home"] :is(.ec-btn, .ec-pm, .ec-gone):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+
+/* 3D: three buttons over the room on a small phone */
+@media (max-width: 420px) { html[data-app="home"] .view-more:has(#btn-look-corner:not([hidden])) { gap: 6px; } html[data-app="home"] .view-more:has(#btn-look-corner:not([hidden])) button { gap: 6px; padding: 0 10px; font-size: 14px; } }
+@media (max-width: 359px) { html[data-app="home"] .view-more:has(#btn-look-corner:not([hidden])) button > svg { display: none; } }

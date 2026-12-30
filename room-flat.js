@@ -3,8 +3,8 @@ window.WandRoomFlat = window.WandRoomFlat || {};
 const X = WandRoomFlat, I = WandRoomDraw._in, F = WandFlat, RAD = Math.PI / 180, PALE = 0.45, SLOW_MS = 8;
 const GRIP = 'M-9 0h18m-15-3-3 3 3 3m12-6 3 3-3 3M0-9v18m-3-15 3-3 3 3m-6 12 3 3 3-3';
 const n1 = I.n1, round = I.round, clamp = I.clamp;
-let f = null, seen = null, laid = new Map(), rooms = new Map(), off = new Map(), dims = new Map(), born = new Map(), odd = [], gaps = [], sig = '', says = '';
-X.reset = function () { f = null; laid = new Map(); rooms = new Map(); off = new Map(); dims = new Map(); born = new Map(); odd = []; gaps = []; sig = says = ''; };
+let f = null, still = null, seen = null, laid = new Map(), rooms = new Map(), off = new Map(), dims = new Map(), born = new Map(), odd = [], gaps = [], sig = '', says = '';
+X.reset = function () { f = still = null; laid = new Map(); rooms = new Map(); off = new Map(); dims = new Map(); born = new Map(); odd = []; gaps = []; sig = says = ''; };
 function model(r, was) {
 const site = WandLooseForm.read(r.id); if (!site) return null;
 const by = new Map([site.main, ...site.parts].flatMap(p => p.walls.map(w => [w.id, w])));
@@ -29,15 +29,15 @@ const d = off.get(id), e = d ? 1 - I.ease((t - d.t0) / d.ms) : 0;
 return e > 0 ? { x: l.x + d.x * e, y: l.y + d.y * e, turn: l.turn + d.turn * e } : l;
 }
 const place = list => { laid = new Map(list.map(l => [l.roomId, l])); };
-X.load = function (ms, first) {
-const was = new Map([...laid.keys()].map(id => [id, where(id)])), before = laid, now = I.now(), old = rooms, f0 = f;
-f = WandFlatForm.read(); place(F.lay(f));
+X.load = function (ms, first, knew) {
+const was = new Map([...laid.keys()].map(id => [id, where(id)])), before = laid, now = I.now(), old = rooms, f0 = still;
+f = still = WandFlatForm.read(); place(F.lay(f));
 rooms = new Map(f.rooms.map(r => [r.id, model(r, old.get(r.id))]).filter(q => q[1]));
 const next = JSON.stringify([f.key, [...laid.values()].map(l => [l.roomId, round(l.x), round(l.y), round(l.turn), l.host]), [...rooms.values()].map(m => m.key), f.rooms.map(r => r.place)]), changed = next !== sig; sig = next;
 for (const id of born.keys()) if (!laid.has(id)) born.delete(id);
-for (const id of laid.keys()) if (!born.has(id)) born.set(id, first || !f0 ? -1e9 : now);
-if (changed) {
-off = new Map();
+for (const id of laid.keys()) if (!born.has(id)) born.set(id, first || (!f0 && knew(id)) ? -1e9 : now);
+if (changed || drawn) {                                                        // drawn: a pull or a draft showed them elsewhere, also when nothing of it was kept
+off = new Map(); drawn = false;
 if (ms) for (const [id, l] of laid) { const w = was.get(id); if (!w) continue; const d = { x: w.x - l.x, y: w.y - l.y, turn: turnBy(w.turn, l.turn), t0: now, ms }; if (Math.hypot(d.x, d.y) > 0.05 || Math.abs(d.turn) > 0.05) off.set(id, d); }
 odd = F.mismatch(f); gaps = F.gaps(f).filter(g => g.cm >= 5);
 says = !f0 ? '' : told(before, f0);
@@ -56,11 +56,25 @@ return '';
 X.spoken = () => says;
 X.fresh = id => I.now() - (born.get(id) ?? -1e9) < 200;
 X.pose = id => { const l = laid.get(id); return l ? { x: l.x, y: l.y, turn: l.turn } : null; };
-X.follow = function (s) {
-const id = I.room; if (!f || !F.kids(f, id).length) return;
-place(F.lay({ ...f, rooms: f.rooms.map(r => (r.id === id ? { ...r, shape: { ...s, pose: { x: 0, y: 0, turn: 0 } }, place: { ...s.pose } } : r)) }));
-off = new Map();
+X.follows = function (s, from) {
+if (!still || !still.rooms.some(r => r.id === I.room)) return null;
+const move = WandLoose.from({ turn: 0, ...from }, { turn: 0, ...s.pose });
+return F.follow(F.shaped(still, I.room, s, move), F.pin(still).flat, { roomId: I.room, move });
 };
+X.follow = function (r, ms = 0) {
+if (!r) return null;
+const was = new Map([...laid.keys()].map(id => [id, where(id)])), before = laid, t = I.now(), kept = off; drawn = true; f = r.flat; place(F.lay(f)); off = new Map();
+for (const [id, l] of laid) {
+const w = was.get(id), b = before.get(id); if (!w || id === I.room) continue;
+const far = Math.hypot(b.x - l.x, b.y - l.y) > 0.05, long = ms || (r.apart.includes(id) || (ups.has(id) && !r.apart.includes(id)) ? 200 : 0);
+if (!far && kept.has(id)) off.set(id, kept.get(id)); else if (far && long) off.set(id, { x: w.x - l.x, y: w.y - l.y, turn: turnBy(w.turn, l.turn), t0: t, ms: long });
+}
+ups = new Set(r.apart);
+for (const m of rooms.values()) for (const w of m.walls) for (const o of w.things) if (o.kind === 'door') { const d = f.doors.find(q => q.zoneId === o.id); if (d && Math.abs(d.x - o.x) > 0.005) { o.x = d.x; m.paths = null; m.key = ''; } }      // a door nobody measured on that side
+return X.pose(I.room);
+};
+let ups = new Set(), drawn = false;
+X.doors = () => (f ? f.doors.map(d => [d.zoneId, d.x]) : []);
 const goal = id => (I.flat || id === I.room ? 1 : PALE), dim = (id, t) => { const d = dims.get(id); return d ? d.to + (d.from - d.to) * (1 - clamp((t - d.t0) / d.ms, 0, 1)) : goal(id); };
 X.shade = function (ms) { const t = I.now(); for (const id of laid.keys()) { const to = goal(id), d = dims.get(id); if (d && d.to === to && !(t - d.t0 >= d.ms)) continue; const from = d ? dim(id, t) : to; dims.set(id, { from, to, t0: t, ms: ms || 1 }); } dims.set('', { from: dims.has('') ? dim('', t) : I.flat ? 1 : PALE, to: I.flat ? 1 : PALE, t0: t, ms: ms || 1 }); };
 X.busy = t => [...off.values()].some(d => t - d.t0 < d.ms) || [...dims.values()].some(d => d.from !== d.to && t - d.t0 < d.ms);

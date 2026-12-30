@@ -196,7 +196,7 @@ kit.box(page, x, y, w, h, window.Wand3D ? Wand3D.wallColor(s && s.wall ? s : nul
 kit.box(page, x, y + h, w, floor, '#cdb392');
 const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
 for (const z of WandZones.list(s).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
-kit.svg(page, WandFurniture.frontSvg(z, x + z.x * 10 * k, y + z.y * 10 * k, z.width * 10 * k, z.height * 10 * k));
+kit.svg(page, WandFurniture.frontSvg(z, x + z.x * 10 * k, y + z.y * 10 * k, z.width * 10 * k, z.height * 10 * k, WandFurniture.ground() && s && s.wall ? WandHome.wallFill(s) : undefined));
 }
 for (const f of model.frames) await WandExport.drawFramed(kit, page, f, x + f.xMm * k, y + f.yMm * k, k, s);
 return h + floor;
@@ -254,12 +254,16 @@ const top = WandShape.outline(src).filter(([, sy]) => sy < src.height), pts = [[
 kit.svg(page, `<polygon data-shape="cut" points="${pts.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="#e8eaf0" stroke="none"/>`);
 kit.svg(page, `<polyline data-shape="edge" points="${top.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="none" stroke="${S.ink}" stroke-width="1.2"/>`);
 }
-const stair = window.WandStairs && WandStairs.shape((WandExport.sourceOf(model) || {}).wall);
+const stair = window.WandStairs && src ? WandStairs.visible(src) : null;
 if (stair) {
-kit.svg(page, `<polygon data-stair="steps" points="${stair.steps.map(([sx, sy]) => `${px(sx * 10)},${py(sy * 10)}`).join(' ')}" fill="#e6ddd0" stroke="#8f7c62" stroke-width="0.6"/>`);
-const [a, b, c, d] = stair.line;
-kit.svg(page, `<path data-stair="line" d="M${px(a * 10)} ${py(b * 10)}L${px(c * 10)} ${py(d * 10)}" fill="none" stroke="${S.ink}" stroke-width="0.8" stroke-dasharray="4 2"/>`);
-if (stair.rail) kit.svg(page, `<path data-stair="rail" d="M${px(stair.rail[0] * 10)} ${py(stair.rail[1] * 10)}L${px(stair.rail[2] * 10)} ${py(stair.rail[3] * 10)}" fill="none" stroke="#5f5446" stroke-width="1.4"/>`);
+const guess = (src.staircase.assumed || []).length > 0, at = ([sx, sy]) => [px(sx * 10), py(sy * 10)], way = (parts, name, look) => (parts.length ? kit.svg(page, `<path data-stair="${name}" d="${WandStairs.path(parts, at)}" fill="none" ${look}/>`) : null);
+kit.svg(page, `<polygon data-stair="steps" points="${stair.steps.map(p => at(p).join(',')).join(' ')}" fill="#e6ddd0" stroke="#8f7c62" stroke-width="0.6"${guess ? ' stroke-dasharray="3 2"' : ''}/>`);
+way(stair.line, 'line', `stroke="${S.ink}" stroke-width="0.8" stroke-dasharray="4 2"`);
+if (stair.rail) way(stair.rail, 'rail', 'stroke="#5f5446" stroke-width="1.4"');
+if (guess && !opts.focus) {
+const xs = stair.blocks.flatMap(q => [q.x1, q.x2]), mid = px((Math.min(...xs) + Math.max(...xs)) * 5), room = (Math.max(...xs) - Math.min(...xs)) * 10 * k;
+if (room > 60) kit.text(page, kit.fit('Treppe angenommen', room - 8, { size: 7 }), mid, y + h - 5, { size: 7, color: S.quiet, align: 'center' });
+}
 }
 for (const t of opts.studs ? WandExport.studsOf(model) : []) {
 const a = [px((t.c - t.w / 2) * 10), y, Math.max(1, t.w * 10 * k), h];

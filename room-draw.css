@@ -86,3 +86,13 @@ html[data-app="home"] #room-above[data-pull="room"], html[data-app="home"] #room
 html[data-app="home"] #room-above .rd-focus.is-area { stroke-width: 10px; stroke-linejoin: round; }
 html[data-app="home"] #room-above .rd-focus.is-box { stroke-width: 8px; stroke-linejoin: round; }
 html[data-app="home"] .rd-small .is-pale { opacity: 0.55; }
+
+/* The wall from the front on its way to its line and back (room-tilt.js, job 92). --tilt: 1 at the front, 0 on the way. */
+html[data-app="home"] body[data-tilt] #wall-svg { visibility: visible; will-change: transform, opacity; }
+html[data-app="home"] body[data-tilt][data-above] #room-above { background-color: transparent; }
+html[data-app="home"] body[data-tilt] #room-above > .rd { opacity: 0; }
+html[data-app="home"] body[data-tilt] .app-body > .canvas-area { transition: background-color 280ms ease-out; }
+html[data-app="home"] body[data-tilt][data-tilt] #wall-svg :is(.focus-figure, .focus-figures, .wall-size, .room-seam, .room-strip, .room-neighbour, .rp-next, .room-infront, .rp-tint-open, .studs-layer text) { opacity: var(--tilt, 1); }
+html[data-app="home"] .rd-sheet-away { position: fixed; pointer-events: none; }
+/* The place that is open changes softly, and so do the tabs in the lines. */
+@media (prefers-reduced-motion: no-preference) { html[data-app="home"][data-handy] body[data-room] #home-dock .mn-row button { transition: background-color 160ms ease-out; } }

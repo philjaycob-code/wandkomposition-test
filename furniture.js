@@ -138,6 +138,22 @@ if (!WandFurniture.MODELS[model] || model === 'tv') return [];
 const kinds = model === 'bett' ? ['wood', 'fabric'] : ['sofa', 'sessel'].includes(model) ? ['fabric'] : ['wood'];
 return WandFurniture.COLOURS.filter(c => kinds.includes(c.kind));
 };
+WandFurniture.palette = function (model) {
+const list = WandFurniture.coloursFor(model), def = WandFurniture.MODELS[model];
+if (document.documentElement.dataset.app !== 'home' || !def) return list;
+if (_WF_OWN_TONES[model]) return _WF_OWN_TONES[model].map(([hex, label]) => ({ hex, label }));
+if (window.WandZones && WandZones.BUILT_IN_MODELS.includes(model)) {
+const frame = WandFurniture.coloursFor('window');
+return model === 'cheminee' ? [{ hex: def.color, label: 'Stein' }, ...frame] : frame.map(c => (c.hex === '#ffffff' ? { ...c, hex: def.color } : c));      // its white is the one it comes with
+}
+return list.some(c => c.hex === def.color) ? list : [{ hex: def.color, label: _WF_FIRST_TONE[model] || 'Standard' }, ...list];
+};
+const _WF_OWN_TONES = {
+tv: [['#1b1b1e', 'Schwarz'], ['#3c4045', 'Anthrazit'], ['#b4b7ba', 'Silber'], ['#f1efea', 'Weiss']],
+pflanze: [['#5f7f4e', 'Grün'], ['#9aa88a', 'Salbei'], ['#6c6f4c', 'Olive'], ['#35503d', 'Dunkelgrün']],
+};
+const _WF_FIRST_TONE = { sideboard: 'Braun', garderobe: 'Braun', sessel: 'Grau', spiegel: 'Silber' };
+WandFurniture.ground = () => null;
 WandFurniture.TV_INCHES = [43, 50, 55, 65, 75];
 WandFurniture.tvSize = function (inch) {
 const cm = inch * 2.54 / Math.hypot(16, 9), half = v => Math.round(v * 2) / 2;
@@ -185,14 +201,20 @@ function _wfTone(hex, t) {
 const to = t > 0 ? 255 : 0, k = Math.abs(t);
 return '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('');
 }
-WandFurniture.frontSvg = function (z, x, y, w, h) {
+WandFurniture.frontSvg = function (z, x, y, w, h, ground = WandFurniture.ground()) {
 const body = _wfFront(z, x, y, w, h);
 if (z.kind === 'window' || z.kind === 'door') return body;                     // they bring their own line
 const own = z.furniture && z.furniture.colorHex, model = z.furniture && WandFurniture.MODELS[z.furniture.model];
 const c = /^#[0-9a-fA-F]{6}$/.test(own || '') ? own : model ? model.color : '#b08a63';
-if ([1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0) < 640) return body;
-return `<g class="furniture-outline" stroke="#b9b4aa" stroke-width="${+(1.2 * w / z.width).toFixed(2)}">${body}</g>` + body;
+const sum = [1, 3, 5].reduce((s, i) => s + parseInt(c.slice(i, i + 2), 16), 0), around = line => `<g class="furniture-outline" stroke="${line}" stroke-width="${+(1.2 * w / z.width).toFixed(2)}">${body}</g>` + body;
+if (sum < 640) return ground && _wfNear(c, ground) ? around(_wfTone(c, sum < 330 ? 0.35 : -0.35)) : body;      // the wall's own colour: it would be gone but for its shadows
+return around('#b9b4aa');
 };
+function _wfNear(a, b) {
+if (!window.WandColour || !WandColour.lab) return a === b;
+const p = WandColour.lab(a), q = WandColour.lab(b);
+return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 12;
+}
 WandFurniture.shapeSvg = (z, x, y, w, h) => z.furniture && z.furniture.model === 'regal' && (z.furniture.params || {}).design === 'offen' ? '' : _wfFront(z, x, y, w, h).replace(/ (?:fill|stroke|stroke-width|opacity)="[^"]*"/g, '');
 function _wfFront(z, x, y, w, h) {
 const W = z.width, H = z.height, kx = w / W, ky = h / H;                       // inside: cm, y down
@@ -285,7 +307,7 @@ return box(6, H - 5, 5, 5, wood) + box(W - 11, H - 5, 5, 5, wood) + box(0, H - h
 }
 if (model === 'tv') {
 const e = Math.min(1, W / 20, H / 20), sw = W - 2 * e, sh = H - 2.2 * e;
-return box(0, 0, W, H, c, 1) + box(e, e, sw, sh, _wfTone(c, 0.1))
+return box(0, 0, W, H, c, 1) + box(e, e, sw, sh, _wfTone(def.color, 0.1))
 + `<path d="M${n(x + (e + sw * 0.62) * kx)} ${n(y + e * ky)}h${n(sw * 0.2 * kx)}L${n(x + (e + sw * 0.5) * kx)} ${n(y + (e + sh) * ky)}h${n(-sw * 0.2 * kx)}z" fill="#fff" opacity="0.05"/>`;
 }
 if (model === 'wandregal') {

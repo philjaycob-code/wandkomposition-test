@@ -185,6 +185,7 @@ WandExport.DRILL_DISCLAIMER = [
 'die angegebene Tragkraft beachten. Jedes Mass vor dem Bohren an der Wand nachmessen.',
 'Alle Angaben ohne Gewähr.',
 ];
+WandExport.madeText = model => (window.WandStuds ? WandStuds.sheetText(WandExport.sourceOf(model)) : '');
 WandExport.appendInstallSheetPages = async function (pdfDoc, model, opts = {}) {
 const rows = WandExport.buildDrillRows(model, { ...opts, ledges: true });
 if (!rows.length) return 0;
@@ -307,7 +308,7 @@ y += h; kit.box(page, S.m, y, cw, 0.5, S.line);
 }
 }
 if (home) {                                                            // nothing on these pages is 1:1, so no bars to check
-const text = kit.wrap([...(studs ? ['Leitungen laufen oft neben den Ständern.'] : []), ...WandExport.DRILL_DISCLAIMER.slice(0, -1)].join(' '), cw - 32, { size: 9 }), h = text.length * 12 + 20;
+const text = kit.wrap([...(studs ? ['Leitungen laufen oft neben den Ständern.'] : []), ...WandExport.DRILL_DISCLAIMER.slice(0, 2), WandExport.madeText(model), ...WandExport.DRILL_DISCLAIMER.slice(2, -1)].filter(Boolean).join(' '), cw - 32, { size: 9 }), h = text.length * 12 + 20;
 if (y + 18 + h > end) await newPage(false); else y += 18;
 kit.box(page, S.m, y, cw, h, S.ink, 12);
 text.forEach((l, i) => kit.text(page, l, S.m + 16, y + 18 + i * 12, { size: 9, color: '#ffffff' }));

@@ -53,7 +53,7 @@ WandRoomPage.LOW = 'not all';      // no window has it any more (job 110): every
 WandRoomPage.column = () => (!!window.WandFull && WandFull.sideways()) || matchMedia(WandRoomPage.LOW).matches;
 const _rpFresh = { place: new Set(), size: new Set() };
 const _rpHeldKey = id => (id === 'rail' || id === 'stairs' ? `${id}|${state.activeWallId}` : id);
-WandRoomPage.held = (id, what = 'place') => WandRoomPage.live() && !_rpFresh[what].has(_rpHeldKey(id));
+WandRoomPage.held = (id, what = 'place') => WandRoomPage.live() && !_rpFresh[what].has(_rpHeldKey(id)) && !(id === 'stairs' && WandStairs.on() && WandStairs.figures().guessed.includes('left'));      // of the stairs it is written down that nobody measured where they begin
 const _rpNew = id => { for (const q of Object.values(_rpFresh)) q.add(_rpHeldKey(id)); };
 const _rpGiven = (id, what) => { _rpFresh[what].delete(_rpHeldKey(id)); };
 const _rpWhat = f => (['left', 'right', 'top', 'bottom'].includes(f) ? 'place' : ['width', 'height', 'depth'].includes(f) ? 'size' : null);
@@ -133,11 +133,11 @@ function _rpStairParts() {
 if (window.WandDinge && WandDinge.on()) return WandDinge.stairs();
 const f = WandStairs.figures(), says = WandStairs.says(f), way = (v, word, d) => _rpPick('stairs:right', v, (v === 'yes') === f.right, `${_rpLine(`<path d="${d}"/>`, 24, 30)}<span>${word}</span>`);
 const yes = (word, k, on) => `<div class="rp-few" role="group" aria-label="${word}" style="--n:2"><span aria-hidden="true">${word}</span><div>${_rpPick(`stairs:${k}`, 'yes', on, 'Ja')}${_rpPick(`stairs:${k}`, 'no', !on, 'Nein')}</div></div>`;
-const noted = 'Das Podest ist vermerkt. Auf dem Plan ist es noch nicht zu sehen.';      // beside the handrail, where there is one: under it nobody would see it
+const noted = says.advice || 'Das Podest zählt als eine Stufe.';      // beside the handrail, where there is one: under it nobody would see it
 const cm = (k, label, more) => _rpCm(`data-built-f="stairs:${k}" aria-description="${more}"`, label, f[k]);
-return [['mass', 'Treppe', `<div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''} role="group" aria-label="Masse"><div class="rp-row is-4">${cm('left', 'Ab links', 'Dort beginnt die Treppe')}${cm('length', 'Länge', 'Am Boden gemessen')}${cm('rise', 'Höhe', 'Vom Boden bis zur obersten Stufe. Die Stufen werden neu gezählt')}
+return [['mass', 'Treppe', `<div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''} role="group" aria-label="Masse"><div class="rp-row is-4">${cm('left', 'Ab links', 'Dort beginnt die Treppe')}${cm('length', 'Länge', 'Am Boden gemessen')}${cm('rise', 'Höhe', 'Vom unteren bis zum oberen Boden')}
       <label class="rp-fig"><span>Stufen</span><span class="rp-fig-in"><input type="text" inputmode="numeric" autocomplete="off" value="${f.steps}" data-built-f="stairs:steps" aria-description="So viele Stufen. Die Höhe bleibt"></span></label></div></div>
-      <div class="rp-stair"><p class="rp-say">${says.step}.${state.wall.staircase.steps ? '' : ' Die Zahl der Stufen ist angenommen.'}${says.odd ? ` <b>${says.odd}</b>` : ''}</p><button type="button" class="rp-go" data-part-go="rule" aria-label="Regel für Bilder über der Treppe">Regel</button></div>`],
+      <div class="rp-stair"><p class="rp-say">${[`${says.step}.`, says.guess, says.seen].filter(Boolean).join(' ')}${says.odd ? ` <b>${says.odd}</b>` : ''}</p><button type="button" class="rp-go" data-part-go="rule" aria-label="Regel für Bilder über der Treppe">Regel</button></div>`],
 ['way', 'Richtung', `<div class="rp-lane"><div class="rp-row is-2" role="group" aria-label="Wohin steigt sie?">${way('yes', 'Nach rechts', 'M3 20h4.5v-4.5H12V11h4.5V6.5H21')}${way('no', 'Nach links', 'M21 20h-4.5v-4.5H12V11H7.5V6.5H3')}</div><p>So steigt die Treppe, wenn du vor der Wand stehst.</p></div>`],
 ['landing', 'Podest', `<div class="rp-form"><div class="rp-fews">${yes('Podest', 'landing', f.landing)}${yes('Handlauf', 'handrail', f.handrail)}</div>${f.handrail ? `<div class="rp-figs"${WandUnits.compact() && WandUnits.isImperial() ? ' data-tape' : ''}><div class="rp-row is-2">${cm('handrailCm', 'Höhe Handlauf', 'Über den Stufen gemessen')}<p class="rp-say">${f.landing ? noted : `Über den Stufen gemessen. Üblich sind ${WandUnits.screenLength(WandStairs.HANDRAIL_CM)}.`}</p></div></div>` : ''}
       ${f.handrail ? '' : f.landing ? `<p class="rp-say">${noted}</p>` : '<p class="rp-say">Mit einem Handlauf an dieser Wand hängen Bilder höher.</p>'}</div>`],
@@ -172,7 +172,7 @@ if (pane.querySelector('.rp-part') && !pane.querySelector(`.rp-part[data-part="$
 for (const p of pane.querySelectorAll('.rp-part')) p.toggleAttribute('data-on', p.dataset.part === WandRoomPage.part);
 for (const b of pane.querySelectorAll('[data-built-part]')) { const on = b.dataset.builtPart === (WandRoomPage.part === 'rule' ? 'mass' : WandRoomPage.part); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
 if (box && z) zoneOwnColour(box, z.id);                                      // zones-ui.js: it knows the thing, not the room
-const said = _rpEl('rp-said'), odd = WandRoomPage.stairsOn() ? WandStairs.says().odd : '';
+const said = _rpEl('rp-said'), says = WandRoomPage.stairsOn() && WandStairs.says(), odd = !says ? '' : window.WandDinge && WandDinge.on() ? says.advice || says.odd : says.odd;
 if (said && said.textContent !== odd) said.textContent = odd;               // for a screen reader: the sentence in the tab is written anew with it, so nothing would be spoken
 }
 WandRoomPage.showPart = function (part, quiet) {
@@ -375,9 +375,9 @@ return { pts: p.map(q => `${_rpNum(q.x)},${_rpNum(q.y)}`).join(' '), x, y, w: Ma
 WandRoomPage.stairsAt = function (pt) {
 if (!_rpHands() || !WandStairs.on() || !WandStairs.shape(state.wall)) return false;
 const f = WandStairs.figures(), w = toWall(pt.x, pt.y), pad = (_zoneFinger() ? 14 : 4) / scale(1);
-if (w.x < f.left - pad || w.x > f.left + f.length + pad || w.y > state.wall.height + pad) return false;
-const part = Math.max(0, Math.min(1, (w.x - f.left) / f.length)), low = Math.max(state.wall.staircase.startYcm, state.wall.staircase.endYcm);
-return w.y >= low - f.rise * (f.right ? part : 1 - part) - pad;
+if (w.x < Math.max(0, f.left) - pad || w.x > Math.min(state.wall.width, f.left + f.length) + pad || w.y > state.wall.height + pad) return false;
+const x = Math.max(0, f.left, Math.min(state.wall.width, f.left + f.length, w.x));
+return w.y >= Math.max(WandShape.ceilingY(state.wall, x), WandStairs.treadY(state.wall, x)) - pad;
 };
 WandRoomPage.stairsPress = function (e) {
 const pt = getSvgPoint(e), { startXcm, endXcm } = state.wall.staircase;
@@ -387,7 +387,7 @@ else state.zonePress = { stairs: true, held: WandRoomPage.stairsOn(), x: e.clien
 return WandRoomPage.on || WandRoomPage.stairsOn() || _zoneFinger();
 };
 function _rpStairsShift(orig, by) {
-const left = Math.min(orig.startXcm, orig.endXcm), end = Math.max(0, left, state.wall.width - Math.abs(orig.endXcm - orig.startXcm)), to = Math.max(0, Math.min(end, Math.round((left + by) * 10) / 10));
+const left = Math.min(orig.startXcm, orig.endXcm), [lo, hi] = WandStairs.range('left'), to = Math.max(lo, Math.min(hi, Math.round((left + by) * 10) / 10));
 Object.assign(state.wall.staircase, { startXcm: orig.startXcm + to - left, endXcm: orig.endXcm + to - left });
 return Math.abs(to - left) > 1e-6;
 }
@@ -432,20 +432,19 @@ if (!s) return '';
 return `${on && window.WandGlow ? WandGlow.around('thing', [s]) : ''}${on ? `<polygon class="stairs-tap is-picked" data-stairs points="${s.pts}" fill="transparent"/>` : ''}` +
 `<rect class="zone-key" data-key-for="${_RP_STAIRS}" tabindex="0" role="button" aria-pressed="${on}" x="${_rpNum(s.x)}" y="${_rpNum(s.y)}" width="${_rpNum(s.w)}" height="${_rpNum(s.h)}" fill="none" pointer-events="none" aria-label="${escHtml(`Treppe, ${WandUnits.screenLength(f.length)} lang, ${WandUnits.screenLength(f.rise)} hoch`)}"/>`;
 };
-function _rpTakeStairs(el, k, text) {
-const stood = el.defaultValue, count = k === 'steps';
+function _rpTakeStairs(el, k, text, again = false) {
+const stood = el.defaultValue, count = k === 'steps' || k === 'landingStep';
 if (!WandStairs.on()) return true;
-const v = count ? (text.trim() ? Number(text.trim().replace(',', '.')) : NaN) : WandUnits.parseInput(text), [lo, hi] = WandStairs.range(k), near = count ? 0 : _rpNear();
-if (!(v >= lo - near && v <= hi + near)) {
-const unit = count || !_rpUnit() ? '' : ` ${_rpUnit()}`, say = q => `${count ? q : WandUnits.formatInputValue(q)}${unit}`;
+const v = count ? (text.trim() ? Number(text.trim().replace(',', '.')) : NaN) : WandUnits.parseInput(text), [lo, hi] = WandStairs.range(k), near = count ? 0 : _rpNear(), no = WandStairs.refuse(k, v, near);
+if (no) {
 el.value = el.defaultValue = stood;
-showRuleToast(`Möglich ist hier ${say(lo)} bis ${say(hi)}. Es bleibt bei ${stood}${unit}.`);
+showRuleToast(stood ? `${no} Es bleibt bei ${stood}${count || !_rpUnit() ? '' : ` ${_rpUnit()}`}.` : no);
 return false;
 }
 el.defaultValue = text;                                                     // said once, as in _rpTake
 _rpGiven('stairs', 'place');
 const to = count ? Math.round(v) : Math.round(Math.max(lo, Math.min(hi, v)) * 1e4) / 1e4;
-if (Math.abs(to - WandStairs.figures()[k]) > 1e-6) WandStairs.change(k, to);
+if (!again && Math.abs(to - WandStairs.figures()[k]) > 1e-6) WandStairs.change(k, to); else WandStairs.confirm([k === 'out' ? 'left' : k]);      // the same as was assumed: now it is measured
 if (el.isConnected) el.value = el.defaultValue = stood;
 return true;
 }
@@ -487,7 +486,7 @@ Object.assign(box.style, { left: `${Math.round(r.left + i.left)}px`, top: `${Mat
 WandRoomPage.chosenBox = function () {
 const w = state.wall, t = WandRoomPage.live() && (WandRoomPage.thing() || (WandRoomPage.aim() || {}).box), s = WandRoomPage.on && WandRoomPage.tab === 'decke' && WandShape.slope(w);
 const b = t || (WandRoomPage.railOn() && { x: 0, y: WandRail.get(state).railYCm, width: w.width, height: 0 })
-|| (s && { x: s.gable || s.side === 'left' ? 0 : w.width - s.run, y: 0, width: s.gable ? w.width : s.run, height: s.drop });
+|| (s && { x: s.gable || s.side === 'left' ? 0 : w.width - s.run - s.flat, y: 0, width: s.gable ? w.width : s.run + s.flat, height: s.drop });
 if (!b) return null;
 const o = _rpEl('svg-wrapper').getBoundingClientRect(), p = toSvg(b.x, b.y), q = toSvg(b.x + b.width, b.y + b.height);      // where it ends, not where the wall glides now
 return { left: o.left + p.x, top: o.top + p.y, right: o.left + q.x, bottom: o.top + q.y };
@@ -529,7 +528,7 @@ const k = el.dataset.ceil || el.dataset.builtF, z = WandRoomPage.thing(), cm = v
 let q;
 if (el.dataset.ceil) q = { from: k === 'angle' ? WandShape.slope(state.wall).angle : WandUnits.parseInput(el.value), range: _rpCeilRange(k), u: k === 'angle' ? 1 : unit, text: k === 'angle' ? _rpDegrees : cm };
 else if (k === 'rail') q = { from: WandRail.get(state).railYCm, range: [0, state.wall.height - 10], u: unit, text: cm };
-else if (stair) q = { from: WandStairs.figures()[stair], range: WandStairs.range(stair), u: stair === 'steps' ? 1 : unit, text: stair === 'steps' ? String : cm };
+else if (stair) q = { from: WandStairs.figures()[stair], range: WandStairs.range(stair), u: stair === 'steps' || stair === 'landingStep' ? 1 : unit, text: stair === 'steps' || stair === 'landingStep' ? String : cm };
 else { const r = z && _rpPullRange(z, k); q = r && { from: r[0], range: [r[1], r[2]], u: unit, text: cm, z: k === 'depth' ? null : z }; }
 if (!q || !Number.isFinite(q.from)) return null;
 Object.assign(q, { el, k, to: _rpPullTo(q.from, q.range, q.u), stood: el.value });
@@ -657,7 +656,7 @@ const handy = _rpHandy(), duo = handy ? _rpDuo('decke') : '';
 const title = handy ? 'Diese Wand' : 'Decke';
 if (!s) return [duo, tiles, title];
 const from = s.side === 'left' ? 'rechts' : 'links';
-return [duo || (s.gable ? '' : `<span>von ${from} gemessen</span>`), `<div class="rp-figs"${tape ? ' data-tape' : ''} role="group" aria-label="Masse">${tiles}<div class="rp-row is-4">${s.gable ? _rpCm('data-ceil="start" aria-description="So breit ist die Decke in der Mitte gerade"', 'Mitte flach', w.width - 2 * s.run) : _rpCm(`data-ceil="start" aria-description="Von ${from} gemessen, dort beginnt die Schräge"`, 'Gerade bis', w.width - s.run)}${_rpCm('data-ceil="low" aria-description="So hoch ist die Wand am tiefen Ende"', 'Endhöhe', s.low)}
+return [duo || (s.gable ? '' : `<span>von ${from} gemessen</span>`), `<div class="rp-figs"${tape ? ' data-tape' : ''} role="group" aria-label="Masse">${tiles}<div class="rp-row is-4">${s.gable ? _rpCm('data-ceil="start" aria-description="So breit ist die Decke in der Mitte gerade"', 'Mitte flach', w.width - 2 * (s.run + s.flat)) : _rpCm(`data-ceil="start" aria-description="Von ${from} gemessen, dort beginnt die Schräge"`, 'Gerade bis', w.width - s.run - s.flat)}${_rpCm('data-ceil="low" aria-description="So hoch ist die Wand am tiefen Ende"', 'Endhöhe', s.low)}${s.gable ? '' : _rpCm('data-ceil="flat" aria-description="So weit ist die Decke am tiefen Ende wieder gerade. Null: gar nicht"', 'Danach gerade', s.flat)}
     <label class="rp-fig"><span>Neigung</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" value="${_rpDegrees(s.angle)}" data-ceil="angle" aria-description="In Grad. Sie ändert die Endhöhe"><i class="is-deg">°</i></span></label>${_rpCm('data-ceil="gap" aria-description="So weit bleiben Bilder von der Schräge weg"', 'Bildabstand', s.gap)}</div></div>${handy && !s.gable ? `<p class="rp-say">Von ${from} gemessen.</p>` : ''}`, title];
 }
 WandRoomPage.DUO = () => { const R = WandRoomUI.sheet(), sel = R && R.sel;
@@ -692,7 +691,7 @@ if (!_rpHeld) _rpSoon();
 }
 function _rpCeilRange(what) {
 const w = state.wall, s = WandShape.slope(w), rad = Math.PI / 180;
-return { start: [0, w.width - (s.gable ? 20 : 10)], low: [WandShape.MIN_LOW_CM, w.height - 1], gap: [0, 40],
+return { start: [0, w.width - (s.gable ? 2 * s.flat + 20 : s.flat + 10)], flat: [0, WandShape.flatMost(w, w.slope)], low: [WandShape.MIN_LOW_CM, w.height - 1], gap: [0, 40],
 angle: [Math.ceil(Math.atan(1 / s.run) / rad), Math.floor(Math.atan((w.height - WandShape.MIN_LOW_CM) / s.run) / rad)] }[what];
 }
 function _rpTakeCeil(el) {
@@ -709,7 +708,7 @@ return false;
 }
 const cm = Math.round(Math.max(lo, Math.min(hi, v)) * 1e4) / 1e4;
 el.defaultValue = el.value;                                                 // said once, also when the browser reports the field again as it goes
-_rpCeilTo({ ...w.slope, ...(what === 'start' ? { startCm: s.gable ? (w.width + cm) / 2 : cm } : what === 'low' ? { lowCm: cm } : what === 'gap' ? { gapCm: cm }
+_rpCeilTo({ ...w.slope, ...(what === 'start' ? { startCm: s.gable ? (w.width + cm) / 2 : cm } : what === 'low' ? { lowCm: cm } : what === 'flat' ? { flatCm: cm } : what === 'gap' ? { gapCm: cm }
 : { lowCm: Math.max(WandShape.MIN_LOW_CM, Math.min(w.height - 1, Math.round((w.height - Math.tan(v * rad) * s.run) * 10) / 10)) }) });
 if (el.isConnected) el.value = el.defaultValue = stood;                     // the same figure again: nothing was written anew
 return true;
@@ -746,7 +745,7 @@ function _rpStuds() {
 const st = WandStuds.of(), page = WandRoomPage.page, unit = WandStuds.unit(), n = st.found.length;
 const sign = (to, word, icon) => `<button type="button" class="rp-sign" data-stud-page="${to}" aria-label="${word}" title="${word}">${icon}</button>`, back = to => sign(to, 'Zurück', _rpLine('<path d="m14 6-6 6 6 6"/>'));
 if (page === 'klopfen') return [back(''), `<div class="rp-row is-2" role="group" aria-label="Wie klingt die Wand?">${_rpAnswer('knock:drywall', false, 'Hohl', _rpLine(_RP_MADE.drywall))}${_rpAnswer('knock:solid', false, 'Dumpf', _rpLine(_RP_MADE.solid))}</div>
-    <p class="rp-say is-under">Klopf an mehreren Stellen. Klingt es hohl und federt leicht, ist es wahrscheinlich Gipskarton. Klingt es dumpf und bleibt hart, ist es wahrscheinlich Beton oder Ziegel. Bist du unsicher, frag die Verwaltung oder eine Fachperson.</p>`, 'Klopfprobe'];
+    <p class="rp-say is-under">${WandStuds.KNOCK}</p>`, 'Klopfprobe'];
 if (page === 'hilfe') return [back('suchen'), `<ol class="studs-steps">${WandStuds.HELP().map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ol>
     <p class="rp-say is-under">Ein Magnet zeigt keine Leitungen. Prüf vor dem Bohren mit einem Ortungsgerät.</p>`, 'Ständer finden'];
 const few = _rpFew, space = WandStuds.spacing(st), tabs = _rpStudTabs();
@@ -998,13 +997,14 @@ if (_rpTyped && _rpTyped.el !== el) _rpTake();                    // the figure 
 _rpTyped = typed;
 if (!_rpHeld || el.type !== 'text') _rpSoon();                              // a choice list may swallow the release
 }
-WandRoomPage.take = function () {
+function _rpTakeAll() {
 WandPull.done();                                                            // a figure that is being pulled counts as it stands
 _rpSumDone();
 const a = document.activeElement;
 if (a && a.closest('#room-pane-ein .wc')) a.blur();                         // a typed code or a key held down: the colour module takes it then
-_rpTake();
-};
+return _rpTake();
+}
+WandRoomPage.take = function () { _rpTakeAll(); };
 function _rpTake() {
 const a = document.activeElement;
 if (!_rpTyped && a && a.matches('#room-pane-ein input[type="text"][data-built-f]')) _rpNote(a);
@@ -1017,7 +1017,7 @@ if (t && t.size) return _rpTakeSize(t.size);
 if (t && t.stud) return _rpTakeStud(t.stud);
 if (t && t.ceil) return _rpTakeCeil(t.ceil);
 if (t && t.f === 'rail') return _rpTakeRail(t.el, t.v);
-if (t && t.f && t.f.startsWith('stairs:')) return _rpTakeStairs(t.el, t.f.slice(7), t.v);
+if (t && t.f && t.f.startsWith('stairs:')) return _rpTakeStairs(t.el, t.f.slice(7), t.v, t.again);
 if (!z) return true;
 if (t.f === 'label' && z.kind === 'custom' && !t.v.trim()) t.v = 'Frei halten';      // emptied: the word of its tile, not the one of the full app
 const text = t.el.type === 'text', stood = t.el.defaultValue, was = { x: z.x, y: z.y, width: z.width, height: z.height, clearanceCm: z.clearanceCm }, before = JSON.stringify(z);
@@ -1196,6 +1196,7 @@ _rpPut(id);
 }
 if (shown) WandRoomPage.toTop('ein'); else WandRoomPage._more();
 if (window.WandBlatt && WandBlatt.named) WandBlatt.named();
+if (window.WandRoomTilt && WandRoomTilt.page) WandRoomTilt.page();
 if (other || WandRoomPage.seeking() !== _rpLined) render();                  // the line of the studs comes and goes with their page
 };
 function _rpWhose() {
@@ -1389,7 +1390,9 @@ WandRoomPage.unchoose(); WandRoomPage.back = null; WandRoomPage.front = false;
 cancelZoneDrag();
 if (window.WandFocus && WandFocus.on) WandFocus.stop();
 WandRoomPage.on = false; WandRoomPage.mark = null;     // first, so whoever asks finds the room closed
+if (window.WandRoomTilt && WandRoomTilt.leaving) WandRoomTilt.leaving();
 delete document.body.dataset.room; delete document.body.dataset.tint; delete document.body.dataset.rpLook; delete document.body.dataset.above;
+if (WandRoomUI.drawing()) { _rpAbove(); if (window.WandRoomTilt && WandRoomTilt.stop && !WandRoomTilt.on) WandRoomTilt.stop(); }                                       // the room from above goes back to the wall, also into "Gestalten"
 for (const e of document.querySelectorAll('#room-page :is(.rp-tools, .rp-scroll)')) { e.textContent = ''; e._html = e._of = null; }
 setEditMode('frames');                                                     // what was chosen in the room is not chosen on the wall
 _rpChosen = _rpPicked = _rpSeek = WandRoomPage.page = null; WandRoomPage.part = 'mass'; WandRoomPage.own = false; WandRoomPage.tones = 'farben'; WandRoomPage.all = WandRoomPage.wide = false; WandRoomPage.sub = 'wand';
@@ -1466,7 +1469,7 @@ else if (at('[data-part-go]')) {                                          // to 
 WandRoomPage.showPart(at('[data-part-go]').dataset.partGo);
 _rpEl('room-pane-ein').querySelector(WandRoomPage.part === 'rule' ? '#rp-rule-name' : '[data-part-go="rule"]')?.focus({ preventScroll: true });
 }
-else if (set && WandRoomPage.stairsOn()) { if (set.getAttribute('aria-pressed') === 'true') return; WandRoomPage.take(); WandStairs.change(set.dataset.builtSet.slice(7), set.dataset.v === 'yes'); }
+else if (set && WandRoomPage.stairsOn()) { if (set.getAttribute('aria-pressed') === 'true') return; if (!_rpTakeAll()) return; const k = set.dataset.builtSet.slice(7), v = set.dataset.v; if (k === 'confirm') WandStairs.confirm(v.split(',')); else if (k === 'beside') WandStairs.beside(v === 'yes'); else WandStairs.change(k, v === 'yes'); }
 else if (set && z) { if (set.getAttribute('aria-pressed') === 'true') return; WandRoomPage.take(); if (updateZoneField(z.id, set.dataset.builtSet, set.dataset.v)) _commitZones(); }      // the chosen one again changes nothing
 else if (at('[data-stud-page]')) WandRoomPage.showPage(at('[data-stud-page]').dataset.studPage);
 else if (at('[data-seek-set], [data-seek-none]')) { const said = _rpSaid || _rpSeekSays(); _rpSaid = null; if (at('[data-seek-set]')) _rpSeekSet(said); else _rpSeekNone(said); }
@@ -1570,7 +1573,7 @@ if ('defaultValue' in e.target && (e.target.value !== e.target.defaultValue || e
 _rpBar(WandRoomPage.tab).focus({ preventScroll: true });
 if (document.activeElement === e.target) { WandBlatt.toPage(); if (document.activeElement === e.target) e.target.blur(); }      // phone and tablet: the title stands in the head of the page, not in here. The field is left with the first press, else no other one ever comes further
 } else if (state.zoneDrag) cancelZoneDrag();
-else if (WandRoomPage.part === 'rule' && !WandRoomPage.column()) { WandRoomPage.showPart('mass'); _rpEl('room-pane-ein').querySelector('[data-part-go="rule"]')?.focus({ preventScroll: true }); }
+else if (WandRoomPage.part === 'rule' && !WandRoomPage.column() && _rpEl('room-pane-ein').querySelector('[data-part-go="rule"]')) { WandRoomPage.showPart('mass'); _rpEl('room-pane-ein').querySelector('[data-part-go="rule"]')?.focus({ preventScroll: true }); }
 else if (WandRoomPage.picked() && WandBlatt.level() === 'page') WandBlatt.back();
 else if (WandRoomPage.guest()) { _rpUnpick(); _rpEl('btn-step-design').focus({ preventScroll: true }); }
 else if (WandRoomPage.picked()) { _rpUnpick(); (_rpEl('room-tab-ein').checkVisibility() ? _rpEl('room-tab-ein') : _rpEl('btn-step-room')).focus({ preventScroll: true }); }

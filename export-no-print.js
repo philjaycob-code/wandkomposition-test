@@ -116,7 +116,7 @@ ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
 ${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td><td>${len(c.horzMm)}</td><td>${len(c.vertMm)}</td><td>${len(c.distanceMm)}</td></tr>`).join('\n')}
 </tbody></table>` : ''}
 <h3>Vor dem Bohren</h3>
-<p>${WandExport.DRILL_DISCLAIMER.map(_esc).join(' ')}</p>
+<p>${[...WandExport.DRILL_DISCLAIMER.slice(0, 2), WandExport.madeText(model), ...WandExport.DRILL_DISCLAIMER.slice(2)].filter(Boolean).map(_esc).join(' ')}</p>
 </div>`;
 };
 WandExport.renderNoPrintGuidePdf = async function (model, options = {}) {

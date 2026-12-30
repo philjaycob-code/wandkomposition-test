@@ -28,7 +28,7 @@ F.forEach(f => moves.add(f.id));
 for (const f of i.frames) if (!moves.has(f.id)) need(f.x + f.width, pic(f));
 }
 for (const z of WandZones.list(d)) if (z.kind !== 'no-drill') need(z.x + z.width, { kind: z.kind === 'furniture' ? 'furniture' : z.kind, name: z.label || '', id: z.id, idea: null });
-if (d.wall.type === 'staircase' && d.wall.staircase) need(Math.max(d.wall.staircase.startXcm || 0, d.wall.staircase.endXcm || 0), { kind: 'stairs', name: 'Treppe', id: null, idea: null });
+if (d.wall.type === 'staircase' && d.wall.staircase) need(Math.min(d.wall.staircase.startXcm || 0, d.wall.staircase.endXcm || 0) + WandStairs.SEEN_CM, { kind: 'stairs', name: 'Treppe', id: null, idea: null });
 return { min: Math.min(W, Math.round(min * 100) / 100), by };
 }
 function _wall(id) {
@@ -96,7 +96,7 @@ return [..._ideas(state).flatMap(i => i.frames.map(f => ({ id: f.id, name: name(
 }
 const KEEP = () => ['wall', 'rooms', 'walls', 'activeWallId', 'variants', 'activeVariantId', ...WandVariants.LAYOUT_KEYS, ...Object.keys(state).filter(k => /^next[A-Z]\w*Id$/.test(k))];
 const _refuse = (held, more) => ({ ok: false, held: [held], text: WandForm.say(held), ...more });
-WandForm.say = (h, typed) => (!h ? '' : h.why === 'stale' ? 'Der Raum hat sich inzwischen geändert.' : h.why === 'walls' ? `Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.` : h.why === 'row' ? 'Diese Wand gehört nicht zur Reihe dieses Raums.' : WandGeo.say(h, typed));
+WandForm.say = (h, typed) => (!h ? '' : h.why === 'stale' ? 'Der Raum hat sich inzwischen geändert.' : h.why === 'walls' ? `Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.` : h.why === 'space' ? WandFlat.say(h) : h.why === 'row' ? 'Diese Wand gehört nicht zur Reihe dieses Raums.' : WandGeo.say(h, typed));
 WandForm.apply = function (r, o = {}) {
 const s = r.shape || r, said = r.said, known = s.walls.find(w => w.id != null && wallOf(w.id)), now = WandForm.read(known ? known.id : state.activeWallId);
 if (r.ok === false) return { ok: false, held: r.held || [], text: WandForm.say((r.held || [])[0], said != null) };
@@ -119,7 +119,8 @@ if (!home && s.walls.length > 1 && ((room0 && room0.row) || WandLooseForm.kind(n
 if (Math.max(1, WandWalls.list(state).length) - gone.length + fresh.length > WandWalls.MAX_WALLS) return _refuse({ why: 'walls' });
 const wallChanges = s.walls.filter(w => { const b = was.get(w.id); return b && (!same(b.len, w.len) || (b.sure !== !!w.sure && (s.walls.indexOf(w) === said || !w.sure)) || (s.walls.indexOf(w) === said && w.sure && !b.sure)); });
 const news = { ok: true, held: r.held || [], step: false, walls: [], added: [], removed: gone.map(w => w.id), moved: [], out: [], things: [], rested: [], gap: WandGeo.gap(s), gave: r.gave || 0 };
-const dock = o.from && now.walls[0].id !== HERE ? WandForm.read(now.walls[0].id, o.from) : null;      // as it lay before
+const mine = now.walls[0].id !== HERE && WandWalls.rooms(state).length > 1 ? wallOf(now.walls[0].id).roomId : null, move = o.from && s.pose ? WandLoose.from({ turn: 0, ...o.from }, { turn: 0, ...s.pose }) : { x: 0, y: 0, turn: 0 };
+const tight = mine != null && home ? WandFlatForm.tight(mine, s, move) : null; if (tight) return _refuse(tight);
 const single = s.walls.length === 1;
 if (!(single && !wallChanges.length && !gone.length)) WandRoomUI._ensure();      // a project without walls gets its first room and wall
 if (s.walls.length > 1 || gone.length || fresh.length || wallChanges.length) {
@@ -163,24 +164,13 @@ if (state.view && state.view.userAdjusted === false && !o.quiet) Object.assign(s
 }
 }
 if (o.from && WandWalls.active(state)) WandLooseForm.carry(WandWalls.rooms(state).find(q => q.id === wallOf(s.walls.find(w => w.id != null && w.id !== HERE)?.id ?? state.activeWallId).roomId), o.from, s.pose);
-if (dock) _along(dock, s);
 const step = state.history[state.historyIndex];
-if (o.step !== false) saveToHistory();
+if (o.step !== false) { if (mine != null) WandFlatForm.moving(mine, move, saveToHistory); else saveToHistory(); }      // the rooms joined to it follow in the same step
 news.step = state.history[state.historyIndex] !== step;
 news.text = WandForm.news(news);
 if (news.step && !o.quiet) refreshUI();
 return news;
 };
-function _along(before, s) {
-const me = wallOf(before.walls[0].id), room = me && WandWalls.rooms(state).find(q => q.id === me.roomId), at = room && room.place;
-if (!at || !at.toWallId) return;
-const start = q => { const i = q.walls.findIndex(w => w.id === at.wallId); return i < 0 ? null : WandGeo.points(q)[i]; }, a = start(before), b = start(s);
-if (!a || !b || Math.abs(Math.sin((a.turn - b.turn) * Math.PI / 180)) > 0.01) return;
-const t = a.turn * Math.PI / 180, by = Math.round(((b.x1 - a.x1) * Math.cos(t) + (b.y1 - a.y1) * Math.sin(t)) * 100) / 100; if (Math.abs(by) < 0.005) return;
-const f = WandFlatForm.read(); if (WandFlat.pairs(f, room.id).some(p => !p.offered && p.measuredA && p.measuredB)) return;
-const to = Math.min(f.walls[at.toWallId].len - WandFlat.COMMON_CM, Math.max(WandFlat.COMMON_CM - f.walls[at.wallId].len, (at.offset || 0) + by));
-room.place = { ...at, offset: Math.round(to * 100) / 100 };
-}
 const fixedWall = w => w.sure || !!w.hold;
 const _room = () => { const me = WandWalls.active(state); return me && WandWalls.rooms(state).find(q => q.id === me.roomId); };
 function _row(s, ids, A) {

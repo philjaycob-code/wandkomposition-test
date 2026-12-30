@@ -339,7 +339,11 @@ if (Math.abs(place.offset + p.off) > 2000) return _no(f, { why: 'edge' });
 if (p.offered) for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) Object.assign(t.doors.find(d => d.zoneId === x), { twinId: y, twinX: null });
 return _done(f, t);
 };
-F.follow = function (f, before) {
+F.follow = function (f, before, hint) {
+const r = _follow(f, before, hint, true);
+return r.stuck ? { ..._follow(f, before, hint, false), stuck: r.stuck } : r;
+};
+function _follow(f, before, hint, along) {
 const s = _copy(f), offsets = [];
 if (before) {
 const links = _links(s), old = _links(before);
@@ -370,15 +374,47 @@ if (_blocked(s, to.wallId, box, [a.zoneId, b.zoneId])) continue;
 const free = !F.doorSure(to); Object.assign(to, box); if (free) to.twinX = to.x;
 }
 }
-const apart = before ? _clear(s, before) : [];
-return _done(f, s, [], { offsets, apart });
+const keep = before && along ? _stays(s, before, hint) : null, news = { stuck: null }, apart = before ? _clear(s, before, keep, news) : [];
+return _done(f, s, [], { offsets, apart, stuck: news.stuck });
+}
+function _stays(s, before, hint) {
+const now = _links(s), old = _links(before); let was = null, keep = null;
+for (const l of now.values()) {
+const r = l.room, o = old.get(r.id), b = o && o.room; if (!o || o.place.wallId !== l.place.wallId || o.place.toWallId !== l.place.toWallId) continue;
+const form = q => JSON.stringify([q.shape.walls.map(w => [w.id, w.len]), q.shape.turns.map(t => t.deg), q.shape.closed]);
+if (form(r) === form(b) || r.shape.walls[r.shape.first].id !== b.shape.walls[b.shape.first].id) continue;
+was = was || F.lay(before);
+let to = was.find(q => q.roomId === r.id); const at = _at(s, r.id), m = hint && hint.roomId === r.id ? hint.move : null;
+if (m) { const [x, y] = _put(to, m.x, m.y); to = { x, y, turn: to.turn + m.turn }; }
+if (Math.abs((((at.turn - to.turn) % 360) + 540) % 360 - 180) > 0.05) continue;      // the wall between them was turned: this room turns in the drawing, as before
+let dx = to.x - at.x, dy = to.y - at.y;
+const e = dir(at.walls[l.own].turn), by = r2(dx * e[0] + dy * e[1]);
+if (Math.abs(by) > 0.005 && !_pairs(s, now).some(p => p.roomId === r.id && !p.offered && p.measuredA && p.measuredB)) {
+const from = l.place.offset || 0, offset = r2(Math.min(_len(s, l.place.toWallId) - F.COMMON_CM, Math.max(F.COMMON_CM - _len(s, l.place.wallId), from + by)));
+r.place = l.place = { ...l.place, offset }; dx -= e[0] * (offset - from); dy -= e[1] * (offset - from);
+}
+if (Math.hypot(dx, dy) < 0.01) continue;
+for (const q of s.rooms) if (!now.has(q.id) && !(q.place && q.place.toWallId == null && Number.isFinite(q.place.x))) { const p = was.find(w => w.roomId === q.id); if (p) q.place = _spot(p); }      // those nobody placed would be drawn beside it anew
+let root = l.host; while (now.has(root.id)) root = now.get(root.id).host;
+root.place = _spot({ turn: 0, ...root.place, x: root.place.x + dx, y: root.place.y + dy });
+keep = new Set([...(keep || []), ..._group(s, root.id)]);
+}
+return keep;
+}
+F.shaped = function (f, roomId, shape, move) {
+const s = _start(f), r = _room(s, roomId), walls = shape.walls.map((w, i) => ({ ...w, id: w.id == null ? `+${i}` : w.id }));
+r.shape = { ...shape, walls, pose: { x: 0, y: 0, turn: 0 } };
+for (const w of walls) s.walls[w.id] = { ...(s.walls[w.id] || { roomId, wall: null }), len: w.len };
+if (r.place.toWallId == null) { const [x, y] = _put(r.place, move.x, move.y); r.place = _spot({ x, y, turn: (r.place.turn || 0) + move.turn }); }
+return s;
 };
-function _clear(s, before) {
+function _clear(s, before, keep, news = {}) {
 const old = new Set(_pairsOver(F.lay(before))), fresh = (t, ids) => _pairsOver(F.lay(t), ids).filter(p => !old.has(p)), moved = [];
 const changed = id => { const a = _room(before, id), b = _room(s, id); return !a || JSON.stringify(a.shape) !== JSON.stringify(b.shape); };
 for (let n = 0; n < s.rooms.length * 2; n++) {
-const hit = fresh(s)[0]; if (!hit) break;
-const pair = hit.split('|'), may = pair.filter((id, i) => !_group(s, id).includes(pair[1 - i])), id = may.find(q => !changed(q) && !moved.includes(q)) || may.find(q => !changed(q)) || may[1] || may[0];
+const all = fresh(s), hit = all[0]; if (!hit) break;
+const both = keep && all.map(p => p.split('|')).find(p => p.every(q => keep.has(q))); if (both) { const q = both.find(id => !changed(id)) || both[0]; news.stuck = { why: 'space', room: q, name: (_room(s, q) || {}).name || '' }; break; }
+const pair = hit.split('|'), may = pair.filter((id, i) => !(keep && keep.has(id)) && !_group(s, id).includes(pair[1 - i])), id = may.find(q => !changed(q) && !moved.includes(q)) || may.find(q => !changed(q)) || may[1] || may[0];
 if (!id) break;
 const ids = new Set(_group(s, id)), l = _at(s, id), to = (d, cm) => _placed(s, id, _spot({ x: l.x + d[0] * cm, y: l.y + d[1] * cm, turn: l.turn })), free = (d, cm) => !fresh(to(d, cm), ids).length;
 let best = null;
@@ -386,6 +422,7 @@ for (let cm = 10; cm <= 800 && !best; cm += 10) { const d = [[1, 0], [0, 1], [-1
 s.rooms = (best || _besides(s, id, l)).rooms;
 if (!moved.includes(id)) moved.push(id);
 }
+if (keep && !news.stuck) { const p = fresh(s)[0]; if (p) { const q = p.split('|').find(id => !keep.has(id)); news.stuck = { why: 'space', room: q, name: (_room(s, q) || {}).name || '' }; } }
 return moved;
 }
 const _THERE = { door: 'ist dort schon eine Tür', window: 'ist dort das Fenster', outlet: 'ist dort die Steckdose', switch: 'ist dort der Schalter', niche: 'ist dort die Nische' };

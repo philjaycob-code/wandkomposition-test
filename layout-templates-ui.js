@@ -20,14 +20,15 @@ const x1 = Math.max(m, Math.min(sc.startXcm, sc.endXcm)), x2 = Math.min(W - m, M
 const lowLeft = getStaircaseYAtX(x1) >= getStaircaseYAtX(x2);              // where the stair begins
 const lay = (w, run) => {
 const h = Math.round(w * 1.25), from = lowLeft ? x1 : x2 - run, start = from + (run - (n * w + (n - 1) * gap)) / 2;
-let f = Array.from({ length: n }, (_, i) => { const x = Math.round(start + i * (w + gap)); return { x, y: Math.round(getStaircaseYAtX(x + w / 2) - WandStairs.CENTRE_CM - h / 2), width: w, height: h }; });
+let f = Array.from({ length: n }, (_, i) => { const x = Math.round(start + i * (w + gap)); return { x, y: Math.round(WandStairs.ruleY(state.wall, x + w / 2) - WandStairs.CENTRE_CM - h / 2), width: w, height: h }; });
 f = f.map(q => ({ ...q, y: q.y + Math.min(0, Math.floor(getDeltaToMoveFrameToStaircaseSafetyLine(q))) }));      // only ever up
 if (level) { const top = Math.min(...f.map(q => q.y)); f = f.map(q => ({ ...q, y: top })); }
 return f;
 };
+const roof = window.WandShape && WandShape.slope(state.wall) ? WandShape.both() : null, fits = q => q.y >= m && (!roof || q.y >= WandShape.needY(q, roof) - 1e-6);      // under a sloped ceiling as well
 let frames = null;
 for (let w = 50; w >= 20 && !frames; w -= 5)                                // the largest size that fits; the stair from its foot
-for (let run = x2 - x1; run >= n * w + (n - 1) * gap; run -= 5) { const f = lay(Math.min(w, Math.floor((run - (n - 1) * gap) / n)), run); if (f.every(q => q.y >= m)) { frames = f; break; } }
+for (let run = x2 - x1; run >= n * w + (n - 1) * gap; run -= 5) { const f = lay(Math.min(w, Math.floor((run - (n - 1) * gap) / n)), run); if (f.every(fits)) { frames = f; break; } }
 if (!frames) return null;
 const x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y)), notes = [];
 const zones = WandZones.list(state), hit = WandZones.findIssues({ zones, frames: frames.map((q, i) => ({ id: String(i), name: '', ...q, drillPoints: [] })), wall: state.wall }, 0.05).frameHits[0];
@@ -36,10 +37,10 @@ return { template: { id: `stairs-${n}`, name: 'Die Treppe hinauf', short: 'Trepp
 placed: { x, y, w: Math.max(...frames.map(f => f.x + f.width)) - x, h: Math.max(...frames.map(f => f.y + f.height)) - y, fits: !notes.length, notes, frames } };
 }
 function _wtStairsThumb(p) {
-const ep = getStaircaseLineEndpoints(), fr = p.placed.frames, W = 168, H = 104, pad = 6;
-const x0 = Math.min(ep.x1, ep.x2, p.placed.x), x1 = Math.max(ep.x1, ep.x2, p.placed.x + p.placed.w), y0 = Math.min(p.placed.y, ep.y1, ep.y2), y1 = Math.max(ep.y1, ep.y2);
+const seen = WandStairs.visible(state.wall), line = seen ? seen.line : [], xs = line.flat().map(q => q[0]), ys = line.flat().map(q => q[1]), fr = p.placed.frames, W = 168, H = 104, pad = 6;      // only what of it is in front of the wall
+const x0 = Math.min(...xs, p.placed.x), x1 = Math.max(...xs, p.placed.x + p.placed.w), y0 = Math.min(p.placed.y, ...ys), y1 = Math.max(...ys, p.placed.y + p.placed.h);
 const s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), X = v => (W - (x1 - x0) * s) / 2 + (v - x0) * s, Y = v => (H - (y1 - y0) * s) / 2 + (v - y0) * s;
-return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="tpl-stair" d="M${X(ep.x1).toFixed(1)} ${Y(ep.y1).toFixed(1)}L${X(ep.x2).toFixed(1)} ${Y(ep.y2).toFixed(1)}"/>` +
+return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="tpl-stair" d="${WandStairs.path(line, ([x, y]) => [X(x).toFixed(1), Y(y).toFixed(1)])}"/>` +
 fr.map(f => `<rect x="${X(f.x).toFixed(1)}" y="${Y(f.y).toFixed(1)}" width="${(f.width * s).toFixed(1)}" height="${(f.height * s).toFixed(1)}"/>`).join('') + '</svg>';
 }
 function _wtFmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }

@@ -33,7 +33,7 @@ let out = blue ? `<rect class="rp-board" width="${u.width}" height="${u.height}"
 const order = ['outlet', 'switch', 'window', 'door', 'furniture'];
 if (blue) out += WandRoomPage.order(WandZones.list(d)).map(z => WandRoomPage.thingSvg(z, z.x, z.y, z.width, z.height)).join('');
 else for (const z of WandZones.list(d).filter(z => order.includes(z.kind)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
-out += home ? WandFurniture.frontSvg(z, z.x, z.y, z.width, z.height)
+out += home ? WandFurniture.frontSvg(z, z.x, z.y, z.width, z.height, WandHome.wallFill(d))
 : `<rect x="${_ruNum(z.x)}" y="${_ruNum(z.y)}" width="${_ruNum(z.width)}" height="${_ruNum(z.height)}" fill="#e4ddd1" stroke="#cfc5b5" stroke-width="0.6"/>`;
 }
 if (blue) out += '<g class="rp-faint">';
@@ -90,11 +90,11 @@ for (const d of c.drill) { const a = toSvg(d.x, d.y); out += `<circle class="roo
 }
 const drop = WandRoomUI._drop;
 if (drop && state.drag) {
-const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y + drop.y), f = getFrame(state.drag.frameId), text = `Loslassen: an Wand ${u.letter} platzieren`;
+const u = flat.find(q => q.wallId === drop.wallId), p = toSvg(u.x + drop.x, u.y + drop.y), f = getFrame(state.drag.frameId), text = `Loslassen: an Wand ${u.letter} platzieren`, half = text.length * 3.7 + 10, mid = p.x + f.width * k / 2, cx = _ruHome() ? Math.max(half + 4, Math.min(document.getElementById('svg-wrapper').clientWidth - half - 4, mid)) : mid;      // whole on the screen
 out += `<g class="room-drop" pointer-events="none"><rect x="${_ruNum(p.x)}" y="${_ruNum(p.y)}" width="${_ruNum(f.width * k)}" height="${_ruNum(f.height * k)}"/>
-      <rect class="room-drop-chip" x="${_ruNum(p.x + f.width * k / 2 - text.length * 3.7 - 10)}" y="${_ruNum(p.y - 34)}" width="${_ruNum(text.length * 7.4 + 20)}" height="26" rx="13"/><text x="${_ruNum(p.x + f.width * k / 2)}" y="${_ruNum(p.y - 16.5)}" text-anchor="middle">${text}</text></g>`;
+      <rect class="room-drop-chip" x="${_ruNum(cx - half)}" y="${_ruNum(p.y - 34)}" width="${_ruNum(text.length * 7.4 + 20)}" height="26" rx="13"/><text x="${_ruNum(cx)}" y="${_ruNum(p.y - 16.5)}" text-anchor="middle">${text}</text></g>`;
 }
-return out + (window.WandHome && WandHome.on() ? WandRoomUI.strips() : _ruPlus(flat, k, W, H));
+return out + (window.WandHome && WandHome.on() ? WandRoomUI.strips() + (window.WandEcke ? WandEcke.svg() : '') : _ruPlus(flat, k, W, H));
 };
 function _ruSeams(flat, k) {
 const page = window.WandRoomPage, still = !!state.drag || !!(page && page.thing && page.thing()) || !!(page && page.seeking && page.seeking()) || !!(window.WandSelect && WandSelect.on);
@@ -302,6 +302,7 @@ for (const u of flat || []) {
 if (u.open) continue;
 for (const f of WandRoom.stateOf(state, u.wallId).frames) out.push(u.y + f.y, u.y + f.y + f.height / 2, u.y + f.y + f.height);
 }
+if (window.WandEcke) out.push(...WandEcke.heights().filter(h => h.line).map(h => h.y));      // the lines of the room (home-ecke.js)
 return out;
 };
 WandRoomUI.spanPx = function () {
@@ -311,9 +312,9 @@ return flat ? [toSvg(flat[0].x, 0).x, toSvg(flat[flat.length - 1].x + flat[flat.
 };
 WandRoomUI.dragAt = function (pt, f) {
 WandRoomUI._drop = null;
-const d = state.drag, flat = WandRoomUI.flat();
+const d = state.drag, flat = WandRoomUI.flat(), p = WandRoomUI._at = toWall(pt.x, pt.y);
 if (!flat || !d || !d.active || d.others.length || f.locked) return;
-const p = toWall(pt.x, pt.y), near = WandRoom.neighbours(state, state.activeWallId);
+const near = WandRoom.neighbours(state, state.activeWallId);
 const side = p.x < 0 ? 'left' : p.x > state.wall.width ? 'right' : null, n = side && near[side];
 const u = n && flat.find(q => q.wallId === n.wallId && (side === 'left' ? q.x < 0 : q.x > 0));
 if (!u) return;
@@ -331,11 +332,11 @@ WandRoomUI.moveAcross(id, t.wallId, t.x, t.y, true);
 return true;
 };
 WandRoomUI.moveAcross = function (frameId, toWallId, x, y, dropped = false) {
-const f = getFrame(frameId), row = WandRoom.row(state, state.activeWallId);
+const f = getFrame(frameId), row = WandRoom.chain(state, state.activeWallId);      // a loose part has corners, too
 if (!f || f.locked || !row || !row.wallIds.includes(toWallId) || toWallId === state.activeWallId) return false;
 const flat = WandRoomUI.flat(), u = flat.find(q => q.wallId === toWallId), k = state.view.pxPerCm * state.view.zoom;
 const ids = new Set([f.id]), rules = state.constraints.filter(c => WandRules.referencesAny(c, ids)).length;
-const hangs = WandMounting.across(f.id);
+const hangs = WandMounting.across(f.id), ties = (state.guideLocks || []).filter(l => l.frameId === f.id && l.enabled !== false).length, group = !!getGroupForFrame(f.id);
 state.frames = state.frames.filter(q => q !== f);
 state.constraints = state.constraints.filter(c => !WandRules.referencesAny(c, ids));
 if (state.guideLocks) state.guideLocks = state.guideLocks.filter(l => l.frameId !== f.id);
@@ -352,6 +353,7 @@ WandRoomUI._keepHistory(() => { _afterVariantSwap(); applyAndCommit([f.id], true
 if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView());
 refreshUI();
 if (window.WandFull && WandFull.on()) { WandFull.arrive(); bringIntoView([f], !dropped); }
+if (_ruHome() && window.WandEcke) { _ruSaid([WandEcke.moved(f, WandRoom.letter(state, toWallId), rules + ties, group), told].filter(Boolean).join(' ')); return true; }
 showRuleToast(`${WandChecks.called(f)} ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
 return true;
 };
@@ -385,6 +387,7 @@ if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;
 refreshUI();
 const now = WandRoomUI.cornerGaps(wallId);
 if (!held.length && said) return sayHeld({ ...said, text: [said.text, ...over].join(' ') }), true;
+if (_ruHome() && !held.length && Math.abs(now.left.gap - now.right.gap) < 0.05) { _ruSaid([`Beide Bilder sind jetzt ${WandReady.widthSure(WandRoom.stateOf(state, wallId)) ? '' : 'etwa '}${WandUnits.screenLength(cm)} von der Ecke.`, ...over].join(' ')); return true; }
 showRuleToast([held.length ? `„${held[0]}“ ist gesperrt oder hat dort keinen Platz und bleibt, wo es ist.`
 : Math.abs(now.left.gap - now.right.gap) < 0.05 ? `Beide Bilder sind jetzt ${WandUnits.formatLength(cm, 1)} von der Ecke.` : 'Eine Regel hält eines der Bilder: Die Abstände sind nicht ganz gleich.', ...over].join(' '));
 return true;

@@ -119,7 +119,7 @@ function _waStairs(L, g) {
 const sc = state.wall.staircase, a = Math.min(sc.startXcm, sc.endXcm), b = Math.max(sc.startXcm, sc.endXcm);
 let x = (Math.max(a, 0) + Math.min(b, _waW())) / 2 - _waSum(L, 'w', g) / 2;
 return L.map(f => {
-const q = { ...f, x, y: getStaircaseYAtX(x + f.w / 2) - WandStairs.CENTRE_CM - f.h / 2 };
+const q = { ...f, x, y: WandStairs.ruleY(state.wall, x + f.w / 2) - WandStairs.CENTRE_CM - f.h / 2 };
 q.y += Math.min(0, getDeltaToMoveFrameToStaircaseSafetyLine({ ...getFrame(f.id), x: q.x, y: q.y }));
 x += f.w + g;
 return q;

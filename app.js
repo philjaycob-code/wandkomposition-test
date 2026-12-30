@@ -1068,7 +1068,7 @@ let lo = Math.max(yLo, -most), hi = Math.min(yHi, most);
 for (const f of slope || stairs ? moved : []) {
 const x = f.x + dx;
 if (slope) lo = Math.max(lo, WandShape.needY({ ...f, x }, state.wall, air) - f.y);
-if (stairs) for (const p of [x, x + f.width / 2, x + f.width]) if (isXWithinStaircaseSegment(p)) hi = Math.min(hi, getYOnStaircaseSafetyLine(p) - f.height - f.y);
+if (stairs) hi = Math.min(hi, WandShape.room({ ...f, x }).hi - f.y);      // over the stairs their highest place under it counts
 }
 return [lo, hi];
 };
@@ -2066,6 +2066,7 @@ if (window.renderDatumsSvg) html += renderDatumsSvg();
 if (window.renderRailSvg) html += renderRailSvg();
 if (window.WandRoomPage) html += WandRoomPage.stairsSvg();        // "Dein Raum": the stairs can be chosen (they are drawn above)
 if (window.renderGuideSvg) html += renderGuideSvg();
+if (window.WandEcke) html += WandEcke.lines();                     // those of the whole room (home-ecke.js)
 const calm = !!window.WandHome && WandHome.calm();
 if (state.showConstraintLines && !calm) html += renderConstraintLines();
 const dragIds = (state.drag && state.drag.active)

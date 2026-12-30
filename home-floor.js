@@ -88,7 +88,7 @@ document.documentElement.style.setProperty('--room-mid', to.width == null ? '0px
 const put = (l, w, h) => { stage.style.left = l ? px(l) : ''; stage.style.width = px(w); stage.style.height = px(h); };
 const rest = () => { stage.classList.remove('is-moving'); if (at === FULL) stage._clear = null; put(at.left, at.width, at.height); };
 stage.classList.remove('is-moving'); clearTimeout(P._rest);
-if (!shown || from.every((v, i) => v === end[i]) || !WandFeel.gliding()) { rest(); return; }      // the view itself follows the size of the stage (wall3d.js)
+if (!shown || (Wand3D.view && Wand3D.view._way && Wand3D.view._way.back) || from.every((v, i) => v === end[i]) || !WandFeel.gliding()) { rest(); return; }      // the view itself follows the size of the stage (wall3d.js)
 put(...from); void stage.offsetHeight;
 stage.classList.add('is-moving'); put(...end);
 P._rest = setTimeout(rest, 300);

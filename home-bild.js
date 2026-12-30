@@ -62,7 +62,7 @@ lend(card.querySelector('[data-sec="mitte"] .hc-figures'), l);
 mid = slot('<div class="bi-wahl is-rows" style="--n:2" role="group" aria-label="In die Mitte"></div>', l);
 lend(byId('hc-eye'), mid); lend(byId('hc-middle'), mid);
 slot('<div id="bi-hold"></div>', l);
-lend(byId('hc-stand'), l); lend(byId('hc-across'), l); lend(byId('hc-ties'), l);
+lend(byId('hc-stand'), l); if (byId('hc-corner')) lend(byId('hc-corner'), l); lend(byId('hc-across'), l); lend(byId('hc-ties'), l);
 const strip = slot(`<div id="bi-own">${head('Deine Bilder')}<div class="bi-strip"></div></div>`, o);
 byId('hc-pool').querySelector('span').textContent = 'Alle';
 lend(byId('hc-pool'), strip.querySelector('h3'));

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/three/controls/OrbitControls.js';
+import { Evening } from './wall3d-evening.js';
 export const THREE_REVISION = THREE.REVISION;
+const FAR_OFF = 60000;             // cm: from here the wall and what stands on it look flat, as drawn (job 85). Not further: the graphics card counts in 0.004 cm there
 const FRAME_Z_GAP = 0.15;          // frames stand a hair off the wall (bumpers)
 export const START_AZIMUTH = 0.21;  // ≈ 12° to the right of straight-on
 const _LOOK_Z = new THREE.Vector3(0, 0, 1), _LOOK_X = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
@@ -155,7 +157,7 @@ this.renderer.domElement.className = 'wall3d-canvas';
 this.renderer.domElement.setAttribute('aria-label', '3D-Ansicht der Wand');
 container.appendChild(this.renderer.domElement);
 this.scene = new THREE.Scene();
-this.scene.background = new THREE.Color('#dcdad5');
+this.scene.background = this._ground = new THREE.Color('#dcdad5');      // home-tone.js dyes it; on the way to the flat wall another colour stands in for it
 const pmrem = new THREE.PMREMGenerator(this.renderer), around = daylightRoom();
 this.scene.environment = pmrem.fromScene(around, 0.03).texture;
 this.scene.environmentIntensity = 0.62;
@@ -188,6 +190,7 @@ this._oak = new THREE.TextureLoader().load('textures/oak.jpg', t => { this._oakR
 this._oak.colorSpace = THREE.SRGBColorSpace;
 this._oak.wrapS = this._oak.wrapT = THREE.RepeatWrapping;
 this._oak.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+this.evening = new Evening(this);   // day and evening (job 113)
 this._floor = null;                 // { kind, color } of the room (floor.js), null: the oak
 this._floors = new Map();           // its pictures, made in floor-look.js: this one and the one before
 this.room = new THREE.Group();      // wall, floor — rebuilt when the wall changes
@@ -209,7 +212,9 @@ const w = this.container.clientWidth, h = this.container.clientHeight;
 if (w < 2 || h < 2) return;
 this.renderer.setSize(w, h, false);
 this._leave(this._left);
-if (this._model && !this._userMoved && !this._look) this.resetView();
+const way = this._way;
+if (this._model && !this._userMoved && !this._look && !(way && way.back)) this.resetView();
+if (way) { way.key = ''; this._wayPlace(); }              // on the way back what is seen stays where it is on the screen
 this.renderOnce();
 }
 _leave(share) {
@@ -231,18 +236,19 @@ if (this._running) return;
 this._running = true;
 this.controls.addEventListener('start', this._onUser = () => { this._userMoved = true; if (this._glide) { this.camera.fov = this._glide.fov; this.camera.updateProjectionMatrix(); this._glide = null; } });
 this._dirty = true;
-requestAnimationFrame(this._frame);
+this._asked = requestAnimationFrame(this._frame);
 }
 stop() {
 this._running = false;
+cancelAnimationFrame(this._asked);
 if (this._onUser) this.controls.removeEventListener('start', this._onUser);
 }
 _frame() {
 if (!this._running) return;
-const moved = this._look ? false : this._glide ? this._glideStep() : this.controls.update();
-if (moved && !this._glide) this._keepInRoom();
-if (moved || this._dirty) this.renderOnce();
-requestAnimationFrame(this._frame);
+const moved = this._look ? false : this._way ? this._wayStep() : this._glide ? this._glideStep() : this.controls.update();
+if (moved && !this._glide && !this._way) this._keepInRoom();
+if (this.evening.step() || moved || this._dirty) this.renderOnce();
+if (this._running) this._asked = requestAnimationFrame(this._frame);      // the end of the way back stops the view
 }
 dressed() { return this.floored() && [...this._textures.values()].every(t => t.userData.there); }
 floored() {
@@ -260,12 +266,17 @@ if (g.name !== 'neighbour' && g.name !== 'neighbour-content') continue;
 const show = (at.x - g.position.x) * Math.sin(g.rotation.y) + (at.z - g.position.z) * Math.cos(g.rotation.y) > 1;
 if (show !== g.visible) { g.visible = show; this.renderer.shadowMap.needsUpdate = true; }
 }
+this.evening.before();
 this.renderer.render(this.scene, this.camera);
 this.stats.renders++;
-if (this.onRender) this.onRender();
+if (this.onRender && !this._way) this.onRender();
 }
 resetView() {
 if (!this._model) return;
+this._start();
+if (this._way) { this._way.room = this._seen(); this._way.key = ''; }
+}
+_start() {
 this._leave(0); this._fit();
 if (!this._covered()) return;
 let lo = 0, hi = 1;                                      // as little as is needed: it grows with the page that opens, nothing jumps
@@ -302,33 +313,38 @@ this._home = { position: this.camera.position.clone(), target: this.controls.tar
 }
 _buildStairs(s, wallH = Infinity) {
 const g = new THREE.Group(); g.name = 'staircase';
-const low = s.y1 <= s.y2 ? { x: s.x1, y: s.y1 } : { x: s.x2, y: s.y2 }, high = low.x === s.x1 ? { x: s.x2, y: s.y2 } : { x: s.x1, y: s.y1 };
-const n = Math.max(2, s.steps || 10), sx = Math.sign(high.x - low.x) || 1, run = Math.abs(high.x - low.x) / n, rise = (high.y - low.y) / n, depth = 95;
-const wood = mat('#b9a58c', { roughness: 0.7 }), edge = mat('#a3906f', { roughness: 0.65 });
-for (let i = 0; i < n; i++) {
-const top = low.y + (i + 1) * rise, x = low.x + sx * (i + 0.5) * run;
+const depth = 95, wood = mat('#b9a58c', { roughness: 0.7 }), edge = mat('#a3906f', { roughness: 0.65 });
+for (const b of s.blocks) {
+const run = b.x2 - b.x1, top = b.top, x = (b.x1 + b.x2) / 2;
 const step = new THREE.Mesh(new THREE.BoxGeometry(run, top, depth), wood);
 step.position.set(x, top / 2, depth / 2); step.castShadow = true; step.receiveShadow = true; step.name = 'step'; g.add(step);
 const nose = new THREE.Mesh(new THREE.BoxGeometry(run, 1.2, depth), edge);          // the tread's edge reads as a step
 nose.position.set(x, top - 0.6, depth / 2 + 0.2); nose.name = 'tread'; g.add(nose);
 }
-if (s.handrail) {
-const ya = low.y + s.handrail, yb0 = high.y + s.handrail, t = yb0 > wallH - 2 ? (wallH - 2 - ya) / (yb0 - ya) : 1;
-const a = new THREE.Vector3(low.x, ya, 5), b = new THREE.Vector3(low.x + (high.x - low.x) * t, ya + (yb0 - ya) * t, 5), len = a.distanceTo(b);
-const rail = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, len, 16), mat('#5f5446', { roughness: 0.4 }));
+const steel = s.rail.length ? mat('#5f5446', { roughness: 0.4 }) : null, tin = s.rail.length ? mat('#8d9096', { roughness: 0.35, metalness: 0.7 }) : null;
+for (const part of s.rail) {
+const p = part.map(([x, y]) => new THREE.Vector3(x, Math.min(y, wallH - 2), 5));
+for (let i = 1; i < p.length; i++) {
+const a = p[i - 1], b = p[i], len = a.distanceTo(b);
+if (len < 0.1) continue;
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, len, 16), steel);
 rail.position.copy(a).add(b).multiplyScalar(0.5);
 rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
 rail.castShadow = true; rail.name = 'handrail'; g.add(rail);
-for (const t of [0.1, 0.5, 0.9]) {                                                   // brackets to the wall
-const p = a.clone().lerp(b, t), br = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 5), mat('#8d9096', { roughness: 0.35, metalness: 0.7 }));
-br.position.set(p.x, p.y - 2, 2.5); br.name = 'bracket'; g.add(br);
+if (i < p.length - 1) { const knee = new THREE.Mesh(new THREE.SphereGeometry(2, 16, 12), steel); knee.position.copy(b); knee.castShadow = true; g.add(knee); }      // where it bends
+}
+const from = p[0].x, to = p[p.length - 1].x;
+for (const t of to - from > 40 ? [0.1, 0.5, 0.9] : []) {                             // brackets to the wall
+const x = from + (to - from) * t, i = Math.max(1, p.findIndex(q => q.x >= x)), a = p[i - 1], b = p[i], y = a.y + (b.y - a.y) * (x - a.x) / Math.max(0.01, b.x - a.x);
+const br = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 5), tin);
+br.position.set(x, y - 2, 2.5); br.name = 'bracket'; g.add(br);
 }
 }
 return g;
 }
 isHome() {
 const h = this._home;
-return !h || (h.position.distanceTo(this.camera.position) < 3 && h.target.distanceTo(this.controls.target) < 3);
+return !h || !!this._way || (h.position.distanceTo(this.camera.position) < 3 && h.target.distanceTo(this.controls.target) < 3);
 }
 goHome(box, glide) {
 const from = { position: this.camera.position.clone(), target: this.controls.target.clone(), fov: this.camera.fov, left: this._left || 0 };
@@ -348,6 +364,80 @@ this.camera.lookAt(this.controls.target);
 if (t >= 1) { this._glide = null; this.controls.update(); }
 return true;
 }
+_seen() {
+const c = this.camera, t = this.controls.target, r = this.container.getBoundingClientRect(), v = c.view, h = v ? v.fullHeight : r.height;
+const off = c.position.clone().sub(t), d = off.length();
+return { x: r.left + r.width / 2, y: r.top + (v ? -v.offsetY : 0) + h / 2, k: h / (2 * Math.tan(THREE.MathUtils.degToRad(c.fov) / 2) * d), side: Math.atan2(off.x, off.z), up: Math.asin(off.y / d), near: 1 / d,
+camera: { position: c.position.clone(), target: t.clone(), fov: c.fov, left: this._left || 0 } };
+}
+wayFrom(at, flat, ground) {
+this._glide = null;
+this.controls._sphericalDelta.set(0, 0, 0); this.controls._panOffset.set(0, 0, 0);
+this.controls.enabled = false;
+this._way = { flat, at, to: at, back: at === 1, room: this._seen(), ground: new THREE.Color(ground), run: null, key: '' };
+this.scene.background = this._ground.clone();
+this._wayPlace();
+}
+wayTo(to, done) {
+const w = this._way, T = window.WandFeel.ms('glide'), now = performance.now();
+let v = 0;
+if (w.run && w.run.t0 != null) { const n = w.run.off.length - 1, i = Math.min(n - 1, Math.floor((now - w.run.t0) / T * n)); v = (w.run.off[i + 1] - w.run.off[i]) * n / T * 1000; }
+w.to = to; w.back = to === 0;
+w.run = { off: window.WandFeel.way({ k: w.at - to }, { k: v }).map(o => o.k), t0: null, T, done };
+}
+_wayPlace() {
+const w = this._way, b = w.room, f = w.flat(), H = this._model.wall.height, t = b.camera.target, u = w.at, r = this.container.getBoundingClientRect(), mix = (p, q) => p + (q - p) * u;
+const key = [f.left, f.top, f.k, u, r.left, r.top, r.width, r.height].join();
+if (key === w.key || r.width < 2 || r.height < 2) return false;
+w.key = key;
+const x = mix(f.left + t.x * f.k, b.x) - r.left, y = mix(f.top + (H - t.y) * f.k, b.y) - r.top, k = f.k * Math.pow(b.k / f.k, u), d = 1 / mix(1 / FAR_OFF, b.near), side = b.side * u, up = b.up * u, c = this.camera;
+c.position.set(t.x + Math.sin(side) * Math.cos(up) * d, t.y + Math.sin(up) * d, t.z + Math.cos(side) * Math.cos(up) * d);
+c.lookAt(t);
+const deep = 12000 * u;
+c.far = d + Math.min(6000, 120 + deep);
+c.near = Math.max(5, d - 230 - deep, Math.min(d * 0.05 * (1 - u), d - 1200));      // never nearer than it must: from far off the depths would run into each other
+c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(r.height / (2 * k * d)));
+c.setViewOffset(r.width, r.height, r.width / 2 - x, r.height / 2 - y, r.width, r.height);
+this.scene.background.lerpColors(w.ground, this._ground, u);
+this._sides(u);
+return true;
+}
+_sides(u) {
+if (this.onWay) this.onWay(u);
+const s = Math.max(0.001, u), win = this.room.getObjectByName('side-window');
+if (win) win.scale.x = s;
+for (const g of [...this.room.children, ...this.content.children]) if (g.name === 'neighbour' || g.name === 'neighbour-content') g.scale.z = s;
+}
+_wayStep() {
+const w = this._way, run = w.run;
+if (run) {
+const now = performance.now(), n = run.off.length - 1;
+if (run.t0 == null) run.t0 = now;
+const at = Math.min(n, (now - run.t0) / run.T * n), i = Math.min(n - 1, Math.floor(at));
+w.at = w.to + run.off[i] + (run.off[i + 1] - run.off[i]) * (at - i);
+if (at >= n) {
+w.at = w.to; w.run = null;
+if (w.to === 1) this._wayEnd(); else this._wayPlace();
+if (run.done) run.done();
+return true;
+}
+}
+return this._wayPlace();
+}
+_wayEnd() {
+const w = this._way;
+if (!w) return;
+const b = w.room.camera, c = this.camera;
+this._way = null;
+this.scene.background = this._ground;
+this._sides(1);
+this.controls.enabled = true;
+c.near = 5; c.far = 6000; c.fov = b.fov;
+c.position.copy(b.position); this.controls.target.copy(b.target);
+this._leave(b.left);
+this.controls.update();
+this.invalidate();
+}
 _keepInRoom() {
 const m = this._model, t = this.controls.target;
 if (!m) return;
@@ -359,7 +449,7 @@ this.camera.position.set(this.camera.position.x + x, this.camera.position.y + y,
 lookAround(on) {
 if (!on === !this._look) return;
 if (on) {
-if (this._glide) this._glide = null;
+this._glide = null; this._wayEnd();
 this._look = { enabled: this.controls.enabled, fov: this.camera.fov, base: null, ahead: null, from: null };
 this.controls.enabled = false;
 this._leave(0);
@@ -850,11 +940,13 @@ g.userData.model = z.model || 'plain';
 const w = z.width, h = z.height, d = z.depth;
 g.position.set(z.x + w / 2, H - (z.y + h), 0);
 const P = z.params || {};
-const base = new THREE.Color(z.color || '#b08a63');
+const base = new THREE.Color(z.color || '#b08a63'), s = base.getHSL({}, THREE.SRGBColorSpace);
+const deep = s.l < 0.15 && z.model !== 'tv' && document.documentElement.dataset.app === 'home';
+if (deep) base.setHSL(s.h, s.s * s.l / 0.15, 0.15, THREE.SRGBColorSpace);
 const body = mat(base, { roughness: 0.55 });
 const light = base.getHSL({}).l > 0.5;
 const accent = mat(base.clone().offsetHSL(0, 0, light ? -0.07 : 0.06), { roughness: 0.5 });
-const gap = mat(base.clone().offsetHSL(0, -0.05, light ? -0.42 : -0.12), { roughness: 0.8 });
+const gap = mat(deep ? new THREE.Color().setHSL(s.h, s.s * s.l / 0.15, 0.34, THREE.SRGBColorSpace) : base.clone().offsetHSL(0, -0.05, light ? -0.42 : -0.12), { roughness: 0.8 });
 const metal = mat('#8d9096', { roughness: 0.35, metalness: 0.7 });
 const box = (bw, bh, bd, material, x, y, zz) => {
 const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, bw), Math.max(0.1, bh), Math.max(0.1, bd)), material);
@@ -938,7 +1030,7 @@ box(w, h - sh, 2.6, body, 0, sh + (h - sh) / 2, 2.2);              // backrest, 
 } else if (model === 'sessel' || model === 'sofa') {
 const { sh, leg, arm, armUp, r, legW } = WandFurniture.sofaShape(model, P, w, h), back = Math.min(22, d * 0.3);
 const cloth = c => mat(c, { roughness: 1, bumpMap: this._fabric, bumpScale: 1.2 });
-const fabric = cloth(base), dark = cloth(base.clone().offsetHSL(0, 0, -0.04));
+const fabric = cloth(base), dark = cloth(base.clone().offsetHSL(0, 0, deep ? 0.02 : -0.04));
 const armH = Math.min(h, sh + armUp) - leg, inner = w - 2 * arm;
 soft(inner + 2, sh - leg - 11, d - 2.5, 2, dark, 0, leg + (sh - leg - 11) / 2, (d - 2.5) / 2);
 soft(inner + 2, h - leg, back * 0.62, 5, fabric, 0, leg + (h - leg) / 2, back * 0.31);      // exactly as tall as the zone
@@ -955,7 +1047,7 @@ if (leg > 0.5) legs4(leg, 6, legW, mat('#3a322b', { roughness: 0.6 }));
 const thick = Math.min(4, d * 0.6), e = Math.min(1, w / 20, h / 20);
 box(Math.min(40, w * 0.5), Math.min(30, h * 0.5), d - thick, metal, 0, h / 2, (d - thick) / 2).name = 'bracket';
 box(w, h, thick - 0.1, body, 0, h / 2, d - 0.1 - (thick - 0.1) / 2);
-box(w - 2 * e, h - 2.2 * e, 0.1, mat(base.clone().offsetHSL(0, 0, 0.02), { roughness: 0.18, metalness: 0.1 }), 0, h / 2 + 0.1 * e, d - 0.05).name = 'screen';
+box(w - 2 * e, h - 2.2 * e, 0.1, mat(new THREE.Color('#1b1b1e').offsetHSL(0, 0, 0.02), { roughness: 0.18, metalness: 0.1 }), 0, h / 2 + 0.1 * e, d - 0.05).name = 'screen';
 } else if (model === 'wandregal') {
 const b = WandFurniture.boardsOf(P, h);
 for (let i = 0; i < b.n; i++) {
@@ -990,9 +1082,9 @@ const pane = cyl(r - f, 0.4, glass, 0, h / 2, d + 0.2); pane.rotation.x = Math.P
 } else { box(w, h, d, body, 0, h / 2, d / 2); box(w - 2 * f, h - 2 * f, 0.4, glass, 0, h / 2, d + 0.2).name = 'glass'; }
 box(Math.min(20, w * 0.4), 0.6, 0.6, metal, 0, h * 0.8, 0.3).name = 'hanger';                     // behind it, on the wall
 } else if (model === 'lavabo') {
-const basin = mat('#f6f6f4', { roughness: 0.25 }), b = h * 0.6;                                 // the basin below, the tap above it
+const own = z.color && z.color !== '#f4f4f2', basin = mat(own ? base : '#f6f6f4', { roughness: 0.25 }), b = h * 0.6;                                 // the basin below, the tap above it
 box(w, b, d, basin, 0, b / 2, d / 2);
-box(w - 8, 1, d - 10, mat('#e4e6e8', { roughness: 0.3 }), 0, b - 0.4, d / 2 + 1).name = 'bowl';
+box(w - 8, 1, d - 10, own ? accent : mat('#e4e6e8', { roughness: 0.3 }), 0, b - 0.4, d / 2 + 1).name = 'bowl';
 cyl(1.2, h - b - 1.6, metal, 0, b + (h - b - 1.6) / 2, 6);
 box(1.6, 1.6, 9, metal, 0, h - 0.8, 10).name = 'tap';
 } else if (model === 'heizkoerper') {
@@ -1100,8 +1192,10 @@ this.stats.cords++;
 }
 const used = new Set([...model.frames, ...(model.row ? model.row.walls.flatMap(w => w.frames || []) : [])].filter(f => f.imageUrl).map(photoKey));
 for (const [url, tex] of this._textures) if (!used.has(url)) { tex.dispose(); this._textures.delete(url); }
+this.evening.dress();
 this.renderer.shadowMap.needsUpdate = true;
 if (!this._fitted) { this.resetView(); this._fitted = true; }
+if (this._way) { this._way.key = ''; this._wayPlace(); }
 if (wasRow !== this._isRow && window.WandTone) window.WandTone.apply();      // beside a row the ground is light in both tones (DW-3)
 this.renderOnce();
 }
@@ -1116,6 +1210,7 @@ return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height };
 }
 dispose() {
 this.stop();
+this.evening.dispose();
 this._resizeObserver.disconnect();
 this._disposeGroup(this.content);
 this._disposeGroup(this.room);

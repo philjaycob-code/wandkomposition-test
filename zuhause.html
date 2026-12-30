@@ -19,6 +19,10 @@
   <!-- The room from above (job 41): its drawing and its low page. -->
   <link rel="stylesheet" href="room-draw.css">
   <link rel="stylesheet" href="room-sheet.css">
+  <link rel="stylesheet" href="home-ecke.css">
+  <link rel="stylesheet" href="home-abend.css">
+  <!-- From the start page without a cut, where the browser can. -->
+  <script src="home-arrive.js"></script>
   <!-- pdf-lib (vendored locally for privacy) is lazy-loaded on first PDF export
        via WandExport.ensurePdfLib() in export-model.js — not loaded here. -->
   <!-- Three.js (vendored in vendor/three, r170) for the 3D view. Only resolved when
@@ -1357,6 +1361,7 @@
 <script src="magnet.js"></script>
 <script src="figure-pull.js"></script>
 <script src="smart-spacing.js"></script>
+<script src="stairs-geo.js"></script>   <!-- before staircase.js and project-storage.js: the measures of a stair, saved and drawn -->
 <script src="staircase.js"></script>
 <script src="staircase-ui.js"></script>
 <script src="distance-cluster.js"></script>
@@ -1431,11 +1436,14 @@
 <script src="home-select.js"></script>
 <script src="home-focus.js"></script>
 <script src="home-corners.js"></script>
+<script src="home-ecke.js"></script>
+<script src="home-abend.js"></script>
 <script src="home-first.js"></script>
 <script src="home-level.js"></script>
 <script src="home-ready.js"></script>
 <script src="home-warn.js"></script>
 <script src="home-moments.js"></script>
+<script src="home-made.js"></script>
 <script src="home-pooldrag.js"></script>
 <script src="measure.js"></script>
 <script src="touch.js"></script>
@@ -1461,6 +1469,7 @@
 <script src="room-draw.js"></script>
 <script src="room-loose.js"></script>
 <script src="room-flat.js"></script>
+<script src="room-tilt.js"></script>
 <script src="room-sheet.js"></script>
 <script src="dialogs.js"></script>
 <script src="insight.js"></script>

@@ -5,11 +5,11 @@ const D = WandDinge, B = WandBlatt, F = WandFurniture, body = document.body, byI
 D.on = () => true;
 const unit = () => (WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel());
 const sign = d => _rpLine(d < 0 ? '<path d="M6 12h12"/>' : '<path d="M12 6v12M6 12h12"/>', 24, 22);
-function line(word, attr, r, step, { count = false, more = '', mark = '' } = {}) {
+function line(word, attr, r, step, { count = false, more = '', mark = '', help = '', guess = false } = {}) {
 const [now] = r, dead = d => stepped(r, d, count) === undefined;
 const pm = d => `<button type="button" class="dg-pm" ${step.replace('*', d)}${dead(d) ? ' disabled' : ''} aria-label="${word}: ${d > 0 ? 'mehr' : 'weniger'}">${sign(d)}</button>`;
 const field = count ? `type="text" inputmode="numeric" autocomplete="off" value="${now == null ? '' : now}"` : now == null ? _rpFigure(0).replace(/ value="[^"]*"/, ' value=""') : _rpFigure(now);
-return `<div class="dg-line">${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}<span class="dg-word" aria-hidden="true">${word}</span><div class="dg-fig">${pm(-1)}<label class="dg-in"><span class="visually-hidden">${word}</span><input ${field} ${attr}${more}>${!count && unit() ? `<i>${unit()}</i>` : ''}</label>${pm(1)}</div></div>`;
+return `<div class="dg-line"${guess ? ' data-assumed' : ''}>${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}<span class="dg-word" aria-hidden="true">${word}${help ? `<small>${help}</small>` : ''}</span><div class="dg-fig">${pm(-1)}<label class="dg-in"><span class="visually-hidden">${word}</span><input ${field} ${attr}${more}>${!count && unit() ? `<i>${unit()}</i>` : ''}</label>${pm(1)}</div></div>`;
 }
 function stepped([now, lo, hi], d, count) {
 if (now == null) return d > 0 ? Math.max(lo, 1) : undefined;
@@ -18,9 +18,20 @@ return (to - now) * d > 0.005 ? to : undefined;
 }
 const group = (word, set, list, now, { bare = false, mark = '' } = {}) => `<div class="dg-group">${bare ? '' : `<h3 aria-hidden="true">${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}${word}</h3>`}<div class="dg-picks" role="group" aria-label="${word}" style="--n:${list.length}">${list.map(([v, t, long]) =>
 `<button type="button" class="dg-pick" ${set} data-v="${escHtml(String(v))}" aria-pressed="${String(v) === String(now)}"${long && long !== t ? ` aria-label="${escHtml(long)}" title="${escHtml(long)}"` : ''}><span>${escHtml(String(t))}</span></button>`).join('')}</div></div>`;
-const tones = (list, now, own) => {
-const mine = !!now && !list.some(c => c.hex === now), rest = 2 - (list.length % 2);
-return `<div class="dg-group">${B.pc() ? '' : '<h3 aria-hidden="true">Farbe</h3>'}<div class="dg-tones" role="group" aria-label="Farbe">${list.map(c => `<button type="button" class="dg-tone" data-colour="${c.hex}" aria-pressed="${c.hex === now}"><i style="--c:${c.hex}"></i><span>${escHtml(c.label)}</span></button>`).join('')}<button type="button" class="dg-tone" style="--w:${rest}" ${own} aria-pressed="${mine}"><i${mine ? ` style="--c:${now}"` : ''}></i><span>${rest > 1 ? 'Eigene Farbe' : 'Eigene'}</span></button></div></div>`;
+const dot = (c, now, w) => `<button type="button" class="dg-tone" data-colour="${c.hex}"${w > 1 ? ` style="--w:${w}"` : ''} aria-pressed="${c.hex === now}"${c.long ? ` aria-label="${escHtml(c.long)}" title="${escHtml(c.long)}"` : ''}><i style="--c:${c.hex}"></i><span>${escHtml(c.label)}</span></button>`;
+const also = (used, now) => (!used.length ? '' : `<div class="dg-group"><h3 aria-hidden="true">Schon im Plan</h3><div class="dg-tones" role="group" aria-label="Schon im Plan">${used.map((c, i) => dot(c, now, i === used.length - 1 ? 2 - (i % 2) : 1)).join('')}</div></div>`);
+D.tones = (list, now, used = []) => `<div class="dg-group"><div class="dg-tones" role="group" aria-label="Farbe">${list.map((c, i) => dot(c, now, i === list.length - 1 ? 2 - (i % 2) : 1)).join('')}</div></div>${also(used, now)}`;
+D.used = function (list, not) {
+const out = [], take = (hex, label, long) => { hex = (hex || '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(hex) && out.length < 4 && ![...list, ...out].some(c => c.hex === hex)) out.push({ hex, label, long: `Farbe wie ${long || label}` }); };
+const walls = [state, ...(window.WandWalls && WandWalls.list ? WandWalls.list(state) : []).filter(w => w.id !== state.activeWallId).map(w => WandRoom.stateOf(state, w.id))].filter(d => d && d.wall);
+for (const d of walls) take(d.wall.color, 'Wand');
+for (const d of walls) for (const z of WandZones.list(d)) if (z.id !== not) take(zoneColourOf(z), z.furniture ? F.MODELS[z.furniture.model].label : z.label.length < 15 ? z.label : WandZones.kindOf(z).label);
+for (const d of walls) for (const f of d.frames || []) { take(f.mouldingHex, 'Rahmen'); take(f.matHex, 'Passepartout'); }
+return out;
+};
+const tones = (list, now, own, used = []) => {
+const mine = !!now && ![...list, ...used].some(c => c.hex === now), rest = 2 - (list.length % 2);
+return `<div class="dg-group">${B.pc() ? '' : '<h3 aria-hidden="true">Farbe</h3>'}<div class="dg-tones" role="group" aria-label="Farbe">${list.map(c => dot(c, now, 1)).join('')}<button type="button" class="dg-tone" style="--w:${rest}" ${own} aria-pressed="${mine}"><i${mine ? ` style="--c:${now}"` : ''}></i><span>${rest > 1 ? 'Eigene Farbe' : 'Eigene'}</span></button></div></div>${also(used, now)}`;
 };
 const turn = (word, attr, on, mark = '') => `<button type="button" class="hf-row dg-turn" role="switch" aria-checked="${on}" ${attr}>${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}<span>${word}</span><i class="hf-switch" aria-hidden="true"></i></button>`;
 const say = text => (text ? `<p class="dg-say">${text}</p>` : '');
@@ -41,10 +52,11 @@ const PAGES = ['look', 'size', 'place', 'model'], SIZES = ['seats', 'seatHeightC
 const params = (z, size) => ((z.furniture && F.OPTIONS[z.furniture.model]) || []).filter(([p]) => !p.startsWith('screw') && SIZES.includes(p) === size);
 D.own = false;                                                // "Eigene Farbe" instead of the ready-made ones
 D.tab = () => (PAGES.includes(body.dataset.homeZoneTab) ? body.dataset.homeZoneTab : 'size');
-D.has = (z, page) => !!z && (page === 'look' ? !!z.furniture && F.coloursFor(z.furniture.model).length > 0
+D.has = (z, page) => !!z && (page === 'look' ? !!z.furniture && F.palette(z.furniture.model).length > 0
 : page === 'model' ? !!z.furniture && ((B.pc() && WandLedge.is(z)) || !!F.DESIGNS[z.furniture.model] || /tisch$/.test(z.furniture.model) || z.furniture.model === 'wandregal' || params(z, false).length > 0) : true);
+const coloured = (z, model, own) => { const list = F.palette(model); return tones(list, zoneColourOf(z), own, D.used(list, z.id)); };
 const CARD = {
-look: z => (D.own ? '<div class="dg-own"></div>' : tones(F.coloursFor(z.furniture.model), z.furniture.colorHex, 'data-dg-own')),
+look: z => (D.own ? '<div class="dg-own"></div>' : coloured(z, z.furniture.model, 'data-dg-own')),
 size: z => {
 const tv = !!z.furniture && z.furniture.model === 'tv';
 return fig(z, 'Breite', 'width') + fig(z, 'Höhe', 'height') + (B.pc() && z.kind === 'furniture' ? fig(z, 'Tiefe', 'depth') : '') + params(z, true).map(([p, word]) => fig(z, word, `param:${p}`)).join('')
@@ -72,6 +84,7 @@ if (own) zoneOwnColour(own, z.id);
 };
 D.showOwn = function (on) {
 if (WandRoomPage.live()) { WandRoomPage.showOwn(on); return; }
+if (!on && [...byId('inspector-empty-zone').querySelectorAll('.wc')].some(m => m._colour.back())) return;      // in the middle of a pull it goes back first, and the module stays (as in room-page.js)
 D.own = on;
 renderZoneInspector(); B.sync();
 (on ? byId('inspector-empty-zone').querySelector('.wc-field') : byId('inspector-empty-zone').querySelector('[data-dg-own]'))?.focus({ preventScroll: true });
@@ -114,19 +127,23 @@ const o = F.OPENINGS[z.kind], [min, max] = F.sashRange(z.kind, look.design), wor
 out.push(['form', 'Form', page('model', pick('Modell', 'design', o.designs.map(([id, long]) => [id, (words[id] || [long])[0], long]), look.design, { bare: true })
 + `<div class="dg-pair">${pick('Flügel', 'sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)}${F.hasGlass(z.kind, look.design) ? pick('Glas', 'glass', [['klar', 'Klar'], ['matt', 'Matt']], look.glass) : ''}${z.kind === 'door' && look.sashes === 1 ? pick('Anschlag', 'hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : ''}</div>`)]);
 }
-if (zoneColourOf(z)) out.push(['farbe', 'Aussehen', page('look', WandRoomPage.own ? '<div class="rp-own-box"></div>' : tones(F.coloursFor('window'), zoneColourOf(z), 'data-built-own="open"'))]);
+if (zoneColourOf(z)) out.push(['farbe', 'Aussehen', page('look', WandRoomPage.own ? '<div class="rp-own-box"></div>' : coloured(z, z.furniture ? z.furniture.model : 'window', 'data-built-own="open"'))]);
 return out;
 };
 D.stairs = function () {
-const f = WandStairs.figures(), says = WandStairs.says(f), page = (id, html) => `<div class="dg" data-page="${id}">${html}</div>`;
-const cm = (k, word, more) => line(word, `data-built-f="stairs:${k}" aria-description="${more}"`, [f[k], ...WandStairs.range(k)], `data-dg-step="stairs:${k}|*"`, { count: k === 'steps' });
-const yes = (word, k) => turn(word, `data-built-set="stairs:${k}" data-v="${f[k] ? 'no' : 'yes'}"`, !!f[k]), noted = f.landing ? 'Das Podest ist vermerkt. Auf dem Plan ist es noch nicht zu sehen.' : '';
-return [['mass', 'Grösse', page('size', cm('left', 'Von links', 'Dort beginnt die Treppe') + cm('length', 'Länge', 'Am Boden gemessen') + cm('rise', 'Höhe', 'Vom Boden bis zur obersten Stufe. Die Stufen werden neu gezählt') + cm('steps', 'Stufen', 'So viele Stufen. Die Höhe bleibt')
-+ say(`${says.step}.${state.wall.staircase.steps ? '' : ' Die Zahl der Stufen ist angenommen.'}${says.odd ? ` <b>${says.odd}</b>` : ''}`))],
-['way', 'Richtung', page('model', group('Wohin steigt sie?', 'data-built-set="stairs:right"', [['yes', 'Nach rechts'], ['no', 'Nach links']], f.right ? 'yes' : 'no', { bare: true }) + say('So steigt die Treppe, wenn du vor der Wand stehst.'))],
-['landing', 'Podest', page('size', yes('Podest', 'landing') + yes('Handlauf', 'handrail') + (f.handrail ? cm('handrailCm', 'Höhe Handlauf', 'Über den Stufen gemessen') : '')
-+ say([noted, f.handrail ? `Über den Stufen gemessen. Üblich sind ${WandUnits.screenLength(WandStairs.HANDRAIL_CM)}.` : 'Mit einem Handlauf an dieser Wand hängen Bilder höher.'].filter(Boolean).join(' ')))],
-['rule', 'Regel', page('rule', `<h3 id="rp-rule-name" tabindex="-1">Bilder über der Treppe</h3>${say('Faustregel, keine Norm')}${say(says.rules.join(' '))}${say(says.tip)}`)]];
+const f = WandStairs.figures(), says = WandStairs.says(f), page = (id, html) => `<div class="dg" data-page="${id}">${html}</div>`, count = k => k === 'steps' || k === 'landingStep', open = k => f.guessed.includes(k === 'out' ? 'left' : k);
+const cm = (k, word, help, more = help) => line(word, `data-built-f="stairs:${k}" aria-description="${open(k) ? `Angenommen. ${more}` : more}"`, [f[k], ...WandStairs.range(k)], `data-dg-step="stairs:${k}|*"`, { count: count(k), help, guess: open(k) });
+const yes = (word, k) => turn(word, `data-built-set="stairs:${k}" data-v="${f[k] ? 'no' : 'yes'}"`, !!f[k]), what = (word, k, list, now) => group(word, `data-built-set="stairs:${k}"`, list, now);
+const guess = (...keys) => (keys.some(k => f.guessed.includes(k)) ? `${say('Gestrichelt ist angenommen. Bitte nachmessen.')}<button type="button" class="dg-pick dg-ok" data-built-set="stairs:confirm" data-v="${keys.join()}" aria-label="Stimmt, so wie es hier steht"><span>Stimmt</span></button>` : '');
+const wrong = says.advice || says.odd, off = f.left < 0, known = f.landingStep != null && f.landingCm != null, noRoom = f.landing && known && !WandStairs.geo(state.wall).landing;
+return [['mass', 'Grösse', page('size', cm('length', 'Ganze Länge', 'Waagrecht', 'Waagrecht gemessen, auch der Teil neben der Wand') + cm('rise', 'Höhe', 'Boden zu Boden', 'Vom unteren bis zum oberen Boden') + cm('steps', 'Stufen', 'Auch die oberste', 'Jeder Schritt nach oben, der letzte zählt mit')
++ say(`${says.step}.${wrong ? ` <b>${wrong}</b>` : ''}${says.seen ? ` ${says.seen}` : ''}`) + guess('length', 'rise', 'steps'))],
+['way', 'Lage', page('place', what('Sie steigt', 'right', [['yes', 'Nach rechts'], ['no', 'Nach links']], f.right ? 'yes' : 'no') + what('Ihr linkes Ende', 'beside', [['no', 'An der Wand'], ['yes', 'Links daneben']], off ? 'yes' : 'no')
++ (off ? cm('out', 'Neben der Wand', 'Zum linken Ende', 'So weit geht die Treppe links neben der Wand weiter') : cm('left', 'Von links', 'Zum linken Ende', 'Von der linken Wandkante bis zum linken Ende der Treppe')) + say(says.seen) + guess('left'))],
+['landing', 'Podest', page('size', yes('Podest', 'landing') + (f.landing ? cm('landingStep', 'Stufe Nr.', 'Von unten', 'Die wievielte Stufe das Podest ist, von unten gezählt') + cm('landingCm', 'Länge Podest', 'Waagrecht') : '')
++ say(!f.landing ? 'Ein ebenes Stück mitten in der Treppe.' : !known || noRoom ? `<b>${says.advice}</b>` : 'Das Podest zählt als eine Stufe.') + guess(...(f.landing ? ['landingStep', 'landingCm'] : [])))],
+['rule', 'Handlauf', page('rule', yes('Handlauf an dieser Wand', 'handrail') + (f.handrail ? cm('handrailCm', 'Höhe Handlauf', 'Ab Vorderkante', 'Ab der Vorderkante der Stufe gemessen') + guess('handrailCm') : '')
++ `<h3 id="rp-rule-name" tabindex="-1">Bilder über der Treppe</h3>${say(`${says.rules.join(' ')} Faustregel, keine Norm.`)}${say(says.tip)}`)]];
 };
 D.rail = () => `<div class="dg" data-page="size">${line('Ab Decke', 'data-built-f="rail"', [WandRail.get(state).railYCm, 0, state.wall.height - 10], 'data-rp-step="rail:*"')}<p class="dg-say" data-rail-say>${_rpRailText()}</p></div>`;
 const hook = a => (!a || a === body ? null : a.dataset.f ? `[data-f="${a.dataset.f}"]` : a.dataset.dgStep ? `[data-dg-step="${a.dataset.dgStep}"]` : a.dataset.dgSet ? `[data-dg-set="${a.dataset.dgSet}"][data-v="${a.dataset.v}"]` : a.dataset.colour ? `[data-colour="${a.dataset.colour}"]` : 'dgOwn' in a.dataset ? '[data-dg-own]' : a.dataset.dgTurn ? `[data-dg-turn="${a.dataset.dgTurn}"]` : null);
@@ -192,7 +209,7 @@ byId('room-page').addEventListener('click', e => {
 const b = e.target.closest('[data-dg-step]'), flip = e.target.closest('[data-dg-turn]');
 if (flip && _rpTake() && D.zone()) { change(D.zone(), flip.dataset.dgTurn, flip.getAttribute('aria-checked') !== 'true'); WandRoomPage.draw(); return; }
 if (!b || !_rpTake()) return;
-const [f, d] = b.dataset.dgStep.split('|'), stair = f.startsWith('stairs:') && f.slice(7), count = stair === 'steps', z = WandRoomPage.thing(), pane = byId('room-pane-ein');
+const [f, d] = b.dataset.dgStep.split('|'), stair = f.startsWith('stairs:') && f.slice(7), count = stair === 'steps' || stair === 'landingStep', z = WandRoomPage.thing(), pane = byId('room-pane-ein');
 const r = stair ? [WandStairs.figures()[stair], ...WandStairs.range(stair)] : z && _rpPullRange(z, f), to = r && stepped(r, Number(d), count), el = pane.querySelector(`[data-built-f="${f}"]`);
 if (to === undefined || !el) return;
 el.value = count ? String(to) : WandUnits.formatInputValue(to);

@@ -46,10 +46,10 @@ einbau: [
 more,
 ],
 treppe: [
-['Richtung', 'mirror', 'einbau/richtung', { at: /^einbau way/ }],
 ['Grösse', 'groesse', 'einbau/groesse', { at: /^einbau mass/ }],
-['Podest', 'form', 'einbau/podest', { at: /^einbau landing/ }],
-['Regel', 'list', 'einbau/regel', { at: /^einbau rule/ }],
+['Lage', 'lage', 'einbau/richtung', { at: /^einbau way/ }],
+['Podest', 'landing', 'einbau/podest', { at: /^einbau landing/ }],
+['Handlauf', 'handrail', 'einbau/regel', { at: /^einbau rule/ }],
 gone,
 ],
 schiene: [
@@ -317,7 +317,7 @@ const grown = new ResizeObserver(() => requestAnimationFrame(() => { snug(); cut
 function snug() {
 if ('typing' in body.dataset || !geo.mh) return;
 const it = !('mnPage' in body.dataset) || 'mnFull' in body.dataset || (moreOpen() && !tabs.hidden) || !(M.SNUG.test(B.at()) || LOW()) || (WandCard._own && thing === 'bild') ? null : moreOpen() ? box : /^(bild|moebel) /.test(B.at()) || (B.level() === 'page' && !B.own() && !WandRoomPage.live()) ? $('.app-body > .panel-right') : B.level() === 'page' && !B.own() ? $('#room-page .rp-pane[data-on] > .rp-scroll') : $('#blatt > :is(.bl-own, .bl-panes):not([hidden])');
-const most = /^own ort Wände/.test(B.at()) ? (WandRoomPage.fromAbove() ? geo.up : Math.max(geo.mh, Math.min(geo.mv, 298))) : !WandRoomPage.front && /^messen (zeilen|decke|einheit)/.test(B.at()) ? geo.up : geo.mh;      // rooms and letters are seen without scrolling, however high the wall behind is; over the room from above, and in "Mehr" opened there, the page has one height for all walls
+const most = /^own ort Wände/.test(B.at()) ? (WandRoomPage.fromAbove() ? geo.up : Math.max(geo.mh, Math.min(geo.mv, 298))) : !WandRoomPage.front && /^messen (zeilen|decke|einheit)/.test(B.at()) ? geo.up : /^own (plus|bild) Museum/.test(B.at()) ? Math.max(geo.mh, Math.min(geo.mv, 386)) : geo.mh;      // rooms and letters are seen without scrolling, however high the wall behind is; over the room from above, and in "Mehr" opened there, the page has one height for all walls; the museum shows its three rows of topics and a row of works under them, on a low phone the page then lies over the foot of the wall
 let h = most;
 if (it) {
 root.style.setProperty('--mh', '120px');

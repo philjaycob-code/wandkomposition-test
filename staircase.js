@@ -92,10 +92,10 @@ sc.endYcm = startY - riseCm;
 }
 computeFullStaircaseState(sc);
 }
-function getStaircaseYAtX(xCm) {
-const w = state.wall;
+function getStaircaseYAtX(xCm, w = state.wall) {
 const sc = w.staircase;
 if (!sc || sc.startXcm === undefined) return w.height / 2;
+if (sc.landing) return WandStairs.lineY(w, xCm);
 const dx = sc.endXcm - sc.startXcm;
 if (Math.abs(dx) < 0.001) return sc.startYcm;
 const t = (xCm - sc.startXcm) / dx;
@@ -152,7 +152,12 @@ return sc;
 }
 function getYOnStaircaseSafetyLine(xCm) {
 const sc = getStaircaseSettings();
-return getStaircaseYAtX(xCm) - (sc.safetyDistanceCm || 20);
+return _stairRuleY(xCm) - (sc.safetyDistanceCm || 20);
+}
+const _stairRuleY = xCm => (isStaircaseWall() ? WandStairs.ruleY(state.wall, xCm) : getStaircaseYAtX(xCm));
+function _stairPlace(f) {
+const { startXcm: a, endXcm: b } = state.wall.staircase;
+return Math.max(Math.min(a, b), Math.min(Math.max(a, b), getCriticalStaircaseCorner(f).x));
 }
 function getFrameBottomCenter(f) {
 return { x: f.x + f.width / 2, y: f.y + f.height };
@@ -188,10 +193,10 @@ outsideSegment: true,
 const bc = getFrameBottomCenter(f);
 const corners = getFrameBottomCorners(f);
 const critical = getCriticalStaircaseCorner(f);
-const stairYAtCenter = getStaircaseYAtX(bc.x);
-const stairYAtLeft   = getStaircaseYAtX(corners.left.x);
-const stairYAtRight  = getStaircaseYAtX(corners.right.x);
-const stairYAtCritical = getStaircaseYAtX(critical.x);
+const stairYAtCenter = _stairRuleY(bc.x);
+const stairYAtLeft   = _stairRuleY(corners.left.x);
+const stairYAtRight  = _stairRuleY(corners.right.x);
+const stairYAtCritical = _stairRuleY(critical.x);
 const bcInSegment = isXWithinStaircaseSegment(bc.x);
 const leftInSegment = isXWithinStaircaseSegment(corners.left.x);
 const rightInSegment = isXWithinStaircaseSegment(corners.right.x);
@@ -199,9 +204,10 @@ const critInSegment = isXWithinStaircaseSegment(critical.x);
 const bottomCenterDistanceCm    = bcInSegment ? stairYAtCenter - bc.y : Infinity;
 const bottomLeftDistanceCm      = leftInSegment ? stairYAtLeft - corners.left.y : Infinity;
 const bottomRightDistanceCm     = rightInSegment ? stairYAtRight - corners.right.y : Infinity;
-const minBottomCornerDistanceCm = Math.min(bottomLeftDistanceCm, bottomRightDistanceCm);
+const highestDistanceCm         = _stairRuleY(_stairPlace(f)) - critical.y;
+const minBottomCornerDistanceCm = Math.min(bottomLeftDistanceCm, bottomRightDistanceCm, highestDistanceCm);
 const criticalCornerDistanceCm  = critInSegment ? stairYAtCritical - critical.y : Infinity;
-const allTestedDistances = [bottomCenterDistanceCm, bottomLeftDistanceCm, bottomRightDistanceCm].filter(d => d !== Infinity);
+const allTestedDistances = [bottomCenterDistanceCm, bottomLeftDistanceCm, bottomRightDistanceCm, highestDistanceCm].filter(d => d !== Infinity);
 const isSafe = allTestedDistances.length === 0 || allTestedDistances.every(d => d >= safetyDist);
 return {
 bottomCenterDistanceCm:    bcInSegment ? Math.round(bottomCenterDistanceCm * 10) / 10 : Infinity,
@@ -248,10 +254,9 @@ else safeCount++;
 return { violations, safeCount, unsafeCount };
 }
 function getDeltaToMoveFrameToStaircaseSafetyLine(f) {
-const corner = getCriticalStaircaseCorner(f);
-if (!isXWithinStaircaseSegment(corner.x)) return 0; // outside segment, no movement
-const safetyY = getYOnStaircaseSafetyLine(corner.x);
-return safetyY - corner.y; // negative delta = move frame up
+if (!isFrameOverStaircaseSegment(f)) return 0; // outside segment, no movement
+const safetyY = getYOnStaircaseSafetyLine(_stairPlace(f));
+return safetyY - f.y - f.height; // negative delta = move frame up
 }
 function moveFrameToStaircaseSafetyLine(f) {
 const dy = getDeltaToMoveFrameToStaircaseSafetyLine(f);
@@ -265,8 +270,7 @@ if (frames.length === 0) { showRuleToast('Keine bewegbaren Bilder ausgewählt.')
 let skipped = 0;
 const ids = [];
 for (const f of frames) {
-const corner = getCriticalStaircaseCorner(f);
-if (!isXWithinStaircaseSegment(corner.x)) { skipped++; continue; }
+if (!isFrameOverStaircaseSegment(f)) { skipped++; continue; }
 moveFrameToStaircaseSafetyLine(f);
 ids.push(f.id);
 }
@@ -287,12 +291,10 @@ function findNearestStaircaseSafetySnap(f, proposedX, proposedY) {
 if (!isStaircaseWall()) return null;
 const sc = getStaircaseSettings();
 if (!sc.snapToSafetyLine && !sc.snapBottomCenterToSafetyLine) return null;
-const cornerX = sc.direction === 'ascending'
-? proposedX + f.width   // bottom-right
-: proposedX;            // bottom-left
 const cornerY = proposedY + f.height;
-if (!isXWithinStaircaseSegment(cornerX)) return null;
-const safetyY = getYOnStaircaseSafetyLine(cornerX);
+const at = { ...f, x: proposedX, y: proposedY };
+if (!isFrameOverStaircaseSegment(at)) return null;
+const safetyY = getYOnStaircaseSafetyLine(_stairPlace(at));
 const s = state.view.pxPerCm * state.view.zoom;
 const thresh = 12 / s;
 if (Math.abs(cornerY - safetyY) <= thresh) {
@@ -357,28 +359,42 @@ enforceStaircaseLineLock(f);
 }
 }
 }
-function _stairsPlanLabel(shape, angle) {
-const c = shape && shape.clear;
-if (!c) return '';
-const a = toSvg(c[0], c[1]), b = toSvg(c[2], c[3]), long = Math.hypot(b.x - a.x, b.y - a.y), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - 6;
-const text = ['Unterkanten ab hier · Faustregel', 'Unterkanten ab hier', 'Faustregel'].find(t => t.length * 6.4 + 12 <= long);
-return text ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" transform="rotate(${angle}, ${x}, ${y})" class="staircase-safety-label">${text}</text>` : '';
+function _stairsLongest(parts) {
+let best = null;
+for (const part of parts) for (let i = 1; i < part.length; i++) { const a = toSvg(...part[i - 1]), b = toSvg(...part[i]), long = Math.hypot(b.x - a.x, b.y - a.y); if (!best || long > best.long) best = { a, b, long }; }
+return best;
+}
+function _stairsLabel({ a, b, long }, size, look, wide) {
+const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2 - 6, angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+const text = ['Unterkanten ab hier · Faustregel', 'Unterkanten ab hier', 'Faustregel'].find(t => t.length * wide + 12 <= long);
+return text ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" ${look} transform="rotate(${angle}, ${x}, ${y})" class="staircase-safety-label">${text}</text>` : '';
+}
+function _renderHomeStairs(sc) {
+const shape = WandStairs.visible(state.wall);
+if (!shape) return '';
+const at = p => { const q = toSvg(...p); return [q.x, q.y]; }, pts = list => list.map(p => at(p).join(',')).join(' '), way = (parts, cls, look) => (parts.length ? `<path class="${cls}" d="${WandStairs.path(parts, at)}" fill="none" ${look}/>` : '');
+let html = `<g pointer-events="none" class="staircase-line-group"><polygon class="staircase-steps${WandStairs.figures().guessed.some(k => k !== 'handrailCm' && k !== 'steps') ? ' is-guess' : ''}" points="${pts(shape.steps)}" fill="#b4a185" stroke="#8f7c62" stroke-width="0.8"/>`;
+if (shape.rail) html += way(shape.rail, 'staircase-handrail', 'stroke="#5f5446" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"');
+const up = sc.safetyDistanceCm;
+if (sc.showSafetyBand) html += `<clipPath id="stairs-clip"><polygon points="${pts(WandShape.outline(state.wall))}"/></clipPath>`;      // it ends under the ceiling
+if (sc.showSafetyBand) for (const part of shape.line) html += `<polygon clip-path="url(#stairs-clip)" points="${pts([...part.map(([x, y]) => [x, y - up]), ...[...part].reverse()])}" fill="rgba(245,158,11,0.06)" stroke="none" class="staircase-safety-band"/>`;
+html += way(shape.line, 'staircase-line', 'stroke="#6366f1" stroke-width="1.5" stroke-dasharray="8,4" opacity="0.45"');
+if (sc.showSafetyLine && shape.clear.length) {
+html += way(shape.clear, 'staircase-safety-line', 'stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.6"');
+const best = _stairsLongest(shape.clear);
+html += window.WandRoomPage && WandRoomPage.plan() ? _stairsLabel(best, 11, '', 6.4) : _stairsLabel(best, 9, 'fill="#d97706" opacity="0.7"', 5.2);      // "Dein Raum": larger
+}
+return html + '</g>';
 }
 function renderStaircaseLine() {
 if (!isStaircaseWall()) return '';
 const sc = getStaircaseSettings();
+if (window.WandHome && WandHome.on()) return _renderHomeStairs(sc);
 const ep = getStaircaseLineEndpoints();
 const p1 = toSvg(ep.x1, ep.y1);
 const p2 = toSvg(ep.x2, ep.y2);
 const safetyDist = sc.safetyDistanceCm || 20;
 let html = '<g pointer-events="none" class="staircase-line-group">';
-const home = !!(window.WandHome && WandHome.on()), shape = home && window.WandStairs ? WandStairs.shape(state.wall) : null;
-if (shape) {
-const a0 = toSvg(0, 0), a1 = toSvg(state.wall.width, state.wall.height);
-html = `<g pointer-events="none" class="staircase-line-group"><clipPath id="stairs-clip"><rect x="${a0.x}" y="${a0.y}" width="${a1.x - a0.x}" height="${a1.y - a0.y}"/></clipPath><g clip-path="url(#stairs-clip)">`;
-html += `<polygon class="staircase-steps" points="${shape.steps.map(([x, y]) => { const p = toSvg(x, y); return `${p.x},${p.y}`; }).join(' ')}" fill="#b4a185" stroke="#8f7c62" stroke-width="0.8"/>`;
-if (shape.rail) { const a = toSvg(shape.rail[0], shape.rail[1]), b = toSvg(shape.rail[2], shape.rail[3]); html += `<line class="staircase-handrail" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#5f5446" stroke-width="2.4" stroke-linecap="round"/>`; }
-}
 if (sc.showSafetyBand) {
 const sb1Top = toSvg(ep.x1, ep.y1 - safetyDist);
 const sb1Bot = toSvg(ep.x1, ep.y1);
@@ -386,18 +402,17 @@ const sb2Top = toSvg(ep.x2, ep.y2 - safetyDist);
 const sb2Bot = toSvg(ep.x2, ep.y2);
 html += `<polygon points="${sb1Top.x},${sb1Top.y} ${sb2Top.x},${sb2Top.y} ${sb2Bot.x},${sb2Bot.y} ${sb1Bot.x},${sb1Bot.y}" fill="rgba(245,158,11,0.06)" stroke="none" class="staircase-safety-band"/>`;
 }
-html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="8,4" opacity="0.45" class="staircase-line"/>`;
+const q = WandStairs.geo(state.wall), bends = q && q.landing ? [...new Set([0, q.at(q.landing.step), q.at(q.landing.step) + Math.min(q.g, q.landing.cm), q.at(q.landing.step + 1), q.length])].sort((a, b) => a - b).map(q.x) : null;
+const bent = up => `<path d="${bends.map((x, i) => { const p = toSvg(x, getStaircaseYAtX(x) - up); return `${i ? 'L' : 'M'}${p.x} ${p.y}`; }).join('')}" fill="none"`;
+html += bends ? `${bent(0)} stroke="#6366f1" stroke-width="1.5" stroke-dasharray="8,4" opacity="0.45" class="staircase-line"/>` : `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="8,4" opacity="0.45" class="staircase-line"/>`;
 if (sc.showSafetyLine) {
 const sp1 = toSvg(ep.x1, ep.y1 - safetyDist);
 const sp2 = toSvg(ep.x2, ep.y2 - safetyDist);
-html += `<line x1="${sp1.x}" y1="${sp1.y}" x2="${sp2.x}" y2="${sp2.y}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.6" class="staircase-safety-line"/>`;
-const lowFirst = sp1.y >= sp2.y, q = shape ? 0.25 : 0.5;
-const smx = lowFirst ? sp1.x + (sp2.x - sp1.x) * q : sp2.x + (sp1.x - sp2.x) * q;
-const smy = lowFirst ? sp1.y + (sp2.y - sp1.y) * q : sp2.y + (sp1.y - sp2.y) * q;
+html += bends ? `${bent(safetyDist)} stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.6" class="staircase-safety-line"/>` : `<line x1="${sp1.x}" y1="${sp1.y}" x2="${sp2.x}" y2="${sp2.y}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="6,4" opacity="0.6" class="staircase-safety-line"/>`;
+const smx = (sp1.x + sp2.x) / 2;
+const smy = (sp1.y + sp2.y) / 2;
 const sAngle = Math.atan2(sp2.y - sp1.y, sp2.x - sp1.x) * (180 / Math.PI);
-const plan = home && !!window.WandRoomPage && WandRoomPage.plan();
-if (plan) html += _stairsPlanLabel(shape, sAngle);                       // "Dein Raum": larger, and only as much as fits
-else html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">${home ? `Unterkanten ab hier · Faustregel` : `Sicherheitslinie · ${safetyDist} cm`}</text>`;
+html += `<text x="${smx}" y="${smy - 6}" text-anchor="middle" font-size="9" fill="#d97706" opacity="0.7" transform="rotate(${sAngle}, ${smx}, ${smy - 6})" class="staircase-safety-label">Sicherheitslinie · ${safetyDist} cm</text>`;
 }
 const dir = sc.direction || 'ascending';
 const arrowSize = 8;
@@ -417,8 +432,8 @@ const slopePct = sc.risePercent || sc.slopePercent || 30;
 const midX = (p1.x + p2.x) / 2;
 const midY = (p1.y + p2.y) / 2;
 const labelAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x) * (180 / Math.PI);
-if (!(window.WandHome && WandHome.on())) html += `<text x="${midX}" y="${midY + 12}" text-anchor="middle" font-size="9" fill="#6366f1" opacity="0.5" transform="rotate(${labelAngle}, ${midX}, ${midY + 12})" class="staircase-label">${typeof slopePct === 'number' ? slopePct.toFixed(1) : slopePct}% Steigung</text>`;
-html += shape ? '</g></g>' : '</g>';
+html += `<text x="${midX}" y="${midY + 12}" text-anchor="middle" font-size="9" fill="#6366f1" opacity="0.5" transform="rotate(${labelAngle}, ${midX}, ${midY + 12})" class="staircase-label">${typeof slopePct === 'number' ? slopePct.toFixed(1) : slopePct}% Steigung</text>`;
+html += '</g>';
 return html;
 }
 window.isStaircaseWall                    = isStaircaseWall;

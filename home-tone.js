@@ -31,10 +31,11 @@ const cs = getComputedStyle(root);
 const bar = document.querySelector('meta[name="theme-color"]'), shell = cs.getPropertyValue('--shell').trim();
 if (bar && shell) bar.setAttribute('content', shell);
 const view = window.Wand3D && Wand3D.view;                       // the live 3D view only: a PDF builds its own, light one
-if (view && view.scene && view.scene.background && view.scene.background.set) {
-if (!view._groundLight) view._groundLight = '#' + view.scene.background.getHexString();
+const ground = view && (view._ground || (view.scene && view.scene.background));
+if (ground && ground.set) {
+if (!view._groundLight) view._groundLight = '#' + ground.getHexString();
 const board = cs.getPropertyValue('--board').trim();
-view.scene.background.set(dark && board && !(view._model && view._model.row) ? board : view._groundLight);      // a row's floor and ceiling go on beyond its walls: a dark ground would stand between them as a black bar (DW-3)
+ground.set(dark && board && !(view._model && view._model.row) ? board : view._groundLight);      // a row's floor and ceiling go on beyond its walls: a dark ground would stand between them as a black bar (DW-3)
 if (view.renderOnce) view.renderOnce();
 }
 };
