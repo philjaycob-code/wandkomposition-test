@@ -8,6 +8,7 @@ s.onerror = () => { s.remove(); WandExport._pdfFontsPromise = null; reject(new E
 document.head.append(s);
 }));
 };
+WandExport.writable = str => Array.from(String(str || '')).filter(ch => ch > '\u00ff' && /[\p{L}\p{N}\p{S}]/u.test(ch) && !/\p{Script=Latin}/u.test(ch)).length < 2;
 WandExport.typeKit = async function (doc) {
 await WandExport.ensurePdfLib();
 await WandExport._loadPdfFonts();

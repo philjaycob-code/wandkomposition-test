@@ -43,7 +43,7 @@ const s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0)), X = v 
 return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path class="tpl-stair" d="${WandStairs.path(line, ([x, y]) => [X(x).toFixed(1), Y(y).toFixed(1)])}"/>` +
 fr.map(f => `<rect x="${X(f.x).toFixed(1)}" y="${Y(f.y).toFixed(1)}" width="${(f.width * s).toFixed(1)}" height="${(f.height * s).toFixed(1)}"/>`).join('') + '</svg>';
 }
-function _wtFmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
+function _wtFmt(v) { return WandUnits.num(v); }
 WandTemplatesUI.preview = function (id, opts = {}) {
 if (opts.stairs) return _wtStairs(Number(String(id).replace('stairs-', '')), opts.gapCm, opts.level);
 const t = WandTemplates.find(id);
@@ -138,8 +138,9 @@ const where = st.where === 'wall' || (st.where === 'stairs' && stair) || zones.s
 const over = !tv && window.WandHang && WandHang.on() ? zones.find(z => z === WandHang.over()) : null;
 const place = where || (stair ? 'stairs' : tv ? `around:${tv.id}` : over ? over.id : 'wall');       // a stair or a TV is the obvious centre
 const opts = { gapCm: st.gap, ..._wtPlace(place, st.level) };
-const usable = place === 'stairs' ? WandTemplatesUI.STAIRS.map(n => WandTemplatesUI.preview(`stairs-${n}`, opts)).filter(Boolean).map(p => p.template)
-: place.startsWith('around:') ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, opts)) : WandTemplates.LIST;
+const rail = !!window.WandCords && WandCords.on(), hangs = t => { const p = rail && WandTemplatesUI.preview(t.id, opts); return !p || (t.family !== 'ledge' && WandCords.fair(p.placed.frames)); };      // on cords only what can hang on cords (home-schiene.js)
+const usable = (place === 'stairs' ? WandTemplatesUI.STAIRS.map(n => WandTemplatesUI.preview(`stairs-${n}`, opts)).filter(Boolean).map(p => p.template)
+: place.startsWith('around:') ? WandTemplates.LIST.filter(t => WandTemplates.AROUND[t.id] && WandTemplatesUI.preview(t.id, opts)) : WandTemplates.LIST).filter(hangs);
 const available = [...new Set(usable.map(t => t.count))].sort((a, b) => a - b);
 return { where, place, opts, usable, available, count: available.length && !available.includes(st.count) ? available[0] : st.count };
 };
@@ -164,7 +165,7 @@ const list = c.usable.filter(t => t.count === c.count).map(t => {
 const p = WandTemplatesUI.preview(t.id, c.opts), { fits, notes } = p.placed, up = c.place === 'stairs';
 return { id: t.id, name: up ? 'Treppe hinauf' : WandTemplatesUI.SHORT[t.id] || t.name, full: t.name, fits, locked: !WandPlan.hasTemplate(t.id), notes: notes.join(' '),
 why: fits ? '' : c.place !== 'wall' && notes.some(n => n.endsWith('im Weg.')) ? 'Etwas im Weg' : p.around ? 'Zu wenig Platz' : 'Wand zu klein',
-look: up ? _wtStairsThumb(p) : p.around ? _wtAroundThumb(p) : _wtThumb(t, p.gap) };
+look: up ? _wtStairsThumb(p) : !p.around && window.WandCords && WandCords.on() ? WandCords.form(p.placed.frames) : p.around ? _wtAroundThumb(p) : _wtThumb(t, p.gap) };
 });
 return { list, count: c.count, available: c.available, place: c.place };
 };

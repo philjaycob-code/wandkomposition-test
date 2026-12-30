@@ -1,6 +1,6 @@
 window.WandTour = window.WandTour || {};
 WandTour.STEPS = [
-{ text: 'Zieh ein Bild an eine andere Stelle.', target: () => document.querySelector('#wall-svg [data-frame-id]'),
+{ text: 'Zieh ein Bild an eine andere Stelle.', home: true, target: () => document.querySelector('#wall-svg [data-frame-id]'),
 mark: () => state.frames.map(f => `${f.id}:${f.x.toFixed(1)}:${f.y.toFixed(1)}`).join('|'),
 done: (now, before) => now !== before && !state.drag },
 { text: 'Stell ein Möbel unter die Bilder.', target: () => { const e = document.querySelector('#blatt [data-home="tool:furniture"]'); return e && e.checkVisibility() ? e : document.querySelector('html[data-handy] #mn [data-mn="Dazu"]') || document.getElementById('btn-plus'); }, home: true,      // a radiator, fireplace or basin is part of the room

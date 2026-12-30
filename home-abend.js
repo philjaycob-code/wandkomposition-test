@@ -4,7 +4,7 @@ window.WandAbend = window.WandAbend || {};
 const A = window.WandAbend, MS = 620;                                      // the draft's tempo (owner, 30.12.2026)
 const NOTE = 'Nur ein Eindruck, keine Lichtberechnung.';
 let on = false, told = false, btn = null, lamp = null;
-A.NONE = 'oben';
+A.NONE = 'dazu';                                                           // owner, 30.12.2026
 A.on = () => on;
 const view = () => (window.Wand3D && Wand3D.view) || null;
 const hush = () => { if (document.getElementById('look-tip')?.textContent === NOTE) Wand3D.say(''); };      // it goes with the room

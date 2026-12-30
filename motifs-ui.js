@@ -7,7 +7,7 @@ WandMotifs.inCategory = cat => WandMotifs.list().filter(m => !cat || cat === 'al
 WandMotifs.assetOf = function (id) {
 return (state.imageAssets || []).find(a => a && a.motifId === id) || null;
 };
-WandMotifs.ensureAsset = async function (id, onError = msg => WandImagePool._toast(msg)) {
+WandMotifs.ensureAsset = async function (id, onError = msg => WandImagePool.failToast(msg)) {
 const m = WandMotifs.find(id);
 if (!m) return null;
 const have = WandMotifs.assetOf(id);
@@ -61,7 +61,7 @@ if (p.asset && WandImagePool.applyAssetToFrame(p.asset.id, p.frameId, { commitHi
 }
 const failed = ready.filter(p => !p.asset).length;
 if (ready.length > failed) _moAfter();
-if (failed) WandImagePool._toast(WandImagePool.notStoredText(failed).trim());
+if (failed) WandImagePool.failToast(WandImagePool.notStoredText(failed).trim());
 return n;
 };
 WandMotifs._cat = 'alle';
@@ -123,7 +123,7 @@ WandMotifs._busy = true;
 try { await job(); }
 catch (e) {
 console.warn('[Motive]', e);
-showRuleToast('Das Motiv konnte nicht geladen werden. Bitte die Seite neu laden und nochmals versuchen.');
+showFailure('Das Motiv konnte nicht geladen werden. Bitte die Seite neu laden und nochmals versuchen.');
 } finally {
 WandMotifs._busy = false;
 if (WandMotifs.isOpen()) WandMotifs._render();

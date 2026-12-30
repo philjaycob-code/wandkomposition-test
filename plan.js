@@ -34,8 +34,8 @@ const total = (replace ? 0 : state.frames.length) + add;
 return !WandPlan.isFree() || total <= WandPlan.FREE.frames || WandPlan.refuse('frames');
 };
 WandPlan.allowWallSize = function (width, height) {
-const f = WandPlan.FREE, w = state.wall;
-const ok = width <= Math.max(f.wallWidthCm, w.width) && height <= Math.max(f.wallHeightCm, w.height);
+const f = WandPlan.FREE, w = state.wall, most = cm => (WandUnits.isImperial() ? Math.max(cm, Math.round(cm / 2.54) * 2.54 + 0.001) : cm);      // in inches the sheet names whole ones: those count
+const ok = width <= Math.max(most(f.wallWidthCm), w.width) && height <= Math.max(most(f.wallHeightCm), w.height);
 return !WandPlan.isFree() || ok || WandPlan.refuse('wall');
 };
 WandPlan.hasTemplate = id => !WandPlan.isFree() || WandPlan.FREE.templates.includes(id) || /^stairs-\d$/.test(id);      // up a stair: part of the stair, free like it

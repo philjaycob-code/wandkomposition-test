@@ -149,8 +149,9 @@ if (e.target === ov && ov._downOnBackdrop && WandDialogs.isOpen(ov)) WandDialogs
 });
 }
 document.addEventListener('keydown', e => {
+if (document.getElementById('wand-ask')) return;      // a question over an open window: Escape and Tab are its own (job 106)
 const ov = WandDialogs.top();
-if (!ov) return;
+if (!ov || document.getElementById('wand-ask')) return;      // the question on top of it takes its keys itself
 if (e.key === 'Escape') {
 if (WandDialogs.REGISTRY[ov.id].ownEscape) return;
 e.preventDefault();

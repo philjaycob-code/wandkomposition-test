@@ -7,7 +7,7 @@ WandHangMode._from = null;         // the button that opened it; the focus goes 
 WandHangMode._row = null;          // the row of the check whose two answers are open
 WandHangMode._saved = true;
 WandHangMode._stamp = null;        // the saved project as this window wrote it last
-const _hmNum = v => String(Math.round(v * 10) / 10).replace('.', ',');
+const _hmNum = v => WandUnits.num(v);
 const _hmLen = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${_hmNum(cm)} cm`).replace(/ /g, '\u00a0');      // the number never without its unit
 const _hmBig = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${_hmNum(cm)}<small>cm</small>`);
 const _hmEven = d => Math.abs(d) < 0.05;
@@ -105,8 +105,11 @@ out += `<g role="button" tabindex="0" data-hang-item="${escHtml(p.id)}" aria-lab
 + (_hmReal(wall, `[data-frame-id="${CSS.escape(p.id)}"]`, 'hm-real') || (mat ? `${shape(`fill="${mat.colour}"`)}${WandCrop.svg(f, escHtml(url), f.x + mat.inset, f.y + mat.inset, f.width - 2 * mat.inset, f.height - 2 * mat.inset, { id })}`
 : url ? `<clipPath id="${id}">${shape('')}</clipPath>${WandCrop.svg(f, escHtml(url), f.x, f.y, f.width, f.height, { clip: id })}` : shape('class="hm-blank"')))
 + shape(`class="hm-edge" stroke-width="${(me ? 3 : 1.2) * u}"`);
-if (hung && !me) out += `<circle class="hm-tick" cx="${cx}" cy="${cy}" r="${10 * u}"/><path class="hm-tick-v" d="M${cx - 4.5 * u} ${cy}l${3 * u} ${3.4 * u} ${6 * u} ${-6.8 * u}" stroke-width="${2 * u}"/>`;
-else { const y = f.y + 6; out += `<circle class="hm-dot" cx="${cx}" cy="${y}" r="${12.9 * u}"/><text x="${cx}" y="${y + 5 * u}" font-size="${14 * u}">${p.no}</text>`; }
+if (hung && !me && !(s.kind === 'end' && s.moved.some(q => q.id === p.id))) out += `<circle class="hm-tick" cx="${cx}" cy="${cy}" r="${10 * u}"/><path class="hm-tick-v" d="M${cx - 4.5 * u} ${cy}l${3 * u} ${3.4 * u} ${6 * u} ${-6.8 * u}" stroke-width="${2 * u}"/>`;
+else {
+const holes = ['marked', 'checked'].includes(st) ? marks[p.id].holes : [], under = [0, 1].map(n => f.y + f.height + (n ? 16 * u : -6));
+const y = [f.y + 6, ...under].find(v => !holes.some(h => Math.abs(h.left - cx) < 21 * u && Math.abs(H - h.floor - v) < 18.6 * u)) ?? under[1];
+out += `<circle class="hm-dot" cx="${cx}" cy="${y}" r="${12.9 * u}"/><text x="${cx}" y="${y + 5 * u}" font-size="${14 * u}">${p.no}</text>`; }
 out += '</g>';
 }
 if (s.kind === 'figures') {
@@ -134,12 +137,12 @@ const _hmMove = main => _hmBtn('plan-item', 'Verschieben', main).replace('<butto
 const _hmFoot = (...b) => { const list = b.filter(Boolean); return `<div class="hm-foot${list.length === 2 && />(Später|Zurück|Nein|Gerade\?|So lassen|Weiter)</.test(list[0]) ? ' is-row' : ''}">${list.join('')}</div>`; };
 const _hmLink = (act, text) => `<button type="button" class="hm-link" data-hang="${act}">${text}</button>`;
 const _hmFig = (cls, big, what) => `<div class="hm-fig ${cls}"><b>${big}</b><span>${what}</span></div>`;
-const _HM_WIDE = { ' ': 0.26, ',': 0.26, '/': 0.45, '\u2032': 0.3, '\u2033': 0.45, c: 0.7 }, _hmWide = t => [...t.replace('<small>cm</small>', 'c')].reduce((w, c) => w + (_HM_WIDE[c] || 0.6), 0);
+const _HM_WIDE = { ' ': 0.26, '.': 0.26, '/': 0.45, '\u2032': 0.3, '\u2033': 0.45, c: 0.7 }, _hmWide = t => [...t.replace('<small>cm</small>', 'c')].reduce((w, c) => w + (_HM_WIDE[c] || 0.6), 0);
 const _hmBoth = function (left, height, third) {      // `third`: the height beside them, on phone and tablet
 const a = _hmBig(left), b = _hmBig(WandGuide.width() - left), n = Math.max(_hmWide(a), _hmWide(b), third ? _hmWide(third[0]) : 0).toFixed(2);
 return `<div class="hm-fig hm-is-h hm-both" style="--n:${n}"><div><b>${a}</b><span>${_hmFromLeft(height)}</span></div><div><b>${b}</b><span>${_hmFromRight(height)}</span></div>${third ? `<div class="hm-is-v"><b>${third[0]}</b><span>${third[1]}</span></div>` : ''}</div>`;
 };
-const _hmHead = (p, right) => `<div class="hm-item"><b>${_hmName(p)}</b><span>${right != null ? right : p.f ? `${_hmNum(WandUnits.isImperial() ? p.f.width / 2.54 : p.f.width)} × ${_hmNum(WandUnits.isImperial() ? p.f.height / 2.54 : p.f.height)} ${WandUnits.unitLabel()}` : p.z && !/^(Bilder)?leiste$/i.test(p.z.label || 'Leiste') ? escHtml(p.z.label) : ''}</span></div>`;
+const _hmHead = (p, right) => `<div class="hm-item"><b>${_hmName(p)}</b><span>${right != null ? right : p.f ? WandUnits.isImperial() ? `${WandUnits.feetInches(p.f.width)} × ${WandUnits.feetInches(p.f.height)}` : `${_hmNum(p.f.width)} × ${_hmNum(p.f.height)} cm` : p.z && !/^(Bilder)?leiste$/i.test(p.z.label || 'Leiste') ? escHtml(p.z.label) : ''}</span></div>`;
 const _hmEdges = p => { const q = p.f || p.z; const top = state.wall.height - q.y; return `Linke Kante ${_hmLen(q.x)} ${_hmFromLeft(top)}, Oberkante ${_hmLen(top)} ${_hmFromFloor(q.x)}`; };
 const _hmTop = function (top, r, left) {
 if (!r) return `${_hmLen(top)} ${_hmFromFloor(left)}, nicht ab der Sockelleiste`;
@@ -147,7 +150,7 @@ const d = top - r.height, by = _hmLen(Math.abs(d)), nm = _hmVon(r.item);
 return r.kind === 'hung' ? (_hmEven(d) ? `gleich hoch wie die Oberkante${nm}` : `${by} ${d > 0 ? 'über' : 'unter'} der Oberkante${nm}`)
 : _hmEven(d) ? `gleich hoch wie das Kreuz${_hmOf(r.item)}` : `${by} ${d > 0 ? 'höher' : 'tiefer'} als das Kreuz${_hmOf(r.item)}`;
 };
-const _hmField = (id, label, cm) => `<div class="hm-field"><label for="hm-${id}">${label}, in ${WandUnits.unitLabel()}</label><input id="hm-${id}" data-hang-field="${id}" type="text" ${WandUnits.isImperial() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}"${cm == null ? '' : ` data-cm="${cm}"`}></div>`;
+const _hmField = (id, label, cm) => `<div class="hm-field"><label for="hm-${id}">${label}, in ${WandUnits.isImperial() ? 'Zoll' : 'cm'}</label><input id="hm-${id}" data-hang-field="${id}" type="text" ${WandUnits.isImperial() ? 'inputmode="text" data-figure' : 'inputmode="decimal"'} autocomplete="off" enterkeyhint="next" value="${cm == null ? '' : WandUnits.isImperial() ? WandUnits.feetInches(cm) : _hmNum(cm)}"${cm == null ? '' : ` data-cm="${cm}"`}></div>`;
 const _hmForm = (act, html, button, back) => `<form data-hang-form="${act}" novalidate>${html}<p class="hm-error" role="alert"></p><div class="hm-foot${back ? ' is-row' : ''}">${back ? _hmBtn('cancel', 'Zurück') : ''}<button type="submit" class="is-main">${button}</button></div></form>`;
 const _hmAgain = function (s, hint) {      // every hole first, then the hint: on a low screen the end of the text lies under the buttons
 const holes = WandMounting.get(state).marks[s.item.id].holes, n = holes.length;
@@ -329,6 +332,7 @@ const _hmPlaced = () => { const root = _hmRoot(); if (root) { _hmPlace(root); _h
 WandHangMode.render = function (focus) {
 const root = _hmRoot();
 if (!root) return;
+const lit = root.querySelector('.hm-pic.is-on'), edge = lit && lit.querySelector('.hm-edge').getBoundingClientRect(), whose = lit && lit.dataset.hangItem;
 const before = root._key && root.querySelector('.hm-wall'), from = before && before.getBoundingClientRect();
 const why = WandGuide.blocked(), s = why ? { kind: 'blocked', why } : WandGuide.screen(), key = JSON.stringify([s.kind, s.item && s.item.id, s.at]), same = root._key === key;
 if (root._key && !same) WandHangMode._until = performance.now() + WandHangMode.HOLD_MS;
@@ -368,6 +372,7 @@ if (svg && from && from.width && WandFeel.gliding()) {      // from the plan's p
 const now = svg.querySelector('.hm-wall').getBoundingClientRect(), o = svg.getBoundingClientRect(), z = from.width / now.width;
 if (Math.abs(z - 1) > 0.01 || Math.abs(from.top - now.top) > 1 || Math.abs(from.left - now.left) > 1) { svg.style.transformOrigin = '0 0'; svg.animate([{ transform: `translate(${from.left - o.left - z * (now.left - o.left)}px, ${from.top - o.top - z * (now.top - o.top)}px) scale(${z})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3, .7, .2, 1)' }); }
 }
+_hmNext(root, whose, edge);
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
 const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-low').getBoundingClientRect().top;
@@ -504,8 +509,9 @@ clearTimeout(_hmTint.t); _hmTint.t = setTimeout(() => html.classList.remove('is-
 function _hmFade(root, come) {
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, end = () => { if (!come) root.remove(); };
 if (!root.animate || !(WandFeel.gliding() || (calm && WandFeel.wanted()))) { end(); return; }
-const opts = { duration: calm ? 160 : 340, easing: 'cubic-bezier(.3, .7, .2, 1)', direction: come ? 'normal' : 'reverse', fill: 'both' };
-const a = root.animate([{ opacity: 0 }, { opacity: 1 }], opts);
+const opts = { duration: calm ? 160 : come ? WandFeel.ms('spring-ms') : WandFeel.ms('normal'), easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' };
+const parts = [...root.querySelectorAll('.hm-top, .hm-body')], drawn = root.querySelector('.hm-svg'), seen = come ? [] : [root, ...parts, ...(drawn ? [drawn] : [])].map(e => { const c = getComputedStyle(e), at = { opacity: c.opacity, transform: c.transform }; e.getAnimations().forEach(a => a.cancel()); return at; });
+const a = root.animate(come ? [{ opacity: root._from || 0 }, { opacity: 1 }] : [{ opacity: seen[0].opacity }, { opacity: 0 }], opts);
 a.onfinish = () => { a.cancel(); end(); };
 setTimeout(end, opts.duration + 400);                                       // a page in the background finishes nothing
 if (calm) return;
@@ -513,9 +519,20 @@ const svg = root.querySelector('.hm-svg'), here = svg && svg.querySelector('.hm-
 if (here && here.width && k > 0) {
 const z = state.wall.width * k / here.width, o = svg.getBoundingClientRect();
 svg.style.transformOrigin = '0 0';
-svg.animate([{ transform: `translate(${p.left + v.panX - o.left - z * (here.left - o.left)}px, ${p.top + v.panY - o.top - z * (here.top - o.top)}px) scale(${z})` }, { transform: 'none' }], { ...opts, fill: come ? 'none' : 'both' });
+const plan = { transform: `translate(${p.left + v.panX - o.left - z * (here.left - o.left)}px, ${p.top + v.panY - o.top - z * (here.top - o.top)}px) scale(${z})` };
+svg.animate(come ? [plan, { transform: 'none' }] : [{ transform: seen[parts.length + 1].transform }, plan], { ...opts, fill: come ? 'none' : 'both' });
 }
-for (const e of root.querySelectorAll('.hm-top, .hm-body')) e.animate([{ transform: 'translateY(48px)' }, { transform: 'none' }], { ...opts, fill: come ? 'none' : 'both' });
+parts.forEach((e, i) => e.animate(come ? [{ transform: 'translateY(48px)' }, { transform: 'none' }] : [{ transform: seen[i + 1].transform }, { transform: 'translateY(48px)' }], { ...opts, fill: come ? 'none' : 'both' }));
+}
+function _hmNext(root, whose, was) {
+const g = whose && root.querySelector('.hm-pic.is-on'), edge = g && g.dataset.hangItem !== whose && g.querySelector('.hm-edge');
+if (!edge || !was || !was.width || !WandFeel.wanted()) return;
+WandFeel.fade(root.querySelector('.hm-title h2'));
+if (!WandFeel.gliding()) { WandFeel.fade(edge); return; }
+const now = edge.getBoundingClientRect(), svg = root.querySelector('.hm-svg'), box = svg.viewBox.baseVal, k = svg.getScreenCTM().a;
+if (!now.width || !(k > 0) || !box) return;
+edge.style.transformBox = 'fill-box'; edge.style.transformOrigin = '0 0';
+WandFeel.glide(edge, { x: (was.left - now.left) / k, y: (was.top - now.top) / k, w: was.width / now.width - 1, h: was.height / now.height - 1 }, { show: o => ({ transform: `translate(${o.x}px, ${o.y}px) scale(${1 + o.w}, ${1 + o.h})` }) });
 }
 WandHangMode.enter = function (from) {
 if (!WandPlan.canHang()) { WandPlan.refuse('hang'); return false; }
@@ -535,7 +552,8 @@ if (window.WandTour && WandTour.running()) WandTour.stop();                 // i
 selectFrame(null);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Hängen');
-document.querySelector('#hang-mode[data-gone]')?.remove();
+const gone = document.querySelector('#hang-mode[data-gone]');
+if (gone) { root._from = getComputedStyle(gone).opacity; gone.remove(); }      // still on its way out: it comes back from there
 const stay = ['home-steps', 'btn-find', 'find-overlay'].map(id => document.getElementById(id)).filter(Boolean), rest = el => [...el.children].flatMap(q => (stay.includes(q) ? [] : stay.some(k => q.contains(k)) ? rest(q) : [q]));
 WandHangMode._behind = rest(document.body).filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
 for (const el of WandHangMode._behind) el.inert = true;

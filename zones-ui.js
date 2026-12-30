@@ -257,7 +257,7 @@ if (sel || z.id === _zoneSaid) {                                      // said: t
 const g = _zoneGlow(z, p, w, h, sel ? 'thing' : 'said');
 if (g.behind) out += g.svg; else glow += g.svg;
 }
-if (seen(z)) out += `<g class="zone-look" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
+if (seen(z)) out += `<g class="zone-look" data-look="${escHtml(z.id)}" pointer-events="none">${z.kind === 'niche' ? WandShape.nicheSvg(p.x, p.y, w, h) : WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
 if (sel) top += `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;      // no ring: it glows (home-glow.js)
 else out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" fill="${seen(z) ? 'transparent' : hexToRgba(k.color, 0.16)}" stroke="${seen(z) ? 'none' : k.color}" stroke-width="1.2"/>`;
 if (!seen(z)) top += `<text x="${p.x + 4}" y="${h >= 19 ? p.y + 14 : p.y - 4}" font-size="11" font-family="system-ui" fill="${k.color}" font-weight="600" pointer-events="none">${escHtml(z.label)}</text>`;

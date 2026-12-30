@@ -22,7 +22,7 @@ WandFind.NAMES = {
 'wand:Masse zeigen': 'Abstände zeigen', 'haengen/masse:Alle Masse': 'Tabelle mit allen Massen', 'bild/rueckseite:Von oben': 'Ab Oberkante', 'bild/rueckseite:Von der linken Kante': 'Ab linker Kante',
 };
 WandFind.OFTEN = ['bild/rahmen:Farbe', 'wand/farbe:Wandfarbe', 'haengen/drucken:Plan mit allen Massen', 'bild/lage:Abstand halten', 'mehrere/ausrichten:In der Höhe', 'ort/waende:Wand'];
-WandFind.LATER = new Set(['plus/bilder:Mehrere wählen', 'haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
+WandFind.LATER = new Set(['haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
 WandFind.PASS = new Set(['bild/tauschen:Neues Foto', 'bild/rueckseite:Bohrdaten kopieren', 'plus/bilder:Neue Fotos', 'messen/waende:Wand dazu', 'messen/waende:Rechteck', 'messen/waende:L-Form', 'messen/waende:Mit eigenen Massen', 'ort/waende:Neuer Raum']);
 (function () {
 if (!window.WandHome || !WandHome.on()) return;

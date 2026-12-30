@@ -48,6 +48,12 @@ const q = WandStairs.geo(wall);
 if (!q || f.x >= q.right + 0.01 || f.x + f.width <= q.left - 0.01) return null;
 return WandStairs.ruleY(wall, Math.max(q.left, Math.min(q.right, q.sx > 0 ? f.x + f.width : f.x))) - air;
 };
+WandStairs.into = function (f, wall) {
+const q = wall.type === 'staircase' ? WandStairs.geo(wall) : null;
+if (!q || f.x >= q.right - 0.05 || f.x + f.width <= q.left + 0.05) return 0;
+const y = WandStairs.treadY(wall, Math.max(q.left, Math.min(q.right, q.sx > 0 ? f.x + f.width - 0.05 : f.x + 0.05)));      // the highest step under it
+return y == null ? 0 : Math.max(0, f.y + f.height - y);
+};
 const _sgCeiling = wall => (window.WandShape && WandShape.slope(wall) ? WandShape.outline(wall).filter(([, y]) => y < wall.height) : [[0, 0], [wall.width, 0]]);
 const _sgOn = ([ax, ay], [bx, by], x) => (bx - ax < 1e-9 ? Math.max(ay, by) : ay + (by - ay) * (x - ax) / (bx - ax));
 function _sgBends(a, b, top) {

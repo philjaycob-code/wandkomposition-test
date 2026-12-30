@@ -40,6 +40,7 @@ return (cm * UNIT_INCH_PER_CM).toFixed(d);
 const d = decimals !== undefined ? decimals : 1;
 return cm.toFixed(d);
 };
+WandUnits.num = (v, digits = 1, always = false) => (always ? (Math.round(v * 10 ** digits) / 10 ** digits).toFixed(digits) : String(Math.round(v * 10 ** digits) / 10 ** digits));
 WandUnits.formatDimensions = function(wCm, hCm, decimals) {
 if (decimals === undefined && WandUnits.compact() && WandUnits.isImperial()) return `${WandUnits.feetInches(wCm)} × ${WandUnits.feetInches(hCm)}`;
 if (WandUnits.isImperial()) {

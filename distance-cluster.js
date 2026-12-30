@@ -74,7 +74,7 @@ const result = {};
 for (const fid of getDistanceClusterForFrames([...dragged], getBindingDistanceRules(dragged))) {
 if (dragged.has(fid)) continue;
 const f = getFrame(fid);
-if (!f || f.locked) continue;
+if (!f || isFrameFast(f)) continue;
 result[fid] = { dx, dy };
 }
 return result;
@@ -171,7 +171,7 @@ return result;
 if (actionType === 'move' || actionType === 'nudge' || actionType === 'center') {
 const binding = getBindingDistanceRules(selectedIds), fullCluster = getDistanceClusterForFrames([...selectedIds], binding);
 if (binding.some(c => selectedIds.has(c.frameA) || selectedIds.has(c.frameB))) {
-const lockedCluster = fullCluster.filter(fid => !selectedIds.has(fid) && getFrame(fid)?.locked);
+const lockedCluster = fullCluster.filter(fid => !selectedIds.has(fid) && isFrameFast(getFrame(fid)));
 if (lockedCluster.length > 0) {
 result.ok = false;
 result.reason = 'lockedClusterFrames';

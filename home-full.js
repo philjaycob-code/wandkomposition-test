@@ -514,6 +514,7 @@ document.getElementById('inspector-empty-zone').addEventListener('scroll', WandF
 WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .hc-subs, .iez-title, #frame-editor > .inspector-header', () => WandBlatt.back());
 const sheet = document.getElementById('home-sheet');
 WandFull.pull(sheet, '.home-sheet-grab, .home-sheet-head', v => { WandFull._vel = v; WandHome.tool(null); WandFull._vel = null; });
+if (WandFull.on() && state.view.userAdjusted === false) fitView();      // the wall app.js drew before this file knew its place: it stands there at once, it does not glide there (job 106)
 WandHome.update();
 WandFull.update();
 })();

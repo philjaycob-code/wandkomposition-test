@@ -77,7 +77,7 @@ WandRail.load = function (s) {
 s = s || window.state;
 const h = WandRail.get(s), cords = WandRail.cords(s);
 const frames = s.frames || [];
-const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const fmt = n => WandUnits.num(n, 1, true);
 const overloads = [];
 if (h.cordMaxKg != null) {
 cords.forEach((c, i) => {
@@ -134,11 +134,11 @@ return { aboveRail, crossings, noRail };
 };
 function _wrNum(cm, units) {
 const v = units === 'imperial' ? cm / 2.54 : cm;
-return (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+return WandUnits.num(v, 1, true);
 }
 function _wrKg(r) {
 if (!(r.cordLoadKg > 0)) return '';
-return (r.cordUnknownWeight ? '≥ ' : '') + (Math.round(r.cordLoadKg * 10) / 10).toFixed(1).replace('.', ',');
+return (r.cordUnknownWeight ? '≥ ' : '') + WandUnits.num(r.cordLoadKg, 1, true);
 }
 WandRail.rows = function (s) {
 return WandRail.cords(s).flatMap((c, ci) => c.hooks.map((h, hi) => ({
@@ -154,8 +154,7 @@ const u = units === 'imperial' ? 'in' : 'cm';
 const slope = WandRail.slope(s), rows = WandRail.rows(s), off = r => _wrBeside(slope, r.sliderCm) > 0, warn = rows.some(off);      // the note stands at the end, so no other column moves
 const lines = [['Seil', 'Bild', 'Punkt', `Gleiter ab links (${u})`, `Haken ab Schiene (${u})`, `Seil mind. (${u})`, 'Last am Seil (kg)', 'Status', ...(warn ? ['Hinweis'] : [])].map(WandWorks.csvCell).join(';')];
 for (const r of rows) {
-lines.push([r.cord, r.frameName, r.point || '', _wrNum(r.sliderCm, units), _wrNum(r.hookCm, units), _wrNum(r.cordMinCm, units),
-_wrKg(r),
+lines.push([r.cord, r.frameName, r.point || '', ...[_wrNum(r.sliderCm, units), _wrNum(r.hookCm, units), _wrNum(r.cordMinCm, units), _wrKg(r)].map(t => t.replace('.', ',')),      // a table file: German spreadsheets take 60.5 for a date
 r.measured ? 'gemessen' : 'nicht gemessen', ...(warn ? [off(r) ? 'Hier gibt es keine Schiene, die Decke ist dort tiefer' : ''] : [])].map(WandWorks.csvCell).join(';'));
 }
 return '\ufeff' + lines.join('\r\n') + '\r\n';
@@ -167,7 +166,7 @@ const u = units === 'imperial' ? 'in' : 'cm';
 const esc = window.escHtml || (t => String(t));
 const r = WandRail.get(s), cords = WandRail.cords(s), rows = WandRail.rows(s);
 const issues = WandRail.findIssues(s), load = WandRail.load(s);
-const kg = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+const kg = n => WandUnits.num(n, 1, true);
 const warns = [...issues.noRail, ...issues.aboveRail, ...issues.crossings, ...load.overloads];
 const limits = [load.cordMaxKg != null ? `Seil mit Haken bis ${kg(load.cordMaxKg)} kg` : null,
 load.railMaxKgPerM != null ? `Schiene bis ${kg(load.railMaxKgPerM)} kg pro Meter` : null].filter(Boolean);
@@ -182,7 +181,7 @@ const body = rows.map(x => `<tr>
 return `<div class="rail-sheet">
     <h2>Montageblatt Galerieschiene</h2>${s.wall.plannedWidth ? `\n    <p class="rail-sheet-warn"><strong>${esc(WandMounting.widthText(`${_wrNum(s.wall.width, units)} ${u}`, `${_wrNum(s.wall.plannedWidth, units)} ${u}`))}</strong></p>` : ''}
     <p>Wand ${_wrNum(s.wall.width, units)} × ${_wrNum(s.wall.height, units)} ${u} · Schiene ${where} ·
-       ${cords.length} Seil${cords.length === 1 ? '' : 'e'} · ${(s.frames || []).length} Bilder</p>
+       ${cords.length} Seil${cords.length === 1 ? '' : 'e'} · ${(n => `${n} Bild${n === 1 ? '' : 'er'}`)((s.frames || []).filter(f => !(window.WandKind && WandKind.glued(f)) && !(window.WandLedge && WandLedge.under(f, s))).length)}</p>
     <ol>
       <li>Schiene montieren (Anleitung des Herstellers). Die Seile kommen ${where} aus der Schiene.${room}</li>
       <li>Gleiter einsetzen und auf „Gleiter ab links“ schieben — gemessen ab der linken Wandkante.</li>

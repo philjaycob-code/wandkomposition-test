@@ -141,6 +141,8 @@ WandImagePool.deleteSelectedAssets();
 }
 const scrollEl = root.querySelector('.image-strip-scroll');
 if (scrollEl) {
+const list = { role: 'listbox', 'aria-label': 'Bilder im Bildpool', 'aria-multiselectable': 'true' }, filled = expanded && visible.length > 0;
+for (const k in list) if (filled) scrollEl.setAttribute(k, list[k]); else scrollEl.removeAttribute(k);
 if (!expanded) {
 scrollEl.innerHTML = '';
 } else if (visible.length === 0) {

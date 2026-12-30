@@ -72,7 +72,7 @@ if (!file) return;
 if (file.size > 2 * 1024 * 1024) { showRuleToast('Die Datei ist zu gross für eine Werkliste (über 2 MB).'); input.value = ''; return; }
 const reader = new FileReader();
 reader.onload = () => { importWorkList(String(reader.result || '')); input.value = ''; };
-reader.onerror = () => { showRuleToast('Die Datei konnte nicht gelesen werden.'); input.value = ''; };
+reader.onerror = () => { showFailure('Die Datei konnte nicht gelesen werden.'); input.value = ''; };
 reader.readAsText(file);
 }
 function exportWorkList() {

@@ -45,7 +45,7 @@ f.hardware = hw;
 saveToHistory();
 refreshUI();
 };
-WandNail.said = (f, len = WandUnits.screenLength) => (f.mounts && f.mounts.length > 1 ? f.mounts.map(m => [WandBack.seen(f, m.x + WandHardware.shift(f)), m.y]).sort((a, b) => a[0] - b[0]).map(([x, y], i) => `Aufhänger ${i + 1}: ${len(y)} von oben, ${len(x)} von links.`) : []);
+WandNail.said = (f, len = WandUnits.screenLength) => (f.mounts && f.mounts.length > 1 ? f.mounts.map(m => [WandBack.seen(f, m.x + WandHardware.shift(f)), m.y]).map(([x, y], i) => `Aufhänger ${i + 1}: ${len(y)} von oben, ${len(x)} von links.`) : []);
 WandNail.question = function (f, show = WandUnits.screenLength) {
 if (WandHardware.above(f)) return { title: `Reicht die Schnur ${WandNail.kind(f) === 'copy' ? 'auch hier' : 'noch'} ${show(-f.mountOffset).replace(' ', '\u00a0')} über die Oberkante?`, text: WandNail.kind(f) === 'copy' ? 'Das Mass stammt vom kopierten Bild.' : 'Das Poster ist jetzt anders gross als beim Messen.', yes: 'Ja, stimmt' };
 const len = cm => show(cm).replace(' ', '\u00a0'), drop = len(getFrameMounts(f)[0].y), side = WandNail.side(f), many = WandNail.said(f).length, copy = WandNail.kind(f) === 'copy';

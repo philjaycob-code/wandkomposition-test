@@ -59,7 +59,7 @@ if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
 applyAndCommit([f.id]);
 if (_refusedSize(f, back)) return false;
 saveToHistory(); refreshUI(); _flyBack(back.at);
-const dim = WandUnits.formatDimensions(size.width, size.height);
-WandImagePool.showUndoToast({ poster: `Jetzt ein Poster, ${dim}. Es wird geklebt, ohne Loch.`, canvas: `Jetzt eine Leinwand, ${dim}. Miss den Aufhänger neu.`, frame: `Jetzt im Rahmen, das Bild misst ${dim}. Miss den Aufhänger neu.` }[kind], () => undo(), 6000);
+const dim = WandUnits.formatDimensions(size.width, size.height), hang = { standing: '', rail: '', none: ' Es wird geklebt, ohne Loch.' }[WandNail.kind(f)] ?? ' Miss den Aufhänger neu.';      // on a ledge or a cord nothing is glued or measured
+WandImagePool.showUndoToast({ poster: `Jetzt ein Poster, ${dim}.`, canvas: `Jetzt eine Leinwand, ${dim}.`, frame: `Jetzt im Rahmen, das Bild misst ${dim}.` }[kind] + hang, () => undo(), 6000);
 return true;
 };

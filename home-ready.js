@@ -11,14 +11,14 @@ WandReady.status = function () {
 const frames = state.frames;
 if (!frames.length || (window.WandRail && WandRail.isRail(state))) return { ready: false };
 const st = f => window.WandHardware ? WandHardware.frameStatus(f) : 'unmeasured';
-const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.every(f => up(f) || !(window.WandHang && WandHang.assumed(f)) && (st(f) === 'measured' || st(f) === 'standing'));        // what hangs already asks for nothing
+const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.every(f => up(f) || !(window.WandHang && WandHang.assumed(f)) && ['measured', 'standing', 'glued'].includes(st(f)));        // what hangs already asks for nothing
 if (!ready) return { ready: false };
 if (!WandExport.ready) return { ready: null };
 const out = WandReady.outside(), sure = WandReady.widthSure(state), bad = WandExport.wallCheck(state).critical;
 const lock = bad.filter(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall', 'frame-above-slope'].includes(i.type)));      // what is outside is said by name
 if (lock.length) return lock.every(i => i.measured && !i.also) && WandMounting.otherWidth(state) != null ? { ready: false, ask: 'width' } : { ready: false };      // only the measured width is in the way: then that is the question (RS-1)
 if (out.length && sure) return { ready: false, ask: 'outside', out };
-const holes = frames.filter(f => !up(f) && st(f) === 'measured').reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
+const holes = frames.filter(f => !up(f) && st(f) === 'measured' && !WandExport.noDrill(f, state)).reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));
 return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...(sure ? {} : { ask: 'width' }) };
 };

@@ -27,7 +27,7 @@ const room = async h => { if (at.y + h > end) await more(); };
 await more();
 const s = checks.summary, softFailed = checks.rules.filter(r => r.soft && !r.pass).length, hints = checks.implicit.filter(c => c.status === 'warn').reduce((n, c) => n + c.failures.length, 0);
 const onlySoft = !s.allPass && s.implicitPassed === s.implicit && softFailed === s.rules - s.rulesPassed;
-const tol = units === 'imperial' ? `${(checks.toleranceMm / 25.4).toFixed(3)} in` : `${String(checks.toleranceMm).replace('.', ',')} mm`;
+const tol = units === 'imperial' ? `${(checks.toleranceMm / 25.4).toFixed(3)} in` : `${WandUnits.num(checks.toleranceMm, 2)} mm`;
 kit.box(at.page, S.m, at.y, cw, 58, s.allPass && !hints ? S.pale : s.allPass || onlySoft ? S.yellow : S.red, 14);
 kit.text(at.page, s.allPass ? (hints ? `Alles erfüllt, mit ${hints} ${hints === 1 ? 'Hinweis' : 'Hinweisen'}.` : 'Alles erfüllt.') : onlySoft ? 'Fast alles erfüllt.' : 'Es gibt Abweichungen.', S.m + 16, at.y + 25, { size: 16, track: -0.035 });
 kit.text(at.page, [`${s.rulesPassed} von ${s.rules} Regeln`, `${s.implicitPassed} von ${s.implicit} Grundprüfungen`, softFailed ? `${softFailed} weiche Regel${softFailed > 1 ? 'n' : ''} nicht ganz erfüllt` : '', `Toleranz ${tol}`].filter(Boolean).join('  ·  '), S.m + 16, at.y + 43, { size: 9.5 });
@@ -51,7 +51,7 @@ for (const c of checks.corners) {
 const near = c.gap === 'nearly' || (c.heights.some(h => h.state === 'nearly') && !c.heights.some(h => h.state === 'equal')), [word, color] = _CR_STATUS[near ? 'warn' : 'pass'];
 await room(17);
 kit.text(at.page, c.gap ? (near ? word : 'gemessen') : 'offen', S.m, at.y, { size: 9.5, font: 'bold', color: c.gap ? color : S.quiet });
-kit.text(at.page, `Ecke zu Wand ${c.letter}, ${String(c.angle).replace('.', ',')}°`, S.m + 60, at.y, { size: 9.5 }); at.y += 15;
+kit.text(at.page, `Ecke zu Wand ${c.letter}, ${String(c.angle)}°`, S.m + 60, at.y, { size: 9.5 }); at.y += 15;
 const same = c.heights.filter(h => h.state === 'equal').map(h => HEIGHT[h.what]), almost = c.heights.filter(h => h.state === 'nearly');
 const lines = !c.gap ? ['Auf einer der beiden Seiten hängt kein Bild.'] : [
 `Abstand zur Ecke: „${c.mine.name}“ ${len(c.mine.gap)}, „${c.theirs.name}“ an Wand ${c.letter} ${len(c.theirs.gap)}${c.gap === 'equal' ? ', gleich weit.' : c.gap === 'nearly' ? `. Fast gleich: ${len(Math.abs(c.mine.gap - c.theirs.gap))} Unterschied.` : '.'}`,

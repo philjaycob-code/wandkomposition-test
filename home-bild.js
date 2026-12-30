@@ -99,7 +99,7 @@ write(desks.place, (group ? go('data-key="group" data-bi-group', 'Ganze Gruppe',
 + (tied.length < 2 ? '' : go('data-key="tied" data-bi-tied', 'Verbundene auswählen', String(tied.length)) + (tied.some(id => getGroupForFrame(id)) ? '' : go('data-key="tied-group" data-bi-tied-group', 'Als Gruppe speichern'))));
 const nail = byId('fe-drill-info').innerHTML.trim();
 write(desks.back, (paper ? '' : P.depth(f))
-+ `<label class="bi-row"><span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg).replace('.', ',') : ''}"><small>kg</small></b></label>`
++ `<label class="bi-row"><span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg) : ''}"><small>kg</small></b></label>`
 + (paper || !others ? '' : go('data-key="others" data-back="others"', 'Für andere Bilder') + go('data-key="others-deep" data-bi-deep', 'Tiefe für andere Bilder'))
 + (nail ? `<div class="bi-row is-nail"><div><span>Nagel an der Wand</span>${nail}</div></div>` : ''));
 }
@@ -137,7 +137,7 @@ const STEP = { bar: 0.5, mat: 0.5, depth: 0.5 };
 function setFigure(f, key, cm) {
 if (key === 'depth') return WandBack.setDepth(f, cm);
 const [lo, hi] = WandCard.LIMITS[key], ok = WandCard.setLook(key, cm, false, f);
-if (!ok && !(cm >= lo && cm <= hi)) showRuleToast(key === 'bar' ? 'Eine Leiste ist 0,5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.');
+if (!ok && !(cm >= lo && cm <= hi)) showRuleToast(key === 'bar' ? 'Eine Leiste ist 0.5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.');
 return ok;
 }
 function clicked(e) {
@@ -207,7 +207,7 @@ const f = frame(), paper = f && WandKind.of(f) === 'poster', a = document.active
 if (!f || (plain.contains(a) && a.id !== 'hc-name' && a.matches('input') && a.value !== a.defaultValue)) return;      // a figure half typed stays
 write(plain.lastElementChild, toggle('data-key="lock" data-bi-lock', 'Sperren', f.locked, 'lock')
 + `${types(f)}${paper ? '' : figure('depth', 'Tiefe', 'Tiefe', WandKind.depth(f), { lo: 0.5, hi: WandBack.MAX_DEPTH, sign: 'leinwand', id: 'bi-depth' })}
-          <label class="bi-row">${ic('weight')}<span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg).replace('.', ',') : ''}"><small>kg</small></b></label>`
+          <label class="bi-row">${ic('weight')}<span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg) : ''}"><small>kg</small></b></label>`
 + (getGroupForFrame(f.id) ? `<button type="button" class="bi-row" data-key="group" data-bi-group>${ic('group')}<span>Ganze Gruppe</span></button>` : '')
 + (tied.length < 2 ? '' : `<button type="button" class="bi-row" data-key="tied" data-bi-tied>${ic('fixed')}<span>Verbundene auswählen</span><small>${tied.length}</small></button>${tied.some(id => getGroupForFrame(id)) ? '' : `<button type="button" class="bi-row" data-key="tied-group" data-bi-tied-group>${ic('group')}<span>Als Gruppe speichern</span></button>`}`)
 + `<div class="bi-row is-nail">${ic('drill-card')}<div><span>Nagel an der Wand</span>${byId('fe-drill-info').innerHTML}</div></div>`);

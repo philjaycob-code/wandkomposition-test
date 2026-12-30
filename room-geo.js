@@ -115,7 +115,7 @@ case 'short':    return typed || h.follows ? `Dann wird ${h.letter} zu kurz.` : 
 case 'long':     return h.follows ? `Dann wird ${h.letter} zu lang.` : `Höchstens ${_num(WandGeo.MAX_CM)}.`;
 case 'min':      return `Mindestens ${_num(WandGeo.MIN_CM)}.`;
 case 'max':      return `Höchstens ${_num(WandGeo.MAX_CM)}.`;
-case 'angle':    return `${String(r2(h.deg)).replace('.', ',')} Grad ist gemessen. Tipp auf die Zahl.`;
+case 'angle':    return `${String(r2(h.deg))} Grad ist gemessen. Tipp auf die Zahl.`;
 case 'straight': return 'Gerader geht es nicht.';
 case 'sharp':    return 'Spitzer geht es nicht.';
 case 'cross':    return 'Wände können sich nicht kreuzen.';

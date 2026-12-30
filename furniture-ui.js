@@ -39,7 +39,7 @@ const W = 104, H = 68, k = Math.min((W - 4) / max.w, (H - 6) / max.h), hangs = W
 const z = { kind: 'furniture', width: w, height: h, furniture: WandFurniture.sanitize({ model, params, colorHex: hex }) };
 return `<svg class="furniture-pic" viewBox="0 0 ${W} ${H}" aria-hidden="true">${WandFurniture.frontSvg(z, (W - w * k) / 2, hangs ? (H - h * k) / 2 : H - 3 - h * k, w * k, h * k)}</svg>`;
 }
-function _fuNum(v) { return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); }
+function _fuNum(v) { return String(v); }
 const _fuTone = (cat, hex) => (WandFurniture.palette(cat).find(c => c.hex === hex) || { label: 'Eigene Farbe' }).label;
 function _fuColour(cat, now) {
 const list = document.getElementById('furniture-list'), def = WandFurniture.MODELS[cat];
@@ -71,6 +71,7 @@ state.ui.selectedZoneId = z.id;
 if (window.WandHome && WandHome.on() && window.Wand3D && Wand3D.wanted()) Wand3D.setViewMode('2d');
 if (!(window.Wand3D && Wand3D.active)) setEditMode('zones');
 _commitZones();
+growIn(z.id);
 return z;
 };
 WandFurnitureUI._render = function () {

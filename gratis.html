@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="brand/app-icon-180.png">
   <!-- The tone of Zuhause and Gratis before the first paint (home-tone.js keeps it afterwards); does nothing on other pages. -->
   <script>(function(){var d=document.documentElement,t;if(d.dataset.app!=='home'||d.hasAttribute('data-partner'))return;try{t=localStorage.getItem('wandkomposition.ui.tone')}catch(e){}if(t==='dark'||t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){d.dataset.tone='dark';document.querySelector('meta[name="theme-color"]').content='#181c19'}})()</script>
+  <script>(function(){var d=document.documentElement,q=location.search;if(d.dataset.app!=='home')return;d.setAttribute('data-drawing','');addEventListener('load',function(){d.removeAttribute('data-drawing');d.removeAttribute('data-asking')});if(/[?&]test\b/.test(q)&&!/[?&]first\b/.test(q))return;try{if(localStorage.getItem('wandkomposition.ui.firstStart')||JSON.parse(localStorage.getItem('wandkomposition.projects.index')||'[]').length)return}catch(e){}d.setAttribute('data-asking','')})()</script>
   <link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <!-- Look of the Zuhause app; every rule is scoped to html[data-app="home"]. -->
@@ -21,6 +22,7 @@
   <link rel="stylesheet" href="room-sheet.css">
   <link rel="stylesheet" href="home-ecke.css">
   <link rel="stylesheet" href="home-abend.css">
+  <link rel="stylesheet" href="home-edges.css">
   <!-- From the start page without a cut, where the browser can. -->
   <script src="home-arrive.js"></script>
   <!-- pdf-lib (vendored locally for privacy) is lazy-loaded on first PDF export
@@ -938,7 +940,7 @@
        ============================================================ -->
   <aside id="image-strip" class="bottom-image-strip collapsed" aria-label="Bildpool">
     <div class="image-strip-header"></div>
-    <div class="image-strip-scroll" role="listbox" aria-label="Bilder im Bildpool" aria-multiselectable="true"></div>
+    <div class="image-strip-scroll"></div>
     <div class="image-strip-dropzone-overlay">Bilder hier ablegen</div>
   </aside>
 </div>
@@ -1293,7 +1295,7 @@
       </div>
       <div class="nudge-row nudge-row-fixed">
         <span class="nudge-fixed-label">Alt + Pfeil</span>
-        <span class="nudge-fixed-value" id="nudge-fine-value">0,1 mm</span>
+        <span class="nudge-fixed-value" id="nudge-fine-value">0.1 mm</span>
         <span class="nudge-unit">fest</span>
       </div>
     </div>
@@ -1416,8 +1418,10 @@
 <script src="home-glow.js"></script>
 <script src="home-ui.js"></script>
 <script src="home-arrange.js"></script>
+<script src="home-schiene.js"></script>
 <script src="home-ideas.js"></script>
 <script src="colour.js"></script>
+<script src="home-bezug.js"></script>
 <script src="home-card.js"></script>
 <script src="home-nail.js"></script>
 <script src="home-back.js"></script>
@@ -1443,6 +1447,7 @@
 <script src="home-ready.js"></script>
 <script src="home-warn.js"></script>
 <script src="home-moments.js"></script>
+<script src="home-spiel.js"></script>
 <script src="home-made.js"></script>
 <script src="home-pooldrag.js"></script>
 <script src="measure.js"></script>
@@ -1454,6 +1459,7 @@
 <script src="home-blatt.js"></script>
 <script src="home-crop.js"></script>
 <script src="home-floor.js"></script>
+<script src="home-liste.js"></script>
 <script src="home-ort.js"></script>
 <script src="home-rule.js"></script>
 <script src="home-boden.js"></script>
@@ -1473,6 +1479,7 @@
 <script src="room-sheet.js"></script>
 <script src="dialogs.js"></script>
 <script src="insight.js"></script>
+<script src="home-edges.js"></script>
 <!--
   Test-mode hooks. Inert in production: only attaches `window.WandTest`
   when the page is opened with `?test=1`. Used by the Playwright smoke

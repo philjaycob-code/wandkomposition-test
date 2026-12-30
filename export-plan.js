@@ -12,7 +12,7 @@ WandExport.sheetPage = async function (doc, kit, title) {
 const S = WandExport.SHEET, page = doc.addPage([S.w, S.h]);
 await WandExport.sheetSign(kit, page, S.m, 30, 22);
 const name = (window.state && state.project && state.project.currentProjectName) || '';
-kit.text(page, kit.fit([name === 'Unbenanntes Projekt' ? '' : name, new Date().toLocaleDateString('de-CH')].filter(Boolean).join('  ·  '), 260, { size: 9 }), S.w - S.m, 45, { size: 9, color: S.quiet, align: 'right' });
+kit.text(page, kit.fit([name === 'Unbenanntes Projekt' || !WandExport.writable(name) ? '' : name, new Date().toLocaleDateString('de-CH')].filter(Boolean).join('  ·  '), 260, { size: 9 }), S.w - S.m, 45, { size: 9, color: S.quiet, align: 'right' });
 if (title) WandExport.sheetTitle(kit, page, title, 96, 30);
 return page;
 };

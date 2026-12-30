@@ -74,11 +74,12 @@ return WandExport._laterPromise;
 WandExport.LATER_FAILED = 'Der Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es noch einmal.';
 WandExport.openExportModal = function (...args) {
 return WandExport.load().then(() => {
+WandImagePool.failDone(WandExport.LATER_FAILED);
 const t = document.getElementById('wand-toast-pool');
 if (t && t.textContent === WandExport.LATER_FAILED && window.WandImagePool && WandImagePool._toastDismiss) WandImagePool._toastDismiss();
 return WandExport.openExportModal(...args);
 }, () => {
-if (window.showRuleToast) showRuleToast(WandExport.LATER_FAILED);
+if (window.showFailure) showFailure(WandExport.LATER_FAILED);
 });
 };
 document.addEventListener('click', e => {
@@ -125,10 +126,11 @@ if (!window.WandMounting || !WandMounting.get(s).hung[item.id]) return false;
 if (window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) return false;
 return !WandMounting.status(item, s).changed;
 };
+WandExport.toGlue = s => (window.WandKind ? s.frames.filter(f => WandKind.glued(f) && !WandExport.hangs(f, s) && !(window.WandLedge && WandLedge.under(f, s))) : []);
 WandExport.screwWall = function (s) {
 if (!window.WandRail || !WandRail.isRail(s)) return null;
 const d = WandRail.toScrew(s);
-return d && WandLedge.list(s).some(z => !WandExport.hangs(z, s) && (WandLedge.screws(z).length || WandLedge.standing(z, s.frames).length)) ? d : null;
+return d && (WandLedge.list(s).some(z => !WandExport.hangs(z, s) && (WandLedge.screws(z).length || WandLedge.standing(z, s.frames).length)) || WandExport.toGlue(s).length) ? d : null;
 };
 WandExport.isRailFlow = workflow => ['rail', 'railcsv'].includes(workflow);
 WandExport.sheetWall = (s, workflow) => (WandExport.isRailFlow(workflow) ? s : WandExport.screwWall(s) || s);
@@ -139,7 +141,7 @@ WandExport.hungElsewhere = (item, s) => !!window.WandMounting && !!WandMounting.
 WandExport.ELSEWHERE = 'Hängt schon, im Plan aber an einer anderen Stelle';
 WandExport.elsewhereText = names => (names.length ? `${WandExport.ELSEWHERE}: ${names.join(', ')}. Hier steht der neue Platz.` : '');
 WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
-WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${String(+(model.hookMm / 10).toFixed(2)).replace('.', ',')} cm`) : '');
+WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${WandUnits.num(model.hookMm / 10, 2)} cm`) : '');
 WandExport.hookText = (model, units) => (model && model.hookMm ? `Bilderhaken ${WandExport.hookLen(model, units)} eingerechnet.` : '');
 WandExport.hookInSum = (model, units) => (model && model.hookMm ? ` Der Bilderhaken (${WandExport.hookLen(model, units)}) ist in der vorgegebenen Zahl schon drin.` : '');
 WandExport.overlapNote = function (model, id = null) {
@@ -250,7 +252,7 @@ const wallW = appState.wall.width;
 const wallH = appState.wall.height, planned = appState.wall.plannedWidth ?? wallW;
 const room = WandExport.roomOf(appState);
 const no = WandExport.fillIn() ? WandMounting.numbers(appState) : null;
-const label = f => (no && WandExport.autoName(f.name) ? `Bild ${no.get(f.id)}` : f.name);
+const label = f => (no && (WandExport.autoName(f.name) || !WandExport.writable(f.name)) ? `Bild ${no.get(f.id)}` : f.name);
 const frames = framesToExport.map(f => {
 const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
 if (f.x < 0 || f.y < 0 || f.x + f.width > wallW || f.y + f.height > wallH) {
@@ -280,6 +282,7 @@ frameTypeName: ft ? ft.name : null,
 mountOffsetMm: cmToMm(f.mountOffset),
 ...(hangs ? { hangs } : WandExport.hungElsewhere(f, appState) ? { elsewhere: true } : {}), ...(!hangs && WandExport.noDrill(f, appState) ? { noDrill: true } : {}),
 sizeAssumed: !hangs && !!(window.WandHang && WandHang.assumed(f)),      // nobody confirmed the size (home-hang.js)
+...(window.WandKind && WandKind.glued(f) ? { glued: true } : {}),
 standsOn: (l => l ? l.id : null)(window.WandLedge ? WandLedge.under(f, appState) : null),
 hardware: {
 type:   f.hardware ? f.hardware.type : null,
@@ -350,7 +353,7 @@ left: L ? `ab ${corner(L)}` : 'von links', right: R ? `ab ${corner(R)}` : 'von r
 leftHead: L ? `ab ${corner(L)}` : 'ab links', rightHead: R ? `ab ${corner(R)}` : 'ab rechts',
 leftWall: L ? `zur ${corner(L)}` : 'zur Wand links', rightWall: R ? `zur ${corner(R)}` : 'zur Wand rechts',
 leftEdge: L ? `von der Ecke zu Wand ${L.letter}` : 'von der linken Wandkante', rightEdge: R ? `von der Ecke zu Wand ${R.letter}` : 'von der rechten Wandkante',
-foot: !r ? '' : [`Wand ${r.letter}${/^Wand \d+$/.test(r.name) ? '' : ` (${r.name})`}`, ...[[L, 'links'], [R, 'rechts']].filter(q => q[0]).map(([q, w]) => `${w} Ecke zu ${q.letter}${q.angle === 90 ? '' : `, ${String(q.angle).replace('.', ',')}°`}`)].join('  ·  '),
+foot: !r ? '' : [`Wand ${r.letter}${/^Wand \d+$/.test(r.name) ? '' : ` (${r.name})`}`, ...[[L, 'links'], [R, 'rechts']].filter(q => q[0]).map(([q, w]) => `${w} Ecke zu ${q.letter}${q.angle === 90 ? '' : `, ${String(q.angle)}°`}`)].join('  ·  '),
 };
 };
 WandExport.safetyLanes = function (model, country) {
@@ -376,7 +379,7 @@ message: r.message || null,
 })),
 implicit: e.implicit.map(c => ({
 check: c.check, label: c.label, status: c.status, pass: c.pass,
-failures: WandZones.once(c.failures).map(f => ({ message: f.message, residualMm: mm(f.residual) })),
+failures: WandZones.once(c.failures).map(f => ({ message: f.message, residualMm: mm(f.residual), ...(f.frameIds && f.frameIds.length ? { frameIds: f.frameIds } : {}) })),
 })),
 ...(c => (c.length ? { corners: c } : {}))(window.WandRoom && WandRoom.idOf(appState) ? WandRoom.cornerReport(appState, null, e.toleranceCm) : []),
 };

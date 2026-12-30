@@ -28,8 +28,9 @@ message: `Wandgrösse ungültig (${wallW} × ${wallH} mm).`,
 return _finalize(issues);
 }
 if (model.room && model.checks) for (const c of model.checks.implicit) {
-if (c.check === 'corner-pictures' || c.check === 'corner-furniture') for (const f of c.failures) issues.push({ severity: c.check === 'corner-pictures' ? 'warning' : 'info', type: c.check, message: f.message });
+if (c.check === 'corner-pictures' || c.check === 'corner-furniture') for (const f of c.failures) issues.push({ severity: c.check === 'corner-pictures' ? 'warning' : 'info', type: c.check, message: f.message, ...(f.frameIds ? { show: f.frameIds } : {}) });
 }
+const size = `wall:${(wallW / 10).toFixed(1)},${(wallH / 10).toFixed(1)}`;      // `place`: what beside the pictures a point depends on; it is open again once that has changed (home-warn.js)
 for (const f of model.frames) {
 const fEndX = f.xMm + f.widthMm;
 const fEndY = f.yMm + f.heightMm;
@@ -56,6 +57,7 @@ type: 'frame-partly-outside-wall',
 message: `"${f.name}" ragt über den Wandrand hinaus${short(fEndX) && `. Die Wand ist mit ${len(wallW / 10)} gemessen`}.`,
 frameId: f.id,
 frameName: f.name,
+place: size,
 actionLabel: 'Rahmen anpassen',
 });
 }
@@ -98,7 +100,7 @@ const d = l.drillPoints.find(p => !WandShape.onWall(p.absXMm / 10, p.absYMm / 10
 if (d) issues.push({ severity: 'critical', type: 'drill-point-outside-wall', ledge: true, ...beyond(d.absXMm), frameId: l.id, frameName: l.label, actionLabel: 'Leiste verschieben',
 message: `„${l.label}“: Ein Loch liegt ausserhalb der Wand (${len(d.absXMm / 10)} / ${len(d.absYMm / 10)})${short(d.absXMm)}.` });
 }
-const OVERLAP_TOL_MM = 0.5;
+const OVERLAP_TOL_MM = 0.5, soft = WandChecks.onlyWarns();
 const wide = wall.plannedMm && window.WandZones ? WandChecks.outsideText(WandChecks.outside(WandZones.list(WandExport.sourceOf(model)).filter(z => z.kind !== 'no-drill' && !(window.WandLedge && WandLedge.is(z))), { width: wallW / 10, height: wallH / 10 })) : '';
 if (wide) issues.push({ severity: 'warning', type: 'things-outside-measured', measured: wallW / 10, message: `Die Wand ist mit ${len(wallW / 10)} gemessen. ${wide} Miss nach, wo das wirklich ist.` });
 if (window.WandShape) {
@@ -112,9 +114,13 @@ if (said) issues.push({ severity: 'warning', type: 'frame-hung-over-slope', ...b
 else if (!q.hangs) issues.push({ severity: 'critical', type: 'frame-above-slope', ...byWidth, message: WandShape.misfitText(m, ledge ? `„${q.name}“` : WandChecks.called(q.name), ledge), frameId: q.id, frameName: q.name, ...(ledge ? { ledge } : {}), actionLabel: 'Rahmen verschieben' });
 }
 }
+const stairs = soft && window.WandStairs ? (WandExport.sourceOf(model) || {}).wall : null, st = stairs && stairs.type === 'staircase' && stairs.staircase;
+if (st) for (const f of model.frames) if (WandStairs.into({ x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10 }, stairs) > OVERLAP_TOL_MM / 10) issues.push({ severity: 'warning', type: 'frame-in-stairs',
+message: f.hangs ? `${WandChecks.called(f.name)} hängt schon, ragt im Plan aber in die Treppe. Miss nochmals nach.` : `${WandChecks.called(f.name)} ragt in die Treppe. Häng es höher.`,
+place: `stairs:${[st.startXcm, st.startYcm, st.endXcm, st.endYcm, st.steps || 0].map(v => (+v).toFixed(1))}`, frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 const went = WandExport.elsewhereText([...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.name || q.label));
 if (went) issues.push({ severity: 'warning', type: 'hung-elsewhere', message: went, ids: [...model.frames, ...(model.ledges || [])].filter(q => q.elsewhere).map(q => q.id) });
-const fr = model.frames, soft = WandChecks.onlyWarns();
+const fr = model.frames;
 const inCm = f => ({ id: f.id, name: f.name, x: f.xMm / 10, y: f.yMm / 10, width: f.widthMm / 10, height: f.heightMm / 10, widthMm: f.widthMm });      // widthMm: it has its number already (WandChecks.title)
 if (soft) {
 const hangs = new Set(fr.filter(f => f.hangs).map(f => f.id));
@@ -164,19 +170,20 @@ const wall = { width: cm(model.wall.widthMm), height: cm(model.wall.heightMm) };
 const { frameHits, drillHits, cableHits, rimHits } = WandZones.findIssues({ zones, frames, wall, len }, OVERLAP_TOL_MM / 10);
 const near = soft ? WandChecks.nearFurniture(model.frames.map(inCm), zones) : [];
 const about = (hits, kind, texts, message) => [...new Set([...new Set(hits.map(h => h.z))].flatMap(z => [...new Set(hits.filter(h => h.z === z).map(kind))].map(k => hits.filter(h => h.z === z && kind(h) === k))).filter(g => texts(g)[0] === message).flat().map(h => h.f.id))];
-for (const message of WandChecks.nearTexts(near)) issues.push({ severity: 'warning', type: 'frame-near-furniture', ids: about(near, h => !!h.behind, WandChecks.nearTexts, message), ...anyWidth(near), message, actionLabel: 'Rahmen verschieben' });
+const where = list => [...new Set(list)].map(z => `${z.id}:${[z.x, z.y, z.width, z.height, z.clearanceCm].map(v => v.toFixed(1))}`).join(';');
+for (const message of WandChecks.nearTexts(near)) issues.push({ severity: 'warning', type: 'frame-near-furniture', ids: about(near, h => !!h.behind, WandChecks.nearTexts, message), place: where(near.filter(h => WandChecks.nearTexts(near.filter(q => q.z === h.z)).includes(message)).map(h => h.z)), ...anyWidth(near), message, actionLabel: 'Rahmen verschieben' });
 const up = WandChecks.hungOver(model.frames.map(inCm), zones, f => !!byId.get(f.id).hangs, OVERLAP_TOL_MM / 10);
 for (const h of WandZones.once(soft ? frameHits.filter(q => zones.find(z => z.id === q.zoneId).kind !== 'furniture' && !up.some(u => u.z.id === q.zoneId && u.f.id === q.frameIds[0])) : frameHits)) {
 const f = byId.get(h.frameIds[0]);
 issues.push({ severity: 'critical', type: 'frame-overlaps-zone', message: h.message, ...byWidth(h),
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' });
 }
-for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs || (!soft && !h.own)) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
-for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ids: about(up, h => h.by, WandChecks.hungOverTexts, message), ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
+for (const h of WandZones.once(rimHits)) if (!byId.get(h.frameIds[0]).hangs || (!soft && !h.own)) issues.push({ severity: 'warning', type: 'frame-near-rim', message: h.message, place: where(zones.filter(z => z.id === h.zoneId)), frameId: h.frameIds[0], frameName: byId.get(h.frameIds[0]).name });
+for (const message of WandChecks.hungOverTexts(up)) issues.push({ severity: 'warning', type: 'frame-hung-over-zone', ids: about(up, h => h.by, WandChecks.hungOverTexts, message), place: where(up.filter(h => WandChecks.hungOverTexts(up.filter(q => q.z === h.z)).includes(message)).map(h => h.z)), ...anyWidth(up), message, actionLabel: 'Rahmen verschieben' });
 const spot = (h, hits) => { const t = v => v.toFixed(1), f = frames.find(q => q.id === h.frameIds[0]), same = new Set(hits.filter(q => q.frameIds[0] === h.frameIds[0] && q.message === h.message).map(q => q.zoneId));
 return [...f.drillPoints.map(p => `${t(p.x)},${t(p.y)}`), ...zones.filter(z => same.has(z.id)).map(z => `${z.id}:${[z.x, z.y, z.width, z.height, z.clearanceCm].map(t)}`)].join(';'); };
 for (const h of WandZones.once(drillHits)) {
-const f = byId.get(h.frameIds[0]), issue = { severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h), at: spot(h, drillHits),
+const f = byId.get(h.frameIds[0]), issue = { severity: 'critical', type: 'drill-point-in-no-drill-zone', message: h.message, ...byWidth(h), at: spot(h, drillHits), things: zones.filter(z => drillHits.some(q => q.zoneId === z.id && q.frameIds[0] === h.frameIds[0] && q.message === h.message)).map(z => ({ kind: z.kind, label: z.label })),
 frameId: f.id, frameName: f.name, actionLabel: 'Rahmen verschieben' };
 if (soft && window.WandWarn && WandWarn.accepted(WandExport.sourceOf(model), issue)) issue.severity = 'warning';
 issues.push(issue);
@@ -257,7 +264,7 @@ return _finalize(issues);
 const paper = WandExport.printShopPlan(model, fmtId, roll);      // the same answer the pages are made from
 if (!paper.fits) issues.push({ severity: 'critical', type: 'printshop-format-too-small', message: WandExport.tooSmallText(paper) });
 else if (paper.layout) issues.push({ severity: 'info', type: 'printshop-multi-strip', message: `Die Schablone wird in ${paper.layout.stripCount} Bahnen aufgeteilt. Alle Bahnen bleiben 1:1. Nicht skalieren.` });
-if (paper.hMm > WandExport.PAGE_MAX_MM) issues.push({ severity: 'warning', type: 'printshop-page-long', message: `Eine Seite wird ${(paper.hMm / 1000).toFixed(1).replace('.', ',')} m lang. Über 5 m zeigen manche Programme nicht alles. Frag die Druckerei, bevor sie druckt.` });
+if (paper.hMm > WandExport.PAGE_MAX_MM) issues.push({ severity: 'warning', type: 'printshop-page-long', message: `Eine Seite wird ${WandUnits.num(paper.hMm / 1000, 1, true)} m lang. Über 5 m zeigen manche Programme nicht alles. Frag die Druckerei, bevor sie druckt.` });
 }
 return _finalize(issues);
 };

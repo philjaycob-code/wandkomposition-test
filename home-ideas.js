@@ -137,7 +137,7 @@ function _wiArranged() {
 const last = WandArrange.fresh() && WandArrange._last.id;
 return WandArrange.cards().map((c, i) => {
 const at = c.boxes && new Map(c.boxes.map(b => [b.id, b])), layout = at && { frames: state.frames.map(f => (at.has(f.id) ? { ...f, x: at.get(f.id).x, y: at.get(f.id).y } : f)) };
-return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? WandTemplates.form(layout.frames.filter(f => at.has(f.id))) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
+return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? (WandCords.on() ? WandCords.form(c.boxes.map(b => ({ x: b.x, y: b.y, width: b.w, height: b.h, hooks: b.hooks }))) : WandTemplates.form(layout.frames.filter(f => at.has(f.id)))) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
 attrs: `data-arrange="${c.id}" data-insight="arrange-card" aria-label="${escHtml(`${c.name}${at ? '' : ', zu wenig Platz'}`)}"${at ? '' : ' aria-disabled="true"'}` });
 });
 }
@@ -171,13 +171,16 @@ const where = own ? places.map(p => ['data-arrange-place', p, p === 'over' ? 'Ü
 _wiPut(_wiEl('hs-where'), where.length < 2 ? '' : `<span>Wo</span><div>${where.map(q => chip(...q)).join('')}</div>`);
 _wiPut(_wiEl('hs-ways'), `${window.WandRoom && WandRoom.row(state, state.activeWallId) ? '<button type="button" class="hf-row" id="hs-band"><span>Über die Ecke</span></button>' : ''}<button type="button" class="hf-row" id="hs-templates-all" data-home="templates-all"><span>Alle Vorlagen</span></button>`);
 }
-WandIdeas.again = el => performance.now() - (WandIdeas._hung || -1e9) < 600 && !!(el && el.closest && el.closest('[data-template], [data-arrange]'));
+WandIdeas.again = el => {
+const card = performance.now() - (WandIdeas._hung || -1e9) < 600 && el && el.closest && el.closest('[data-template], [data-arrange]');
+return !!card && !(card.dataset.arrange && WandIdeas._hungOn && card.dataset.arrange !== WandIdeas._hungOn);      // another card of the same strip is no double tap: "Reihe", then at once "Grosse Mitte" (job 106)
+};
 function _wiHang(id) {
 const c = WandTemplatesUI.cards().list.find(x => x.id === id);
 if (!c) { WandIdeas.draw(); return; }                         // a card of before: the ones of now
 if (c.locked) { WandPlan.allowTemplate(id); return; }
 if (!c.fits) { WandImagePool._toast(c.notes); return; }
-if (WandTemplatesUI.hang(id)) WandIdeas._hung = performance.now();
+if (WandTemplatesUI.hang(id)) { WandIdeas._hung = performance.now(); WandIdeas._hungOn = null; }
 }
 (function initIdeas() {
 const sheet = _wiEl('home-sheet');
@@ -204,7 +207,7 @@ if (e.target.closest('#hs-idea-more')) _wiMenu();
 const t = e.target.closest('[data-template]'), n = e.target.closest('[data-step]');
 if (t && !WandIdeas.again(t)) _wiHang(t.dataset.template);
 const a = e.target.closest('[data-arrange]'), mode = e.target.closest('[data-arrange-mode]'), place = e.target.closest('[data-arrange-place]');
-if (a && !WandIdeas.again(a)) { if (WandArrange.apply(a.dataset.arrange)) WandIdeas._hung = performance.now(); WandIdeas.draw(); }
+if (a && !WandIdeas.again(a)) { if (WandArrange.apply(a.dataset.arrange)) { WandIdeas._hung = performance.now(); WandIdeas._hungOn = a.dataset.arrange; } WandIdeas.draw(); }
 const at = e.target.closest('[data-template-place]');
 if (at) { WandTemplatesUI._state.where = at.dataset.templatePlace; WandIdeas.draw(); _wiEl('hs-strip-vorlagen').scrollLeft = 0; }
 if (e.target.closest('#hs-band')) _wiEl('btn-tpl-band').click();

@@ -4399,7 +4399,7 @@ html[data-plan="free"] :is(#btn-variant-new, #btn-wall-new, #btn-room-new, #btn-
 .room-infront rect { fill: #5d606b; opacity: 0.16; stroke: #5d606b; stroke-opacity: 0.5; stroke-dasharray: 4 4; pointer-events: none; }
 .room-clash { fill: none; stroke: var(--red, #d6321f); stroke-width: 3; pointer-events: none; }
 .room-tight { fill: none; stroke: var(--red, #d6321f); stroke-width: 2; stroke-dasharray: 3 3; pointer-events: none; }
-.room-gaps { fill: var(--ink, #0c0c0f); font-size: 12px; font-weight: var(--fw-semi); pointer-events: none; }
+.room-seam .room-gaps, .room-gaps { fill: var(--ink, #0c0c0f); font-size: 12px; font-weight: var(--fw-semi); pointer-events: none; }
 .room-drop > rect:first-child { fill: none; stroke: var(--blue, #2b2bff); stroke-width: 2; stroke-dasharray: 6 4; }
 .room-drop-chip { fill: var(--blue, #2b2bff); } .room-drop text { fill: #fff; font-size: 13px; font-weight: var(--fw-semi); }
 .room-equal { border-top: 1px solid #dcdfe6; margin-top: 14px; padding-top: 14px; } .room-equal p { margin: 0 0 10px; line-height: 1.45; }

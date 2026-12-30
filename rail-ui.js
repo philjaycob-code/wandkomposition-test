@@ -26,7 +26,7 @@ const inp = document.getElementById('rail-y');
 if (inp && document.activeElement !== inp) WandUnits.setInputValue(inp, h.railYCm);
 for (const [id, key] of [['rail-cord-max', 'cordMaxKg'], ['rail-max-per-m', 'railMaxKgPerM']]) {
 const el = document.getElementById(id);
-if (el && document.activeElement !== el) el.value = h[key] != null ? String(h[key]).replace('.', ',') : '';
+if (el && document.activeElement !== el) el.value = h[key] != null ? String(h[key]) : '';
 }
 }
 function parseKgInput(raw) {
@@ -50,14 +50,14 @@ return true;
 }
 function _railRefill(key, v) {
 const el = document.getElementById(key === 'cordMaxKg' ? 'rail-cord-max' : 'rail-max-per-m');
-if (el) el.value = v != null ? String(v).replace('.', ',') : '';
+if (el) el.value = v != null ? String(v) : '';
 }
 function updateFrameWeightField(f) {
 const el = document.getElementById('fe-weight');
 if (!el) return;
-el.value = f.weightKg != null ? String(f.weightKg).replace('.', ',') : '';
+el.value = f.weightKg != null ? String(f.weightKg) : '';
 const viaType = f.weightKg == null ? WandRail.frameWeightKg(f, state) : null;
-el.placeholder = viaType != null ? String(viaType).replace('.', ',') + ' (vom Rahmentyp)' : 'unbekannt';
+el.placeholder = viaType != null ? String(viaType) + ' (vom Rahmentyp)' : 'unbekannt';
 }
 function setFrameWeight(raw) {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
@@ -66,7 +66,7 @@ const n = parseKgInput(raw);
 const v = n === null ? null : WandRail.kg(n);
 const el = document.getElementById('fe-weight');
 if ((n !== null && v === null) || v === (f.weightKg == null ? null : f.weightKg)) {
-if (el) el.value = f.weightKg != null ? String(f.weightKg).replace('.', ',') : '';
+if (el) el.value = f.weightKg != null ? String(f.weightKg) : '';
 return false;
 }
 f.weightKg = v;

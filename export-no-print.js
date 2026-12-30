@@ -66,12 +66,19 @@ if (r.gap && r.edgeFloorMm == null) return `<td colspan="4" class="open">${_esc(
 const up = r.gap ? WandExport.upSum(r, model) : null;
 return `<td>${len(r.fromLeftMm)}</td><td${r.gap ? ' class="open"' : ''}>${r.gap ? `${len(r.edgeFloorMm)} − ${line} = ${line}` : len(r.fromFloorMm)}</td><td>${len(r.fromRightMm)}</td><td>${r.noUp ? '' : r.gap ? `${up.less ? `${line} − ${len(up.mm)}` : `${len(up.mm)} + ${line}`} = ${line}` : len(WandExport.upTo(r).mm)}</td>`;
 }
+const _npLines = model => (window.WandDatums && Array.isArray(model.datums) ? model.datums : []);
+const _npLineHead = (d, u) => d.label + (u ? ` (${u})` : '');
+const _NP_SIGNS = '+ über oder rechts der Linie, - darunter oder links';
+const _npSigned = (mm, units) => { const t = _ioLen(mm, units); return mm == null ? '' : mm > 0.05 ? `+${t}` : Math.abs(mm) <= 0.05 ? t.replace(/^-/, '') : t; };
+const _npNoLine = r => (r.hangs ? 'Hängt schon, kein Loch nötig' : r.gap && r.edgeFloorMm == null ? r.gapText : r.gap ? (/^Draht/.test(r.gapText) ? 'Zuerst den Draht messen' : 'Zuerst den Aufhänger messen') : '');
+const _npLineStep = (model, len) => `Bezugslinien nachmessen: ${_npLines(model).map(d => `${d.label} ${d.orientation === 'vertical' ? `${len(d.positionMm)} ${WandExport.sides(model).leftEdge}` : `${len(model.wall.heightMm - d.positionMm)} ab Boden`}`).join(', ')}. Nur wenn das stimmt, gelten die Masse ab diesen Linien.`;
 function _npSteps(model, units, plan = false) {      // plan: the sheet has one and every such hole is framed in it
 const u = units === 'imperial' ? '' : 'cm', len = mm => `${_ioWith(mm, units)}`;
 const wallX = WandExport.calculateWallCenterline(model.wall.widthMm), compX = WandExport.sourceOf(model)?.allFrames ? null : WandExport.calculateCompositionCenterline(model.frames), off = Math.abs(wallX - compX);
 return { wallX, compX, steps: [
 `Wandmitte anzeichnen: ${len(wallX)} ${WandExport.sides(model).leftEdge}.`,
 ...(compX == null ? [] : [WandExport.openFrames(model).some(f => f.sizeAssumed) ? 'Die Mitte der Bilder steht fest, sobald alle Grössen in der App bestätigt sind.' : off > 5 ? `Mitte der Bilder anzeichnen: ${len(compX)} ${WandExport.sides(model).leftEdge}. Das sind ${len(off)} ${compX > wallX ? 'rechts' : 'links'} der Wandmitte.` : 'Die Mitte der Bilder ist auch die Wandmitte.']),      // with a gallery rail only a part of the pictures is here
+...(_npLines(model).length ? [_npLineStep(model, len)] : []),
 ...(window.WandLedge ? WandLedge.notes(model, len) : []),
 ...[WandExport.noDrillNote(WandExport.noDrillNames(model), plan), WandExport.hookText(model, units), WandExport.railText(model), WandExport.overlapNote(model)].filter(Boolean),
 ...(WandExport.openFrames(model).some(f => WandExport.nailGap(f) === 'hanger') ? [`Wo in der Tabelle eine Lücke ist: am Rahmen von der Oberkante bis zum Aufhänger messen, die Zahl eintragen und abziehen. Das Ergebnis ist die Höhe des Nagels.${WandExport.hookInSum(model, units)}`] : []),
@@ -111,6 +118,11 @@ ${model.wall.plannedMm ? `<div class="note"><b>${_esc(WandExport.widthText(model
 ${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${WandExport.risky(r) ? ' <span class="alarm">!</span>' : ''}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npCells(r, len, model)}</tr>`).join('\n')}
 </tbody></table>
 ${WandExport.riskNotes(rows).map(t => `<p class="alarm">${_esc(t)}</p>`).join('')}
+${_npLines(model).length && rows.length ? `<h3>Ab den Bezugslinien</h3>
+<p>${_NP_SIGNS}</p>
+<table class="lines"><thead><tr><th>Nr</th><th>Bild</th><th>Punkt</th>${_npLines(model).map(d => `<th>${_esc(_npLineHead(d, u))}</th>`).join('')}</tr></thead><tbody>
+${rows.map(r => `<tr><td><b>${r.step}</b></td><td><b>${_esc(r.frameName)}</b></td><td>${_esc(_npPoint(r))}${r.noDrill ? `<br><b class="stop">${_esc(WandExport.noDrillText(r))}</b>` : ''}</td>${_npNoLine(r) ? `<td colspan="${_npLines(model).length}"${r.hangs ? '' : ' class="open"'}>${_esc(_npNoLine(r))}</td>` : r.datumsMm.map(v => `<td>${_npSigned(v, units)}</td>`).join('')}</tr>`).join('\n')}
+</tbody></table>` : ''}
 ${controls.length ? `<h3>Kontrollmasse zwischen den Löchern</h3>
 <table><thead><tr><th>Von</th><th>Nach</th><th>Waagrecht${u ? ` (${u})` : ''}</th><th>Senkrecht${u ? ` (${u})` : ''}</th><th>Direkt${u ? ` (${u})` : ''}</th></tr></thead><tbody>
 ${controls.map(c => `<tr><td>${_esc(c.fromFrame)}</td><td>${_esc(c.toFrame)}</td><td>${len(c.horzMm)}</td><td>${len(c.vertMm)}</td><td>${len(c.distanceMm)}</td></tr>`).join('\n')}
@@ -154,6 +166,23 @@ if (r.edgeFloorMm == null) { kit.box(p, S.m + 156, y + 1, cw - 156, 17, S.yellow
 kit.box(p, S.m + wide.sum - 3, y + 1, wide.box, 17, '#ffffff'); kit.box(p, S.m + wide.sum - 3, y + 1, wide.box, 17, S.yellow, 0, 'opacity="0.34"'); WandExport.drawSum(kit, p, S.m + wide.sum, y + 12.5, r.edgeFloorMm, units, { size: 8.5, line: 18, max: wide.max });
 } });
 for (const l of WandExport.riskNotes(rows).flatMap(t => kit.wrap(t, cw, { size: 9, font: 'bold' }))) { at.y += 13; kit.text(at.page, l, S.m, at.y, { size: 9, font: 'bold', color: S.alarm }); }
+const lines = _npLines(model);
+if (lines.length && rows.length) {
+if (at.y + 110 > S.h - 44) await more(); else at.y += 36;
+kit.text(at.page, 'Ab den Bezugslinien', S.m, at.y, { size: 15, track: -0.035 }); kit.text(at.page, _NP_SIGNS, S.m + 150, at.y, { size: 8.5, color: S.quiet }); at.y += 22;
+const step = Math.min(120, (cw - 246) / lines.length), cut = lines.some(d => kit.width(_npLineHead(d, u), { size: 8 }) > step - 6);
+if (cut) { for (const l of kit.wrap(`${lines.map((d, i) => `Linie ${i + 1}: ${d.label}`).join(', ')}.`, cw, { size: 9 })) { kit.text(at.page, l, S.m, at.y, { size: 9 }); at.y += 12; } at.y += 6; }
+await WandExport.sheetTable(kit, at, more, [
+{ x: 0, label: 'Nr', bold: true, get: r => r.step }, { x: 24, label: 'Bild', w: 130, bold: true, get: r => r.frameName }, { x: 162, label: 'Punkt', w: 80, get: r => (r.hangs ? '' : _npPoint(r)) },
+...lines.map((d, i) => ({ x: 246 + step * (i + 1), label: cut ? `Linie ${i + 1}${u ? ` (${u})` : ''}` : _npLineHead(d, u), right: true, bold: true, get: r => (_npNoLine(r) ? '' : _npSigned(r.datumsMm[i], units)) })),
+], rows, { size: 10, rowH: 19, tall: r => (r.noDrill ? 13 : 0), over: (r, p, y) => {
+if (r.noDrill) WandExport.drawNoDrill(kit, p, S.m + 162, y + 18);
+const t = _npNoLine(r), tx = S.m + (r.hangs ? 162 : 252);
+if (!t) return;
+if (!r.hangs) kit.box(p, tx - 6, y + 1, cw - 246, 17, S.yellow, 0, 'opacity="0.34"');
+kit.text(p, kit.fit(t, S.m + cw - tx - 6, { size: 9 }), tx, y + 12.5, { size: 9, ...(r.hangs ? { color: S.quiet } : {}) });
+} });
+}
 const controls = WandExport.generateControlMeasurements(_npKnown(model));
 if (controls.length) {
 if (at.y + 110 > S.h - 44) await more(); else at.y += 36;
@@ -164,7 +193,7 @@ await WandExport.sheetTable(kit, at, more, [
 ], controls);
 }
 if (options.includeCheckReport) await WandExport.appendCheckReportPages(doc, model, { units, selectedOnly: options.selectedOnly, kit });
-if (options.includeInstallSheet) await WandExport.appendInstallSheetPages(doc, model, { units, order: options.installOrder, country: options.country, kit });
+if (options.includeInstallSheet) await WandExport.appendInstallSheetPages(doc, model, { units, order: options.installOrder, country: options.country, kit, datumsDone: lines.length > 0 });      // their table stands above already
 WandExport.sheetFooters(kit, doc.getPages(), model, units);
 kit.finish();
 return doc.save();

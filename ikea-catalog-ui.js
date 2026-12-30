@@ -6,7 +6,7 @@ WandIkea.find = function (id) {
 return WandIkea.list().find(e => e.id === id) || null;
 };
 function _ikeaSize(a) { return `${_ikeaNum(a[0])} × ${_ikeaNum(a[1])}`; }
-function _ikeaNum(v) { return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); }
+function _ikeaNum(v) { return String(v); }
 WandIkea.label = function (e) {
 return `${e.series} ${_ikeaNum(e.nominal[0])}×${_ikeaNum(e.nominal[1])} ${e.colour || ''}`.trim();
 };
@@ -55,7 +55,7 @@ if (typeof populateTypeSelects === 'function') populateTypeSelects();
 return { type, added: true };
 };
 WandIkea.search = function (query, series) {
-const words = String(query || '').toLowerCase().replace(/[×*]/g, 'x').split(/\s+/).filter(Boolean);
+const words = String(query || '').toLowerCase().replace(/[×*]/g, 'x').replace(/(\d),(?=\d)/g, '$1.').split(/\s+/).filter(Boolean);
 return WandIkea.list().filter(e => {
 if (series && e.series !== series) return false;
 if (!words.length) return true;

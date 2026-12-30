@@ -71,8 +71,7 @@ title: renameMulti
 : 'Bild umbenennen.',
 onClick: () => {
 if (renameMulti) return;
-const name = prompt('Bildname:', asset.displayName || '');
-if (name && name.trim()) WandImagePool.renameAsset(assetId, name.trim());
+WandProjects.askName({ title: 'Bild umbenennen', value: asset.displayName || '', old: 'Bildname:' }, name => { if (name.trim()) WandImagePool.renameAsset(assetId, name.trim()); });
 },
 });
 items.push({

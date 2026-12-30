@@ -316,8 +316,8 @@ const g = new THREE.Group(); g.name = 'staircase';
 const depth = 95, wood = mat('#b9a58c', { roughness: 0.7 }), edge = mat('#a3906f', { roughness: 0.65 });
 for (const b of s.blocks) {
 const run = b.x2 - b.x1, top = b.top, x = (b.x1 + b.x2) / 2;
-const step = new THREE.Mesh(new THREE.BoxGeometry(run, top, depth), wood);
-step.position.set(x, top / 2, depth / 2); step.castShadow = true; step.receiveShadow = true; step.name = 'step'; g.add(step);
+const step = new THREE.Mesh(new THREE.BoxGeometry(run, Math.max(0.1, top - 1.2), depth), wood);      // up to the tread: two faces in one plane flicker in stripes
+step.position.set(x, Math.max(0.1, top - 1.2) / 2, depth / 2); step.castShadow = true; step.receiveShadow = true; step.name = 'step'; g.add(step);
 const nose = new THREE.Mesh(new THREE.BoxGeometry(run, 1.2, depth), edge);          // the tread's edge reads as a step
 nose.position.set(x, top - 0.6, depth / 2 + 0.2); nose.name = 'tread'; g.add(nose);
 }

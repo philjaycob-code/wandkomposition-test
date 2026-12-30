@@ -284,7 +284,7 @@ const assumed = model.frames.filter(f => f.sizeAssumed);
 if (!home && assumed.length) notes.push([`Grösse nur angenommen, nicht bestätigt: ${assumed.map(f => f.name).join(', ')}. Vor dem Bohren mit Rahmen nachmessen.`, '#8a5a00', 'bold']);
 y += 4;
 for (const [t, color, font] of notes) for (const line of kit.wrap(t, cw, { size: 8.5, font })) { if (y + 12 > end) await newPage(false); y += 12; kit.text(page, line, S.m, y, { size: 8.5, color, font }); }
-const datums = Array.isArray(model.datums) ? model.datums : [];
+const datums = Array.isArray(model.datums) && !opts.datumsDone ? model.datums : [];
 if (datums.length) {
 if (y + 80 > end) await newPage(false);
 y += 28;

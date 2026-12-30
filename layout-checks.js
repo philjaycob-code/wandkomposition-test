@@ -95,7 +95,12 @@ const _wcAnd = (list, most = 5) => {
 const l = list.length > most ? [...list.slice(0, most - 1), `${list.length - most + 1} weitere`] : list;
 return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l[l.length - 1]}`;
 };
-const _wcSort = names => [...names].sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+const _wcSort = function (names) {
+const n = new Map();
+for (const t of names) n.set(t, (n.get(t) || 0) + 1);
+const many = (t, k) => { const m = k > 1 && /^(Bild|Poster|Leinwand) (?=.*×)/.exec(t); return m ? [`${k} ${{ Bild: 'Bilder', Poster: 'Poster', Leinwand: 'Leinwände' }[m[1]]} (${t.slice(m[0].length)})`] : Array(k).fill(t); };
+return [...n].flatMap(([t, k]) => many(t, k)).sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
+};
 WandChecks.overlapPairs = function (frames, ids = null, tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 const out = [];
 for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
@@ -291,21 +296,22 @@ pass: load.overloads.length === 0, status: load.overloads.length ? 'fail' : 'pas
 }
 const wallId = window.WandRoom ? WandRoom.idOf(s) : null;
 if (wallId && WandRoom.chain(WandRoom.root(s), wallId)) {
-const c = WandRoom.cornerFindings(s, wallId), q = n => `„${n}“`;
+const c = WandRoom.cornerFindings(s, wallId);
+const no = {}, q = (i, id = wallId) => (WandChecks.onlyWarns() && i.kind === 'picture' && WandChecks.autoName(i.name) ? `Bild ${(no[id] ??= WandMounting.numbers(WandRoom.stateOf(s, id))).get(i.id)}` : `„${i.name}“`);
 const before = Object.hasOwn(s, 'planned') ? WandRoom.cornerFindings(s.planned, wallId) : null, same = (a, b) => a.wallId === b.wallId && a.mine.id === b.mine.id && a.theirs.id === b.theirs.id;
 const why = (x, list) => { const w = !before || before[list].some(p => same(p, x)) ? null : x.side === 'right' ? wall : WandRoom.stateOf(WandRoom.root(s), x.wallId).wall;
 return !w || w.plannedWidth == null ? '' : x.side === 'right' ? WandShape.widthWhy({ measured: w.width }) : ` Grund ist die Breite: Wand ${x.letter} ist mit ${WandUnits.screenLength(w.width)} gemessen.`; };
 const hit = c.collisions.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
-message: `${q(x.mine.name)} und ${q(x.theirs.name)} an Wand ${x.letter} stossen in der Ecke zusammen. Beide können so nicht hängen.${why(x, 'collisions')}` }));
+message: `${q(x.mine)} und ${q(x.theirs, x.wallId)} an Wand ${x.letter} stossen in der Ecke zusammen. Beide können so nicht hängen.${why(x, 'collisions')}` }));
 out.push({ kind: 'implicit', check: 'corner-pictures', label: 'Über Eck: Bilder stossen nicht zusammen',
 pass: hit.length === 0, status: hit.length ? 'fail' : 'pass', failures: hit });
 const soft = [
 ...c.touching.map(x => ({ frameIds: x.mine.kind === 'picture' ? [x.mine.id] : [], wallId: x.wallId,
-message: (x.mine.kind === 'picture' ? `${q(x.mine.name)} stösst an ${q(x.theirs.name)} von Wand ${x.letter}.`
-: x.theirs.kind === 'picture' ? `${q(x.mine.name)} steht im Weg von ${q(x.theirs.name)} an Wand ${x.letter}.`
-: `${q(x.mine.name)} und ${q(x.theirs.name)} von Wand ${x.letter} brauchen in der Ecke denselben Platz.`) + why(x, 'touching') })),
+message: (x.mine.kind === 'picture' ? `${q(x.mine)} stösst an ${q(x.theirs, x.wallId)} von Wand ${x.letter}.`
+: x.theirs.kind === 'picture' ? `${q(x.mine)} steht im Weg von ${q(x.theirs, x.wallId)} an Wand ${x.letter}.`
+: `${q(x.mine)} und ${q(x.theirs, x.wallId)} von Wand ${x.letter} brauchen in der Ecke denselben Platz.`) + why(x, 'touching') })),
 ...c.hidden.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
-message: `${q(x.mine.name)} hängt hinter ${q(x.theirs.name)} von Wand ${x.letter} (steht ${Math.round(x.dist)} cm davor).${why(x, 'hidden')}` })),
+message: `${q(x.mine)} hängt hinter ${q(x.theirs, x.wallId)} von Wand ${x.letter} (steht ${Math.round(x.dist)} cm davor).${why(x, 'hidden')}` })),
 ];
 out.push({ kind: 'implicit', check: 'corner-furniture', label: 'Über Eck: Möbel und Bilder kommen sich nicht in den Weg',
 pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
@@ -318,11 +324,10 @@ for (const z of window.WandLedge ? WandLedge.list(s) : []) { const up = hung(z),
 const fails = out2.some(q => q.severity === 'error');
 out.push({ kind: 'implicit', check: 'slope', label: 'Bilder bleiben unter der Schräge', pass: !fails, status: fails ? 'fail' : out2.length ? 'warn' : 'pass', failures: out2 });
 }
-if ((Object.hasOwn(s, 'planned') ? s.planned : s) === window.state && typeof isStaircaseWall === 'function' && isStaircaseWall() &&
-typeof getFrameStaircaseViolation === 'function') {
+if (wall.type === 'staircase' && wall.staircase && typeof getFrameStaircaseViolation === 'function') {
 const stair = [];
 for (const f of frames) {
-const v = getFrameStaircaseViolation(f);
+const v = getFrameStaircaseViolation(f, wall);
 if (v) stair.push({ frameIds: [f.id], severity: v.severity, message: v.message,
 residual: v.requiredSafetyDistanceCm - v.minBottomCornerDistanceCm });
 }

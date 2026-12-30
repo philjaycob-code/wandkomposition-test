@@ -57,7 +57,10 @@ el.addEventListener('touchmove', move, { passive: false });
 el.addEventListener('touchend', end, { passive: false });
 el.addEventListener('touchcancel', end, { passive: false });
 };
+const larger = () => !!window.WandHome && WandHome.on() && !!window.visualViewport && visualViewport.scale > 1.02;
+if (window.WandHome && WandHome.on() && window.visualViewport) visualViewport.addEventListener('resize', () => document.documentElement.toggleAttribute('data-page-larger', larger()));
 plan.addEventListener('touchstart', e => {
+if (larger() && (!mode || mode === 'page' || mode === 'done')) { mode = 'page'; start = null; clearTimeout(rest); return; }
 e.preventDefault();                                   // no page zoom, no second, emulated click
 follow(e.target);
 clearTimeout(rest);
@@ -89,6 +92,7 @@ if (mode === 'mouse') fire('mousedown', target, t);
 if (id) rest = setTimeout(() => long(id), WandTouch.LONG_MS);
 }, { passive: false });
 const move = once(e => {
+if (mode === 'page') return;
 e.preventDefault();
 const t = held(e.touches) || e.touches[0];
 if (mode === 'pinch' && e.touches.length > 1) {
@@ -110,10 +114,19 @@ if (mode === 'wait' && moved) mode = 'pan';
 if (mode === 'pan' && phone()) { way.track.add(t.clientX, t.clientY); WandFull.push(way.from, t.clientX - way.x, t.clientY - way.y); return; }
 if (mode === 'pan') { const p = local(t); pan(p.x - last.x, p.y - last.y); if (window.WandFull) WandFull.afterFinger(); last = p; if (window.WandGlow) WandGlow.viewMoves(); render(); }
 });
+const goOn = e => {
+const t = e.touches.length === 1 && e.touches[0];
+if (!t || !(plan.contains(t.target) || t.target._wandFollowed) || (window.WandSelect && WandSelect.on) || !WandFull.far()) return;
+start = { id: t.identifier, clientX: t.clientX, clientY: t.clientY, target: t.target, rest: true };
+last = local(t); moved = false; mode = 'wait';
+way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
+way.track.add(t.clientX, t.clientY);
+};
 const end = once(e => {
+if (mode === 'page') { if (!e.touches.length) mode = null; return; }
 e.preventDefault();
 clearTimeout(rest);
-if (e.touches.length && (['pinch', 'done', null].includes(mode) || !held(e.changedTouches))) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); if (phone()) { WandFocus.pinched(); WandFull.comeHome(); } } return; }     // a finger left over from a pinch does nothing
+if (e.touches.length && (['pinch', 'done', null].includes(mode) || !held(e.changedTouches))) { if (mode === 'pinch') { mode = 'done'; if (window.WandGlow) WandGlow.viewRests(); if (phone()) { WandFocus.pinched(); if (!WandFull.comeHome()) goOn(e); } } return; }     // a finger left over from a pinch does nothing
 const t = held(e.changedTouches) || e.changedTouches[0];
 if (mode === 'select') {
 WandSelect.draw(null);
@@ -126,6 +139,8 @@ WandFocus.pinched(); WandFull.comeHome();                                      /
 if (e.type === 'touchcancel') { if (state.drag) cancelFrameDrag(); cancelZoneDrag(); }
 fire('mouseup', plan, t);
 if (!moved && e.type !== 'touchcancel') { fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
+} else if (mode === 'wait' && start.rest) {
+lastTap = 0;
 } else if (mode === 'wait' && start.seam) {
 if (e.type !== 'touchcancel') { fire('mousedown', start.target, t); fire('mouseup', plan, t); fire('click', start.target, t); if (window.WandFocus) WandFocus.tapped(); }
 lastTap = 0;

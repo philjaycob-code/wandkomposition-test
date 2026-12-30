@@ -11,6 +11,9 @@ function getGroupForFrame(frameId) {
 ensureGroupState();
 return state.groups.find(g => g.frameIds.includes(frameId));
 }
+function isFrameFast(f) {
+return !!f && (!!f.locked || (state.groups || []).some(g => g.locked && g.frameIds.includes(f.id)));
+}
 function getFramesInGroup(groupId) {
 const g = getGroupById(groupId);
 if (!g) return [];
@@ -355,6 +358,7 @@ window.deleteGroupWithFrames               = deleteGroupWithFrames;
 window.renameGroup                         = renameGroup;
 window.askGroupName                        = askGroupName;
 window.toggleGroupLocked                   = toggleGroupLocked;
+window.isFrameFast                         = isFrameFast;
 window.selectGroup                         = selectGroup;
 window.clearSelectedGroup                  = clearSelectedGroup;
 window.isGroupSelected                     = isGroupSelected;

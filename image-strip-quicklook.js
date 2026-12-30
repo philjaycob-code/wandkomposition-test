@@ -49,11 +49,11 @@ if (!assetId) return;
 if (action === 'close')  { WandImagePool.closeQuickLook(); return; }
 if (action === 'rename') {
 const a = WandImagePool.getAsset(assetId);
-const name = prompt('Bildname:', (a && a.displayName) || '');
-if (name && name.trim()) {
+WandProjects.askName({ title: 'Bild umbenennen', value: (a && a.displayName) || '', old: 'Bildname:' }, name => {
+if (!name.trim()) return;
 WandImagePool.renameAsset(assetId, name.trim());
 WandImagePool._quickLookRefresh();
-}
+});
 return;
 }
 if (action === 'apply') {

@@ -19,7 +19,7 @@ return s.wall.height - WandCentreLine.get(s) - frame.height / 2;
 function setCentreLine(raw, opts = {}) {
 const cm = opts.cm ? WandCentreLine.clean(raw) : WandCentreLine.clean(WandUnits.parseNumberInput(raw));
 if (cm == null || cm >= state.wall.height) {
-showRuleToast(`Mittellinie zwischen ${WandUnits.formatLength(WandCentreLine.MIN_CM, 0)} und ` +
+showRuleToast(`${window.WandHome && WandHome.on() ? 'Augenhöhe' : 'Mittellinie'} zwischen ${WandUnits.formatLength(WandCentreLine.MIN_CM, 0)} und ` +
 `${WandUnits.formatLength(Math.min(WandCentreLine.MAX_CM, state.wall.height), 0)} angeben.`);
 updateCentreLineUI(true);
 return false;

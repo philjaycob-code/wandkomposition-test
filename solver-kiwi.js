@@ -86,7 +86,12 @@ const at = new Map(s.frames.map(f => [f.id, f]));
 const open = rules.filter(c => (c.priority <= 2 || !moved.length) && _evaluateRule(c, at, s.wall, 0.05).status === 'fail');
 return _ksTied(rules, [...moved, ...open.flatMap(WandRules.frameIds)]);
 };
+const _ksFast = (s, moved = []) => {
+const ids = new Set((s.groups || []).filter(g => g.locked).flatMap(g => g.frameIds).filter(id => !moved.includes(id)));
+return ids.size && s.frames.some(f => ids.has(f.id) && !f.locked) ? { ...s, frames: s.frames.map(f => (ids.has(f.id) ? { ...f, locked: true } : f)) } : s;
+};
 WandSolver.solveKiwi = function (s, opts = {}) {
+s = _ksFast(s, opts.movedFrameIds);
 try {
 return _ksSolve(s, opts, true);
 } catch (e) {
@@ -268,6 +273,7 @@ if (other && along.has(other) && !on.has(other)) { on.set(other, id); reached.pu
 return on;
 }
 WandSolver.solveInWall = function (s, opts = {}) {
+s = _ksFast(s, opts.movedFrameIds);
 let r = _ksInWall(s, opts);
 const own = opts.passThrough || !opts.from ? [] : (opts.movedFrameIds || []).filter(id => !(opts.along || []).includes(id));
 if (own.length < 2 || r.degraded) return r;
@@ -326,6 +332,7 @@ const edgeAt = id => ['x', 'y'].some(k => r.pos[id][k] < room[id][k][0] + _KS_ON
 return { ...r, edge: held ? first.filter(id => !own.includes(id) && !out.includes(id) && edgeAt(id)) : [], out };
 }
 WandSolver.fetchBack = function (s, { stays = () => false, fits = () => true } = {}) {
+s = _ksFast(s);
 const at = new Map(s.frames.map(f => [f.id, { ...f }])), rules = (s.constraints || []).filter(c => c && c.enabled !== false), pos = {}, moves = [];
 const met = (c, where = at) => _evaluateRule(c, where, s.wall, 0.05).pass, fixed = id => !!at.get(id).locked || stays(id);
 let open = rules.filter(c => c.priority > 2 && WandRules.frameIds(c).every(id => at.has(id)));

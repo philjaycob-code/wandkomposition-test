@@ -25,7 +25,7 @@ WandImagePool._toastPlace();
 WandImagePool._toastDuration = durationMs;
 WandImagePool._toastDeadline = Date.now() + durationMs;
 WandImagePool._toastPaused   = false;
-WandImagePool._toastTimer = setTimeout(() => WandImagePool._toastDismiss(), durationMs);
+WandImagePool._toastTimer = Number.isFinite(durationMs) ? setTimeout(() => WandImagePool._toastDismiss(), durationMs) : null;
 };
 WandImagePool._toastPlace = function() {
 const el = WandImagePool._toastEnsureNode();
@@ -72,8 +72,9 @@ WandImagePool._toastGone = null;
 if (gone) gone();
 };
 WandImagePool._toastDismiss = function() {
-WandImagePool._toastEnds();
 const el = document.getElementById('wand-toast-pool');
+if (WandImagePool._fail && el && el.classList.contains('is-fail')) return;      // only its own button puts it away
+WandImagePool._toastEnds();
 clearTimeout(WandImagePool._toastTimer);
 WandImagePool._toastTimer = null;
 WandImagePool._toastPaused = false;
@@ -82,26 +83,55 @@ if (el) {
 el.classList.remove('show');
 el.classList.remove('has-action');
 }
+if (WandImagePool._fail) WandImagePool._failShow();          // the other message is done: what failed still waits to be read
 };
+WandImagePool._fail = '';
+WandImagePool.failToast = function(msg, { after = false } = {}) {
+msg = String(msg || '').trim();
+if (!msg) return;
+if (document.documentElement.dataset.app !== 'home') { WandImagePool._toast(msg); return; }
+WandImagePool._fail = msg;
+const el = document.getElementById('wand-toast-pool');
+if (!after || !el || !el.classList.contains('show') || el.classList.contains('is-fail')) WandImagePool._failShow();
+};
+WandImagePool._failShow = function() {
+const el = WandImagePool._toastEnsureNode(), span = document.createElement('span'), btn = document.createElement('button');
+span.className = 'wand-pool-toast-msg'; span.textContent = WandImagePool._fail;
+btn.type = 'button'; btn.className = 'wand-pool-toast-action wand-pool-toast-close'; btn.title = 'Schliessen'; btn.setAttribute('aria-label', 'Meldung schliessen');
+btn.innerHTML = window.WandIcons ? WandIcons.svg('close', 20) : 'OK';
+btn.addEventListener('click', () => WandImagePool.failDone());
+el.replaceChildren(span, btn);
+el.classList.add('show', 'has-action', 'is-fail');
+WandImagePool._toastSchedule(Infinity);
+};
+WandImagePool.failDone = function(msg) {
+if (msg !== undefined && msg !== WandImagePool._fail) return;
+WandImagePool._fail = '';
+const el = document.getElementById('wand-toast-pool');
+if (el && el.classList.contains('is-fail')) { el.classList.remove('is-fail'); WandImagePool._toastDismiss(); }
+};
+window.showFailure = function(msg, opts) { WandImagePool.failToast(msg, opts); };
 WandImagePool._toast = function(msg, ms = 0) {
 const el = WandImagePool._toastEnsureNode();
 msg = WandImagePool._toastLess(WandImagePool._toastAlso(msg));
 if (!msg) { WandImagePool._toastDismiss(); return; }
 el.textContent = String(msg || '');
 el.classList.add('show');
-el.classList.remove('has-action');
+el.classList.remove('has-action', 'is-fail');
 WandImagePool._toastSchedule(Math.max(ms, WandImagePool._toastDurationFor(msg)));
 };
 WandImagePool._toastAlso = msg => msg;
 WandImagePool._toastLess = msg => msg;
 WandImagePool._toastDurationFor = function(msg) {
 const words = String(msg || '').trim().split(/\s+/).filter(Boolean).length;
+if (document.documentElement.dataset.app === 'home') return Math.min(10000, Math.max(2500, 2000 + 250 * words));
 return Math.min(8000, Math.max(2500, 2000 + 60 * words));
 };
 window.showAppToast = function(msg, ms) { WandImagePool._toast(msg, ms); };
 WandImagePool.showUndoToast = function(message, onUndo, timeout = 4500, label = '') {
 const el = WandImagePool._toastEnsureNode();
 el.classList.add('has-action');
+el.classList.remove('is-fail');
 el.innerHTML = '';
 const span = document.createElement('span');
 span.className = 'wand-pool-toast-msg';
@@ -119,5 +149,5 @@ btn.addEventListener('click', () => {
 if (typeof onUndo === 'function') onUndo();
 WandImagePool._toastDismiss();
 });
-WandImagePool._toastSchedule(timeout);
+WandImagePool._toastSchedule(document.documentElement.dataset.app === 'home' ? Math.max(timeout, WandImagePool._toastDurationFor(span.textContent)) : timeout);
 };

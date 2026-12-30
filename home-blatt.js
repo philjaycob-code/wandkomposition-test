@@ -149,7 +149,7 @@ haengen: [
 const groupName = () => { const g = getGroupMatchingSelection(); return g && !/^Gruppe \d+$/.test(g.name) ? g.name : ''; };
 const wallName = () => `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`;
 function holes() {
-const f = state.frames, known = !WandRail.isRail(state) && f.every(q => ['measured', 'standing'].includes(WandHardware.frameStatus(q))), n = known ? f.reduce((k, q) => k + (WandHardware.frameStatus(q) === 'measured' ? getFrameDrillMounts(q).length : 0), 0) : 0;
+const f = state.frames, known = !WandRail.isRail(state) && f.every(q => ['measured', 'standing', 'glued'].includes(WandHardware.frameStatus(q))), n = known ? f.reduce((k, q) => k + (WandHardware.frameStatus(q) === 'measured' ? getFrameDrillMounts(q).length : 0), 0) : 0;
 return n ? (n === 1 ? '1 Loch' : `${n} Löcher`) : !f.length ? 'Hängen' : f.length === 1 ? '1 Bild' : `${f.length} Bilder`;
 }
 const ofPlace = () => !!own && B.handy() && !(window.WandFirst && WandFirst.on) && !own.shown && !B.deeper() && ['wand', 'messen', 'haengen'].includes(own.thing);

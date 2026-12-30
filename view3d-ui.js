@@ -199,7 +199,7 @@ if (window.WandAbend) WandAbend.meet(Wand3D.view);                          // t
 if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
 }
 function _w3Failed() {
-if (typeof showRuleToast === 'function') showRuleToast('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
+if (typeof showRuleToast === 'function') showFailure('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
 }
 Wand3D.PICTURES_MS = 1500;       // so long the room waits for photos and floor; what comes later appears in it
 Wand3D.SIGN_MS = 300;            // what is ready sooner shows no sign

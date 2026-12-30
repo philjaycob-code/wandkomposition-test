@@ -158,7 +158,8 @@ const b = document.body.dataset;
 if (window.WandSelect && WandSelect.on) return false;
 const column = window.WandFull && WandFull.wide() && b.homeSheet === 'pictures';                    // the computer's column at rest: the question stands under the pictures
 if (b.homeView === 'picture' || (b.homeSheet && b.homeSheet !== 'none' && !column)) return false;
-if (document.getElementById('home-first')) return false;
+if (document.getElementById('home-first') || document.getElementById('home-size-all')) return false;      // nor over a question that is open
+if (!column && window.WandBlatt && WandBlatt.level && WandBlatt.level()) return false;
 return ![...document.querySelectorAll('.print-overlay, [role="dialog"]')].some(e => e.checkVisibility && e.checkVisibility());
 };
 WandInsight.ask = function (over) {

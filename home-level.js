@@ -13,7 +13,7 @@ if (d > 45) d -= 90;
 return Math.round(d * 10) / 10;
 };
 WandLevel.say = function (d) {
-return `${d < 0 ? '−' : ''}${Math.abs(d).toFixed(1).replace('.', ',')}°`;
+return `${d < 0 ? '−' : ''}${WandUnits.num(Math.abs(d), 1, true)}°`;
 };
 WandLevel._show = function (d) {
 const ov = document.getElementById('home-level');

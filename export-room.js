@@ -62,7 +62,7 @@ return best;
 WandExport.appendRoomPage = async function (doc, kit, s, opts = {}) {
 s = WandMounting.asMeasured(s);                                 // every wall as wide as it was measured: the row, the floor plan and the distances to the corners
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Der ganze *Raum*'), units = opts.units;
-const len = cm => _ioWith(cm * 10, units), deg = a => `${String(a).replace('.', ',')}°`;
+const len = cm => _ioWith(cm * 10, units), deg = a => `${String(a)}°`;
 const plan = WandRoom.plan(s, s.activeWallId), row = WandRoom.row(s, s.activeWallId);
 const walls = plan.map(p => {
 const src = WandRoom.stateOf(s, p.wallId), model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} }) || Object.defineProperty({ wall: { widthMm: p.width * 10, heightMm: p.height * 10, ...(src.wall.plannedWidth ? { plannedMm: src.wall.plannedWidth * 10 } : {}) }, frames: [], ledges: [] }, 'source', { value: src });

@@ -15,6 +15,7 @@ WandPoolDrag.over = g ? g.dataset.frameId : null;
 for (const el of document.querySelectorAll('.frame-drop-hover')) if (el !== g) el.classList.remove('frame-drop-hover');
 if (g) g.classList.add('frame-drop-hover');
 };
+const UP = 60;                                               // px from the finger up to the small picture's upper edge; it is 72 high
 function begin(p) {
 const card = p.card, img = card.querySelector('img');
 const ghost = document.createElement(img ? 'img' : 'div');
@@ -28,7 +29,7 @@ move(p.x, p.y);
 }
 function move(x, y) {
 if (!drag) return;
-drag.ghost.style.transform = `translate(${Math.round(x - 36)}px, ${Math.round(y - 60)}px)`;      // above the finger, not under it
+drag.ghost.style.transform = `translate(${Math.round(x - 36)}px, ${Math.round(y - UP)}px)`;      // above the finger, not under it
 hover(frameAt(x, y));
 }
 function end(x, y, cancel) {
@@ -50,7 +51,7 @@ WandImagePool.showUndoToast(`Das Bild ist jetzt in ${WandChecks.called(f)}.`, ()
 }
 } else if (onWall(x, y) && window.WandHang) {
 const r = document.getElementById('wall-svg').getBoundingClientRect();
-WandHang.one(d.id, { at: toWall(x - r.left, y - r.top) });
+WandHang.one(d.id, { at: toWall(x - r.left, y - r.top - (UP - 36)) });      // where the small picture was seen, above the finger (job 106)
 }
 }
 WandPoolDrag.bind = (root, sel, across = () => false) => {

@@ -336,6 +336,10 @@ else if (block.fixed.y) to = null;
 else { const { fits } = _wsOnBoth(() => _wsPlaces(block, { air: 0, pics: false })); to = _wsOnBoth(() => _placeOn(f, true, false, p => clear(p) && fits(p.x - x, p.y - y))); if (to && !_wsArrives(f, to, block.met, false)) to = null; }
 if (!to) { _wsHeld(f, block); return; }
 }
+if (!ledge && !stairs && to && !block.met.length) {
+const was = { x: f.x, y: f.y }, high = y => { f.x = to.x; f.y = y; const t = WandShape.noHoles(f); Object.assign(f, was); return !!t; };
+for (let y = to.y; y <= state.wall.height - f.height; y += 0.5) if (!high(y)) { const p = { x: to.x, y }; if (_whole({ ...f, ...p }, true) && clear(p) && free(p, rest)) to = p; break; }
+}
 const gone = _wsHungGone(), mates = ledge ? WandLedge.standing(ledge, rest) : [];
 Object.assign(f, to);
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
@@ -343,6 +347,8 @@ const there = !above(f), dx = f.x - x, aside = `weiter ${dx < 0 ? 'links' : 'rec
 if (stands) { if (there && Math.abs(dx) > tol) said.push(`${who} steht jetzt ${aside} auf „${ledge.label}“.`); }
 else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`Auf „${ledge.label}“ hat ${who} unter der Schräge keinen freien Platz. ${off.length ? `${_named([f.id, ...off])} stehen` : 'Das Bild steht'} nicht mehr darauf.`);
 else if (there && Math.abs(dx) > tol) said.push(`${who} hängt jetzt ${aside}, dort ist unter der Schräge Platz.`);
+const nail = there && !ledge ? WandShape.noHoles(f) : '';
+if (nail) said.push(nail);                                              // no room for the nail: said at once, not only in "Hängen"
 if (!there && !applyAndCommit.said) said.push(_inTheWay(f, stands ? 'h' : ''));      // on a ledge it went sideways: what it stands on is not in its way
 said.push(gone());
 if (said.some(Boolean)) _sayWith(said.filter(Boolean).join(' '));

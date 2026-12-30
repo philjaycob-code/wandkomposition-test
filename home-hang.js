@@ -101,6 +101,7 @@ return made;
 }
 WandHang.hang = function (assets, opts = {}) {
 const todo = assets.filter(Boolean), total = todo.length;
+for (const a of todo) if (!(state.imageAssets || []).some(p => p.id === a.id)) state.imageAssets.push(a);      // "Rückgängig" while the others were read took it out of the pool: its frame would hang empty
 if (!total) return { hung: 0, left: 0 };
 let filled = 0;
 if (!opts.at) {
@@ -128,16 +129,18 @@ applyAndCommit(made.map(f => f.id));
 }
 saveToHistory();                                       // also when nothing found a place: the pool has new pictures
 refreshUI();
+if (made.length === 1 && hung === 1) growIn(made[0].id);
 WandImagePool.renderStrip();
 const wait = left === 1 ? 'Ein Bild hat keinen Platz mehr und wartet in deinen Bildern.' : `${left} Bilder haben keinen Platz mehr und warten in deinen Bildern.`;
 const near = opts.at ? [WandChecks.saidAt(state, made.map(f => f.id)), _tooHigh(made)].filter(Boolean).join(' ') : '';
-const failed = (near && ` ${near}`) + (opts.failed || '');
+const failed = near && ` ${near}`;
 if (!hung) WandImagePool._toast((over.length ? 'Gratis hat eine Wand Platz für 9 Bilder.' : wait) + failed);
 else {
 const short = matchMedia('(max-width: 760px)').matches;
 WandImagePool.showUndoToast((left ? `${hung === 1 ? 'Ein Bild ist an der Wand' : `${hung} Bilder sind an der Wand`}. ${wait}`
 : hung === 1 ? (short || failed ? 'Dein Bild ist an der Wand.' : 'Dein Bild ist an der Wand. Zieh es, wohin du willst.') : (short || failed ? `${hung} Bilder sind an der Wand.` : `${hung} Bilder sind an der Wand. Zieh sie, wohin du willst.`)) + failed, () => undo(), failed ? 12000 : 9000);
 }
+WandImagePool.failToast(opts.failed, { after: true });      // stands on its own until it is closed (job 103)
 return { hung, left };
 };
 WandHang.one = function (assetId, opts) {

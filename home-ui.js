@@ -94,6 +94,7 @@ if (kind !== 'frame') WandKind.dress(f, kind);
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
+growIn(f.id);
 WandImagePool.showUndoToast(kind !== 'frame' ? `${WandKind.WORD[kind]} ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : type ? `Rahmen ${WandUnits.formatDimensions(w, h)} ist an der Wand.` : `Rahmen für ${WandUnits.formatDimensions(pw, ph)} ist an der Wand. Aussen misst er ${WandUnits.formatDimensions(w, h)}.`, () => undo(), 6000);
 return f;
 };
@@ -353,6 +354,7 @@ WandHome._fillNote();
 if (window.zoneSaidCheck) zoneSaidCheck();                   // the message about a window ends with the wall it is on (zones-ui.js)
 if (window.WandWarn) WandWarn.check();                       // job 38: signs, number and page
 if (window.WandReady) WandReady.check();                     // H7: every picture measured, once per plan
+if (window.WandSpiel && WandSpiel.check) WandSpiel.check();   // the plan is finished: two quiet notes (home-spiel.js)
 if (!WandHome.on() || !document.getElementById('home-start')) return;
 const view = WandHome.view();
 if (document.body.dataset.homeView === 'picture' && view !== 'picture' && window.WandFull) WandFull.leave(document.querySelector('.app-body > .panel-right'), WandFull._vel);
@@ -500,7 +502,7 @@ return;
 document.addEventListener('input', e => { if (e.target.id === 'room-wall-width' || e.target.matches('#room-page [data-stud-width], #room-pane-ein :is([data-built-f="left"], [data-built-f="right"], [data-built-f="top"], [data-built-f="bottom"], [data-built-f^="stairs:"])')) { if (e.inputType === 'historyUndo' && e.target.value === e.target.defaultValue) delete e.target.dataset.typed; else e.target.dataset.typed = '1'; } });      // the browser took all of it back: nothing was typed
 const onward = e => {
 const t = document.getElementById('wand-toast-pool');
-if (t && t.classList.contains('show') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && !((e.type === 'pointerdown' || e.key === 'Enter' || e.key === ' ') && window.WandIdeas && WandIdeas.again(e.target)) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)
+if (t && t.classList.contains('show') && !t.classList.contains('is-fail') && !t.contains(e.target) && !(e.target.closest && e.target.closest('#home-task-guard')) && !((e.type === 'pointerdown' || e.key === 'Enter' || e.key === ' ') && window.WandIdeas && WandIdeas.again(e.target)) && e.key !== 'Tab' && e.key !== 'Shift' && !(_heldShown && /^Arrow/.test(e.key || ''))) WandImagePool._toastDismiss();      // the same arrow again: "Eine Regel hält …" stays instead of flickering (app.js closes it)
 };
 document.addEventListener('pointerdown', onward, true);
 document.addEventListener('keydown', onward, true);

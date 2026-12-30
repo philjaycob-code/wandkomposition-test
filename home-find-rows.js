@@ -161,7 +161,7 @@ row('bild/lage:Auf Wandmitte', 'zentrieren mitte', 'b51', { at: one('#hc-middle'
 row('bild/lage:Gleich weit zur Ecke', 'abstand über eck eckabstand', 'neu', { ok: f => WandEcke.at(f).some(c => !c.same), at: one('#hc-corner [data-ec-ask]'), act: true });
 row('bild/lage:Andere Wand', 'umziehen', 'b52', { ok: f => !!(WandCard.acrossTo(f, 'left') || WandCard.acrossTo(f, 'right')), at: one('#hc-across button'), act: true, say: () => { const w = WandWalls.active(state); return w ? WandHome.wallName(w) : null; } });
 row('bild/lage:Auf die Bilderleiste', 'leiste stellen', 'b63', { when: () => WandLedge.list(state).length > 0, ok: f => !WandLedge.under(f), at: one('#hc-stand'), act: true });
-const high = f => WandShape.over(f, WandMounting.asMeasured(state).wall).cm > 0 && !WandExport.hangs(f, state), low = f => !!window.WandStairs && WandStairs.on() && !!getFrameStaircaseViolation(f);
+const high = f => WandShape.over(f, WandMounting.asMeasured(state).wall).cm > 0 && !WandExport.hangs(f, state), low = f => !!window.WandStairs && WandStairs.on() && !WandExport.hangs(f, state) && !!getFrameStaircaseViolation(f);
 row('bild/lage:Unter die Schräge', 'dachschräge treppe zurück', 'b64', { ok: f => high(f) || low(f), open: () => { WandFull.settings(true); }, at: one('#hc-stairs :is([data-slope-under], [data-stairs-up])'), act: true });
 row('bild/lage:Regeln lösen', 'bindung auflösen', 'b55', { ok: f => WandCard._ties(f).length > 1, at: () => $(':is(#hc-ties, #bi-hold) [data-tie]:not([data-tie="lock"])'), open: () => { WandCard.reveal(byId('hc-ties')); WandCard.showSub('lage', 'fest'); }, act: true, say: f => String(WandCard._ties(f).length - 1) });
 WandFindRows.push({
@@ -549,9 +549,9 @@ if (!a || !pool()) return null;
 WandImagePool.openQuickLook(a.id);
 return there(() => $('#wand-quicklook-overlay .wand-quicklook-image'));
 } });
-const several = () => assets().length > 1 && fine();         // Cmd or Shift with a click: a finger has no way to it yet
+const several = () => assets().length > 1 && (fine() || !!(window.WandBild && WandBild.on && WandBild.on()));                   // "Auswählen" beside the filters (home-bild.js), or Cmd and Shift with a click
 row('plus/bilder:Mehrere wählen', 'b10 b9', 'löschen bewerten', {
-when: several, go: () => (several() && pool() ? there(card) : null) });
+when: several, go: () => (several() && pool() ? there(() => $('#image-strip [data-pool-pick]') || card()) : null) });
 const museum = () => { if (!wall()) return false; WandMotifs.open(); return WandMotifs.isOpen(); };
 row('plus/museum:Werke', 'b15', 'kunst gemälde', { act: true, go: () => museum() && there(() => $('#motifs-list [data-action="add"]:not(:disabled)') || $('#motifs-list .motif-card')) });
 row('plus/museum:Thema', 'b15', 'filter', {
@@ -578,6 +578,7 @@ go: () => typeForm() && there(() => id(el)), ...more });
 row('plus/rahmen:Neuer Rahmentyp', 'b20', 'eigene typ anlegen', {
 value: safe(() => many((state.frameTypes || []).length + WandFrameTypes.getUserFrameTypes().length, 'eigener', 'eigene')),
 go: () => typeForm() && there(() => id('fte-name')) });
+row('plus/rahmen:Rahmenliste einlesen', 'b20', 'csv tabelle excel import liste eigene typ', { go: () => wall() && WandOrt.list() && there(() => $('#ort-liste [data-ort="list-take"], #ort-liste [data-ort="list-file"]')) });
 field('plus/typ:Name des Typs', 'fte-name', 'bezeichnung');
 field('plus/typ:Form des Typs', 'fte-shape', 'rund');
 field('plus/typ:Aussen breit', 'fte-short', 'aussenmass');
@@ -630,8 +631,8 @@ return true;
 }
 const dialog = el => { if (!templates()) return null; WandTemplatesUI.open(); return there(() => id(el)); };
 const arranges = () => WandArrange.pictures().length > 1, len = cm => WandUnits.formatLength(cm, WandUnits.isImperial() ? 1 : 0);
-row('plus/vorlagen:Vorlagen', 'b72 b73', 'komposition anordnung layout', { act: true,
-value: safe(() => (WandArrange.fresh() ? WandArrange.NAMES[WandArrange._last.id] : null)),
+row('plus/vorlagen:Vorlagen', 'b72 b73', 'komposition anordnung layout schiene seil säulen untereinander', { act: true,
+value: safe(() => (WandArrange.fresh() ? WandArrange.nameOf(WandArrange._last.id) : null)),
 go: () => templates() && there(() => $('#hs-strip-vorlagen :is([data-arrange], [data-template])')) });
 row('plus/vorlagen:Bilder', 'b73 b74', 'anzahl', {
 value: safe(() => `${WandTemplatesUI._state.count}`),
@@ -745,6 +746,7 @@ const loose = () => $('#hc-lines [data-line="drop"]') || $('#hc-lines [data-line
 add('wand/linien', 'Augenhöhe', 'bildmitte höhe', 'b50 b53', { value: () => len(WandCentreLine.get(state)), go: () => ofWall('linien', '#or-eye') });
 add('wand/linien', 'Linie zeigen', 'hilfslinie', 'b53', { value: () => WandCard.LINES.filter(l => (state.guides || []).some(l[2]) || (l[0] === 'eye' && WandEcke.eye())).map(l => l[1]).join(', ') || 'Keine', go: () => ofWall('linien', '#hc-lines [data-line="eye"]') });
 add('wand/linien', 'Neue Linie', 'hilfslinie eigene', 'b53', { go: () => ofWall('linien', '#hc-lines [data-line="own-h"]') });
+add('wand/linien', 'Messen ab Linie', 'laser laserlinie möbelkante möbeloberkante bezugslinie bezug', 'neu', { value: () => WandBezug.said(), go: () => ofWall('linien', '#hc-lines [data-line="datum-laser"]') });
 add('wand/linien', 'Linie für alle Wände', 'raum ecke höhe durchgehend', 'neu', { act: true, when: () => !!WandEcke.row(), go: () => (WandEcke.row() ? ofWall('linien', '#hc-lines [data-line="all-new"]') : null) });
 add('wand/linien', 'Linie lösen', 'entfernen', 'b55 b53', { act: true, when: () => (state.guides || []).length > 0, go: () => ((state.guides || []).length ? ofWall('linien', loose) : null) });
 const handy = () => !!window.WandMenue && WandMenue.on();
@@ -992,6 +994,10 @@ row('ort/einstellungen', 'Aussehen', 'dunkel nacht', 'w32', {
 value: safe(() => ({ light: 'Hell', dark: 'Dunkel' }[WandTone.get()] || 'Wie das Gerät')),
 when: () => WandTone.on(),
 go: () => (WandTone.on() ? page('einstellungen', '.home-tone [aria-pressed="true"]') : null),
+});
+row('ort/einstellungen', 'Ton bei fertigem Plan', 'klang geräusch stumm leise', 'w50', {
+value: safe(() => (WandSpiel.sound() ? 'An' : 'Aus')),
+go: () => page('einstellungen', '#ort-einstellungen [data-ort="sound"]'),
 });
 row('ort/einstellungen', 'Nutzung messen', 'statistik bericht ansehen', 'w33 w34 w47', {
 value: safe(() => (WandInsight.allowed() ? 'An' : 'Aus')),

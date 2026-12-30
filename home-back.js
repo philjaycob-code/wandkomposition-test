@@ -20,6 +20,7 @@ const _wbMid = (f, pts) => pts.length === 1 && Math.abs(pts[0].x - f.width / 2) 
 WandBack.read = function (f) {
 const how = WandBack.chosen(f), pts = !how || how === 'none' ? [] : getFrameMounts(f).map(m => ({ x: m.x, y: m.y })), wire = how === 'wire';
 const known = pts.map((m, i) => (wire ? { x: true, y: WandHardware.isMeasured(f) && f.hardware.measuredUnderLoad } : { x: _wbMid(f, pts) || WandNail.knows(f, i, 'x'), y: WandNail.knows(f, i, 'y') }));
+if (pts.length > 1 && !WandHardware.isMeasured(f) && known.every(k => k.x && k.y)) known[pts.length - 1].y = false;
 return { how, pts, known, wire };
 };
 const _wbOpen = known => known.findIndex(k => !(k.x && k.y));
@@ -328,6 +329,7 @@ el.addEventListener('pointerdown', _wbDown);
 }
 function _wbClose() {
 if (!_wb) return;
+WandBack.sel = null;                                      // left before the next one was asked: back here it begins with what is open
 const { el, f, pic } = _wb, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 delete document.body.dataset.back; clearTimeout(_wbTimer);
 if (still || !state.frames.includes(f) || (window.Wand3D && Wand3D.active)) { el.remove(); _wb = null; return; }

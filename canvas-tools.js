@@ -294,7 +294,7 @@ if (!overlay) return;
 WandUnits.setInputValue('nudge-small', state.ui.nudge.smallCm);
 WandUnits.setInputValue('nudge-large', state.ui.nudge.largeCm);
 const fine = document.getElementById('nudge-fine-value');
-if (fine) fine.textContent = WandUnits.isImperial() ? '0.01 in' : '0,1 mm';
+if (fine) fine.textContent = WandUnits.isImperial() ? '0.01 in' : '0.1 mm';
 overlay.style.display = 'flex';
 }
 function closeNudgeModal() {

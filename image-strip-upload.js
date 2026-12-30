@@ -146,11 +146,11 @@ try { for (const f of files) {
 if (!f || !f.type || !f.type.startsWith('image/')) { unread++; continue; }
 const asset = await WandImagePool.addImageFromFile(f, {
 commitHistory: false, loose: read.loose,           // one undo step for all: below, or WandHang.hang
-onError: (m, full) => { if (full) notStored++; else { unread++; WandImagePool._toast(m); } },      // no room: told once, below
+onError: (m, full) => { if (full) notStored++; else unread++; },      // no room: told once, below
 onWarn:  (m) => WandImagePool._toast(m),
 });
 if (WandProjects._opened !== plan) {                     // the rest was meant for the project before
-WandImagePool._toast('Das Einlesen der Bilder wurde abgebrochen, weil inzwischen ein anderes Projekt geöffnet wurde.');
+WandImagePool.failToast('Das Einlesen der Bilder wurde abgebrochen, weil inzwischen ein anderes Projekt geöffnet wurde.');
 return { added: assets.length, errors: unread + notStored };
 }
 if (asset) assets.push(asset);
@@ -168,11 +168,13 @@ if (window.WandHome && WandHome._sheet === 'pictures') WandHome.tool(null);
 WandHang.hang(here, { failed }); return { added, errors };
 }
 if (added) {
-WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + failed);
+const home = !!window.WandHome && WandHome.on();          // there what failed stands on its own, until it is closed
+WandImagePool._toast((added === 1 ? 'Bild hinzugefügt.' : `${added} Bilder hinzugefügt.`) + (home ? '' : failed));
+if (home) WandImagePool.failToast(failed, { after: true });
 } else if (notStored) {
-WandImagePool._toast(failed.trim());
+WandImagePool.failToast(failed);
 } else if (errors) {
-WandImagePool._toast('Keine gültigen Bilder gefunden.');
+WandImagePool.failToast('Keine gültigen Bilder gefunden.');
 }
 WandImagePool.renderStrip();
 return { added, errors };

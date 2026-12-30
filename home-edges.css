@@ -1,0 +1,41 @@
+/* Small things of a phone (home-edges.js, job 106). Zuhause and Gratis. */
+
+html[data-app="home"] { -webkit-tap-highlight-color: transparent; }      /* a button pales itself */
+html[data-app="home"], html[data-app="home"] body { background: var(--behind, var(--shell)); overscroll-behavior: none; }
+html[data-app="home"][data-page-larger] #wall-svg { touch-action: pan-x pan-y pinch-zoom; }      /* the page is made larger: it can be pushed and drawn back on the wall, too (touch.js) */
+
+/* The first picture: set in the head, taken away by home-edges.js */
+@media screen {
+  html[data-app="home"][data-drawing] #wall-svg { visibility: hidden; }
+  html[data-app="home"][data-asking] :is(.app-header, .app-body, #home-dock) { visibility: hidden; }
+}
+
+/* A switch that is off lies on a card or a sheet: in the dark lighter than both, as a tile is */
+@media screen {
+  html[data-app="home"][data-tone="dark"] :is([aria-checked="false"] > .hf-switch, .or-page > .toolbar-menu input[type="checkbox"]:not(:checked), #blatt .export-check input:not(:checked)) { background: var(--border); }
+}
+
+/* Long words and names never leave their box */
+html[data-app="home"] :is(.wand-pool-toast, .inspector-warning-chip) { overflow-wrap: anywhere; }
+html[data-app="home"] #hc-name:not(:focus) { text-overflow: ellipsis; }
+
+/* A note about the chosen picture stands under the figures and stays in sight; it never pushes them (home-card.js) */
+html[data-app="home"] #hc-notes:not([data-low]):has(> #fe-warnings:not([style*="none"], :empty)) { position: sticky; z-index: 3; bottom: 0; margin: 0; padding: 8px 0 10px; background: var(--card); box-shadow: 0 16px 0 var(--card); }      /* down to the edge of what scrolls */      /* data-low: it would lie on the button somebody is pressing, so it waits at the end */
+html[data-app="home"] #hc-notes .inspector-warnings { margin: 0; }
+
+/* A strip that is pushed sideways fades at the edge where it goes on, and only there. Where a browser does not know this, it ends as before. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes strip-before { from { --fade-l: 0px; } to { --fade-l: 28px; } }
+@keyframes strip-after { from { --fade-r: 28px; } to { --fade-r: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+  @media screen {
+    html[data-app="home"] :is(.bi-strip, .hc-strip, .hs-strip, #blatt-stapel) {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+      animation: strip-before linear both, strip-after linear both; animation-timeline: scroll(self inline), scroll(self inline); animation-range: 0px 40px, calc(100% - 40px) 100%;
+    }
+  }
+}
+
+/* A name is asked for over the message of what came before: never under it */
+html[data-app="home"] .wand-ask.has-field { z-index: 100000; }

@@ -108,15 +108,16 @@ return { x1: 0, y1: state.wall.height / 2, x2: state.wall.width, y2: state.wall.
 }
 return { x1: sc.startXcm, y1: sc.startYcm, x2: sc.endXcm, y2: sc.endYcm };
 }
-function isXWithinStaircaseSegment(xCm) {
-const sc = state.wall.staircase;
+function isXWithinStaircaseSegment(xCm) { return _stairHasX(xCm, state.wall); }      // one argument only: it is handed to filter()
+function _stairHasX(xCm, w) {
+const sc = w.staircase;
 if (!sc || sc.startXcm === undefined) return false;
 const minX = Math.min(sc.startXcm, sc.endXcm);
 const maxX = Math.max(sc.startXcm, sc.endXcm);
 return xCm >= minX - 0.01 && xCm <= maxX + 0.01;
 }
-function isFrameOverStaircaseSegment(f) {
-const sc = state.wall.staircase;
+function isFrameOverStaircaseSegment(f, w = state.wall) {
+const sc = w.staircase;
 if (!sc || sc.startXcm === undefined) return false;
 const segMinX = Math.min(sc.startXcm, sc.endXcm);
 const segMaxX = Math.max(sc.startXcm, sc.endXcm);
@@ -144,9 +145,9 @@ applyAndCommit(frames.map(f => f.id), true, true);       // a rule may hold them
 saveToHistory();
 refreshUI();
 }
-function getStaircaseSettings() {
-const sc = state.wall.staircase;
-if (!sc) return createDefaultStaircaseConfig(state.wall.width, state.wall.height);
+function getStaircaseSettings(w = state.wall) {
+const sc = w.staircase;
+if (!sc) return createDefaultStaircaseConfig(w.width, w.height);
 if (window.WandStairs && window.WandHome && WandHome.on()) return { ...sc, safetyDistanceCm: WandStairs.clearance(sc) };
 return sc;
 }
@@ -154,10 +155,10 @@ function getYOnStaircaseSafetyLine(xCm) {
 const sc = getStaircaseSettings();
 return _stairRuleY(xCm) - (sc.safetyDistanceCm || 20);
 }
-const _stairRuleY = xCm => (isStaircaseWall() ? WandStairs.ruleY(state.wall, xCm) : getStaircaseYAtX(xCm));
-function _stairPlace(f) {
-const { startXcm: a, endXcm: b } = state.wall.staircase;
-return Math.max(Math.min(a, b), Math.min(Math.max(a, b), getCriticalStaircaseCorner(f).x));
+const _stairRuleY = (xCm, w = state.wall) => (w.type === 'staircase' ? WandStairs.ruleY(w, xCm) : getStaircaseYAtX(xCm, w));
+function _stairPlace(f, w = state.wall) {
+const { startXcm: a, endXcm: b } = w.staircase;
+return Math.max(Math.min(a, b), Math.min(Math.max(a, b), getCriticalStaircaseCorner(f, w).x));
 }
 function getFrameBottomCenter(f) {
 return { x: f.x + f.width / 2, y: f.y + f.height };
@@ -168,16 +169,16 @@ left:  { x: f.x, y: f.y + f.height },
 right: { x: f.x + f.width, y: f.y + f.height },
 };
 }
-function getCriticalStaircaseCorner(f) {
-const sc = getStaircaseSettings();
+function getCriticalStaircaseCorner(f, w = state.wall) {
+const sc = getStaircaseSettings(w);
 const corners = getFrameBottomCorners(f);
 return sc.direction === 'ascending' ? corners.right : corners.left;
 }
-function getFrameStaircaseDistances(f) {
-if (!isStaircaseWall()) return null;
-const sc = getStaircaseSettings();
+function getFrameStaircaseDistances(f, w = state.wall) {
+if (w.type !== 'staircase') return null;
+const sc = getStaircaseSettings(w);
 const safetyDist = sc.safetyDistanceCm || 20;
-if (!isFrameOverStaircaseSegment(f)) {
+if (!isFrameOverStaircaseSegment(f, w)) {
 return {
 bottomCenterDistanceCm: Infinity,
 bottomLeftDistanceCm: Infinity,
@@ -192,19 +193,19 @@ outsideSegment: true,
 }
 const bc = getFrameBottomCenter(f);
 const corners = getFrameBottomCorners(f);
-const critical = getCriticalStaircaseCorner(f);
-const stairYAtCenter = _stairRuleY(bc.x);
-const stairYAtLeft   = _stairRuleY(corners.left.x);
-const stairYAtRight  = _stairRuleY(corners.right.x);
-const stairYAtCritical = _stairRuleY(critical.x);
-const bcInSegment = isXWithinStaircaseSegment(bc.x);
-const leftInSegment = isXWithinStaircaseSegment(corners.left.x);
-const rightInSegment = isXWithinStaircaseSegment(corners.right.x);
-const critInSegment = isXWithinStaircaseSegment(critical.x);
+const critical = getCriticalStaircaseCorner(f, w);
+const stairYAtCenter = _stairRuleY(bc.x, w);
+const stairYAtLeft   = _stairRuleY(corners.left.x, w);
+const stairYAtRight  = _stairRuleY(corners.right.x, w);
+const stairYAtCritical = _stairRuleY(critical.x, w);
+const bcInSegment = _stairHasX(bc.x, w);
+const leftInSegment = _stairHasX(corners.left.x, w);
+const rightInSegment = _stairHasX(corners.right.x, w);
+const critInSegment = _stairHasX(critical.x, w);
 const bottomCenterDistanceCm    = bcInSegment ? stairYAtCenter - bc.y : Infinity;
 const bottomLeftDistanceCm      = leftInSegment ? stairYAtLeft - corners.left.y : Infinity;
 const bottomRightDistanceCm     = rightInSegment ? stairYAtRight - corners.right.y : Infinity;
-const highestDistanceCm         = _stairRuleY(_stairPlace(f)) - critical.y;
+const highestDistanceCm         = _stairRuleY(_stairPlace(f, w), w) - critical.y;
 const minBottomCornerDistanceCm = Math.min(bottomLeftDistanceCm, bottomRightDistanceCm, highestDistanceCm);
 const criticalCornerDistanceCm  = critInSegment ? stairYAtCritical - critical.y : Infinity;
 const allTestedDistances = [bottomCenterDistanceCm, bottomLeftDistanceCm, bottomRightDistanceCm, highestDistanceCm].filter(d => d !== Infinity);
@@ -225,8 +226,8 @@ function isFrameAboveStaircaseSafetyLine(f) {
 const d = getFrameStaircaseDistances(f);
 return d ? d.isSafe : true;
 }
-function getFrameStaircaseViolation(f) {
-const d = getFrameStaircaseDistances(f);
+function getFrameStaircaseViolation(f, w = state.wall) {
+const d = getFrameStaircaseDistances(f, w);
 if (!d || d.isSafe) return null;
 const severity = d.minBottomCornerDistanceCm < 0 ? 'error' : 'warning';
 const msg = severity === 'error'

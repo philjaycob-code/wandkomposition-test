@@ -42,7 +42,7 @@ function _wcLabel(s, id) {
 const c = s.constraints.find(x => x.id === id);
 if (!c) return id;
 if (c.userLabel) return c.userLabel;
-return (typeof describeConstraint === 'function') ? describeConstraint(c) : c.type;
+return (typeof describeConstraint === 'function') ? describeConstraint(c, String) : c.type;      // plain: escaped where it is shown
 }
 function _wcFmt(cm) {
 return (window.WandUnits && WandUnits.formatLength) ? WandUnits.formatLength(Math.abs(cm)) : `${Math.abs(cm).toFixed(1)} cm`;

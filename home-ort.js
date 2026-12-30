@@ -110,7 +110,7 @@ before: () => WandProjects.updateStorageInfo().then(() => O.draw()),
 html: () => `<p class="home-saved" id="home-saved">${escHtml(savedText())}</p>${rows([row('save-now', 'Jetzt speichern'), row('save-file', 'Als Datei sichern'), row('save-all', 'Mit allen Bildern sichern'), row('save-open', 'Datei öffnen'), row('save-tidy', 'Platz für Bilder', el('pm-storage-text').textContent.trim())])}`,
 }],
 einstellungen: ['ort', 'Einstellen', false, {
-html: () => `${tone()}${rows([row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Prüftoleranz', `${el('tolerance-input').value} mm`), row('works', 'Werkliste'), window.WandInsight && turn('insight-on', 'Nutzung messen', WandInsight.allowed()), window.WandInsight && WandInsight.allowed() && row('insight', 'Bericht ansehen')])}
+html: () => `${tone()}${rows([row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Prüftoleranz', `${el('tolerance-input').value} mm`), row('works', 'Werkliste'), turn('sound', 'Ton bei fertigem Plan', WandSpiel.sound()), window.WandInsight && turn('insight-on', 'Nutzung messen', WandInsight.allowed()), window.WandInsight && WandInsight.allowed() && row('insight', 'Bericht ansehen')])}
         ${window.WandInsight ? `<p class="or-say is-small">${escHtml(el('insight-switch').querySelector('p').textContent)}</p>` : ''}
         ${free() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}`,
 }],
@@ -126,10 +126,11 @@ return `${why ? part(why) : ''}<p class="or-say">${escHtml(document.querySelecto
 eigene: ['plus', 'Eigene Rahmen', true, {
 html: () => {
 const own = _whTypes(), begun = typeUp() && editingTypeId === null && ['fte-name', 'fte-short', 'fte-long'].some(k => FORM.querySelector(`#${k}`).value);
-return `${own.length ? '' : '<p class="or-say">Ein Rahmen, den du öfter brauchst: einmal ausmessen, dann mit einem Tipp an die Wand.</p>'}${rows([row('type-new', 'Neuer Rahmentyp', begun ? 'Angefangen' : ''),
+return `${own.length ? '' : '<p class="or-say">Ein Rahmen, den du öfter brauchst: einmal ausmessen, dann mit einem Tipp an die Wand.</p>'}${rows([row('type-new', 'Neuer Rahmentyp', begun ? 'Angefangen' : ''), row('list', 'Rahmenliste einlesen'),
 ...own.map(t => `<button type="button" class="hf-row" data-ort-type="${escHtml(t.id)}"><span>${escHtml(t.name)}</span><small>${escHtml(WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide))}</small></button>`)])}`;
 },
 }, true],
+liste: ['plus', 'Rahmenliste', true, { html: () => WandFrameList.html(), gone: () => WandFrameList.leave() }, true],      // home-liste.js
 typ: ['plus', 'Rahmentyp', true, {
 html: () => (editingTypeId ? rows([row('type-copy', 'Kopie in dieses Projekt'), state.frameTypes.some(t => t.id === editingTypeId) && row('type-library', 'Kopie für alle Projekte')]) : ''),
 node: () => FORM,
@@ -258,6 +259,11 @@ O.newType = () => { if (typeUp() && editingTypeId === null) O.typeOpen(); else o
 O.typeOpen = () => { if (up('typ')) fill('typ'); else if (!covered() && O.types()) O.page('typ'); };
 O.typeDone = () => {
 if (up('typ')) blatt().back();
+O.typesNew();
+};
+O.list = () => up('liste') || (!covered() && O.types() && O.page('liste'));
+O.listDone = () => { if (up('liste')) blatt().back(); O.typesNew(); O.draw(); };
+O.typesNew = () => {
 const kinds = document.querySelector('#home-sheet .hs-kinds');
 if (WandHome._sheet !== 'frames' || !kinds) return;
 const now = document.createElement('template'), was = kinds.parentElement.querySelector('.hs-types');
@@ -317,9 +323,9 @@ WandProjects._showToast(`${made.room.name} ist da.`);
 'project-new': () => WandProjects.confirmDiscardChanges('Erstellen', r => { if (r !== 'cancel') { WandProjects.createNewProject(); O.draw(); } }),
 'project-rename': () => WandProjects._pmRename(projectId()), 'project-copy': () => { WandAutosave.flush(); WandProjects._pmDuplicate(projectId()); },
 'project-save-as': () => WandProjects.saveCurrentProjectAs(), 'project-list': () => WandProjects.openProjectManagerModal(),
-'type-new': () => O.newType(), 'type-copy': () => { copyFrameTypeToProject(editingTypeId); WandProjects._showToast('Die Kopie ist in diesem Projekt.'); }, 'type-library': () => saveFrameTypeToUserLibrary(editingTypeId), 'project-delete': () => WandProjects._pmDelete(projectId()),
+'type-new': () => O.newType(), list: () => { O.list(); }, 'list-file': () => WandFrameList.pick(), 'list-example': () => WandFrameList.sample(), 'list-take': () => WandFrameList.take(), 'type-copy': () => { copyFrameTypeToProject(editingTypeId); WandProjects._showToast('Die Kopie ist in diesem Projekt.'); }, 'type-library': () => saveFrameTypeToUserLibrary(editingTypeId), 'project-delete': () => WandProjects._pmDelete(projectId()),
 'save-now': () => WandProjects.saveNow(), 'save-file': () => WandProjects.exportProjectFile(), 'save-all': () => WandProjects.exportBackup(), 'save-open': () => WandProjects.importProjectFile(), 'save-tidy': () => WandProjects.cleanupUnusedImages(),
-'insight-on': () => WandInsight.setConsent(!WandInsight.allowed()), insight: away(() => WandHome.act('part:insight')), nudge: () => openNudgeModal(),
+sound: () => WandSpiel.sound(!WandSpiel.sound()), 'insight-on': () => WandInsight.setConsent(!WandInsight.allowed()), insight: away(() => WandHome.act('part:insight')), nudge: () => openNudgeModal(),
 tolerance: away(() => WandFind.go('ort/einstellungen:Prüftoleranz')), works: away(() => WandFind.go('ort/einstellungen:Werkliste')),
 tour: away(() => WandHome.act('tour')), example: () => press('btn-load-example'),
 'stud-find': () => WandFind.go('messen/material:Ständer suchen'),

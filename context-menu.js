@@ -379,9 +379,9 @@ text += '\n';
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(text.trim())
 .then(() => showRuleToast('Bohrdaten kopiert.'))
-.catch(() => showRuleToast('Kopieren fehlgeschlagen.'));
+.catch(() => showFailure('Kopieren fehlgeschlagen.'));
 } else {
-showRuleToast('Zwischenablage nicht verfügbar.');
+showFailure('Zwischenablage nicht verfügbar.');
 }
 }
 function addFrameAtCanvasPosition(xCm, yCm) {
