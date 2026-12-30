@@ -99,7 +99,9 @@
   html[data-app="home"] #room-page .rs-lines [aria-checked="true"] > .hf-switch { background: #2c7a54; }
   html[data-app="home"] #room-page .rs-lines [aria-checked="true"] > .hf-switch::after { background: #fff; }
   html[data-app="home"] .rs-lines { margin-inline: -8px; }
-  html[data-app="home"] .rs-lines > :is(.hf-row, .rs-line) { padding-inline: 8px; background-position: 8px 0; background-size: calc(100% - 16px) 1px; }
+  html[data-app="home"] :is(#room-page, .rs) .rs-lines > :is(.hf-row:not([hidden]), .rs-line) { padding-inline: 8px; background-position: 8px 0; background-size: calc(100% - 16px) 1px; }
+  html[data-app="home"] :is(#room-page, .rs) .rs-lines > .hf-row:not([hidden]) { border-top: 0; }      /* the line is drawn once, on the same column as the text */
+  html[data-app="home"] :is(#room-page, .rs) .rs-lines > .hf-row:not([hidden]):not(:first-child) { background-image: linear-gradient(var(--hair), var(--hair)); background-repeat: no-repeat; }
 
   /* Between the page and the row of five: a fine line. In its head "Alles" beside "Fertig". */
   html[data-app="home"][data-handy] body[data-above][data-mn-page] #home-dock .mn-row[data-row="one"]:nth-child(n)::before { display: block; }

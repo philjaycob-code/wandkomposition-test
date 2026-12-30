@@ -12,6 +12,7 @@ const toolOpen = () => !!WandHome._sheet && !WandHome._atRest && WandHome.view()
 const zone = () => (getEditMode() === 'zones' && WandZones.list(state).find(z => z.id === state.ui.selectedZoneId)) || null;
 const things = () => (WandRoomPage.guest() ? null : state.selectedFrameIds.size > 1 ? 'mehrere' : zone() ? 'moebel' : state.selectedFrameId || state.selectedFrameIds.size ? 'bild' : null);
 const toolOf = kind => (kind === 'ideas' && WandIdeas.tab !== 'vorlagen' ? 'ort' : 'plus');      // whose tiles lead to this sheet
+let marked = '';                             // the route the bar was last marked for
 B.route = () => {
 if (WandHangMode.on()) return 'haengen';
 if (root || own) return root || own.thing;
@@ -303,6 +304,7 @@ if (document.querySelector('.wand-pool-toast.show')) requestAnimationFrame(() =>
 document.dispatchEvent(new CustomEvent('blatt', { detail: { route: B.route(), level } }));
 }
 } finally { busy = false; }
+if (marked !== B.route()) { marked = B.route(); WandHome.stepMark(); }      // also where no sheet changes: from "Hängen" to "Messen" on a phone both stand in the menu
 parted();
 if (window.WandWarn) WandHome.follow();
 if (window.WandMenue && WandMenue.draw) WandMenue.draw();

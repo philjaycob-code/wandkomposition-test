@@ -81,7 +81,7 @@ const danger = notes.some(i => i.severity === 'danger'), hints = text.length ? `
 const calm = !empty && !stop.length && !stopD.length ? ' is-calm' : '';      // nothing is locked: only said, the formats stand right below
 const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : `is-open${calm}`}" role="status">${state_}${inSoft ? '' : toWidth}</div>
       ${danger ? hints : ''}
-      <ul class="ways-list">${ways.map(w => `<li class="way${w.note || w.off ? ' is-said' : ''}"><div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
+      <ul class="ways-list">${ways.map(w => `<li class="way${w.note || (w.off && !(empty && w.text === no)) ? ' is-said' : ''}"><div class="way-text"><h2>${w.title}</h2><p id="way-${w.id}-text">${w.text}</p></div>
         <button type="button" class="btn ${w.main ? 'btn-primary' : 'btn-secondary'}"${w.id === 'printshop' ? ' id="ways-more"' : ''} data-way="${w.id}" aria-label="${w.title}: ${w.go}" aria-describedby="way-${w.id}-text"${w.off ? ' disabled' : ''}>${w.go}</button></li>`).join('')}</ul>
       ${soft.length ? `<div class="ways-warn" role="note">${soft.map(t => `<p>${esc(t)}</p>`).join('')}${stop.length ? '' : '<p>Der Plan geht trotzdem.</p>'}${inSoft ? toWidth : ''}</div>` : ''}
       ${danger ? '' : hints}`;
