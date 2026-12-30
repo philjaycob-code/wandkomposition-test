@@ -1,8 +1,8 @@
 /* Entwurf: beim Wechsel zwischen Messen, Gestalten und Hängen blendet die Seite über (Phil, 30.12.). Altes wird unscharf und geht,
-   Neues wird scharf und kommt darüber, beides zugleich in 1 s. Der Kopf bleibt stehen, seine Fläche gleitet. Im Menü gilt weiter entwurf-wechsel. */
+   Neues wird scharf und kommt darüber, beides zugleich in 0,5 s (Phil: «kürzer»). Der Kopf bleibt stehen, seine Fläche gleitet. Im Menü gilt weiter entwurf-wechsel. */
 (() => {
 const $ = q => document.querySelector(q), app = $('#app'), kopf = $('#kopf'), blatt = $('#blatt');
-let dauer = 1, lauf = null;
+let dauer = .5, lauf = null;
 const css = document.createElement('style'); document.head.append(css);
 const regel = () => { css.textContent = `:root{view-transition-name:none}
 ::view-transition-group(*){animation:none}::view-transition-old(*),::view-transition-new(*){height:100%;width:100%;mix-blend-mode:normal;object-fit:none;object-position:50% 100%}
@@ -34,6 +34,6 @@ addEventListener('click', e => {
   if (b.getAttribute('aria-current') === 'true') return;
   e.preventDefault(); e.stopImmediatePropagation(); blende(() => nochmals(() => b.click()));
 }, true);
-const u = document.createElement('div'); u.id = 'tempo'; u.innerHTML = '<button type="button" aria-pressed="true">1 Sekunde</button><button type="button" aria-pressed="false">Kürzer</button><button type="button" aria-pressed="false">Ohne</button>';
+const u = document.createElement('div'); u.id = 'tempo'; u.innerHTML = '<button type="button" aria-pressed="true">Kürzer</button><button type="button" aria-pressed="false">1 Sekunde</button><button type="button" aria-pressed="false">Ohne</button>';
 u.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; an = b.textContent !== 'Ohne'; dauer = b.textContent === '1 Sekunde' ? 1 : .5; regel(); [...u.querySelectorAll('button')].forEach(q => q.setAttribute('aria-pressed', q === b)); }); document.body.append(u);
 })();
