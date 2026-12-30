@@ -104,7 +104,7 @@ fill.innerHTML = `<span>Leere Rahmen füllen</span><small>${n}</small>`;
 fill.hidden = !n;
 } else fill.textContent = n ? `${n} ${n === 1 ? 'leeren' : 'leere'} Rahmen füllen` : 'Keine leeren Rahmen';
 document.getElementById('motifs-target').textContent = target
-? `Das gewählte Motiv kommt in „${target.name}“.`
+? WandWords.or(`Das Bild kommt in „${target.name}“.`, `Das gewählte Motiv kommt in „${target.name}“.`)
 : _moHome() ? '' : 'Motive landen im Bildpool. Von dort ziehst du sie in einen Rahmen.';
 };
 WandMotifs.open = function () {
@@ -123,7 +123,7 @@ WandMotifs._busy = true;
 try { await job(); }
 catch (e) {
 console.warn('[Motive]', e);
-showFailure('Das Motiv konnte nicht geladen werden. Bitte die Seite neu laden und nochmals versuchen.');
+showFailure(WandWords.or('Das Bild lädt nicht. Versuch es nochmals.', 'Das Motiv konnte nicht geladen werden. Bitte die Seite neu laden und nochmals versuchen.'));
 } finally {
 WandMotifs._busy = false;
 if (WandMotifs.isOpen()) WandMotifs._render();
@@ -162,6 +162,6 @@ document.getElementById('btn-motifs-fill').addEventListener('click', () => _moRu
 const n = await WandMotifs.fillEmpty(WandMotifs._cat);
 if (!n) return;
 WandMotifs.close();
-showRuleToast(`${n} Rahmen mit Motiven gefüllt. Rückgängig nimmt alle wieder heraus.` + WandImagePool.notStoredText(WandMotifs.emptyFrames().length));
+showRuleToast(WandWords.or(n === 1 ? 'Ein Rahmen gefüllt.' : `${n} Rahmen gefüllt.`, `${n} Rahmen mit Motiven gefüllt. Rückgängig nimmt alle wieder heraus.`) + WandImagePool.notStoredText(WandMotifs.emptyFrames().length));
 }));
 })();

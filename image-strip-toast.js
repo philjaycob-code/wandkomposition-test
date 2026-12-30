@@ -141,7 +141,7 @@ const btn = document.createElement('button');
 btn.type = 'button';
 btn.className = 'wand-pool-toast-action';
 btn.textContent = label || 'Rückgängig';
-if (!label) btn.setAttribute('aria-label', 'Letzte Aktion rückgängig machen');
+if (!label) btn.setAttribute('aria-label', WandWords.or('Letzten Schritt rückgängig machen', 'Letzte Aktion rückgängig machen'));
 el.appendChild(span);
 el.appendChild(btn);
 el.classList.add('show');

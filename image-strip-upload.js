@@ -24,21 +24,21 @@ heightPx: h0,
 aspectRatio: h0 ? w0 / h0 : 1,
 });
 };
-img.onerror = (e) => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht gelesen werden.')); };
+img.onerror = (e) => { URL.revokeObjectURL(url); reject(new Error(WandWords.or('Dieses Bild öffnet der Browser nicht. JPG oder PNG gehen meist.', 'Bild konnte nicht gelesen werden.'))); };
 img.src = url;
 });
 };
 WandImagePool.addImageFromFile = async function(file, opts = {}) {
 if (!opts.motifId && !WandPlan.allow('images')) return null;
 if (!file || !file.type || !file.type.startsWith('image/')) {
-if (opts.onError) opts.onError('Datei ist kein Bild.');
+if (opts.onError) opts.onError(WandWords.or('Diese Datei geht nicht. Nimm JPG oder PNG.', 'Datei ist kein Bild.'));
 return null;
 }
 if (file.size > MAX_FILE_BYTES) {
-if (opts.onWarn) opts.onWarn(`„${file.name}" ist sehr gross (${(file.size/1024/1024).toFixed(1)} MB). Speichern kann lange dauern.`);
+if (opts.onWarn) opts.onWarn(WandWords.or(`„${file.name}“ ist gross. Das Speichern kann dauern.`, `„${file.name}“ ist sehr gross (${(file.size/1024/1024).toFixed(1)} MB). Speichern kann lange dauern.`));
 }
 if (!window.WandLocalImages) {
-if (opts.onError) opts.onError('Lokale Bildverwaltung nicht verfügbar.');
+if (opts.onError) opts.onError(WandWords.or('Dieser Browser kann keine Bilder speichern. Versuch es mit einem anderen.', 'Lokale Bildverwaltung nicht verfügbar.'));
 return null;
 }
 WandImagePool.ensureState();
@@ -50,7 +50,7 @@ const projectId = (state.project && state.project.currentProjectId) || '_unsaved
 meta = await WandLocalImages.saveImageFile(projectId, file);
 } catch (e) {
 console.warn('[WandImagePool] addImageFromFile failed:', e);
-if (opts.onError) { if (thumbInfo) opts.onError(WandImagePool.notStoredText(1).trim(), true); else opts.onError(e.message || 'Bild konnte nicht gelesen werden.'); }
+if (opts.onError) { if (thumbInfo) opts.onError(WandImagePool.notStoredText(1).trim(), true); else opts.onError(e.message || WandWords.or('Dieses Bild öffnet der Browser nicht. JPG oder PNG gehen meist.', 'Bild konnte nicht gelesen werden.')); }
 return null;
 }
 if (WandProjects._opened !== plan) { WandLocalImages.deleteImage(meta.id).catch(() => {}); return null; }
@@ -119,8 +119,8 @@ catch (_) { /* fall through to click() */ }
 }
 try { input.click(); } catch (_) { /* swallow — picker just won't open */ }
 };
-WandImagePool.unreadText = n => !n ? '' : n === 1 ? ' Eine Datei konnte nicht gelesen werden.' : ` ${n} Dateien konnten nicht gelesen werden.`;
-WandImagePool.notStoredText = n => !n ? '' : ` ${n === 1 ? 'Ein Bild konnte' : `${n} Bilder konnten`} nicht gespeichert werden. ${WandLocalImages.STORE_FULL}`;
+WandImagePool.unreadText = n => !n ? '' : WandWords.or(n === 1 ? ' Eine Datei liess sich nicht öffnen.' : ` ${n} Dateien liessen sich nicht öffnen.`, n === 1 ? ' Eine Datei konnte nicht gelesen werden.' : ` ${n} Dateien konnten nicht gelesen werden.`);
+WandImagePool.notStoredText = n => !n ? '' : WandWords.or(n === 1 ? ' Ein Bild fehlt.' : ` ${n} Bilder fehlen.`, n === 1 ? ' Ein Bild konnte nicht gespeichert werden.' : ` ${n} Bilder konnten nicht gespeichert werden.`) + ` ${WandLocalImages.STORE_FULL}`;
 const _reads = new Set();
 WandImagePool.readStep = () => {
 for (const r of _reads) {
@@ -150,7 +150,7 @@ onError: (m, full) => { if (full) notStored++; else unread++; },      // no room
 onWarn:  (m) => WandImagePool._toast(m),
 });
 if (WandProjects._opened !== plan) {                     // the rest was meant for the project before
-WandImagePool.failToast('Das Einlesen der Bilder wurde abgebrochen, weil inzwischen ein anderes Projekt geöffnet wurde.');
+WandImagePool.failToast(WandWords.or('Projekt gewechselt. Prüf, ob Bilder fehlen.', 'Das Einlesen der Bilder wurde abgebrochen, weil inzwischen ein anderes Projekt geöffnet wurde.'));
 return { added: assets.length, errors: unread + notStored };
 }
 if (asset) assets.push(asset);
@@ -174,7 +174,7 @@ if (home) WandImagePool.failToast(failed, { after: true });
 } else if (notStored) {
 WandImagePool.failToast(failed);
 } else if (errors) {
-WandImagePool.failToast('Keine gültigen Bilder gefunden.');
+WandImagePool.failToast(WandWords.or('Nichts geöffnet. JPG oder PNG gehen meist.', 'Keine gültigen Bilder gefunden.'));
 }
 WandImagePool.renderStrip();
 return { added, errors };

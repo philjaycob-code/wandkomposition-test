@@ -5,11 +5,11 @@ const D = WandDinge, B = WandBlatt, F = WandFurniture, body = document.body, byI
 D.on = () => true;
 const unit = () => (WandUnits.compact() && WandUnits.isImperial() ? '' : WandUnits.unitLabel());
 const sign = d => _rpLine(d < 0 ? '<path d="M6 12h12"/>' : '<path d="M12 6v12M6 12h12"/>', 24, 22);
-function line(word, attr, r, step, { count = false, more = '', mark = '', help = '', guess = false } = {}) {
-const [now] = r, dead = d => stepped(r, d, count) === undefined;
+function line(word, attr, r, step, { count = false, more = '', mark = '', help = '', guess = false, kg = false } = {}) {
+const [now] = r, dead = d => (kg ? (d > 0 ? now === r[2] : now == null) : stepped(r, d, count) === undefined);
 const pm = d => `<button type="button" class="dg-pm" ${step.replace('*', d)}${dead(d) ? ' disabled' : ''} aria-label="${word}: ${d > 0 ? 'mehr' : 'weniger'}">${sign(d)}</button>`;
-const field = count ? `type="text" inputmode="numeric" autocomplete="off" value="${now == null ? '' : now}"` : now == null ? _rpFigure(0).replace(/ value="[^"]*"/, ' value=""') : _rpFigure(now);
-return `<div class="dg-line"${guess ? ' data-assumed' : ''}>${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}<span class="dg-word" aria-hidden="true">${word}${help ? `<small>${help}</small>` : ''}</span><div class="dg-fig">${pm(-1)}<label class="dg-in"><span class="visually-hidden">${word}</span><input ${field} ${attr}${more}>${!count && unit() ? `<i>${unit()}</i>` : ''}</label>${pm(1)}</div></div>`;
+const field = kg ? `type="text" inputmode="decimal" autocomplete="off" placeholder="Offen" value="${now == null ? '' : now}"` : count ? `type="text" inputmode="numeric" autocomplete="off" value="${now == null ? '' : now}"` : now == null ? _rpFigure(0).replace(/ value="[^"]*"/, ' value=""') : _rpFigure(now);
+return `<div class="dg-line"${guess ? ' data-assumed' : ''}>${mark && !B.pc() ? WandIcons.svg(mark, 20) : ''}<span class="dg-word" aria-hidden="true">${word}${help ? `<small>${help}</small>` : ''}</span><div class="dg-fig">${pm(-1)}<label class="dg-in"><span class="visually-hidden">${word}</span><input ${field} ${attr}${more}>${kg ? '<i>kg</i>' : !count && unit() ? `<i>${unit()}</i>` : ''}</label>${pm(1)}</div></div>`;
 }
 function stepped([now, lo, hi], d, count) {
 if (now == null) return d > 0 ? Math.max(lo, 1) : undefined;
@@ -98,7 +98,7 @@ const MORE = {
 moebel: z => fig(z, 'Luft bis zum Bild', 'clearance', 'spacing') + (z.kind === 'furniture' ? fig(z, 'Tiefe', 'depth', 'leinwand') : '') + (WandZones.kindOf(z).cables ? lanes(z) : ''),
 loch: z => {
 const P = z.furniture.params, n = P.screws;
-return fig(z, 'Schrauben', 'param:screws', 'womit') + (n ? group('Lochabstände', 'data-dg-set="screwMode"', [['', n > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : '') : '')
+return fig(z, 'Schrauben', 'param:screws', 'womit') + (n ? group(n > 1 ? 'Lage der Löcher' : 'Lage des Lochs', 'data-dg-set="screwMode"', [['', n > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : '') : '')
 + (!n || (!P.screwAt && n > 1) ? fig(z, 'Loch ab Ende', 'param:screwEndCm') : '') + fig(z, 'Loch von oben', 'param:screwDownCm') + (P.screwAt || []).map((v, i) => fig(z, `Loch ${i + 1} von links`, `screwAt:${i}`)).join('') + say(_ledgeText(z));
 },
 einbau: z => (z.kind === 'niche' ? turn('Bilder darin', 'data-dg-turn="pictures"', !!z.niche.pictures, 'photo') : fig(z, 'Luft bis zum Bild', 'clearance', 'spacing'))
@@ -125,7 +125,7 @@ if (B.pc() && WandZones.isArea(z)) out.push(['name', 'Name', page('name', `<div 
 if (look) {
 const o = F.OPENINGS[z.kind], [min, max] = F.sashRange(z.kind, look.design), words = _RP_FORMS[z.kind], pick = (word, k, list, now, more) => group(word, `data-built-set="look:${k}"`, list, now, more);
 out.push(['form', 'Form', page('model', pick('Modell', 'design', o.designs.map(([id, long]) => [id, (words[id] || [long])[0], long]), look.design, { bare: true })
-+ `<div class="dg-pair">${pick('Flügel', 'sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)}${F.hasGlass(z.kind, look.design) ? pick('Glas', 'glass', [['klar', 'Klar'], ['matt', 'Matt']], look.glass) : ''}${z.kind === 'door' && look.sashes === 1 ? pick('Anschlag', 'hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : ''}</div>`)]);
++ `<div class="dg-pair">${pick('Flügel', 'sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)}${F.hasGlass(z.kind, look.design) ? pick('Glas', 'glass', [['klar', 'Klar'], ['matt', 'Matt']], look.glass) : ''}${z.kind === 'door' && look.sashes === 1 ? pick('Scharnier', 'hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : ''}</div>`)]);
 }
 if (zoneColourOf(z)) out.push(['farbe', 'Aussehen', page('look', WandRoomPage.own ? '<div class="rp-own-box"></div>' : coloured(z, z.furniture ? z.furniture.model : 'window', 'data-built-own="open"'))]);
 return out;
@@ -134,7 +134,7 @@ D.stairs = function () {
 const f = WandStairs.figures(), says = WandStairs.says(f), page = (id, html) => `<div class="dg" data-page="${id}">${html}</div>`, count = k => k === 'steps' || k === 'landingStep', open = k => f.guessed.includes(k === 'out' ? 'left' : k);
 const cm = (k, word, help, more = help) => line(word, `data-built-f="stairs:${k}" aria-description="${open(k) ? `Angenommen. ${more}` : more}"`, [f[k], ...WandStairs.range(k)], `data-dg-step="stairs:${k}|*"`, { count: count(k), help, guess: open(k) });
 const yes = (word, k) => turn(word, `data-built-set="stairs:${k}" data-v="${f[k] ? 'no' : 'yes'}"`, !!f[k]), what = (word, k, list, now) => group(word, `data-built-set="stairs:${k}"`, list, now);
-const guess = (...keys) => (keys.some(k => f.guessed.includes(k)) ? `${say('Gestrichelt ist angenommen. Bitte nachmessen.')}<button type="button" class="dg-pick dg-ok" data-built-set="stairs:confirm" data-v="${keys.join()}" aria-label="Stimmt, so wie es hier steht"><span>Stimmt</span></button>` : '');
+const guess = (...keys) => (keys.some(k => f.guessed.includes(k)) ? `${say('Gestrichelt ist angenommen. Miss nach.')}<button type="button" class="dg-pick dg-ok" data-built-set="stairs:confirm" data-v="${keys.join()}" aria-label="Stimmt, so wie es hier steht"><span>Stimmt</span></button>` : '');
 const wrong = says.advice || says.odd, off = f.left < 0, known = f.landingStep != null && f.landingCm != null, noRoom = f.landing && known && !WandStairs.geo(state.wall).landing;
 return [['mass', 'Grösse', page('size', cm('length', 'Ganze Länge', 'Waagrecht', 'Waagrecht gemessen, auch der Teil neben der Wand') + cm('rise', 'Höhe', 'Boden zu Boden', 'Vom unteren bis zum oberen Boden') + cm('steps', 'Stufen', 'Auch die oberste', 'Jeder Schritt nach oben, der letzte zählt mit')
 + say(`${says.step}.${wrong ? ` <b>${wrong}</b>` : ''}${says.seen ? ` ${says.seen}` : ''}`) + guess('length', 'rise', 'steps'))],
@@ -145,7 +145,12 @@ return [['mass', 'Grösse', page('size', cm('length', 'Ganze Länge', 'Waagrecht
 ['rule', 'Handlauf', page('rule', yes('Handlauf an dieser Wand', 'handrail') + (f.handrail ? cm('handrailCm', 'Höhe Handlauf', 'Ab Vorderkante', 'Ab der Vorderkante der Stufe gemessen') + guess('handrailCm') : '')
 + `<h3 id="rp-rule-name" tabindex="-1">Bilder über der Treppe</h3>${say(`${says.rules.join(' ')} Faustregel, keine Norm.`)}${say(says.tip)}`)]];
 };
-D.rail = () => `<div class="dg" data-page="size">${line('Ab Decke', 'data-built-f="rail"', [WandRail.get(state).railYCm, 0, state.wall.height - 10], 'data-rp-step="rail:*"')}<p class="dg-say" data-rail-say>${_rpRailText()}</p></div>`;
+D.rail = () => {
+const h = WandRail.get(state), sure = WandRail.sure(state), says = WandRail.says(state), load = (k, word, help, long) => line(word, `data-built-f="${k}" aria-description="${long}"`, [h[k], 0, WandRail.MAX_KG], `data-rp-step="${k}:*"`, { kg: true, help });
+return `<div class="dg" data-page="size">${line('Ab Decke', 'data-built-f="rail"', [h.railYCm, 0, state.wall.height - 10], 'data-rp-step="rail:*"', { guess: !sure })}`
++ load('cordMaxKg', 'Seil trägt', 'Mit Haken', 'In Kilogramm, was ein Seil mit seinem Haken trägt') + load('railMaxKgPerM', 'Schiene trägt', 'Pro Meter', 'In Kilogramm pro Meter Schiene') + `<p class="dg-say" data-rail-load>${says.alert ? `<b>${escHtml(says.text)}</b>` : says.text}</p>`
++ (sure ? '' : `${say('Gestrichelt ist die Höhe nur angenommen. Miss nach.')}<button type="button" class="dg-pick dg-ok" data-built-set="rail:confirm" data-v="yes" aria-label="Die Höhe stimmt, so wie sie hier steht"><span>Höhe stimmt</span></button>`) + `<p class="dg-say" data-rail-say>${_rpRailText()}</p></div>`;
+};
 const hook = a => (!a || a === body ? null : a.dataset.f ? `[data-f="${a.dataset.f}"]` : a.dataset.dgStep ? `[data-dg-step="${a.dataset.dgStep}"]` : a.dataset.dgSet ? `[data-dg-set="${a.dataset.dgSet}"][data-v="${a.dataset.v}"]` : a.dataset.colour ? `[data-colour="${a.dataset.colour}"]` : 'dgOwn' in a.dataset ? '[data-dg-own]' : a.dataset.dgTurn ? `[data-dg-turn="${a.dataset.dgTurn}"]` : null);
 let forced = false;                                           // a figure was taken: what stands in its field goes
 function put(box, html) {

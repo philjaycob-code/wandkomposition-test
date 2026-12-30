@@ -30,7 +30,7 @@ const datums = WandDatums.list(state);
 const add = document.getElementById('btn-add-datum');
 if (add) add.disabled = datums.length >= WandDatums.MAX;
 if (!datums.length) {
-list.innerHTML = '<li class="datum-empty">Keine Bezugslinien. Eine Laserlinie oder Möbeloberkante hier eintragen — dann stehen die Bohrmasse zusätzlich ab dieser Linie in Bohrtabelle, CSV und Montageblatt.</li>';
+list.innerHTML = `<li class="datum-empty">${_zh('Noch keine Linie. Trag eine Laserlinie oder Möbelkante ein, dann stehen die Masse auch ab dieser Linie.', 'Keine Bezugslinien. Eine Laserlinie oder Möbeloberkante hier eintragen — dann stehen die Bohrmasse zusätzlich ab dieser Linie in Bohrtabelle, CSV und Montageblatt.')}</li>`;
 return;
 }
 if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
@@ -41,7 +41,7 @@ const shown = vert ? d.positionCm : state.wall.height - d.positionCm;
 return `<li class="datum-item" data-datum-id="${escHtml(d.id)}">
       <span class="datum-swatch" style="background:${WandDatums.kindOf(d).color}" aria-hidden="true"></span>
       <input class="datum-label-input" data-f="label" value="${escHtml(d.label)}" aria-label="Name der Bezugslinie" maxlength="40">
-      <label class="datum-pos"><span>${vert ? 'Ab links' : 'Über Boden'} <span class="zone-unit">${unit}</span></span>
+      <label class="datum-pos"><span>${vert ? 'Ab links' : _zh('Ab Boden', 'Über Boden')} <span class="zone-unit">${unit}</span></span>
         <input ${WandUnits.figureAttrs(shown, WandUnits.inputStep())} data-f="position"></label>
       <button class="zone-del" data-action="delete" aria-label="Bezugslinie „${escHtml(d.label)}“ löschen" title="Löschen">×</button>
     </li>`;

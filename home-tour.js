@@ -6,7 +6,7 @@ done: (now, before) => now !== before && !state.drag },
 { text: 'Stell ein Möbel unter die Bilder.', target: () => { const e = document.querySelector('#blatt [data-home="tool:furniture"]'); return e && e.checkVisibility() ? e : document.querySelector('html[data-handy] #mn [data-mn="Dazu"]') || document.getElementById('btn-plus'); }, home: true,      // a radiator, fireplace or basin is part of the room
 mark: () => WandZones.list(state).filter(z => z.kind === 'furniture' && !WandZones.builtIn(z)).length,
 done: (now, before) => now > before },
-{ text: 'Tipp auf «Messen» und gib der Wand eine Farbe.', target: () => (WandRoomPage.on && WandRoomPage.tab === 'wand' && WandRoomUI.sheet() && WandRoomPage.named('Farbe')) || document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandMenue.on() && !WandBlatt.level() ? '#mn [data-mn="Wände"]' : WandBlatt.level() !== 'page' ? '#room-tab-wand' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe, #room-pane-wand .rp-scroll button' : `#room-pane-${WandRoomPage.tab} .bl-back`), home: true,
+{ text: 'Wähl „Messen“ und gib der Wand eine Farbe.', target: () => (WandRoomPage.on && WandRoomPage.tab === 'wand' && WandRoomUI.sheet() && WandRoomPage.named('Farbe')) || document.querySelector(!WandRoomPage.on ? '#btn-step-room' : WandRoomPage.tab === 'farbe' ? '#room-pane-farbe .rp-scroll' : WandMenue.on() && !WandBlatt.level() ? '#mn [data-mn="Wände"]' : WandBlatt.level() !== 'page' ? '#room-tab-wand' : WandRoomPage.tab === 'wand' ? '#room-sub-wand-farbe, #room-pane-wand .rp-scroll button' : `#room-pane-${WandRoomPage.tab} .bl-back`), home: true,
 mark: () => state.wall.color || '',
 done: (now, before) => now !== before },
 ];
@@ -52,8 +52,8 @@ el.addEventListener('click', e => { if (e.target.closest('button')) WandTour.sto
 }
 const s = WandTour.STEPS[WandTour.at], n = WandTour.STEPS.length;
 el.innerHTML = s
-? `<b>${s.text}</b><span>${WandTour.at + 1} von ${n}</span><button type="button">Beenden</button>`
-: '<b>Das war schon alles.</b><span>Wenn dir etwas nicht gefällt: Rückgängig holt es zurück.</span><button type="button">Weiter planen</button>';
+? `<b>${s.text}</b><span>${WandTour.at + 1} von ${n}</span><button type="button">Schliessen</button>`
+: '<b>Das war schon alles.</b><span>Gefällt dir etwas nicht? Nimm es oben mit dem Pfeil zurück.</span><button type="button">Weiter planen</button>';
 WandTour._place();
 };
 WandTour._sheet = () => [...document.querySelectorAll('#blatt, #home-sheet, #room-page, .app-body > .panel-right')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).find(r => r.height > 4 && r.width > 4) || null;

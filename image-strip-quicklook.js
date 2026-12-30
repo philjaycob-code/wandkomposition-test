@@ -21,15 +21,15 @@ overlay.innerHTML = `
         <div class="wand-quicklook-actions">
           <button type="button" class="btn btn-small btn-primary" data-ql-action="apply"></button>
           <button type="button" class="btn btn-small btn-secondary" data-ql-action="rename">Umbenennen</button>
-          <button type="button" class="btn btn-small btn-danger-soft" data-ql-action="delete">${WandWords.say('Aus Bildpool löschen')}</button>
+          <button type="button" class="btn btn-small btn-danger-soft" data-ql-action="delete">${WandWords.or('Löschen', 'Aus Bildpool löschen')}</button>
           <button type="button" class="btn btn-small btn-secondary" data-ql-action="close">Schliessen</button>
         </div>
         <div class="wand-quicklook-future">
-          <div class="wand-quicklook-future-label">Bearbeitung (kommt später)</div>
+          <div class="wand-quicklook-future-label">${WandWords.or('Kommt später', 'Bearbeitung (kommt später)')}</div>
           <div class="wand-quicklook-future-row">
-            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Bald verfügbar — Crop wird pro Rahmen-Instanz gespeichert.">Zuschneiden</button>
-            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Bald verfügbar — Anpassung wird pro Rahmen-Instanz gespeichert.">Einpassen</button>
-            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Bald verfügbar — Anpassung wird pro Rahmen-Instanz gespeichert.">Füllen</button>
+            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Kommt später.">Zuschneiden</button>
+            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Kommt später.">Einpassen</button>
+            <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Kommt später.">Füllen</button>
             <button type="button" class="btn btn-tiny btn-secondary" disabled aria-disabled="true" title="Bald verfügbar.">Drehen</button>
           </div>
         </div>
@@ -61,7 +61,7 @@ const sel = state.selectedFrameIds || new Set();
 if (sel.size !== 1) return;
 const fid = [...sel][0];
 WandImagePool.applyAssetToFrame(assetId, fid);
-WandImagePool._toast('Bild auf Rahmen angewendet.');
+WandImagePool._toast(WandWords.or('Das Bild ist im Rahmen.', 'Bild auf Rahmen angewendet.'));
 WandImagePool.closeQuickLook();
 return;
 }
@@ -123,8 +123,8 @@ const status = WandImagePool.getImageAssetStatus(assetId);
 const usage  = WandImagePool.getImageAssetUsage(assetId);
 let statusText = 'Nicht platziert';
 if (status === 'missing') statusText = 'Fehlt';
-else if (usage.count === 1) statusText = 'Verwendet';
-else if (usage.count > 1)   statusText = `${usage.count}× verwendet`;
+else if (usage.count === 1) statusText = WandWords.or('Platziert', 'Verwendet');
+else if (usage.count > 1)   statusText = WandWords.or(`${usage.count}× platziert`, `${usage.count}× verwendet`);
 const dimText = (asset.widthPx && asset.heightPx) ? `${asset.widthPx} × ${asset.heightPx} px` : '';
 statusEl.innerHTML = `<span class="wand-quicklook-status-pill">${esc(statusText)}</span>${dimText ? `<span class="wand-quicklook-dim">${esc(dimText)}</span>` : ''}`;
 const ratingEl = overlay.querySelector('.wand-quicklook-rating');
@@ -140,10 +140,10 @@ const sel = state.selectedFrameIds || new Set();
 const oneFrame = sel.size === 1;
 applyBtn.disabled = !oneFrame;
 if (oneFrame) applyBtn.removeAttribute('aria-disabled'); else applyBtn.setAttribute('aria-disabled', 'true');
-applyBtn.textContent = oneFrame ? 'In ausgewählten Rahmen setzen' : 'Rahmen wählen, um anzuwenden';
+applyBtn.textContent = WandWords.or('In den Rahmen', oneFrame ? 'In ausgewählten Rahmen setzen' : 'Rahmen wählen, um anzuwenden');
 applyBtn.title = oneFrame
-? 'Wendet dieses Bild auf den ausgewählten Rahmen an.'
-: 'Wähle einen Rahmen auf der Wand.';
+? WandWords.or('Das Bild kommt in den gewählten Rahmen.', 'Wendet dieses Bild auf den ausgewählten Rahmen an.')
+: WandWords.or('Wähl dafür genau einen Rahmen.', 'Wähle einen Rahmen auf der Wand.');
 };
 WandImagePool.openQuickLook = function(assetId) {
 if (!assetId) return;

@@ -3,7 +3,7 @@
 /* The ground is flat, as in the draft: the squares belong to the wall from the front. */
 html[data-app="home"] body[data-room="plan"][data-above] #room-above { background-image: none; }
 /* A message from above is dark and stands at the top. */
-html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast { box-sizing: border-box; min-height: 46px; padding: 0 16px; border-radius: calc(14px * var(--ecke, 1)); background: #141a16; color: #f3eee1; font-size: 15px; box-shadow: 0 6px 20px #06123a66; }
+html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast { box-sizing: border-box; min-height: 46px; padding: 0 16px; border-radius: var(--r-knopf); background: #141a16; color: #f3eee1; font-size: 15px; box-shadow: 0 6px 20px #06123a66; }
 html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast:not(.has-action) { padding-block: 12px; }
 html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast.has-action { gap: 8px; padding-right: 6px; }
 html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast-action { min-height: 44px; margin: 0; padding: 0 12px; color: #f08bb4; font: 600 15px/1 var(--font-ui); text-decoration: none; }
@@ -79,7 +79,7 @@ html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-name.is-small { fo
 html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-gap { font-size: 13px; fill: var(--room-word); paint-order: stroke; stroke: var(--room-ground); stroke-width: 5px; stroke-linejoin: round; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-grip > circle { fill: var(--room-pick); }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-grip > path { fill: none; stroke: var(--room-desk); stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-flat > rect { fill: var(--room-desk); rx: calc(14px * var(--ecke, 1)); }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-flat > rect { fill: var(--room-desk); rx: var(--r-knopf); }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-flat.is-over > rect { fill: var(--room-wall); }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-flat > text { font-weight: 600; }
 html[data-app="home"] #room-above[data-pull="room"], html[data-app="home"] #room-above[data-pull="loose"], html[data-app="home"] #room-above[data-pull="end"] { cursor: grabbing !important; }

@@ -51,7 +51,8 @@ const reach = (size, need, from, end) => Math.max(need, Math.min(size, (end || I
 return { id: page.id, label, wMm: page.wMm, hMm: page.hMm, landscape: page.landscape, fits: fits(page.wMm, page.hMm), layout, bounds: b,
 placement: { ...pb.placement, widthCm: reach(page.wMm, W, b.minX, wall && wall.widthMm) / 10, heightCm: reach(page.hMm, H, b.minY, wall && wall.heightMm) / 10 } };
 };
-WandExport.tooSmallText = plan => `Die Schablone braucht mit Rand ${plan.bounds.widthMm.toFixed(0)} × ${plan.bounds.heightMm.toFixed(0)} mm und passt nicht auf ${plan.id}. Wähle ein grösseres Format oder „Auto“.`;
+WandExport.rollText = () => WandExport.say(`Die Breite der Rolle passt nicht oder fehlt. Möglich sind ${WandExport.ROLL_CUSTOM_MIN_MM} bis ${WandExport.ROLL_CUSTOM_MAX_MM} mm.`, `Ungültige Rollenbreite. Bitte Wert zwischen ${WandExport.ROLL_CUSTOM_MIN_MM} und ${WandExport.ROLL_CUSTOM_MAX_MM} mm eingeben.`);
+WandExport.tooSmallText = plan => `Die Schablone braucht mit Rand ${plan.bounds.widthMm.toFixed(0)} × ${plan.bounds.heightMm.toFixed(0)} mm und passt nicht auf ${plan.id}. ${WandExport.say('Nimm ein grösseres Format oder „Automatisch“.', 'Wähle ein grösseres Format oder „Auto“.')}`;
 WandExport.offPaper = function (model, sheets) {
 const mm = pt => pt * 25.4 / 72, E = 0.05, on = sheets.map(q => ({ x0: q.minX, y0: q.minY, x1: q.minX + mm(q.page.getWidth()), y1: q.minY + mm(q.page.getHeight()), holes: q.holes }));
 const whole = f => {
@@ -252,7 +253,7 @@ bar.slice(0, 2),
 ...(strips ? [[`Die Schablone hat ${strips.stripCount} Bahnen für eine Rolle von ${Math.round(strips.rollWidthMm)} mm. Jede Bahn ist eine Seite.`, `${strips.stripCount} strips for a roll of ${Math.round(strips.rollWidthMm)} mm, one page each.`]] : []),
 ]) + 8;
 if (options.placement) {
-const p = options.placement, inch = options.units === 'imperial', num = cm => (inch ? _ioWith(cm * 10, 'imperial') : `${cm.toFixed(1)} cm`);
+const p = options.placement, inch = options.units === 'imperial', num = cm => (inch ? _ioWith(cm * 10, 'imperial') : `${cm.toFixed(1)} cm`).replace(/ /g, '\u00a0');
 kit.text(page, 'So kommt sie an die Wand', S.m, y, { size: 15, track: -0.035 }); y += 12;
 let tx = S.m, h = 0;
 if (options.model) {
@@ -262,7 +263,7 @@ kit.box(page, ox + p.originXcm * 10 * k, y + p.originYcm * 10 * k, p.widthCm * 1
 tx += w + 18;
 }
 let ty = y + 10;
-for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${options.model && WandExport.slopeAt(options.model, p.originXcm * 10) ? `${num(options.model.wall.heightMm / 10 - p.originYcm)} vom Boden` : `${num(p.originYcm)} von der Decke`}.`, 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.',
+for (const t of [`Linke obere Ecke der Schablone: ${num(p.originXcm)} ${WandExport.sides(options.model).left}, ${options.model && WandExport.slopeAt(options.model, p.originXcm * 10) ? `${num(options.model.wall.heightMm / 10 - p.originYcm)} vom Boden` : `${num(p.originYcm)} von der Decke`}.`, WandExport.say('Mit Malerklebeband locker befestigen, waagrecht ausrichten. Zwei Masse nachmessen.', 'Mit Klebeband locker befestigen, mit der Wasserwaage ausrichten. Zwei Masse nachprüfen.'),
 strips ? (WandBrand.studio() ? 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die grünen Kreuze genau übereinander liegen.' : 'Mit Bahn 1 links beginnen. Die nächste so auflegen, dass die blauen Kreuze genau übereinander liegen.') : '', options.strategyLabel ? `Format: ${options.strategyLabel}.` : '', WandExport.hookText(options.model, options.units), ...(options.model ? [WandExport.overlapNote(options.model), WandExport.railText(options.model)] : [])].filter(Boolean)) {
 for (const l of kit.wrap(t, S.w - S.m - tx, { size: 10 })) { kit.text(page, l, tx, ty, { size: 10 }); ty += 13; } ty += 5;
 }
@@ -394,16 +395,16 @@ const { PDFDocument } = PDFLib;
 const { mmToPt } = WandExport;
 const { paddingMm = WandExport.PRINTSHOP_PADDING_MM, formatId = 'auto', includeInstructionPage = true, customRollWidthMm } = options;
 if (formatId === 'ROLL_CUSTOM' && !WandExport.isValidCustomRollWidthMm(customRollWidthMm)) {
-throw new Error(`Ungültige Rollenbreite. Bitte Wert zwischen ${WandExport.ROLL_CUSTOM_MIN_MM} und ${WandExport.ROLL_CUSTOM_MAX_MM} mm eingeben.`);
+throw new Error(WandExport.rollText());
 }
 const model = exportModel;      // see the head of this file: no printer correction here
 const paper = model.frames && WandExport.printItems(model).length ? WandExport.printShopPlan(model, formatId, customRollWidthMm, paddingMm) : null;
-if (!paper) throw new Error('Keine Bilder zu exportieren.');
+if (!paper) throw new Error(WandExport.say('Kein Bild an der Wand. Platzier zuerst eins.', 'Keine Bilder zu exportieren.'));
 if (!paper.fits) throw new Error(WandExport.tooSmallText(paper));      // a page with something cut off is no template
 const { bounds, layout } = paper;
 const pdfDoc = await PDFDocument.create();
 const kit = await WandExport.typeKit(pdfDoc), units = options.units === 'imperial' ? 'imperial' : 'metric';
-pdfDoc.setTitle('Druckerei-Schablone'); pdfDoc.setCreator(WandBrand.name); pdfDoc.setLanguage('de');
+pdfDoc.setTitle(WandExport.say('Schablone 1:1', 'Druckerei-Schablone')); pdfDoc.setCreator(WandBrand.name); pdfDoc.setLanguage('de');
 const rows = WandExport.buildDrillRows(model, { order: options.installOrder, country: options.country, ledges: true });
 const feet = (layout ? layout.strips : [{ widthMm: paper.wMm, heightMm: paper.hMm, minX: bounds.minX, minY: bounds.minY }]).map(q => WandExport.sheetFoot(model, { wMm: q.widthMm, hMm: q.heightMm, minX: q.minX, minY: q.minY }));
 if (includeInstructionPage) await WandExport.renderPrintShopInstructionPage(pdfDoc, paper.wMm, paper.hMm, { units, feet, placement: paper.placement, strategyLabel: paper.label, stripLayout: layout, model, kit });
@@ -416,7 +417,7 @@ await WandExport.appendInstallSheetPages(pdfDoc, exportModel,
 { units, order: options.installOrder, country: options.country, kit });
 }
 const a4 = pdfDoc.getPages(), foot = () => WandExport.sheetFooters(kit, a4, model, units, pdfDoc.getPageCount());       // numbered once the large sheets are there too
-const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) - (plan.counts.glued || 0) - (plan.counts.hung || 0) - (plan.counts['edge-only'] || 0) : 0, short = open > 0 ? `${open} ${open === 1 ? 'Aufhängung' : 'Aufhängungen'} nicht gemessen` : '';      // a picture on a ledge needs none, nor does one that hangs
+const s = WandExport.sourceOf(model) || {}, plan = model.plan || {}, open = plan.counts ? model.frames.length - plan.counts.measured - (plan.counts.standing || 0) - (plan.counts.glued || 0) - (plan.counts.hung || 0) - (plan.counts['edge-only'] || 0) : 0, short = open > 0 ? WandExport.say(open === 1 ? '1 Bild ohne gemessenen Aufhänger' : `${open} Bilder ohne gemessenen Aufhänger`, `${open} ${open === 1 ? 'Aufhängung' : 'Aufhängungen'} nicht gemessen`) : '';      // a picture on a ledge needs none, nor does one that hangs
 const name = s.project && s.project.currentProjectName, stairs = s.wall && s.wall.type === 'staircase' ? 'Treppenlinie nicht eingezeichnet' : '';
 const info = [model.wall.plannedMm ? `Wand mit ${_ioWith(model.wall.widthMm, units)} gemessen` : '', name && name !== 'Unbenanntes Projekt' && WandExport.writable(name) ? name : '', model.variant && WandExport.writable(model.variant.name) ? model.variant.name : '', new Date().toLocaleDateString('de-CH'), short, stairs].filter(Boolean).join('  ·  ');
 const sheets = [], S = WandExport.SHEET, sheet = (wMm, hMm, minX, minY) => {
@@ -432,10 +433,10 @@ for (const x of WandExport.stripMarks(strip)) for (const t of [0.12, 0.5, 0.8]) 
 }
 if (!layout) {
 const [page, area] = sheet(paper.wMm, paper.hMm, bounds.minX, bounds.minY);
-await WandExport.drawTemplateFoot(kit, page, model, area, `${plan.title || 'Bohrplan'} 1:1  ·  ${info}`, units);
+await WandExport.drawTemplateFoot(kit, page, model, area, `${WandExport.say('Schablone', plan.title || 'Bohrplan')} 1:1  ·  ${info}`, units);
 }
 const off = WandExport.offPaper(model, sheets);
-if (off.length) throw new Error(`Es gibt keine Datei, weil nicht alles auf dem Papier wäre: ${off.join(', ')}. Wähle ein anderes Format.`);
+if (off.length) throw new Error(`Es gibt keine Datei, weil nicht alles auf dem Papier wäre: ${off.join(', ')}. ${WandExport.say('Nimm', 'Wähle')} ein anderes Format.`);
 foot(); kit.finish();
 return await pdfDoc.save();
 };

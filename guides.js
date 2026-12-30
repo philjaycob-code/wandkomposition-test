@@ -34,8 +34,8 @@ color: GUIDE_COLORS.custom,
 function addGuide(orientation, positionCm, options = {}) {
 ensureGuideState();
 const name = options.name || (orientation === 'horizontal'
-? `H-Linie ${WandUnits.formatLength(positionCm, 0)}`
-: `V-Linie ${WandUnits.formatLength(positionCm, 0)}`);
+? `${_zh('Waagrecht,', 'H-Linie')} ${WandUnits.formatLength(positionCm, 0)}`
+: `${_zh('Senkrecht,', 'V-Linie')} ${WandUnits.formatLength(positionCm, 0)}`);
 const guide = createGuide({
 orientation,
 position: positionCm,
@@ -56,17 +56,17 @@ ensureGuideState();
 if (axis === 'vertical' || axis === 'v') {
 const pos = state.wall.width / 2;
 const existing = state.guides.find(g => g.type === 'wall-center' && g.orientation === 'vertical');
-if (existing) { showRuleToast('Vertikale Wandmitte existiert bereits'); return existing; }
+if (existing) { showRuleToast(_zh('Die Linie gibt es schon.', 'Vertikale Wandmitte existiert bereits')); return existing; }
 return addGuide('vertical', pos, {
-name: 'Wandmitte vertikal',
+name: _zh('Mitte der Wand, senkrecht', 'Wandmitte vertikal'),
 type: 'wall-center',
 });
 } else {
 const pos = state.wall.height / 2;
 const existing = state.guides.find(g => g.type === 'wall-center' && g.orientation === 'horizontal');
-if (existing) { showRuleToast('Horizontale Wandmitte existiert bereits'); return existing; }
+if (existing) { showRuleToast(_zh('Die Linie gibt es schon.', 'Horizontale Wandmitte existiert bereits')); return existing; }
 return addGuide('horizontal', pos, {
-name: 'Wandmitte horizontal',
+name: _zh('Mitte der Wand, waagrecht', 'Wandmitte horizontal'),
 type: 'wall-center',
 });
 }
@@ -74,7 +74,7 @@ type: 'wall-center',
 function addEyeLevelGuide(eyeLevelFromFloorCm = WandCentreLine.get(state)) {
 ensureGuideState();
 const existing = state.guides.find(g => g.type === 'eye-level');
-if (existing) { showRuleToast('Augenhöhe existiert bereits'); return existing; }
+if (existing) { showRuleToast(_zh('Die Linie gibt es schon.', 'Augenhöhe existiert bereits')); return existing; }
 const yFromTop = state.wall.height - eyeLevelFromFloorCm;
 return addGuide('horizontal', yFromTop, {
 name: `Augenhöhe (${WandUnits.formatLength(eyeLevelFromFloorCm, 0)})`,
@@ -84,18 +84,18 @@ type: 'eye-level',
 function addCompositionCenterGuide(axis) {
 ensureGuideState();
 const frames = state.frames;
-if (frames.length === 0) { showRuleToast('Keine Bilder vorhanden'); return null; }
+if (frames.length === 0) { showRuleToast(_zh('Hier ist noch kein Bild.', 'Keine Bilder vorhanden')); return null; }
 const bounds = getCompositionBoundsCm(frames);
 if (axis === 'vertical' || axis === 'v') {
 const pos = (bounds.left + bounds.right) / 2;
 return addGuide('vertical', pos, {
-name: 'Kompositionsmitte V',
+name: _zh('Mitte der Bilder, senkrecht', 'Kompositionsmitte V'),
 type: 'composition-center',
 });
 } else {
 const pos = (bounds.top + bounds.bottom) / 2;
 return addGuide('horizontal', pos, {
-name: 'Kompositionsmitte H',
+name: _zh('Mitte der Bilder, waagrecht', 'Kompositionsmitte H'),
 type: 'composition-center',
 });
 }
@@ -236,8 +236,8 @@ top:         'Oberkante',
 bottom:      'Unterkante',
 centerX:     'Mitte',
 centerY:     'Mitte',
-drillPointX: 'Bohrpunkt',
-drillPointY: 'Bohrpunkt',
+drillPointX: _zh('Loch', 'Bohrpunkt'),
+drillPointY: _zh('Loch', 'Bohrpunkt'),
 };
 function findNearestGuideSnap(frame, proposedX, proposedY) {
 ensureGuideState();
@@ -402,8 +402,8 @@ html += `<line x1="${origin.x}" y1="${py}" x2="${end.x}" y2="${py}"
 }
 if (snapX || snapY) {
 const parts = [];
-if (snapX) parts.push(`${SNAP_POINT_LABELS[snapX.snapPoint]} → ${snapX.guide.name || formatGuidePosition(snapX.guide)}`);
-if (snapY) parts.push(`${SNAP_POINT_LABELS[snapY.snapPoint]} → ${snapY.guide.name || formatGuidePosition(snapY.guide)}`);
+if (snapX) parts.push(`${SNAP_POINT_LABELS[snapX.snapPoint]}${_zh(':', ' →')} ${snapX.guide.name || formatGuidePosition(snapX.guide)}`);
+if (snapY) parts.push(`${SNAP_POINT_LABELS[snapY.snapPoint]}${_zh(':', ' →')} ${snapY.guide.name || formatGuidePosition(snapY.guide)}`);
 }
 return html;
 }
@@ -654,7 +654,7 @@ ensureGuideState();
 const container = document.getElementById('guides-list');
 if (!container) return;
 if (state.guides.length === 0) {
-container.innerHTML = '<span class="text-muted">Keine Hilfslinien</span>';
+container.innerHTML = `<span class="text-muted">${_zh('Noch keine Hilfslinie.', 'Keine Hilfslinien')}</span>`;
 return;
 }
 container.innerHTML = state.guides.map(g => {
@@ -673,10 +673,10 @@ return `
       <div class="guide-item ${isSelected ? 'selected' : ''}" onclick="selectGuide(${jsArg(g.id)})">
         <div class="guide-color-bar" style="background:${color}"></div>
         <div class="guide-item-body">
-          <div class="guide-item-name">${escHtml(g.name) || (g.orientation === 'horizontal' ? 'H-Linie' : 'V-Linie')}</div>
+          <div class="guide-item-name">${escHtml(g.name) || (g.orientation === 'horizontal' ? _zh('Waagrecht', 'H-Linie') : _zh('Senkrecht', 'V-Linie'))}</div>
           <div class="guide-item-pos">${distHtml}</div>
         </div>
-        <label class="guide-toggle" title="Sichtbarkeit">
+        <label class="guide-toggle" title="${_zh('Zeigen', 'Sichtbarkeit')}">
           <input type="checkbox" ${g.visible ? 'checked' : ''} onchange="event.stopPropagation(); toggleGuideVisibility(${jsArg(g.id)})">
         </label>
         <button class="constraint-delete" onclick="event.stopPropagation(); deleteGuide(${jsArg(g.id)})" title="Löschen">×</button>
@@ -688,7 +688,7 @@ ensureGuideState();
 const container = document.getElementById('guide-locks-list');
 if (!container) return;
 if (state.guideLocks.length === 0) {
-container.innerHTML = '<span class="text-muted">Keine Fixierungen</span>';
+container.innerHTML = `<span class="text-muted">${_zh('Kein Bild hält an einer Linie.', 'Keine Fixierungen')}</span>`;
 return;
 }
 container.innerHTML = state.guideLocks.map(l => {
@@ -700,9 +700,9 @@ return `
       <div class="guide-lock-item">
         <div class="guide-lock-body">
           <span class="guide-lock-frame">${escHtml(frame.name)}</span>
-          <span class="guide-lock-arrow">→</span>
+          <span class="guide-lock-arrow">${_zh('·', '→')}</span>
           <span class="guide-lock-snap">${escHtml(snapLabel)}</span>
-          <span class="guide-lock-arrow">→</span>
+          <span class="guide-lock-arrow">${_zh('·', '→')}</span>
           <span class="guide-lock-guide">${escHtml(guide.name) || formatGuidePosition(guide)}</span>
         </div>
         <label class="guide-toggle" title="Aktiv">
@@ -727,10 +727,10 @@ document.body.appendChild(tooltip);
 }
 const parts = [];
 if (snapInfo.snapX) {
-parts.push(`${SNAP_POINT_LABELS[snapInfo.snapX.snapPoint]} → ${snapInfo.snapX.guide.name || formatGuidePosition(snapInfo.snapX.guide)}`);
+parts.push(`${SNAP_POINT_LABELS[snapInfo.snapX.snapPoint]}${_zh(':', ' →')} ${snapInfo.snapX.guide.name || formatGuidePosition(snapInfo.snapX.guide)}`);
 }
 if (snapInfo.snapY) {
-parts.push(`${SNAP_POINT_LABELS[snapInfo.snapY.snapPoint]} → ${snapInfo.snapY.guide.name || formatGuidePosition(snapInfo.snapY.guide)}`);
+parts.push(`${SNAP_POINT_LABELS[snapInfo.snapY.snapPoint]}${_zh(':', ' →')} ${snapInfo.snapY.guide.name || formatGuidePosition(snapInfo.snapY.guide)}`);
 }
 if (parts.length === 0) {
 tooltip.style.display = 'none';
@@ -794,9 +794,9 @@ lockCount++;
 }
 }
 if (lockCount === 0) {
-showRuleToast('Keine Bilder an Hilfslinien ausgerichtet');
+showRuleToast(_zh('Kein Bild liegt an einer Hilfslinie.', 'Keine Bilder an Hilfslinien ausgerichtet'));
 } else {
-showRuleToast(`${lockCount} Fixierung${lockCount > 1 ? 'en' : ''} erstellt`);
+showRuleToast(_zh('Bleibt jetzt an der Hilfslinie.', `${lockCount} Fixierung${lockCount > 1 ? 'en' : ''} erstellt`));
 }
 }
 function getCompositionBoundsCm(frames) {
@@ -867,7 +867,7 @@ function describeGuideLock(lock) {
 const f = getFrame(lock.frameId);
 const g = state.guides.find(g => g.id === lock.guideId);
 if (!f || !g) return '?';
-return `${f.name} ${SNAP_POINT_LABELS[lock.snapPoint]} → ${g.name || formatGuidePosition(g)}`;
+return `${f.name}${_zh(',', '')} ${SNAP_POINT_LABELS[lock.snapPoint]}${_zh(':', ' →')} ${g.name || formatGuidePosition(g)}`;
 }
 const _origGetSnapshot = window.getSnapshot || (() => '{}');
 const _origRestoreSnapshot = window.restoreSnapshot || (() => {});

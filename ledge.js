@@ -1,4 +1,5 @@
 window.WandLedge = window.WandLedge || {};
+const _wlHome = document.documentElement.dataset.app === 'home';      // Zuhause and Gratis say some things in their own words
 WandLedge.MODEL = 'bilderleiste';
 WandLedge.TOL_CM = 0.05;
 WandLedge.GAP_CM = 3;           // between pictures put on the ledge by the button
@@ -66,7 +67,7 @@ if (moved) s.ui._ledgeMoved = z.id;                                    // so tha
 WandLedge.findIssues = function (s, tol = 0) {
 return WandLedge.list(s).flatMap(z => WandLedge.standing(z, s.frames).map(f => ({ f, z, over: Math.max(z.x - f.x, f.x + f.width - z.x - z.width) })))
 .filter(h => h.over > tol).map(({ f, z, over }) => ({ frameIds: [f.id], zoneId: z.id, residual: over,
-message: `${f.name || f.id} ragt ${over.toFixed(1)} cm über das Ende von „${z.label}“.` }));
+message: `${_wlHome ? WandChecks.called(f) : f.name || f.id} ragt ${WandUnits.formatLength(over, 1)} über das Ende von „${z.label}“.` }));
 };
 WandLedge.screws = function (z) {
 const P = (WandLedge.is(z) && z.furniture.params) || {}, n = P.screws, end = P.screwEndCm, down = P.screwDownCm;
@@ -81,11 +82,12 @@ return Array.from({ length: n }, (_, i) => ({ x: z.x + end + i * (z.width - 2 * 
 };
 WandLedge.asFrames = (s, only) => WandLedge.list(s).filter(z => !only || only(z)).map(z => ({ id: z.id, name: z.label, x: z.x, y: z.y, width: 0, height: 0, ledge: { width: z.width, height: z.height }, drillPoints: window.WandExport && WandExport.hangs && WandExport.hangs(z, s) ? [] : WandLedge.screws(z) }))
 .filter(f => f.drillPoints.length);
-WandLedge.SCREWS = 'Die Löcher der Bilderleiste sind nicht geprüft, die App kennt ihre Lage nicht: dort jede Stelle mit dem Ortungsgerät prüfen. Trag sie bei der Leiste ein, dann prüft die App sie mit.';
+WandLedge.SCREWS = _wlHome ? 'Die Löcher der Bilderleiste sind nicht geprüft. Prüf dort jede Stelle mit einem Ortungsgerät. Trag die Löcher bei der Bilderleiste ein, dann prüft die App sie mit.'
+: 'Die Löcher der Bilderleiste sind nicht geprüft, die App kennt ihre Lage nicht: dort jede Stelle mit dem Ortungsgerät prüfen. Trag sie bei der Leiste ein, dann prüft die App sie mit.';
 WandLedge.notes = function (model, len) {
 const W = model.wall.widthMm, H = model.wall.heightMm;
 return (model.ledges || []).map(l => l.noDrill ? `„${l.label}“ noch nicht montieren: zuerst in der App verschieben, dann neu drucken.` : (l.drillPoints || []).length
-? `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links. Ihre ${l.drillPoints.length} Löcher stehen in der Tabelle (L).`
+? `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links. ${l.drillPoints.length === 1 ? 'Ihr Loch steht in der Tabelle (L).' : `Ihre ${l.drillPoints.length} Löcher stehen in der Tabelle (L).`}`
 : `Zuerst „${l.label}“ montieren: Oberkante ${len(H - l.yMm)} über dem Boden, linkes Ende ${len(l.xMm)} von links, rechtes Ende ${len(W - l.xMm - l.widthMm)} von rechts. `
-+ 'Löcher nach der Anleitung der Leiste, auch dort vorher mit dem Ortungsgerät prüfen.' + (l.elsewhere ? ` ${WandExport.ELSEWHERE}.` : ''));      // with screws its rows say it (riskNotes)
++ (_wlHome ? 'Setz die Löcher, wie die Bilderleiste sie braucht. Prüf vorher jede Stelle mit einem Ortungsgerät.' : 'Löcher nach der Anleitung der Leiste, auch dort vorher mit dem Ortungsgerät prüfen.') + (l.elsewhere ? ` ${WandExport.ELSEWHERE}.` : ''));      // with screws its rows say it (riskNotes)
 };

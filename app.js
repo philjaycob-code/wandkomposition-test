@@ -328,14 +328,14 @@ const resetBtn  = document.getElementById('fe-mounts-reset');
 const labelEl   = document.getElementById('fe-mounts-label');
 if (!list) return;
 const mounts = getFrameDrillMounts(f);
-if (labelEl) labelEl.textContent = 'Aufhängung';
+if (labelEl) labelEl.textContent = _zh('Aufhänger', 'Aufhängung');
 if (sourceEl) {
 if (!f.frameTypeId) {
-sourceEl.textContent = 'Frei (kein Rahmentyp)';
+sourceEl.textContent = _zh('Ohne Rahmentyp', 'Frei (kein Rahmentyp)');
 sourceEl.classList.add('is-custom');
 sourceEl.style.display = '';
 } else if (_frameMountsAreCustom(f)) {
-sourceEl.textContent = 'Benutzerdefiniert';
+sourceEl.textContent = _zh('Angepasst', 'Benutzerdefiniert');
 sourceEl.classList.add('is-custom');
 sourceEl.style.display = '';
 } else {
@@ -346,13 +346,13 @@ sourceEl.style.display = '';
 if (window.WandHardware) {
 const hw = f.hardware;
 const st = WandHardware.frameStatus(f);
-const kind = hw ? WandHardware.SHORT_LABELS[hw.type] : 'Standardwert';
+const kind = hw ? WandHardware.SHORT_LABELS[hw.type] : _zh('angenommen', 'Standardwert');
 sourceEl.textContent += ` · ${kind} · ${WandHardware.STATUS_LABELS[st]}`;
 sourceEl.dataset.hwStatus = st;
 }
 }
 if (!mounts.length) {
-list.innerHTML = '<div class="mount-editor-empty">Keine Bohrpunkte — dieses Bild wird nur über seine Rahmenkanten geplant.</div>';
+list.innerHTML = `<div class="mount-editor-empty">${_zh('Kein Aufhänger. Der Plan zeigt kein Loch.', 'Keine Bohrpunkte. Dieses Bild wird nur über seine Rahmenkanten geplant.')}</div>`;
 if (addBtn) addBtn.disabled = false;
 if (resetBtn) resetBtn.disabled = !f.frameTypeId;
 return;
@@ -365,7 +365,7 @@ return `
         <div class="mount-editor-header">
           <span class="mount-editor-id">${id}</span>
           <button type="button" class="mount-editor-remove" data-mount-action="remove" data-mount-idx="${i}"
-                  title="Bohrpunkt entfernen" aria-label="Bohrpunkt entfernen"
+                  title="${_zh('Aufhänger löschen', 'Bohrpunkt entfernen')}" aria-label="${_zh('Aufhänger löschen', 'Bohrpunkt entfernen')}"
                   ${canRemove ? '' : 'disabled'}>×</button>
         </div>
         <div class="mount-editor-fields">
@@ -473,7 +473,7 @@ if (_asksForNail() && !WandHardware.isMeasured(f)) WandNail.typed(f, idx, field)
 applyAndCommit();
 saveToHistory();
 refreshUI();
-if (clamped) subtleToast('Bohrpunkt wurde innerhalb des Rahmens gehalten.');
+if (clamped) subtleToast(_zh('Aufhänger bleibt im Rahmen. Prüf die Zahl.', 'Bohrpunkt wurde innerhalb des Rahmens gehalten.'));
 });
 root.addEventListener('click', (e) => {
 const btn = e.target.closest('button[data-mount-action], #fe-mounts-add, #fe-mounts-reset');
@@ -859,7 +859,7 @@ expected = c.value;
 if (expected !== null && actual !== null) {
 const dev = actual - expected;
 if (Math.abs(dev) > 0.05) {
-const label = escHtml(c.userLabel) || describeConstraint(c);
+const label = (!WandWords.home && escHtml(c.userLabel)) || describeConstraint(c);
 violations.push(`${label}: ${dev > 0 ? '+' : ''}${WandUnits.formatLength(dev)}`);
 }
 }
@@ -921,6 +921,8 @@ default:                   return _ruleLabel(c, getFrame(c.frameA), c.frameB && 
 }
 }
 const _rulesInWords = rules => (rules.length > 2 ? `zum Beispiel: ${_ruleInWords(rules[0])}` : rules.map(_ruleInWords).join('. '));
+const _rulesEnd = rules => (WandWords.home ? '.' : `${rules.length > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`);
+const _notHere = () => _zh('Geht nicht:', 'Das geht hier nicht:');
 function _holdingRules(ids, asked, axes, beside = false) {
 if (!window.WandSolver || !WandSolver.isKiwiAvailable()) return [];
 const all = [...asked.keys()], now = _rulesNow(all), rules = WandSolver.getSolverId(state) === 'kiwi' ? now.rules : _legacyKeeps(now), from = [..._then.at.values()];
@@ -983,16 +985,16 @@ const at = _edgeText(ids, edge, out, sized, ids.length === asked.size, high, lin
 if (at && !n) return { text: at, rules };
 if (!n) return null;
 if (at && !edge.length) return { text: at, rules };
-if (at) return { text: `${at} ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`, rules };
+if (at) return { text: `${at} ${n === 1 ? 'Eine Regel hält sie zusammen' : `${n} Regeln halten sie zusammen`}${_rulesEnd(rules)}`, rules };
 const who = ids.length > 1 && ids.length === asked.size ? 'die Bilder' : _named(ids);
 const fast = n > 2 ? [] : [...new Set(rules.flatMap(WandRules.frameIds))].filter(id => !ids.includes(id) && getFrame(id) && getFrame(id).locked).map(id => WandChecks.called(getFrame(id)));
-return { text: `${zone ? `${WandChecks.called(zone.label)} ist im Weg. ` : ''}${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${fast.join(' und ')} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}`, rules };
+return { text: `${zone ? `${WandChecks.called(zone.label)} ist im Weg. ` : ''}${n === 1 && WandWords.home && _ruleInWords(rules[0]).length < 55 ? `${_ruleInWords(rules[0])}.` : `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${who} hier${_rulesEnd(rules)}`}${fast.length ? ` ${fast.join(' und ')} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}`, rules };
 }
 function _edgeText(moved, edge = [], out = [], sized = false, all = true, high = [], line = []) {
 const tied = out.filter(id => state.constraints.some(c => c.enabled !== false && WandRules.referencesAny(c, [id]))), one = moved.length === 1, lead = (one || !all) && _named(moved);
 const who = ids => { const n = ids.length - 1; return `${WandChecks.called(getFrame(ids[0]))}${n ? ` und ${n} ${n === 1 ? 'weiteres Bild' : 'weitere Bilder'}` : ''}`; };
 if (edge.length && sized) return `${lead ? `${lead} ${one ? 'ist' : 'sind'}` : 'Die Bilder sind'} etwas verschoben, damit ${who(edge)} an der Wand ${edge.length === 1 ? 'bleibt' : 'bleiben'}.`;
-if (line.length && edge.every(id => line.includes(id))) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(line)} an der Sicherheitslinie fixiert ${line.length === 1 ? 'ist' : 'sind'}.`;
+if (line.length && edge.every(id => line.includes(id))) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(line)} ${_zh(line.length === 1 ? 'den Abstand zur Treppe hält' : 'den Abstand zur Treppe halten', line.length === 1 ? 'an der Sicherheitslinie fixiert ist' : 'an der Sicherheitslinie fixiert sind')}.`;
 if (high.length && edge.every(id => high.includes(id))) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(high)} die Schräge ${high.length === 1 ? 'erreicht' : 'erreichen'}.`;
 if (edge.length) return `${lead ? `${lead} ${one ? 'geht' : 'gehen'}` : 'Die Bilder gehen'} nicht weiter, weil ${who(edge)} den Rand der Wand ${edge.length === 1 ? 'erreicht' : 'erreichen'}.`;
 return tied.length ? `${who(tied)} ${tied.length === 1 ? 'ragt' : 'ragen'} jetzt über den Rand der Wand hinaus. Eine Regel hält ${tied.length === 1 ? 'das Bild' : 'die Bilder'} dort.` : '';
@@ -1007,7 +1009,7 @@ const line = { ...f, y: NaN };
 if (f.staircaseLineLocked) enforceStaircaseLineLock(line);      // does nothing beside the stairs
 return Math.abs(line.y - f.y) < 0.05;
 }
-const _staysOnLine = ids => `${_named(ids)} ${ids.length === 1 ? 'ist' : 'sind'} an der Sicherheitslinie fixiert und ${ids.length === 1 ? 'bleibt' : 'bleiben'} dort.`;
+const _staysOnLine = ids => `${_named(ids)} ${_zh(ids.length === 1 ? 'hält den Abstand zur Treppe und bleibt' : 'halten den Abstand zur Treppe und bleiben', ids.length === 1 ? 'ist an der Sicherheitslinie fixiert und bleibt' : 'sind an der Sicherheitslinie fixiert und bleiben')} dort.`;
 const _notThatHigh = f => (_onStairLine(f) ? _staysOnLine([f.id]) : _inTheWay(f, 'v'));
 const _notThatFar = f => _inTheWay(f, f.staircaseLineLocked && isStaircaseWall() ? '' : 'h');
 function _inTheWay(f, dir = '') {
@@ -1150,7 +1152,7 @@ if (!moves.length) return null;
 for (const [id, p] of Object.entries(pos)) Object.assign(getFrame(id), p);
 (state.ui = state.ui || {})._lastSolvedPos = Object.fromEntries(state.frames.map(f => [f.id, { x: f.x, y: f.y }]));
 const told = moves.filter(({ rule }) => (_then.rules.get(rule.id) || {}).key === _wcRuleKey(rule)), rules = told.map(m => m.rule), n = rules.length, ids = [...new Set(told.flatMap(m => m.ids))];
-const text = n && `${n === 1 ? 'Eine Regel holt' : `${n} Regeln holen`} ${_named(ids)} zurück${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.`;
+const text = n && `${n === 1 ? 'Eine Regel holt' : `${n} Regeln holen`} ${_named(ids)} zurück${_rulesEnd(rules)}`;
 if (n) _saySoon(text, rules);
 return { ids: Object.keys(pos), text: text || '', rules };
 }
@@ -1209,9 +1211,9 @@ return ids.length ? `${_named(ids)} ${ids.length === 1 ? 'liegt' : 'liegen'} jet
 }
 function _nearText(close) {
 const ids = [...new Set(close.map(q => q.id))], at = [...new Set(close.map(q => WandChecks.called(q.zone.label)))];
-return ids.length ? `${_named(ids)} ${ids.length === 1 ? 'hängt' : 'hängen'} jetzt zu nah an ${at.length > 1 ? `${at.slice(0, -1).join(', ')} und ${at.at(-1)}` : at[0]}.` : '';
+return ids.length ? `${_named(ids)} ${_zh(ids.length === 1 ? 'ist' : 'sind', ids.length === 1 ? 'hängt' : 'hängen')} jetzt zu nah an ${at.length > 1 ? `${at.slice(0, -1).join(', ')} und ${at.at(-1)}` : at[0]}.` : '';
 }
-const _fixedText = ids => `${_named(ids)} ${ids.length === 1 ? 'ist an der Sicherheitslinie fixiert und müsste' : 'sind an der Sicherheitslinie fixiert und müssten'} sie verlassen.`;
+const _fixedText = ids => (WandWords.home ? `${_named(ids)} ${ids.length === 1 ? 'hält' : 'halten'} den Abstand zur Treppe.` : `${_named(ids)} ${ids.length === 1 ? 'ist an der Sicherheitslinie fixiert und müsste' : 'sind an der Sicherheitslinie fixiert und müssten'} sie verlassen.`);
 function _ruleTried() {
 const back = _noteFrames(), list = state.constraints, was = list.map(c => ({ ...c })), next = state.nextConstraintId;
 return () => {
@@ -1219,7 +1221,7 @@ const ids = applyAndCommit.line;
 if (!ids.length) return false;
 list.length = 0; list.push(...was); state.constraints = list; state.nextConstraintId = next;
 back(); refreshAll();
-showRuleToast(`Das geht hier nicht: ${_fixedText(ids)} Löse zuerst die Fixierung.`);
+showRuleToast(`${_notHere()} ${_fixedText(ids)} ${_zh('Lös ihn zuerst.', 'Löse zuerst die Fixierung.')}`);
 return true;
 };
 }
@@ -1246,7 +1248,7 @@ const all = stand ? [] : state.constraints.filter(c => on(c) && (c.priority <= 2
 const way = n && out.includes(f.id) ? _windowInWay(f, back.at) : '';
 back();
 const fast = !out.length && !above.length ? [] : [...new Set(all.flatMap(WandRules.frameIds))].filter(id => id !== f.id && getFrame(id) && getFrame(id).locked);
-sayHeld({ rules, text: `Das geht hier nicht: ${out.length || off ? `${_named(off ? [f.id] : out)} ${off || out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : above.length ? `${_named(above.map(q => q.id))} ${above.length === 1 ? 'käme' : 'kämen'} über die Schräge.` : onto.length ? _ontoText(onto) : line.length ? _fixedText(line) : `${_named(shoved.map(q => q.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${stand ? ` Das Bild steht auf ${WandChecks.called(stand.label)}.` : ''}${n ? ` ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` : ''}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
+sayHeld({ rules, text: `${_notHere()} ${out.length || off ? `${_named(off ? [f.id] : out)} ${off || out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : above.length ? `${_named(above.map(q => q.id))} ${above.length === 1 ? 'käme' : 'kämen'} über die Schräge.` : onto.length ? _ontoText(onto) : line.length ? _fixedText(line) : `${_named(shoved.map(q => q.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${stand ? ` Das Bild steht auf ${WandChecks.called(stand.label)}.` : ''}${n ? ` ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${_rulesEnd(rules)}` : ''}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
 return true;
 }
 _refusedSize.aside = null;
@@ -1328,7 +1330,7 @@ const axes = gave.map(c => WandRules.axis(c, CT)), all = state.constraints.filte
 const own = gave.filter(c => WandRules.referencesAny(c, [f.id])), rules = own.length ? own : all.filter(c => WandRules.referencesAny(c, [f.id])), n = rules.length;
 const fast = [...new Set((own.length ? own : all.filter(c => WandRules.referencesAny(c, tied))).flatMap(WandRules.frameIds))].filter(id => id !== f.id && getFrame(id).locked), way = _windowInWay(f, back.at);
 back();
-sayHeld({ rules, text: `Das geht hier nicht: ${_named(who)} ${who.length === 1 ? 'käme' : 'kämen'} ${where}.${wide} ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
+sayHeld({ rules, text: `${_notHere()} ${_named(who)} ${who.length === 1 ? 'käme' : 'kämen'} ${where}.${wide} ${n === 1 ? 'Eine Regel verlangt' : `${n} Regeln verlangen`} das${_rulesEnd(rules)}${fast.length ? ` ${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.` : ''}${way}` });
 return true;
 }
 function _putSizes(frames, put0, ids = some => some.map(f => f.id)) {
@@ -1379,9 +1381,9 @@ return q;
 function _whyLeft(left, main) {
 const has = k => (left.why || []).filter(q => q[0] === k), on = [...new Set([...has('zone').map(q => q[2]), ...has('edge').flatMap(q => q.also || [])].map(z => WandChecks.called(z.label)))], where = on.length > 1 ? `${on.slice(0, -1).join(', ')} oder ${on.at(-1)}` : on[0];
 const edge = has('edge').length > 0, high = has('slope').length > 0, line = has('line').length > 0, locked = has('locked').length > 0 || !(edge || high || line || on.length), parts = [];
-if (main) return locked ? 'müsste sich ein gesperrtes Bild verschieben' : edge ? 'käme ein Bild über den Rand der Wand' : high ? 'käme ein Bild über die Schräge' : line ? 'müsste ein fixiertes Bild die Sicherheitslinie verlassen' : `käme ein Bild auf ${where} zu liegen`;
+if (main) return locked ? 'müsste sich ein gesperrtes Bild verschieben' : edge ? 'käme ein Bild über den Rand der Wand' : high ? 'käme ein Bild über die Schräge' : line ? _zh('verlöre ein Bild den Abstand zur Treppe', 'müsste ein fixiertes Bild die Sicherheitslinie verlassen') : `käme ein Bild auf ${where} zu liegen`;
 if (locked) parts.push('sich sonst ein gesperrtes Bild verschieben müsste');
-if (line) parts.push(`${parts.length ? '' : 'sonst '}ein fixiertes Bild die Sicherheitslinie verlassen müsste`);
+if (line) parts.push(`${parts.length ? '' : 'sonst '}${_zh('ein Bild den Abstand zur Treppe verlöre', 'ein fixiertes Bild die Sicherheitslinie verlassen müsste')}`);
 const at = [edge && 'über den Rand der Wand', high && 'über die Schräge', on.length && `auf ${where}`].filter(Boolean).join(' oder ');
 if (at) parts.push(`${parts.length ? '' : 'sonst '}ein Bild ${at} käme`);
 return `weil ${parts.join(' oder ')}`;
@@ -1429,7 +1431,7 @@ const was = back.at.get(f.id);
 if (!f.locked || !_onWall(was) || _whole(f, _underCeiling(was))) return false;
 const where = _onWall(f) ? 'über die Schräge' : 'über den Rand der Wand';
 back();
-showRuleToast(`Das geht hier nicht: ${WandChecks.called(f)} käme ${where}. Das Bild ist gesperrt.`);
+showRuleToast(`${_notHere()} ${WandChecks.called(f)} käme ${where}. Das Bild ist gesperrt.`);
 return true;
 }
 function _gaveAtEdge(sized, was, at) {
@@ -1463,7 +1465,7 @@ const real = window.WandShape && WandShape.slope(state.wall) ? WandMounting.asMe
 if (high(f) && !wide && !tall && !WandShape.over(f).cm && !room()) return `${who} hat unter der Schräge keinen Platz.${WandShape.widthWhy(WandShape.over(f, real))}`;
 const went = [...new Set([...(moved ? [f] : []), ...(_refusedSize.aside || [])])];
 return wide || tall ? `${who} ist ${wide && tall ? 'grösser' : wide ? 'breiter' : 'höher'} als die Wand.`
-: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat ${_placeOn({ ...f, staircaseLineLocked: false }, true, true) ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen Platz.` : _backText(went);
+: window.WandShape && WandShape.over(f).cm && !_placeOn(f, true, true) ? `${who} hat ${_placeOn({ ...f, staircaseLineLocked: false }, true, true) ? _zh('mit dem Abstand zur Treppe ', 'an der Sicherheitslinie ') : ''}unter der Schräge keinen Platz.` : _backText(went);
 }
 function _saySized(f, moved, more) {
 const own = [_sizeText(f, moved), more].filter(Boolean);
@@ -1537,8 +1539,8 @@ applyAndCommit(ids, true);
 const far = before.some(([f, x, y]) => Math.hypot(f.x - x, f.y - y) > WandHang.GAP_CM), z = on || near;
 const lies = free ? [] : block.filter(f => _overlapDepth(f, z) > _DROP_TOL).map(f => f.id), alone = one && !brought.length;
 const more = free || !brought.length ? '' : _onText(held().filter(q => q !== z).flatMap(q => block.filter(f => _overlapDepth(f, q) > _DROP_TOL).map(f => ({ id: f.id, zone: q }))));
-if (on || far) open = !free ? (brought.length ? `${_named(lies.length ? lies : brought.map(f => f.id))} ${(lies.length || brought.length) === 1 ? 'liegt' : 'liegen'} jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.` : one ? `„${one}“ liegt jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.` : `Bilder liegen jetzt über „${z.label}“. Ein freier Platz war nicht zu finden.`)
-: alone ? `„${z.label}“ bleibt frei: „${one}“ hängt jetzt am nächsten freien Platz.` : `„${z.label}“ bleibt frei: Die Bilder hängen jetzt am nächsten freien Platz.`;
+if (on || far) open = !free ? (brought.length ? `${_named(lies.length ? lies : brought.map(f => f.id))} ${(lies.length || brought.length) === 1 ? 'liegt' : 'liegen'} jetzt über „${z.label}“. ${_zh('Es war kein Platz frei.', 'Ein freier Platz war nicht zu finden.')}` : one ? `„${one}“ liegt jetzt über „${z.label}“. ${_zh('Es war kein Platz frei.', 'Ein freier Platz war nicht zu finden.')}` : `Bilder liegen jetzt über „${z.label}“. ${_zh('Es war kein Platz frei.', 'Ein freier Platz war nicht zu finden.')}`)
+: alone ? `„${z.label}“ bleibt frei: „${one}“ ${_zh('ist', 'hängt')} jetzt am nächsten freien Platz.` : `„${z.label}“ bleibt frei: Die Bilder ${_zh('sind', 'hängen')} jetzt am nächsten freien Platz.`;
 if (open && more) open += ` ${more}`;
 }
 const went = !start.length || state.frames.some(f => { const p = was.get(f.id); return !p || Math.hypot(f.x - p.x, f.y - p.y) > 0.005; });
@@ -1575,7 +1577,7 @@ const lead = getFrame(d.frameId);
 if (!lead || !window.WandShape || !WandShape.slope(state.wall)) return '';
 const by = lead.y - d.startFrameY, held = d.others.map(o => ({ f: getFrame(o.id), was: o.startY })).filter(({ f, was }) => f && f.y - was - by > 1 && f.y - WandShape.needY(f) < 0.1 && WandZones.sides(f, state.wall).slope);
 const low = held.filter(({ f, was }) => f.y - was > 1).map(({ f }) => f.id), less = by < -1 ? held.map(({ f }) => f.id).filter(id => !low.includes(id)) : [];
-return [low.length && `${_named(low)} ${low.length === 1 ? 'hängt' : 'hängen'} jetzt tiefer, weil dort die Schräge ist.`,
+return [low.length && `${_named(low)} ${_zh(low.length === 1 ? 'ist' : 'sind', low.length === 1 ? 'hängt' : 'hängen')} jetzt tiefer, weil dort die Schräge ist.`,
 less.length && `${_named(less)} ${less.length === 1 ? 'geht' : 'gehen'} nicht so weit hinauf, weil dort die Schräge ist.`].filter(Boolean).join(' ');
 }
 const _atEdge = (f, k) => f[k] < _DROP_TOL || f[k] + (k === 'x' ? f.width - state.wall.width : f.height - state.wall.height) > -_DROP_TOL;
@@ -1596,7 +1598,7 @@ let out = `<g class="drag-ghost" pointer-events="none">` +
 `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="2" fill="none" stroke="#6c757d" stroke-width="1.2" stroke-dasharray="5 4"/>`;
 if (Math.hypot(dx, dy) > 3) {
 const axis = Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5 ? '' : (Math.abs(dx) > 0.5 ? ' horizontal' : ' vertikal');
-const text = `durch Regeln${axis} fixiert`;
+const text = _zh('Hier hält eine Regel', `durch Regeln${axis} fixiert`);
 const tw = text.length * 6.1 + 12;
 const tx = p.x + w / 2, ty = p.y - 10;
 out += `<rect x="${tx - tw / 2}" y="${ty - 12}" width="${tw}" height="17" rx="4" fill="rgba(20,22,28,0.9)"/>` +
@@ -1660,7 +1662,7 @@ const lost = state.constraints.filter(c => c.enabled !== false && c.priority > 2
 const now = state.frames.map(f => `${f.id}:${f.x.toFixed(2)}/${f.y.toFixed(2)}`).join(), again = !step && moved.length && _sayStep.put && _sayStep.put.at === now ? _sayStep.put.text : '';
 const put = step && !sized && window.WandSolver ? _broughtOn(moved.length ? _own(moved) : hand) : again;
 if (step || put) _sayStep.put = put ? { text: put, at: now } : null;
-const parts = [sent.length && { text: _staysOnLine(sent), rules: [] }, held, put && { text: put, rules: [] }, n && { text: `${n === 1 ? 'Eine Regel lässt' : `${n} Regeln lassen`} sich hier nicht ganz einhalten${n > 2 ? ', ' : ': '}${_rulesInWords(lost)}.`, rules: lost }, back && back.text && back].filter(Boolean);
+const parts = [sent.length && { text: _staysOnLine(sent), rules: [] }, held, put && { text: put, rules: [] }, n && { text: `${n === 1 ? 'Eine Regel lässt' : `${n} Regeln lassen`} sich hier nicht ganz einhalten${_rulesEnd(lost)}`, rules: lost }, back && back.text && back].filter(Boolean);
 const said = applyAndCommit.said = parts.length ? { text: parts.map(p => p.text).join(' '), rules: [...new Set(parts.flatMap(p => p.rules))], held: !!held && held.rules.length > 0, by: held, rest: parts.filter(p => p !== held) } : null;
 const over = applyAndCommit.over = moved.length || step ? _overSince(moved) : '';
 if (over) _saySoon(over, [], true);                                // a button that has its own message says it, too
@@ -2650,7 +2652,7 @@ removeFramesFromGroup([fid], group.id);
 } else {
 const existingGroup = getGroupForFrame(fid);
 if (existingGroup) {
-showRuleToast(`"${getFrame(fid)?.name || fid}" ist bereits in Gruppe "${existingGroup.name}".`);
+showRuleToast(`„${getFrame(fid)?.name || fid}“ ${_zh('gehört schon zur Gruppe', 'ist bereits in Gruppe')} „${existingGroup.name}“.`);
 } else {
 addFramesToGroup([fid], group.id);
 }
@@ -3236,7 +3238,7 @@ return `
         <div class="type-item-dims">${dims}</div>
         <div class="type-item-actions">
           <button class="btn btn-tiny" title="In Projekt kopieren" onclick="event.stopPropagation();copyFrameTypeToProject(${jsArg(t.id)})">⊕</button>
-          ${t.source === 'project' ? `<button class="btn btn-tiny" title="In Meine Library speichern" onclick="event.stopPropagation();saveFrameTypeToUserLibrary(${jsArg(t.id)})">${WandIcons.svg('star', 14)}</button>` : ''}
+          ${t.source === 'project' ? `<button class="btn btn-tiny" title="${_zh('Für alle deine Projekte', 'In Meine Library speichern')}" onclick="event.stopPropagation();saveFrameTypeToUserLibrary(${jsArg(t.id)})">${WandIcons.svg('star', 14)}</button>` : ''}
         </div>
       </div>`;
 };
@@ -3252,21 +3254,21 @@ return `
       </div>`;
 };
 let html = '';
-html += renderGroup('Projekt',       grouped.project, '#4361ee');
-html += renderGroup('Meine Library', grouped.user,    '#9b5de5');
+html += renderGroup(_zh('Dieses Projekt', 'Projekt'),       grouped.project, '#4361ee');
+html += renderGroup(_zh('Alle deine Projekte', 'Meine Library'), grouped.user,    '#9b5de5');
 if (!(window.WandHome && WandHome.on())) html += renderGroup('System',        grouped.system,  '#6c757d');      // there "50 × 70" is the picture and stands as a tile (job 33), here it is the outside
-if (!html) html = '<span class="text-muted">Keine Rahmentypen verfügbar</span>';
+if (!html) html = `<span class="text-muted">${_zh('Noch kein Rahmentyp.', 'Keine Rahmentypen verfügbar')}</span>`;
 list.innerHTML = html;
 }
 function openSystemTypePreview(typeId) {
 if (!window.WandFrameTypes) return;
 const ft = WandFrameTypes.findFrameType(typeId, state);
 if (!ft) return;
-alert(`System-Rahmentyp „${ft.name}"\n\n` +
-`Aussenmass: ${WandUnits.formatDimensions(ft.outerWidthCm, ft.outerHeightCm)}\n` +
+alert(`${_zh('', 'System-Rahmentyp ')}„${ft.name}“\n\n` +
+`${_zh('Mit Rahmen', 'Aussenmass')}: ${WandUnits.formatDimensions(ft.outerWidthCm, ft.outerHeightCm)}\n` +
 `Form: ${WandFrameTypes.formatShape(ft.shape)}\n\n` +
 `${ft.notes || ''}\n\n` +
-`Tipp: „In Projekt kopieren", um Änderungen vorzunehmen.`);
+_zh('Zum Ändern tipp auf „In Projekt kopieren“.', 'Tipp: „In Projekt kopieren“, um Änderungen vorzunehmen.'));
 }
 window.openSystemTypePreview = openSystemTypePreview;
 function copyFrameTypeToProject(typeId) {
@@ -3287,7 +3289,7 @@ const ft = state.frameTypes.find(t => t.id === typeId);
 if (!ft) return;
 WandFrameTypes.duplicateFrameTypeToUserLibrary(ft);
 updateFrameTypeList();
-alert(`„${ft.name}" wurde in deine Library gespeichert.\nVerfügbar in allen Projekten.`);
+alert(_zh(`„${ft.name}“ gibt es jetzt in allen deinen Projekten.`, `„${ft.name}“ wurde in deine Library gespeichert.\nVerfügbar in allen Projekten.`));
 }
 window.saveFrameTypeToUserLibrary = saveFrameTypeToUserLibrary;
 function renderTypeMountInputs(mounts, shortSide, longSide) {
@@ -3308,11 +3310,11 @@ html += `<div class="mount-row">
         <span class="mount-field-label">Links${unit}</span>
         <input type="number" data-tmount-idx="${i}" data-tmount-field="fromLeft" step="0.1" min="0" max="500">
       </div>
-      ${list.length > 1 ? `<button class="mount-remove" onclick="removeTypeMount(${i})" title="Entfernen">×</button>` : '<span></span>'}
+      ${list.length > 1 ? `<button class="mount-remove" onclick="removeTypeMount(${i})" title="${_zh('Löschen', 'Entfernen')}">×</button>` : '<span></span>'}
     </div>`;
 }
 if (list.length < MAX_MOUNTS) {
-html += `<button class="mount-add-btn" onclick="addTypeMount()">+ Halterung hinzufügen</button>`;
+html += `<button class="mount-add-btn" onclick="addTypeMount()">${_zh('Noch ein Aufhänger', '+ Halterung hinzufügen')}</button>`;
 }
 container.innerHTML = html;
 for (const el of container.querySelectorAll('input[data-tmount-idx]')) {
@@ -3386,8 +3388,8 @@ show('fte-hw-row-measured', type !== 'edge-only');
 const note = document.getElementById('fte-hw-note');
 const measured = document.getElementById('fte-hw-measured').checked;
 note.textContent = type === 'edge-only'
-? 'Keine Bohrpunkte: der Plan zeigt nur Rahmenkanten (Rahmenkanten-Plan).'
-: measured ? '' : 'Nicht gemessen: Bohrpunkte werden mit ~ markiert, der Export heisst „Rahmenkanten-Plan“.';
+? _zh('Kein Aufhänger. Der Plan zeigt für diesen Typ kein Loch.', 'Keine Bohrpunkte: der Plan zeigt nur Rahmenkanten (Rahmenkanten-Plan).')
+: measured ? '' : _zh('Nicht gemessen, nur angenommen. Miss den Aufhänger am Rahmen.', 'Nicht gemessen: Bohrpunkte werden mit ~ markiert, der Export heisst „Rahmenkanten-Plan“.');
 }
 function _fillHardwareEditor(ft) {
 const hw = (ft && ft.hardware) || { type: 'sawtooth', dropCm: null, insetCm: null, measured: false, measuredUnderLoad: false };
@@ -3415,10 +3417,10 @@ if (hardware.type === 'edge-only') { hardware.dropCm = null; hardware.measured =
 const errors = WandHardware.validate(hardware, outerW, outerH);
 let landscapeDropCm = hardware.type === 'edge-only' ? null : num('fte-hw-ldrop');
 if (landscapeDropCm != null && !(landscapeDropCm > 0 && landscapeDropCm < outerW)) {
-errors.push(`Querformat-Abstand muss zwischen 0 und ${outerW.toFixed(1)} cm liegen.`);
+errors.push(_zh(`Im Querformat sitzt der Aufhänger 0 bis ${WandUnits.formatLength(outerW)} unter der Oberkante.`, `Querformat-Abstand muss zwischen 0 und ${outerW.toFixed(1)} cm liegen.`));
 }
-if (hardware.type === 'custom-points' && mounts.some(m => !Number.isFinite(m.fromTop) || !Number.isFinite(m.fromLeft))) errors.push('Bei jeder Halterung braucht es beide Masse.');
-if (hardware.type === 'custom-points' && !mounts.length) errors.push('Mindestens einen Bohrpunkt angeben.');
+if (hardware.type === 'custom-points' && mounts.some(m => !Number.isFinite(m.fromTop) || !Number.isFinite(m.fromLeft))) errors.push(_zh('Jeder Aufhänger braucht beide Masse.', 'Bei jeder Halterung braucht es beide Masse.'));
+if (hardware.type === 'custom-points' && !mounts.length) errors.push(_zh('Trag einen Aufhänger ein.', 'Mindestens einen Bohrpunkt angeben.'));
 if (errors.length) return { error: errors.join('\n') };
 return { hardware, landscapeDropCm };
 }
@@ -3475,7 +3477,7 @@ const notes     = document.getElementById('fte-notes')?.value || '';
 const target    = document.getElementById('fte-source')?.value || 'project';
 let mounts = readTypeMounts();
 if (isNaN(outerW) || isNaN(outerH) || outerW <= 0 || outerH <= 0) {
-alert('Bitte gültige Aussenmasse eingeben.'); return;
+alert(_zh('Breite oder Höhe mit Rahmen fehlt.', 'Bitte gültige Aussenmasse eingeben.')); return;
 }
 if ((shape === 'square' || shape === 'circle') && Math.abs(outerW - outerH) > 0.01) {
 WandDialogs.confirm('Quadrat und Kreis brauchen gleiche Breite und Höhe.\n\nDie Höhe wird auf die Breite gesetzt.', { ok: 'Höhe angleichen' },
@@ -3542,7 +3544,7 @@ updateDrillTable();
 };
 document.getElementById('btn-type-delete').onclick = () => {
 if (!editingTypeId) return;
-WandDialogs.confirm('Rahmentyp löschen?\n\nZugeordnete Rahmen behalten ihre aktuellen Masse.', { ok: 'Rahmentyp löschen', danger: true }, _deleteEditingType);
+WandDialogs.confirm('Rahmentyp löschen?\n\n' + _zh('Bilder mit diesem Rahmentyp behalten ihre Grösse.', 'Zugeordnete Rahmen behalten ihre aktuellen Masse.'), { ok: 'Rahmentyp löschen', danger: true }, _deleteEditingType);
 };
 function _deleteEditingType() {
 const inProject = state.frameTypes.some(t => t.id === editingTypeId);
@@ -3562,13 +3564,13 @@ updateFrameTypeList();
 function populateTypeSelects() {
 const sel = document.getElementById('fe-type');
 if (!sel) return;
-let opts = '<option value="">– Kein Typ –</option>';
+let opts = '<option value="">' + _zh('Ohne Rahmentyp', '– Kein Typ –') + '</option>';
 if (window.WandFrameTypes) {
 const grouped = WandFrameTypes.findFrameTypesGroupedBySource(state);
 const optFor = (t) => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
-if (grouped.project.length) opts += `<optgroup label="Projekt">${grouped.project.map(optFor).join('')}</optgroup>`;
-if (grouped.user.length)    opts += `<optgroup label="Meine Library">${grouped.user.map(optFor).join('')}</optgroup>`;
-if (grouped.system.length)  opts += `<optgroup label="System">${grouped.system.map(optFor).join('')}</optgroup>`;
+if (grouped.project.length) opts += `<optgroup label="${_zh('Dieses Projekt', 'Projekt')}">${grouped.project.map(optFor).join('')}</optgroup>`;
+if (grouped.user.length)    opts += `<optgroup label="${_zh('Alle deine Projekte', 'Meine Library')}">${grouped.user.map(optFor).join('')}</optgroup>`;
+if (grouped.system.length)  opts += `<optgroup label="${_zh('Übliche Grössen', 'System')}">${grouped.system.map(optFor).join('')}</optgroup>`;
 } else {
 opts += state.frameTypes.map(t => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.shortSide, t.longSide)})</option>`).join('');
 }
@@ -3617,7 +3619,7 @@ function getDeleteConfirmMessageForSelection(defaultMessage) {
 const ctx = getDeepSelectedGroupChildContext();
 if (!ctx) return defaultMessage;
 const groupName = ctx.group.name || 'Gruppe';
-return `Dieser Rahmen ist Teil von "${groupName}". Rahmen trotzdem löschen? Die Gruppe bleibt bestehen.`;
+return _zh(`Dieses Bild gehört zur Gruppe „${groupName}“. Trotzdem löschen?`, `Dieser Rahmen ist Teil von „${groupName}“. Rahmen trotzdem löschen? Die Gruppe bleibt bestehen.`);
 }
 window.getDeleteConfirmMessageForSelection = getDeleteConfirmMessageForSelection;
 function toggleFrameSelection(id) {
@@ -3689,13 +3691,13 @@ if (typeof renderMountEditor === 'function') renderMountEditor(f);
 const titleEl = document.getElementById('fe-title');
 if (titleEl) {
 const cleanName = (f.name || '').trim();
-titleEl.textContent = cleanName || 'Rahmen';
+titleEl.textContent = cleanName || _zh('Bild', 'Rahmen');
 }
 const summaryEl = document.getElementById('fe-summary');
 if (summaryEl) {
 const orient   = f.orientation === 'landscape' ? 'Quer' : 'Hoch';
 const ftSum    = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
-const typeName = ftSum ? ftSum.name : 'Kein Typ';
+const typeName = ftSum ? ftSum.name : _zh('Ohne Rahmentyp', 'Kein Typ');
 summaryEl.textContent =
 `${WandUnits.formatLength(f.width)} × ${WandUnits.formatLength(f.height)} · ${orient} · ${typeName}`;
 }
@@ -3745,7 +3747,7 @@ const unknown = window.WandNail ? WandNail.unknown(f) : null, high = WandShape.n
 const guess = !!unknown && !_asksForNail() && WandNail.kind(f) !== 'rail' && ['unmeasured', 'invalid'].includes(WandHardware.frameStatus(f));
 const L = cm => (guess ? '~' : '') + WandUnits.formatLength(cm), n = mounts.length, real = WandMounting.asMeasured(state).wall;
 const drillHtml = mounts.map((m, i) => {
-const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(real, x) : 0, name = n > 1 ? `Nagel ${i + 1}` : 'Nagel';
+const x = f.x + m.x, y = f.y + m.y, cut = window.WandShape ? WandShape.ceilingY(real, x) : 0, name = _zh(n > 1 ? `Loch ${i + 1}` : 'Loch', n > 1 ? `Nagel ${i + 1}` : 'Nagel');
 return `<p class="nail-line"><b>${name}:</b> ${L(x)} von links, ${L(state.wall.height - y)} ab Boden</p>
       <p class="nail-more">${L(real.width - x)} von rechts${WandShape.ceilingUnsure(real, x) ? '' : cut > 0.05 ? `, ${L(y - cut)} von der Schräge` : `, ${L(y)} von der Decke`}</p>`;
 }).join('') + (hook ? `<p class="nail-more">Bilderhaken ${WandUnits.formatLength(hook)} eingerechnet.</p>` : '') + (WandMounting.widthSaid() ? `<p class="nail-more">${escHtml(WandMounting.widthSaid())}</p>` : '');
@@ -3805,7 +3807,7 @@ const readIn = async (e) => {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
 if (!f || !e.target.files[0] || !WandPlan.allow('images')) return;
 const file = e.target.files[0], plan = WandProjects._opened;
-const moved = () => { if (WandProjects._opened === plan) return false; showFailure('Das Bild wurde nicht eingesetzt, weil inzwischen ein anderes Projekt geöffnet wurde.'); return true; };
+const moved = () => { if (WandProjects._opened === plan) return false; showFailure(_zh('Projekt gewechselt. Das Bild wurde nicht eingesetzt.', 'Das Bild wurde nicht eingesetzt, weil inzwischen ein anderes Projekt geöffnet wurde.')); return true; };
 e.target.value = ''; // reset so same file can be re-uploaded
 const store = !!window.WandLocalImages && await WandLocalImages.initImageStore().then(() => true, () => false);
 if (moved()) return;
@@ -3879,7 +3881,7 @@ saveToHistory();
 render(); updateFrameEditor();
 if (window.WandImagePool) {
 WandImagePool.renderStrip();
-if (window.WandHome && WandHome.on()) WandImagePool.showUndoToast(inPool ? 'Herausgenommen. Das Bild bleibt in deinen Bildern.' : 'Das Bild ist herausgenommen.', () => undo(), 7000);
+if (window.WandHome && WandHome.on()) WandImagePool.showUndoToast(inPool ? 'Der Rahmen ist leer. Das Bild bleibt in deinen Bildern.' : 'Der Rahmen ist leer.', () => undo(), 7000);
 else WandImagePool._toast && WandImagePool._toast('Bild aus Rahmen entfernt.');
 }
 }
@@ -3964,7 +3966,7 @@ saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
 if (home) {
-WandImagePool.showUndoToast(gone ? `„${gone}“ ist weg.` : `${ids.size} Bilder sind weg.`, () => undo(), 7000);
+WandImagePool.showUndoToast(gone ? `„${gone}“ ist gelöscht.` : ids.size === 1 ? 'Das Bild ist gelöscht.' : `${ids.size} Bilder sind gelöscht.`, () => undo(), 7000);
 } else if (affectedRules.length > 0) {
 showRuleToast('Betroffene Abstand-Regeln wurden entfernt.');
 }
@@ -4031,7 +4033,7 @@ if (g) pills.push(_wandPill('In Gruppe', 'pill-info'));
 }
 if (typeof getDistanceRulesForFrame === 'function') {
 const rules = getDistanceRulesForFrame(f.id);
-if (rules && rules.length > 0) pills.push(_wandPill('Abstand fixiert', 'pill-info'));
+if (rules && rules.length > 0) pills.push(_wandPill(_zh('Fester Abstand', 'Abstand fixiert'), 'pill-info'));
 }
 let hasWarn = false;
 if (f.x < 0 || f.y < 0 ||
@@ -4067,11 +4069,11 @@ groupText = 'Gemischt';
 }
 }
 const pills = [
-_wandPill(`${n} Rahmen`, 'pill-info'),
-_wandPill(`${withImg} mit Bild · ${n - withImg} leer`),
+...(WandWords.home ? [] : [_wandPill(`${n} Rahmen`, 'pill-info')]),      // Zuhause: the title says it
+_wandPill(_zh(`Mit Bild: ${withImg} · Leer: ${n - withImg}`, `${withImg} mit Bild · ${n - withImg} leer`)),
 _wandPill(`Gesperrt: ${lockText}`, lockedN > 0 ? 'pill-locked' : ''),
 ];
-if (sharedType === null) pills.push(_wandPill('Typ: Gemischt'));
+if (sharedType === null) pills.push(_wandPill(_zh('Kein Typ für alle', 'Typ: Gemischt')));
 if (groupText)           pills.push(_wandPill('Gruppe: ' + groupText, 'pill-info'));
 pillsEl.innerHTML = pills.join('');
 pillsEl.style.display = '';
@@ -4085,21 +4087,21 @@ const g = getGroupForFrame(f.id);
 if (g) {
 const safeName = escHtml(g.name || 'Gruppe');
 const action = (typeof selectGroup === 'function')
-? `<button type="button" class="inspector-chip-action" data-relation="select-group" data-group-id="${escHtml(g.id)}" title="Alle Rahmen dieser Gruppe auswählen">Gruppe auswählen</button>`
+? `<button type="button" class="inspector-chip-action" data-relation="select-group" data-group-id="${escHtml(g.id)}" title="${_zh('Alle Bilder dieser Gruppe auswählen', 'Alle Rahmen dieser Gruppe auswählen')}">Gruppe auswählen</button>`
 : '';
 chips.push(`<div class="inspector-chip inspector-chip-info"><span>Teil von ${safeName}</span>${action}</div>`);
-chips.push(`<div class="inspector-chip-hint">Änderungen betreffen nur diesen Rahmen.</div>`);
+chips.push(`<div class="inspector-chip-hint">${_zh('Gewählt ist nur dieses Bild.', 'Änderungen betreffen nur diesen Rahmen.')}</div>`);
 }
 }
 if (typeof getDistanceClusterForFrame === 'function' && frameHasDistanceRule(f.id)) {
 const cluster = getDistanceClusterForFrame(f.id);
 if (cluster.length >= 2) {
 const canGroup = typeof getGroupForFrame === 'function' && cluster.every(id => !getGroupForFrame(id));
-chips.push(`<div class="inspector-chip inspector-chip-cluster"><span>Abstands-Verbund · ${cluster.length} Bilder</span>` +
+chips.push(`<div class="inspector-chip inspector-chip-cluster"><span>${_zh('Fester Abstand', 'Abstands-Verbund')} · ${cluster.length} Bilder</span>` +
 `<button type="button" class="inspector-chip-action" data-relation="select-cluster" title="Alle verbundenen Bilder auswählen">Alle auswählen</button>` +
-(canGroup ? `<button type="button" class="inspector-chip-action" data-relation="cluster-to-group" title="Den Verbund als benannte Gruppe speichern">Als Gruppe speichern</button>` : '') +
+(canGroup ? `<button type="button" class="inspector-chip-action" data-relation="cluster-to-group" title="${_zh('Diese Bilder zu einer Gruppe machen', 'Den Verbund als benannte Gruppe speichern')}">${_zh('Gruppe erstellen', 'Als Gruppe speichern')}</button>` : '') +
 `</div>`);
-chips.push(`<div class="inspector-chip-hint">Bewegt sich als ein Block mit den verbundenen Bildern.</div>`);
+chips.push(`<div class="inspector-chip-hint">${_zh('Diese Bilder halten ihren Abstand.', 'Bewegt sich als ein Block mit den verbundenen Bildern.')}</div>`);
 }
 }
 if (f.imageAssetId) {
@@ -4121,7 +4123,7 @@ for (const text of WandChecks.hungOverTexts(up.filter(u => u.measured), () => 'D
 if (soft) for (const n of WandChecks.nearFurniture([f], zones, tol)) if (n.measured && !WandChecks.nearFurniture([f], [WandZones.inPlan(n.z)], tol).length) say('warning', `${n.maybe ? 'Vielleicht zu' : 'Zu'} nah an „${n.z.label}“.${WandShape.widthWhy(n)}`);
 for (const h of frameHits.filter(only)) if (!up.some(u => u.z.id === h.zoneId) && (!soft || of(h).kind !== 'furniture')) say('error', `${WandZones.kindOf(of(h)).reach ? `Das Bild verdeckt ${h.maybe ? 'vielleicht ' : ''}„${of(h).label}“.` : `${h.maybe ? 'Vielleicht zu' : 'Zu'} nah an „${of(h).label}“.`}${WandShape.widthWhy(h)}`);
 for (const h of WandChecks.nearRim([f], zones, hangs, () => 'Das Bild', tol)) if (!WandZones.across(f, WandZones.inPlan(h.z), tol)) out.warnings.push({ severity: 'warning', text: h.text });      // across it in the plan: said below. No way to the width: the height is to be measured
-for (const h of drillHits.filter(only)) say('error', `Das Bohrloch liegt ${WandZones.holeAt(h.at, of(h).label)}.${WandShape.widthWhy(h)}`);
+for (const h of drillHits.filter(only)) say('error', `${_zh('Das Loch', 'Das Bohrloch')} liegt ${WandZones.holeAt(h.at, of(h).label)}.${WandShape.widthWhy(h)}`);
 out.zones = [...drillHits, ...frameHits].filter(only).map(h => h.zoneId);
 return out;
 }
@@ -4133,7 +4135,7 @@ const w = state.wall;
 if (f.x < 0 || f.y < 0 || f.x + f.width > w.width || f.y + f.height > w.height) {
 warnings.push({
 severity: 'error',
-text: 'Rahmen liegt teilweise ausserhalb der Wand.',
+text: _zh('Das Bild ragt über den Rand der Wand.', 'Rahmen liegt teilweise ausserhalb der Wand.'),
 });
 }
 if (WandChecks.onlyWarns()) for (const text of WandChecks.overlapTexts(WandChecks.overlapPairs(state.frames, [f.id]))) warnings.push({ severity: 'warning', text });
@@ -4159,8 +4161,8 @@ const up = WandChecks.hungOver([f], WandZones.list(state), q => !!(window.WandEx
 for (const text of WandChecks.hungOverTexts(up, () => 'Das Bild')) warnings.push({ severity: 'warning', text });
 for (const n of near) warnings.push({ severity: 'warning', text: `Zu nah an „${n.z.label}“.` });
 for (const h of frameHits) if (!up.some(u => u.z.id === h.zoneId) && (!soft || WandZones.list(state).find(z => z.id === h.zoneId).kind !== 'furniture')) warnings.push({ severity: 'error', text: covers(h) ? `Das Bild verdeckt „${label(h)}“.` : `Zu nah an „${label(h)}“.` });
-for (const h of drillHits) warnings.push({ severity: 'error', text: `Das Bohrloch liegt ${WandZones.holeAt(h.at, label(h))}.` });
-for (const h of cableHits) warnings.push({ severity: 'warning', text: `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.` });
+for (const h of drillHits) warnings.push({ severity: 'error', text: `${_zh('Das Loch', 'Das Bohrloch')} liegt ${WandZones.holeAt(h.at, label(h))}.` });
+for (const h of cableHits) warnings.push({ severity: 'warning', text: _zh(`Am Loch kann die Leitung zu „${label(h)}“ liegen. Prüf vorher mit einem Ortungsgerät.`, `Am Bohrloch könnte die Leitung zu „${label(h)}“ liegen. Vor dem Bohren mit einem Ortungsgerät prüfen.`) });
 for (const h of [...drillHits, ...frameHits]) blockedAt.add(h.zoneId);
 for (const h of cableHits) cableAt.add(h.zoneId);
 }
@@ -4190,7 +4192,7 @@ const allSame = groupIds.length >= 2 && groupIds[0] != null
 const someGroup = groupIds.some(id => id != null);
 if (allSame) {
 const g = (typeof getGroupById === 'function') ? getGroupById(groupIds[0]) : null;
-el.innerHTML = `<span>Auswahl ist bereits ${escHtml(g ? g.name : 'Gruppe')}</span>`;
+el.innerHTML = `<span>${WandWords.home ? (g ? `Schon in der Gruppe „${escHtml(g.name)}“.` : 'Schon in einer Gruppe.') : `Auswahl ist bereits ${escHtml(g ? g.name : 'Gruppe')}`}</span>`;
 el.style.display = '';
 return;
 }
@@ -4243,8 +4245,8 @@ if (cid && typeof deleteConstraint === 'function') deleteConstraint(cid);
 })();
 function _wandDistanceDirectionLabel(rule) {
 if (!rule) return '';
-if (rule.type === 'GAP_H') return 'Horizontal';
-if (rule.type === 'GAP_V') return 'Vertikal';
+if (rule.type === 'GAP_H') return _zh('Waagrecht', 'Horizontal');
+if (rule.type === 'GAP_V') return _zh('Senkrecht', 'Vertikal');
 return '';
 }
 function _wandDistanceValueLabel(rule) {
@@ -4269,7 +4271,7 @@ sec.style.display = '';
 list.innerHTML = rules.map(rule => {
 const otherId = (rule.frameA === f.id) ? rule.frameB : rule.frameA;
 const other   = otherId ? getFrame(otherId) : null;
-const otherName = other ? escHtml(other.name || 'Rahmen') : 'Anderer Rahmen';
+const otherName = other ? escHtml(other.name || _zh('Bild', 'Rahmen')) : _zh('Anderes Bild', 'Anderer Rahmen');
 const dir = _wandDistanceDirectionLabel(rule);
 const val = _wandDistanceValueLabel(rule);
 return `
@@ -4281,7 +4283,7 @@ return `
         <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn distance-rule-row-action"
                 data-distance-action="release"
                 data-constraint-id="${escHtml(rule.id)}"
-                title="Diese Abstand-Fixierung entfernen — Rahmen bleiben an Ort und Stelle.">Abstand lösen</button>
+                title="${_zh('Die Bilder bleiben, wo sie sind.', 'Diesen Abstand lösen. Die Rahmen bleiben an Ort und Stelle.')}">Abstand lösen</button>
       </div>`;
 }).join('');
 }
@@ -4316,8 +4318,8 @@ sec.style.display = '';
 const rowFor = (rule, opts = {}) => {
 const a = getFrame(rule.frameA);
 const b = rule.frameB ? getFrame(rule.frameB) : null;
-const aName = a ? escHtml(a.name || 'Rahmen') : '?';
-const bName = b ? escHtml(b.name || 'Rahmen') : '?';
+const aName = a ? escHtml(a.name || _zh('Bild', 'Rahmen')) : '?';
+const bName = b ? escHtml(b.name || _zh('Bild', 'Rahmen')) : '?';
 const dir = _wandDistanceDirectionLabel(rule);
 const val = _wandDistanceValueLabel(rule);
 const tag = opts.boundary ? '<span class="distance-rule-row-tag" title="Abstand zu einem Bild ausserhalb der Auswahl">nach aussen</span>' : '';
@@ -4330,7 +4332,7 @@ return `
         <button type="button" class="btn btn-tiny btn-secondary inspector-tiny-btn distance-rule-row-action"
                 data-distance-action="release"
                 data-constraint-id="${escHtml(rule.id)}"
-                title="Diese Abstand-Fixierung entfernen — Rahmen bleiben an Ort und Stelle.">Abstand lösen</button>
+                title="${_zh('Die Bilder bleiben, wo sie sind.', 'Diesen Abstand lösen. Die Rahmen bleiben an Ort und Stelle.')}">Abstand lösen</button>
       </div>`;
 };
 let html = '';
@@ -4339,7 +4341,7 @@ if (boundary.length) html += boundary.map(r => rowFor(r, { boundary: true })).jo
 list.innerHTML = html;
 if (warnEl) {
 if (boundary.length) {
-warnEl.textContent = 'Die Auswahl ist mit Rahmen ausserhalb der Auswahl verbunden.';
+warnEl.textContent = _zh('Die Auswahl hält Abstand zu nicht Gewähltem.', 'Die Auswahl ist mit Rahmen ausserhalb der Auswahl verbunden.');
 warnEl.style.display = '';
 } else {
 warnEl.textContent = ''; warnEl.style.display = 'none';
@@ -4429,17 +4431,17 @@ if (!el) return;
 el.title = chord ? `${baseTitle} (${chord})` : baseTitle;
 }
 (function applyInspectorTooltips() {
-_setTitleWithShortcut('btn-duplicate-frame', 'Rahmen duplizieren', _MOD_LABEL + 'D');
-_setTitleWithShortcut('btn-delete-frame',    WandWords.say('Rahmen löschen — Bilder im Bildpool bleiben erhalten.'),
+_setTitleWithShortcut('btn-duplicate-frame', _zh('Kopie', 'Rahmen duplizieren'), _MOD_LABEL + 'D');
+_setTitleWithShortcut('btn-delete-frame',    _zh('Löschen', 'Rahmen löschen. Bilder im Bildpool bleiben erhalten.'),
 _IS_MAC_LIKE ? '⌫' : 'Entf');
 _setTitleWithShortcut('fe-m-group',          'Gruppe aus Auswahl erstellen', _MOD_LABEL + 'G');
-_setTitleWithShortcut('fe-m-duplicate',      'Rahmen duplizieren', _MOD_LABEL + 'D');
-_setTitleWithShortcut('fe-m-delete',         WandWords.say('Rahmen löschen — Bilder im Bildpool bleiben erhalten.'),
+_setTitleWithShortcut('fe-m-duplicate',      _zh('Kopie', 'Rahmen duplizieren'), _MOD_LABEL + 'D');
+_setTitleWithShortcut('fe-m-delete',         _zh('Löschen', 'Rahmen löschen. Bilder im Bildpool bleiben erhalten.'),
 _IS_MAC_LIKE ? '⌫' : 'Entf');
 _setTitleWithShortcut('fe-image-replace',
-WandWords.say('Anderes Bild aus dem Bildpool wählen oder neues hochladen'), null);
+_zh('Bild tauschen', 'Anderes Bild aus dem Bildpool wählen oder neues hochladen'), null);
 _setTitleWithShortcut('fe-image-remove',
-WandWords.say('Bild aus diesem Rahmen entfernen — bleibt im Bildpool erhalten'), null);
+_zh('Bild herausnehmen', 'Bild aus diesem Rahmen entfernen. Es bleibt im Bildpool erhalten.'), null);
 })();
 (function bindInspectorEmptyState() {
 const addBtn = document.getElementById('fe-empty-add-frame');
@@ -4458,7 +4460,7 @@ function renderMultiInspector() {
 const frames = _selectedFramesArray();
 if (frames.length < 2) return;
 const titleEl = document.getElementById('fe-title');
-if (titleEl) titleEl.textContent = window.WandFull && WandFull.on() ? WandFull.manyTitle(frames.length) : `${frames.length} Rahmen ausgewählt`;
+if (titleEl) titleEl.textContent = window.WandFull && WandFull.on() ? WandFull.manyTitle(frames.length) : `${frames.length} ${_zh('Bilder', 'Rahmen')} ausgewählt`;
 const summaryEl = document.getElementById('fe-summary');
 const bbox = _selectionBoundsCm(frames);
 if (summaryEl && bbox) {
@@ -4487,8 +4489,8 @@ const alignBlocked = !alignStatus.ok || anyLocked;
 document.querySelectorAll('#fe-multi-content [data-align]').forEach(btn => {
 btn.disabled = alignBlocked;
 btn.title    = alignBlocked
-? (anyLocked ? 'Gesperrte Rahmen blockieren Ausrichtung'
-: 'Fixierte Abstände blockieren Ausrichtung')
+? (anyLocked ? _zh('Zuerst entsperren.', 'Gesperrte Rahmen blockieren Ausrichtung')
+: _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung'))
 : btn.dataset.alignTooltip || btn.title;
 if (!btn.dataset.alignTooltip) btn.dataset.alignTooltip = btn.title;
 });
@@ -4496,9 +4498,9 @@ const distEnabled = frames.length >= 3 && distStatus.ok && !anyLocked;
 document.querySelectorAll('#fe-multi-content [data-distribute]').forEach(btn => {
 btn.disabled = !distEnabled;
 btn.title    = (frames.length < 3)
-? 'Verteilen benötigt 3 oder mehr Rahmen'
-: (anyLocked ? 'Gesperrte Rahmen blockieren Verteilung'
-: (!distStatus.ok ? 'Fixierte Abstände blockieren Verteilung'
+? _zh('Ab 3 Bildern.', 'Verteilen benötigt 3 oder mehr Rahmen')
+: (anyLocked ? _zh('Zuerst entsperren.', 'Gesperrte Rahmen blockieren Verteilung')
+: (!distStatus.ok ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Verteilung')
 : btn.dataset.distTooltip || btn.title));
 if (!btn.dataset.distTooltip) btn.dataset.distTooltip = btn.title;
 });
@@ -4528,13 +4530,13 @@ if (inpY) { inpY.disabled = posDisabled; if (bbox) WandUnits.setInputValue('fe-m
 const sel = document.getElementById('fe-m-type');
 if (sel) {
 sel.disabled = anyLocked;
-let opts = '<option value="">– Kein Typ –</option>';
+let opts = '<option value="">' + _zh('Ohne Rahmentyp', '– Kein Typ –') + '</option>';
 if (window.WandFrameTypes) {
 const grouped = WandFrameTypes.findFrameTypesGroupedBySource(state);
 const optFor = (t) => `<option value="${escHtml(t.id)}">${escHtml(t.name)} (${WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide)})</option>`;
-if (grouped.project.length) opts += `<optgroup label="Projekt">${grouped.project.map(optFor).join('')}</optgroup>`;
-if (grouped.user.length)    opts += `<optgroup label="Meine Library">${grouped.user.map(optFor).join('')}</optgroup>`;
-if (grouped.system.length)  opts += `<optgroup label="System">${grouped.system.map(optFor).join('')}</optgroup>`;
+if (grouped.project.length) opts += `<optgroup label="${_zh('Dieses Projekt', 'Projekt')}">${grouped.project.map(optFor).join('')}</optgroup>`;
+if (grouped.user.length)    opts += `<optgroup label="${_zh('Alle deine Projekte', 'Meine Library')}">${grouped.user.map(optFor).join('')}</optgroup>`;
+if (grouped.system.length)  opts += `<optgroup label="${_zh('Übliche Grössen', 'System')}">${grouped.system.map(optFor).join('')}</optgroup>`;
 }
 const sharedType = _multiSharedValue(frames, 'frameTypeId');
 if (sharedType === null) opts = '<option value="" disabled selected>Gemischt</option>' + opts;
@@ -4550,7 +4552,7 @@ const lockState  = lockedN === 0 ? 'Keine'
 const statusEl = document.getElementById('fe-m-status');
 if (statusEl) {
 statusEl.innerHTML =
-`<span class="fe-multi-status-row">Bilder: ${withImage} mit Bild · ${withoutImg} leer</span>` +
+`<span class="fe-multi-status-row">${_zh(`Mit Bild: ${withImage} · Leer: ${withoutImg}`, `Bilder: ${withImage} mit Bild · ${withoutImg} leer`)}</span>` +
 `<span class="fe-multi-status-row">Gesperrt: ${lockState}</span>`;
 }
 const groupBtn = document.getElementById('fe-m-group');
@@ -4568,7 +4570,7 @@ const sameGroup = groupIds.length >= 2
 && groupIds.every(id => id === groupIds[0]);
 groupBtn.disabled = sameGroup;
 groupBtn.title    = sameGroup
-? 'Diese Rahmen sind bereits in derselben Gruppe.'
+? _zh('Schon in derselben Gruppe.', 'Diese Rahmen sind bereits in derselben Gruppe.')
 : 'Gruppe aus Auswahl erstellen';
 }
 if (typeof _renderMultiGroupStatus === 'function') _renderMultiGroupStatus(frames);
@@ -4600,7 +4602,7 @@ const cm = WandUnits.getInputValue(inputId);
 if (!isFinite(cm) || cm <= 0) { WandUnits.sayUnread(inp); renderMultiInspector(); return; }
 if (frames.some(f => f.locked)) {
 if (typeof showSelectionBlockedToast === 'function') {
-showSelectionBlockedToast({ message: 'Gesperrte Rahmen blockieren Grössenänderung.' });
+showSelectionBlockedToast({ message: _zh('Entsperr zuerst, was gesperrt ist.', 'Gesperrte Rahmen blockieren Grössenänderung.') });
 }
 renderMultiInspector(); return;
 }
@@ -4648,11 +4650,11 @@ const typeId = sel.value;
 if (!typeId) return;
 if (frames.some(f => f.locked)) {
 if (typeof showSelectionBlockedToast === 'function') {
-showSelectionBlockedToast({ message: 'Gesperrte Rahmen blockieren Rahmentyp-Wechsel.' });
+showSelectionBlockedToast({ message: _zh('Entsperr zuerst, was gesperrt ist.', 'Gesperrte Rahmen blockieren Rahmentyp-Wechsel.') });
 }
 renderMultiInspector(); return;
 }
-WandDialogs.confirm(`Rahmentyp auf ${frames.length} Rahmen anwenden?\n\nMasse und Aufhängung werden übernommen.`, { ok: 'Rahmentyp anwenden' }, () => {
+WandDialogs.confirm(_zh(`Rahmentyp bei ${frames.length} Bildern ändern?\n\nGrösse und Aufhänger wechseln mit.`, `Rahmentyp auf ${frames.length} Rahmen anwenden?\n\nMasse und Aufhängung werden übernommen.`), { ok: _zh('Ändern', 'Rahmentyp anwenden') }, () => {
 _putType(frames, some => { for (const f of some) applyTypeToFrame(f, typeId, f.orientation); }, 'Der Rahmentyp ist übernommen.');
 saveToHistory();
 refreshUI();
@@ -4680,7 +4682,7 @@ function wallSizeProblem(width, height) {
 const bad = [['width', width, 'Breite'], ['height', height, 'Höhe']].find(([k, v]) => !(v >= WALL_SIZE_CM[k][0] && v <= WALL_SIZE_CM[k][1]) && v !== state.wall[k]);
 if (!bad) return null;
 const [lo, hi] = WALL_SIZE_CM[bad[0]].map(v => WandUnits.formatLength(v, 0));
-return { field: bad[0], text: `Die ${bad[2]} der Wand muss zwischen ${lo} und ${hi} liegen.` };
+return { field: bad[0], text: _zh(bad[0] === 'width' ? `Die Wand ist ${lo} bis ${hi} breit.` : `Die Wand ist ${lo} bis ${hi} hoch.`, `Die ${bad[2]} der Wand muss zwischen ${lo} und ${hi} liegen.`) };
 }
 function layoutToHeight(o, from, to) {
 const dy = to - from;
@@ -4702,10 +4704,10 @@ wall.datums = (wall.datums || []).map(d => (d.orientation === 'horizontal' ? { .
 function tooHighText() {
 const names = state.frames.filter(f => f.y < -0.05 || (window.WandShape && WandShape.over(f).cm)).map(f => WandChecks.called(f));
 if (!names.length) return '';
-if (names.length === 1) return `${names[0]} hängt zu hoch und ragt über die Decke. Häng es tiefer.`;
+if (names.length === 1) return `${names[0]} ist zu hoch platziert und ragt über die Decke. Schieb das Bild tiefer.`;
 const shown = names.slice(0, 3), rest = names.length - shown.length;
-return rest ? `${shown.join(', ')} und ${rest} weitere hängen zu hoch und ragen über die Decke. Häng sie tiefer.`
-: `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]} hängen zu hoch und ragen über die Decke. Häng sie tiefer.`;
+return rest ? `${shown.join(', ')} und ${rest} weitere sind zu hoch platziert und ragen über die Decke. Schieb sie tiefer.`
+: `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]} sind zu hoch platziert und ragen über die Decke. Schieb sie tiefer.`;
 }
 function setWallSize(width, height, sure = width !== state.wall.width, step = false) {
 const bad = wallSizeProblem(width, height);
@@ -4802,7 +4804,7 @@ case 'ALIGN_CENTER_V': f.y = ae.centerY - f.height / 2; break;
 movedIds.push(f.id);
 }
 if (movedIds.length === 0) {
-showRuleToast('Gesperrte Bilder übersprungen.');
+showRuleToast(_zh('Entsperr zuerst, was gesperrt ist.', 'Gesperrte Bilder übersprungen.'));
 return;
 }
 movedIds.unshift(anchor.id);
@@ -4815,7 +4817,7 @@ closeFloatingMenus();
 const labels = {
 ALIGN_TOP: 'Oberkanten', ALIGN_BOTTOM: 'Unterkanten',
 ALIGN_LEFT: 'Linke Kanten', ALIGN_RIGHT: 'Rechte Kanten',
-ALIGN_CENTER_H: 'Horizontale Mitten', ALIGN_CENTER_V: 'Vertikale Mitten',
+ALIGN_CENTER_H: _zh('Mitte, untereinander', 'Horizontale Mitten'), ALIGN_CENTER_V: _zh('Mitte, in einer Reihe', 'Vertikale Mitten'),
 };
 let msg = _notThere(asked) || `${labels[type] || type} ausgerichtet.`;
 if (skippedLocked) msg += ` (${skippedLocked} gesperrt)`;
@@ -4824,19 +4826,19 @@ sayAfter(msg);
 function centerFrameOnWallOnce(frameId) {
 const f = getFrame(frameId);
 if (!f) return;
-if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+if (f.locked) { showRuleToast(_zh('Das Bild ist gesperrt. Entsperr es.', 'Bild ist gesperrt.')); return; }
 const was = _framePlaces();
 f.x = (state.wall.width - f.width) / 2;
 applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
 _flyBack(was);
-sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? `${WandChecks.title(f)} horizontal auf Wandmitte.` : _notThatFar(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+sayAfter([Math.abs(f.x + f.width / 2 - state.wall.width / 2) < 0.05 ? _zh(`${WandChecks.called(f)} ist in der Mitte der Wand.`, `${WandChecks.title(f)} horizontal auf Wandmitte.`) : _notThatFar(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function centerFrameOnWallVerticalOnce(frameId) {
 const f = getFrame(frameId);
 if (!f) return;
-if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+if (f.locked) { showRuleToast(_zh('Das Bild ist gesperrt. Entsperr es.', 'Bild ist gesperrt.')); return; }
 const was = _framePlaces();
 f.y = (state.wall.height - f.height) / 2;
 if (f.staircaseLineLocked && isStaircaseWall()) enforceStaircaseLineLock(f);
@@ -4844,7 +4846,7 @@ applyAndCommit([f.id]);
 saveToHistory();
 refreshUI();
 _flyBack(was);
-sayAfter([Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? `${WandChecks.title(f)} vertikal auf Wandmitte.` : _notThatHigh(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
+sayAfter([Math.abs(f.y + f.height / 2 - state.wall.height / 2) < 0.05 ? _zh(`${WandChecks.called(f)} ist auf halber Höhe der Wand.`, `${WandChecks.title(f)} vertikal auf Wandmitte.`) : _notThatHigh(f), WandChecks.saidAt(state, [f.id])].filter(Boolean).join(' '));
 }
 function createAlignmentRuleFromSelection(type, frames) {
 if (frames.length < 2) return;
@@ -4889,7 +4891,7 @@ applyAndCommit();
 if (tried()) return;
 saveToHistory();
 refreshAll();
-showRuleToast(WandWords.say('Abstand als Layout-Regel gespeichert.'));
+showRuleToast(_zh('Dieser Abstand bleibt gleich.', 'Abstand als Layout-Regel gespeichert.'));
 }
 function createSingleFrameRule(type, frame, value) {
 let label = '';
@@ -4929,7 +4931,7 @@ saveToHistory();
 refreshAll();
 const legacyHint = window.WandSolver && WandSolver.getSolverId(state) !== 'kiwi' && rules.some(_isKiwiOnlyRule);
 const msg = legacyHint
-? `${message} Sie wird nur mit dem Cassowary-Löser angewendet (Projekt → Einstellungen → Regel-Löser).`
+? _zh(`${message} Sie gilt nur mit dem Löser „${document.querySelector('#solver-select option[value="kiwi"]').textContent}“.`, `${message} Sie wird nur mit dem Cassowary-Löser angewendet (Projekt → Einstellungen → Regel-Löser).`)
 : message;
 if (window.WandProjects && WandProjects._showToast) WandProjects._showToast(msg);
 }
@@ -4943,18 +4945,18 @@ const [p, q, r] = [sorted[i - 1], sorted[i], sorted[i + 1]];
 rules.push({ type: h ? 'EQUAL_GAPS_H' : 'EQUAL_GAPS_V', frameA: p.id, frameB: q.id, frameC: q.id, frameD: r.id,
 userLabel: `${p.name} → ${q.name} = ${q.name} → ${r.name} (${h ? 'horizontal' : 'vertikal'})` });
 }
-_pushRules(rules, `Gleiche Abstände: ${rules.length} Regel${rules.length > 1 ? 'n' : ''} gespeichert.`);
+_pushRules(rules, _zh('Regel für gleiche Abstände.', `Gleiche Abstände: ${rules.length} Regel${rules.length > 1 ? 'n' : ''} gespeichert.`));
 }
 function createSymmetryRule(frames) {
 const sorted = [...frames].sort((a, b) => a.x - b.x);
 if (sorted.length === 2) {
 const [a, b] = sorted;
 _pushRules([{ type: 'SYMMETRIC_H', frameA: a.id, frameB: b.id, userLabel: `${a.name} ↔ ${b.name} symmetrisch zur Wandmitte` }],
-'Symmetrie zur Wandmitte gespeichert.');
+_zh('Regel: beide Bilder gleich weit von der Mitte der Wand.', 'Symmetrie zur Wandmitte gespeichert.'));
 } else if (sorted.length === 3) {
 const [a, m, b] = sorted;
 _pushRules([{ type: 'SYMMETRIC_H', frameA: a.id, frameB: b.id, frameC: m.id, userLabel: `${a.name} ↔ ${b.name} symmetrisch um ${m.name}` }],
-`Symmetrie um ${m.name} gespeichert.`);
+_zh(`Regel: die äusseren Bilder gleich weit von „${m.name}“.`, `Symmetrie um ${m.name} gespeichert.`));
 }
 }
 function createCenterAtRule(frames, heightCm = WandCentreLine.get(state)) {
@@ -4963,14 +4965,14 @@ const h = WandUnits.formatLength(heightCm, 0);
 if (frames.length === 1) {
 const f = frames[0];
 _pushRules([{ type: 'CENTER_AT_FLOOR', frameA: f.id, value: heightCm, userLabel: `${f.name} Mitte auf ${h}` }],
-`Mitte von ${WandChecks.title(f)} auf ${h} gespeichert.`);
+_zh(`${WandChecks.called(f)} bleibt mit der Mitte auf ${h}.`, `Mitte von ${WandChecks.title(f)} auf ${h} gespeichert.`));
 return;
 }
 const top = frames.reduce((p, q) => q.y < p.y ? q : p);
 const bottom = frames.reduce((p, q) => (q.y + q.height) > (p.y + p.height) ? q : p);
 _pushRules([{ type: 'CENTER_AT_FLOOR', frameA: top.id, frameB: bottom.id, value: heightCm,
 userLabel: `Mitte ${top.name} … ${bottom.name} auf ${h}` }],
-`Mitte der Auswahl auf ${h} gespeichert.`);
+_zh(`Regel: Mitte dieser Bilder auf ${h}.`, `Mitte der Auswahl auf ${h} gespeichert.`));
 }
 function createMinEdgeRule(frames, edge = 'top') {
 if (!frames.length) return;
@@ -4981,14 +4983,14 @@ const f = frames.reduce((p, q) => dist(q) < dist(p) ? q : p);
 const value = Math.max(0, Math.floor(dist(f) * 10) / 10);
 _pushRules([{ type: 'MIN_DIST_EDGE', frameA: f.id, edge, value,
 userLabel: `${f.name} ≥ ${WandUnits.formatLength(value)} zur ${WandRules.EDGE_LABEL[edge]}` }],
-`Mindestabstand ${WandUnits.formatLength(value)} zur ${WandRules.EDGE_LABEL[edge]} gespeichert.`);
+_zh({ top: `Regel: mindestens ${WandUnits.formatLength(value)} bis zur Decke.`, bottom: `Regel: mindestens ${WandUnits.formatLength(value)} bis zum Boden.`, left: `Regel: mindestens ${WandUnits.formatLength(value)} bis zum linken Rand.`, right: `Regel: mindestens ${WandUnits.formatLength(value)} bis zum rechten Rand.` }[edge], `Mindestabstand ${WandUnits.formatLength(value)} zur ${WandRules.EDGE_LABEL[edge]} gespeichert.`));
 }
 function centerSelectionOnWall(frames) {
 if (!frames.length) return;
 const status = canCenterSelectionOnWall(frames);
 if (!status.ok) { showSelectionBlockedToast(status); return; }
 const movable = frames.filter(f => !f.locked);
-if (movable.length === 0) { showRuleToast('Alle Bilder gesperrt.'); return; }
+if (movable.length === 0) { showRuleToast(_zh('Entsperr zuerst, was gesperrt ist.', 'Alle Bilder gesperrt.')); return; }
 const minX = Math.min(...frames.map(f => f.x));
 const maxX = Math.max(...frames.map(f => f.x + f.width));
 const groupW = maxX - minX;
@@ -4998,7 +5000,7 @@ applyAndCommit(movedIds);
 saveToHistory();
 refreshUI();
 _flyBack(was);
-sayAfter(_notThere(asked) || `${movable.length} Bilder auf Wand zentriert.`);
+sayAfter(_notThere(asked) || _zh(movable.length === 1 ? '1 Bild zur Mitte der Wand gerückt.' : `${movable.length} Bilder zur Mitte der Wand gerückt.`, `${movable.length} Bilder auf Wand zentriert.`));
 }
 function centerSelectedGroupOnWallOnce() {
 if (state.selectedGroupId) {
@@ -5045,7 +5047,7 @@ const movedIds = [sorted[0], sorted.at(-1), ...sorted.slice(1, -1)].map(f => f.i
 applyAndCommit(movedIds);
 saveToHistory();
 refreshUI();
-sayAfter(_notThere(asked) || `${frames.length} Bilder gleichmässig verteilt`);
+sayAfter(_notThere(asked) || `${frames.length} Bilder gleichmässig verteilt.`);
 }
 function describeLayoutRule(type, fA, fB) {
 const names = [fA, fB].filter(Boolean).map(f => f.name).join(' & ');
@@ -5205,7 +5207,7 @@ const text = isGroupActive
 html += '<div class="align-cluster-warning">';
 html += `<div class="align-cluster-warning-text">${text}</div>`;
 if (missing.length) html += `<button class="align-cluster-warning-btn" onclick="selectEntireDistanceCluster()">Alle verbundenen Bilder auswählen</button>`;
-if (canGroup) html += `<button class="align-cluster-warning-btn" onclick="saveDistanceClusterAsGroup()" title="Den Verbund als benannte Gruppe speichern">Als Gruppe speichern</button>`;
+if (canGroup) html += `<button class="align-cluster-warning-btn" onclick="saveDistanceClusterAsGroup()" title="${_zh('Diese Bilder zu einer Gruppe machen', 'Den Verbund als benannte Gruppe speichern')}">${_zh('Gruppe erstellen', 'Als Gruppe speichern')}</button>`;
 html += '</div>';
 }
 }
@@ -5243,9 +5245,9 @@ html += `<button class="align-single-btn" onclick="toggleFrameStaircaseLock(${js
 } else {
 const status = getSelectedFramesStaircaseStatus(frames);
 if (status.unsafeCount > 0) {
-html += `<div class="staircase-status-warn" style="font-size:11px;margin-bottom:4px">${status.unsafeCount} von ${n} Bildern zu nah an der Treppenlinie.</div>`;
+html += `<div class="staircase-status-warn" style="font-size:11px;margin-bottom:4px">${_zh(`Zu nah an der Treppe: ${status.unsafeCount} von ${n} Bildern.`, `${status.unsafeCount} von ${n} Bildern zu nah an der Treppenlinie.`)}</div>`;
 } else {
-html += `<div class="staircase-status-ok" style="font-size:11px;margin-bottom:4px">Alle ${n} Bilder im sicheren Bereich.</div>`;
+html += `<div class="staircase-status-ok" style="font-size:11px;margin-bottom:4px">${_zh('Alle sind weit genug von der Treppe weg.', `Alle ${n} Bilder im sicheren Bereich.`)}</div>`;
 }
 }
 const hasMovable = frames.some(f => !f.locked);
@@ -5257,7 +5259,7 @@ section.innerHTML = html;
 function alignFrameToSafeZone(frameId, edge) {
 const f = getFrame(frameId);
 if (!f) return;
-if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+if (f.locked) { showRuleToast(_zh('Das Bild ist gesperrt. Entsperr es.', 'Bild ist gesperrt.')); return; }
 const szGuides = (state.guides || []).filter(g => g.type === 'safe-zone');
 let guide = null;
 if (edge === 'left') {
@@ -5287,10 +5289,10 @@ const pct = getZoomPercent();
 const hasSel = getSelectedFrames().length > 0;
 let html = '';
 html += `<button class="fc-zoom-trigger" onclick="openZoomMenu(this)" title="Zoom-Optionen">${pct}% ${WandIcons.svg('down', 9, 'fc-caret')}</button>`;
-html += `<button class="fc-btn fc-btn-icon" onclick="zoomOut()" title="Rauszoomen (${_modKey}−)">${WandIcons.svg('zoom-out')}</button>`;
-html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="Reinzoomen (${_modKey}+)">${WandIcons.svg('zoom-in')}</button>`;
+html += `<button class="fc-btn fc-btn-icon" onclick="zoomOut()" title="${_zh('Kleiner', 'Rauszoomen')} (${_modKey}−)">${WandIcons.svg('zoom-out')}</button>`;
+html += `<button class="fc-btn fc-btn-icon" onclick="zoomIn()" title="${_zh('Grösser', 'Reinzoomen')} (${_modKey}+)">${WandIcons.svg('zoom-in')}</button>`;
 html += '<span class="fc-sep"></span>';
-html += `<button class="fc-btn" onclick="fitViewAnimated()" title="Wand einpassen (${_modKey}1)">${WandWords.home ? 'Ganze Wand' : 'Fit'}</button>`;
+html += `<button class="fc-btn" onclick="fitViewAnimated()" title="${_zh('Ganze Wand zeigen', 'Wand einpassen')} (${_modKey}1)">${_zh('Ganz', 'Fit')}</button>`;
 if (hasSel && !(window.WandFocus && WandFocus.thing())) {      // one thing: "Fokus" beside 3D does it (home-focus.js)
 html += `<button class="fc-btn" onclick="centerSelectionInView()" title="Die Auswahl heranholen (${_modKey}2)">Heranholen</button>`;      // owner: «Auswahl» wird «Heranholen»: not to be taken for "Auswählen"
 }
@@ -5313,7 +5315,7 @@ let html = '';
 html += `<span class="fc-sel-label">${n} ${n === 1 ? 'Bild' : 'Bilder'}</span>`;
 if (n === 1) {
 const f = frames[0];
-html += `<button class="fc-btn" onclick="centerFrameOnWallOnce(${jsArg(f.id)})" title="Bild auf Wandmitte verschieben">Auf Wandmitte</button>`;
+html += `<button class="fc-btn" onclick="centerFrameOnWallOnce(${jsArg(f.id)})" title="${_zh('In die Mitte der Wand', 'Bild auf Wandmitte verschieben')}">${_zh('Mitte der Wand', 'Auf Wandmitte')}</button>`;
 }
 if (n >= 2) {
 const activeGroup = state.selectedGroupId ? getGroupById(state.selectedGroupId) : null;
@@ -5324,11 +5326,11 @@ html += `<button class="fc-btn" onclick="addUngroupedSelectionToActiveGroup()" t
 }
 }
 if (n === 2) {
-html += `<button class="fc-btn fc-btn-gap" onclick="createGapRuleFromSelection(getSelectedFrames())" title="${WandWords.say('Aktuellen Abstand als Layout-Regel speichern')}">Abstand fixieren</button>`;
+html += `<button class="fc-btn fc-btn-gap" onclick="createGapRuleFromSelection(getSelectedFrames())" title="${_zh('Der Abstand bleibt beim Verschieben.', 'Aktuellen Abstand als Layout-Regel speichern')}">${_zh('Abstand halten', 'Abstand fixieren')}</button>`;
 }
 }
 if (n >= 2) {
-html += `<button class="fc-btn" onclick="centerSelectedGroupOnWallOnce()" title="Auswahl auf Wand zentrieren">Zentrieren</button>`;
+html += `<button class="fc-btn" onclick="centerSelectedGroupOnWallOnce()" title="${_zh('In die Mitte der Wand', 'Auswahl auf Wand zentrieren')}">${_zh('Mitte der Wand', 'Zentrieren')}</button>`;
 }
 selZone.innerHTML = html;
 }
@@ -5381,6 +5383,7 @@ function updateConstraintForm() {}
 function populateFrameSelects() {}
 function describeConstraint(c, esc = escHtml) {
 const def = CT[c.type]; if (!def) return esc(c.type);
+if (WandWords.home) return esc(_ruleInWords(c));
 const fa = getFrame(c.frameA), fb = c.frameB ? getFrame(c.frameB) : null;
 let desc = `${def.label.split('(')[0].trim()}`;
 if (fa) desc += `: ${esc(fa.name)}`;
@@ -5411,7 +5414,7 @@ applyAndCommit();
 if (tried()) return;
 saveToHistory();
 refreshAll();
-if (c && enabled && c.priority > 2 && !_met(c, new Map(state.frames.map(f => [f.id, f])))) showRuleToast(`Diese Regel lässt sich hier nicht einhalten: ${_ruleInWords(c)}.`);
+if (c && enabled && c.priority > 2 && !_met(c, new Map(state.frames.map(f => [f.id, f])))) showRuleToast(_zh('Diese Regel lässt sich hier nicht einhalten.', `Diese Regel lässt sich hier nicht einhalten: ${_ruleInWords(c)}.`));
 }
 function deleteConstraint(id) {
 state.constraints = state.constraints.filter(c => c.id !== id);
@@ -5423,8 +5426,8 @@ function updateDrillTable() {
 const container = document.getElementById('drill-table-container');
 const title = document.querySelector('#section-drill-points .section-title');
 const rail = window.WandRail && WandRail.isRail(state);
-if (title) title.textContent = rail ? 'Seile (Galerieschiene)' : 'Bohrpunkte';
-const none_ = '<span class="text-muted">Keine Rahmen</span>', screws = rail && !!window.WandLedge && WandLedge.list(state).some(z => WandLedge.screws(z).length);
+if (title) title.textContent = rail ? _zh('Seile', 'Seile (Galerieschiene)') : _zh('Löcher', 'Bohrpunkte');
+const none_ = `<span class="text-muted">${_zh('Keine Bilder', 'Keine Rahmen')}</span>`, screws = rail && !!window.WandLedge && WandLedge.list(state).some(z => WandLedge.screws(z).length);
 if (!state.frames.length && !screws) { container.innerHTML = none_; return; }
 const cords = !rail ? '' : state.frames.length ? renderRailCordTable() : none_;
 if (rail && !screws) { container.innerHTML = cords; return; }
@@ -5436,7 +5439,7 @@ const rows = (rail ? [] : state.frames).flatMap(f => {
 const ft = f.frameTypeId ? getFrameType(f.frameTypeId) : null;
 const mounts = getFrameHoles(f);
 const st = window.WandHardware ? WandHardware.frameStatus(f) : 'measured';
-const mark = st === 'measured' ? '' : ` <span class="drill-est" title="Aufhängung ${WandHardware.STATUS_LABELS[st]}">~</span>`;
+const mark = st === 'measured' ? '' : ` <span class="drill-est" title="${_zh('Aufhänger', 'Aufhängung')} ${WandHardware.STATUS_LABELS[st]}">${_zh('angenommen', '~')}</span>`;
 const high = WandShape.noHoles(f), who = label => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${f.color};margin-right:4px"></span>${label}${ft ? ` <span style="color:#999">(${escHtml(ft.name)})</span>` : ''}${off(f)}`;
 if (WandExport.hangs(f, state)) return [none(who(escHtml(f.name)), 'Hängt schon, kein Loch nötig')];
 if (high) return [none(who(escHtml(f.name)), high)];
@@ -5456,19 +5459,19 @@ return `<tr>
         <td>${escHtml(z.label)} #${i + 1}${off(z)}</td><td class="val">${WandUnits.formatValue(p.x)}</td><td class="val">${WandUnits.formatValue(wide - p.x)}</td>
         <td class="val">${WandUnits.formatValue(p.y)}</td><td class="val">${WandUnits.formatValue(state.wall.height - p.y)}</td>${datums.map(d =>
 `<td class="val drill-datum">${WandDatums.formatSigned(WandUnits.formatValue(WandDatums.measure(d.orientation, d.positionCm, p.x, p.y)))}</td>`).join('')}</tr>`))).join('');
-container.innerHTML = `${cords ? `${cords}<div class="section-title" style="margin-top:12px">Bohrpunkte</div>` : ''}
+container.innerHTML = `${cords ? `${cords}<div class="section-title" style="margin-top:12px">${_zh('Löcher', 'Bohrpunkte')}</div>` : ''}
     <table class="drill-table">
-      <thead><tr><th>${rail ? 'Leiste' : 'Bild'}</th><th>X li.</th><th>X re.</th><th>Y Dck</th><th>Y Bod</th>${datums.map(d =>
+      <thead><tr><th>${rail ? _zh('Bilderleiste', 'Leiste') : 'Bild'}</th>${_zh('<th>Links</th><th>Rechts</th><th>Decke</th><th>Boden</th>', '<th>X li.</th><th>X re.</th><th>Y Dck</th><th>Y Bod</th>')}${datums.map(d =>
 `<th class="drill-datum" title="${escHtml(WandDatums.columnLabel(d))}: + ${d.orientation === 'vertical' ? 'rechts, − links' : 'darüber, − darunter'}">${escHtml(d.label)}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · Σ X=${WandUnits.formatValue(wide)} · Σ Y=${WandUnits.formatValue(state.wall.height)}${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen / geschätzt' : ''}${WandMounting.hookCm(state) ? ` · Bilderhaken ${WandUnits.formatLength(WandMounting.hookCm(state))} eingerechnet` : ''}</div>${WandMounting.widthSaid() ? `<div style="font-size:11px;color:#5f6670;margin-top:4px;"><b>${escHtml(WandMounting.widthSaid())}</b></div>` : ''}`;
+    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()}${_zh(` · Wand ${WandUnits.formatValue(wide)} breit, ${WandUnits.formatValue(state.wall.height)} hoch`, ` · Σ X=${WandUnits.formatValue(wide)} · Σ Y=${WandUnits.formatValue(state.wall.height)}`)}${rows.includes('drill-est') ? _zh('', ' · ~ = Aufhängung nicht gemessen / geschätzt') : ''}${WandMounting.hookCm(state) ? ` · Bilderhaken ${WandUnits.formatLength(WandMounting.hookCm(state))} eingerechnet` : ''}</div>${WandMounting.widthSaid() ? `<div style="font-size:11px;color:#5f6670;margin-top:4px;"><b>${escHtml(WandMounting.widthSaid())}</b></div>` : ''}`;
 }
 function renderRailCordTable() {
 const cords = WandRail.cords(state);
 const rows = cords.flatMap((c, ci) => c.hooks.map((h, hi) => `<tr>
       <td class="val">${hi === 0 ? 'S' + (ci + 1) : ''}</td>
-      <td>${escHtml(h.frameName)}${h.point ? ' #' + h.point : ''}${h.measured ? '' : ' <span class="drill-est" title="Aufhängung nicht gemessen">~</span>'}</td>
+      <td>${escHtml(h.frameName)}${h.point ? ' #' + h.point : ''}${h.measured ? '' : ` <span class="drill-est" title="${_zh('Aufhänger nicht gemessen', 'Aufhängung nicht gemessen')}">${_zh('angenommen', '~')}</span>`}</td>
       <td class="val">${hi === 0 ? WandUnits.formatValue(c.xCm) : ''}</td>
       <td class="val">${WandUnits.formatValue(h.fromRailCm)}</td>
     </tr>`)).join('');
@@ -5483,10 +5486,10 @@ const loadLine = (load.totalKg > 0 || load.cordMaxKg != null || load.railMaxKgPe
 (load.overloads.length ? ' · überlastet' : '') + '</div>'
 : '';
 return loadLine + `<table class="drill-table rail-table">
-      <thead><tr><th title="Seil">Seil</th><th>Bild</th><th title="Gleiter in der Schiene, ab linker Wandkante">X li.</th><th title="Haken, gemessen ab der Schiene nach unten">Haken</th></tr></thead>
+      <thead><tr><th title="Seil">Seil</th><th>Bild</th><th title="Gleiter in der Schiene, ab linker Wandkante">${_zh('Links', 'X li.')}</th><th title="Haken, gemessen ab der Schiene nach unten">Haken</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · ${cords.length} Seil${cords.length === 1 ? '' : 'e'}${shared ? ` · ${shared} mit mehreren Bildern` : ''} · Haken = ab Schiene (${WandRail.slope(state) ? `${WandUnits.formatValue(WandRail.slope(state).floorCm)} über dem Boden` : `${WandUnits.formatValue(WandRail.get(state).railYCm)} unter der Decke`})${rows.includes('drill-est') ? ' · ~ = Aufhängung nicht gemessen' : ''}</div>`;
+    <div style="font-size:11px;color:#5f6670;margin-top:4px;">${WandUnits.unitLabel()} · ${cords.length} Seil${cords.length === 1 ? '' : 'e'}${shared ? ` · ${shared} mit mehreren Bildern` : ''} · Haken = ab Schiene (${WandRail.slope(state) ? `${WandUnits.formatValue(WandRail.slope(state).floorCm)} über dem Boden` : `${WandUnits.formatValue(WandRail.get(state).railYCm)} unter der Decke`})${rows.includes('drill-est') ? _zh('', ' · ~ = Aufhängung nicht gemessen') : ''}</div>`;
 }
 function updateViolations() {
 const container = document.getElementById('violations-list');
@@ -5539,19 +5542,19 @@ const softFailed = r.rules.filter(x => x.soft && !x.pass).length;
 const onlySoft = !s.allPass && implicitFailed === 0 && softFailed === s.rules - s.rulesPassed;
 summary.className = 'lc-summary ' + (s.allPass && !r.warnings ? 'lc-summary-ok' : onlySoft || s.allPass ? 'lc-summary-soft' : 'lc-summary-fail');
 summary.textContent = state.frames.length === 0
-? 'Keine Rahmen'
-: `${s.rulesPassed} / ${s.rules} Regeln erfüllt` +
-(softFailed ? ` · ${softFailed} weiche Regel${softFailed > 1 ? 'n' : ''} nicht ganz erfüllt` : '') +
-(implicitFailed ? ` · ${implicitFailed} Grundprüfung${implicitFailed > 1 ? 'en' : ''} nicht erfüllt` : '') +
+? _zh('Keine Bilder', 'Keine Rahmen')
+: _zh(s.rules ? `${s.rulesPassed} von ${s.rules} ${s.rules === 1 ? 'Regel' : 'Regeln'} erfüllt` : 'Keine Regel', `${s.rulesPassed} / ${s.rules} Regeln erfüllt`) +
+(softFailed ? _zh(softFailed === 1 ? ' · 1 Regel hat nachgegeben' : ` · ${softFailed} Regeln haben nachgegeben`, ` · ${softFailed} weiche Regel${softFailed > 1 ? 'n' : ''} nicht ganz erfüllt`) : '') +
+(implicitFailed ? _zh(implicitFailed === 1 ? ' · 1 Sache passt nicht' : ` · ${implicitFailed} Sachen passen nicht`, ` · ${implicitFailed} Grundprüfung${implicitFailed > 1 ? 'en' : ''} nicht erfüllt`) : '') +
 (r.warnings ? ` · ${r.warnings} Hinweis${r.warnings > 1 ? 'e' : ''}` : '') +
-` · Toleranz ${_fmtToleranceMm(r.toleranceCm)} mm`;
+` · ${_zh('Abweichung bis', 'Toleranz')} ${_fmtToleranceMm(r.toleranceCm)} mm`;
 const conflictEl = document.getElementById('layout-check-conflict');
 const conflictIds = window.WandConflicts ? WandConflicts.current(state) : [];
 if (conflictEl) {
 conflictEl.style.display = conflictIds.length ? '' : 'none';
 conflictEl.innerHTML = conflictIds.length
-? `<span>${WandIcons.svg('warning', 14)} ${conflictIds.length} harte Regeln widersprechen sich.</span>
-         <button type="button" class="btn btn-small btn-secondary" id="btn-resolve-conflict">Konflikt lösen…</button>`
+? `<span>${WandIcons.svg('warning', 14)} ${_zh(`${conflictIds.length} Regeln gehen nicht zusammen.`, `${conflictIds.length} harte Regeln widersprechen sich.`)}</span>
+         <button type="button" class="btn btn-small btn-secondary" id="btn-resolve-conflict">${_zh('Klären', 'Konflikt lösen…')}</button>`
 : '';
 }
 renderDecisionLog();
@@ -5559,8 +5562,8 @@ const ICON = { pass: WandIcons.svg('check', 13), fail: WandIcons.svg('close', 12
 const row = (status, frameIds, title, detail) => {
 const ids = escHtml((frameIds || []).join(','));
 return `<li class="lc-item lc-${status}">
-      <button type="button" class="lc-row" data-frame-ids="${ids}" title="Rahmen auswählen">
-        <span class="lc-icon" aria-label="${{ pass: 'erfüllt', fail: 'nicht erfüllt', soft: 'weich, nicht ganz erfüllt', warn: 'Hinweis' }[status] || 'ungültig'}">${ICON[status]}</span>
+      <button type="button" class="lc-row" data-frame-ids="${ids}" title="${_zh('Zeigen', 'Rahmen auswählen')}">
+        <span class="lc-icon" aria-label="${{ pass: 'erfüllt', fail: 'nicht erfüllt', soft: _zh('hat nachgegeben', 'weich, nicht ganz erfüllt'), warn: 'Hinweis' }[status] || 'ungültig'}">${ICON[status]}</span>
         <span class="lc-text"><span class="lc-title">${escHtml(title)}</span>${detail ? `<span class="lc-detail">${detail}</span>` : ''}</span>
       </button></li>`;
 };
@@ -5569,8 +5572,8 @@ if (x.status === 'invalid') return { status: x.status, html: row('invalid', x.fr
 const softFail = x.soft && !x.pass;
 const detail = `${escHtml(x.quantity)}: Soll ${WandUnits.formatLength(x.target)} · Ist ${WandUnits.formatLength(x.actual)}` +
 (x.pass ? '' : ` · Δ ${_fmtSigned(x.residual)}`) +
-(softFail ? ' · weiche Regel, nicht ganz erfüllt' : '') +
-(rejected.has(x.constraintId) ? ' · widerspricht anderen harten Regeln' : '');
+(softFail ? _zh(' · hat nachgegeben', ' · weiche Regel, nicht ganz erfüllt') : '') +
+(rejected.has(x.constraintId) ? _zh(' · geht nicht mit einer anderen Regel zusammen', ' · widerspricht anderen harten Regeln') : '');
 return { status: x.status, html: row(softFail ? 'soft' : x.status, x.frameIds, x.label, detail) };
 });
 const implicitRows = r.implicit.map(x => {
@@ -5583,7 +5586,7 @@ const ordered = [...all.filter(x => x.status !== 'pass'), ...all.filter(x => x.s
 .filter(x => !onlyFailed || x.status !== 'pass');
 list.innerHTML = ordered.length
 ? ordered.map(x => x.html).join('')
-: `<li class="text-muted">${onlyFailed ? 'Keine Abweichungen' : 'Keine Prüfungen'}</li>`;
+: `<li class="text-muted">${onlyFailed ? _zh('Hier passt alles.', 'Keine Abweichungen') : _zh('Noch nichts zu prüfen.', 'Keine Prüfungen')}</li>`;
 }
 function renderDecisionLog() {
 const box = document.getElementById('decision-log');
@@ -5598,7 +5601,7 @@ const when = new Date(d.at).toLocaleString('de-DE', { dateStyle: 'short', timeSt
 const rules = (d.conflict || []).map(c => escHtml(c.label)).join(' · ');
 const cons = (d.consequences || []).map(t => escHtml(t)).join('; ');
 return `<li><span class="lc-title">${escHtml(d.chosen)}</span>
-      <span class="lc-detail">${when} · Konflikt: ${rules}${cons ? ` · Folge: ${cons}` : ''}</span></li>`;
+      <span class="lc-detail">${when} · ${_zh('Zur Wahl', 'Konflikt')}: ${rules}${cons ? ` · Folge: ${cons}` : ''}</span></li>`;
 }).join('');
 }
 function _conflictPreviewSvg(base, pos) {
@@ -5630,7 +5633,7 @@ state.ui._conflictOptions = { ids, options };
 if (window.WandRulePage && WandRulePage.open(ids, options, newestId)) return;      // Zuhause: a page of the sheet, the wall shows what a choice does
 const label = id => { const c = state.constraints.find(x => x.id === id); return c ? (escHtml(c.userLabel) || describeConstraint(c)) : escHtml(id); };      // goes into the page as it is
 document.getElementById('conflict-intro').textContent =
-`Diese ${ids.length} harten Regeln können nicht gleichzeitig gelten:`;
+_zh(`Diese ${ids.length} Regeln gehen nicht zusammen:`, `Diese ${ids.length} harten Regeln können nicht gleichzeitig gelten:`);
 document.getElementById('conflict-rules').innerHTML = ids.map(id =>
 `<li${id === newestId ? ' class="conflict-new"' : ''}>${label(id)}${id === newestId ? ' <span class="conflict-badge">neu</span>' : ''}</li>`).join('');
 document.getElementById('conflict-options').innerHTML = options.map((o, i) => `
@@ -5661,7 +5664,7 @@ closeConflictDialog();
 applyAndCommit();
 saveToHistory();
 refreshAll();
-if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Entscheidung übernommen und protokolliert.');
+if (window.WandProjects && WandProjects._showToast) WandProjects._showToast(_zh('Deine Wahl gilt.', 'Entscheidung übernommen und protokolliert.'));
 if (WandConflicts.current(state).length) setTimeout(() => openConflictDialog(), 0);
 }
 (function initLayoutChecksUI() {
@@ -5700,7 +5703,7 @@ if (tol) tol.addEventListener('change', () => {
 const mm = parseFloat(String(tol.value).replace(',', '.'));
 const cm = mm / 10;
 if (!Number.isFinite(cm) || cm < WandChecks.MIN_TOLERANCE_CM || cm > WandChecks.MAX_TOLERANCE_CM) {
-if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Toleranz zwischen 0,1 und 50 mm angeben.');
+if (window.WandProjects && WandProjects._showToast) WandProjects._showToast(_zh('Möglich sind 0.1 bis 50 mm.', 'Toleranz zwischen 0,1 und 50 mm angeben.'));
 tol.value = String(Math.round(WandChecks.getToleranceCm(state) * 100) / 10);   // restore stored value
 return;
 }
@@ -5834,15 +5837,15 @@ return { cm, by: [{ f, why: 'rule', rules: _slopeRules([f.id], line.filter(id =>
 }
 function _noRoom(sides) {
 const by = sides.flatMap(([own, go]) => go.by.map(b => ({ ...b, own }))), C = q => WandChecks.called(q), slope = by.find(b => b.why === 'slope' && !b.out), edge = by.some(b => b.why === 'edge'), worse = by.find(b => b.out), out = slope || edge || worse;
-const more = [], uniq = list => [...new Set(list)], put = (list, head) => { const n = list.length; if (n) more.push(`${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${head}${n > 2 ? ', ' : ': '}${_rulesInWords(list)}.`); };
+const more = [], uniq = list => [...new Set(list)], put = (list, head) => { const n = list.length; if (n) more.push(`${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} ${head}${_rulesEnd(list)}`); };
 for (const [own] of sides) {
 const mine = by.filter(b => b.own === own && b.rules.length), far = mine.filter(b => b.why === 'slope' || b.why === 'edge');
 if (far.length && far.length === mine.length) put(uniq(far.flatMap(b => b.rules)), `${C(own)} und ${C(far[0].f)} zusammen`); else put(uniq(mine.flatMap(b => b.rules)), `${C(own)} hier`);
 }
-for (const [why, one, many] of [['line', 'ist an der Sicherheitslinie fixiert und bleibt', 'sind an der Sicherheitslinie fixiert und bleiben'], ['hung', 'hängt schon und bleibt', 'hängen schon und bleiben'], ['ledge', 'steht auf der Leiste und bleibt', 'stehen auf der Leiste und bleiben']]) { const ids = uniq(by.filter(b => b.why === why).map(b => b.f.id)); if (ids.length) more.push(`${_named(ids)} ${ids.length === 1 ? one : many} dort.`); }
+for (const [why, one, many] of [['line', _zh('hält den Abstand zur Treppe und bleibt', 'ist an der Sicherheitslinie fixiert und bleibt'), _zh('halten den Abstand zur Treppe und bleiben', 'sind an der Sicherheitslinie fixiert und bleiben')], ['hung', 'hängt schon und bleibt', 'hängen schon und bleiben'], ['ledge', _zh('steht auf der Bilderleiste und bleibt', 'steht auf der Leiste und bleibt'), _zh('stehen auf der Bilderleiste und bleiben', 'stehen auf der Leiste und bleiben')]]) { const ids = uniq(by.filter(b => b.why === why).map(b => b.f.id)); if (ids.length) more.push(`${_named(ids)} ${ids.length === 1 ? one : many} dort.`); }
 const fast = uniq(by.filter(b => b.why === 'locked' && (!out || b.rules.length)).map(b => b.f.id));
 if (fast.length) more.push(`${_named(fast)} ${fast.length === 1 ? 'ist' : 'sind'} gesperrt.`);
-return { rules: uniq(by.flatMap(b => b.rules)), text: `${slope ? `, sonst ragt ${WandChecks.called(slope.f)} über die Schräge` : edge ? ', sonst hängt ein Bild nicht mehr ganz an der Wand' : worse ? `, sonst ragt ${WandChecks.called(worse.f)} noch weiter über die Schräge` : ''}.${more.map(q => ` ${q}`).join('')}` };
+return { rules: uniq(by.flatMap(b => b.rules)), text: `${slope ? `, sonst ragt ${WandChecks.called(slope.f)} über die Schräge` : edge ? _zh(', sonst ragt ein Bild über den Rand der Wand', ', sonst hängt ein Bild nicht mehr ganz an der Wand') : worse ? `, sonst ragt ${WandChecks.called(worse.f)} noch weiter über die Schräge` : ''}.${more.map(q => ` ${q}`).join('')}` };
 }
 function _gapPlan(M, N, sg, axis, by, oldVal, room) {
 const s = Math.sign(by), need = Math.abs(by), sticks = t => !!window.WandShape && WandShape.over({ ...M, [axis]: M[axis] + t * sg }).cm > 0, FAR = state.wall.width + state.wall.height;
@@ -5900,7 +5903,7 @@ const { hung } = WandMounting.get(state), gone = f => { const p = was.get(f.id);
 const off = !window.WandLedge ? [] : F.filter(f => WandLedge.under({ ...f, ...was.get(f.id) }) && !WandLedge.under(f)).map(f => f.id);
 const rail = window.WandRail && WandRail.isRail(state) ? WandRail.get(state).railYCm : -Infinity, high = F.filter(f => f.y < rail - 0.05 && was.get(f.id).y >= rail - 0.05).map(f => f.id);
 return [up.length && `${_named(up)} ${up.length === 1 ? 'hängt schon und ist' : 'hängen schon und sind'} im Plan jetzt an einer anderen Stelle.`,
-off.length && `${_named(off)} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der Leiste.`,
+off.length && `${_named(off)} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der ${_zh('Bilderleiste', 'Leiste')}.`,
 high.length && `${_named(high)} ${high.length === 1 ? 'reicht' : 'reichen'} jetzt über die Schiene.`].filter(Boolean).join(' ');
 }
 function commitInlineGapEdit(leaving) {
@@ -5915,7 +5918,7 @@ if (!fA || !fB) { closeInlineEdit(); return; }
 const fastA = isFrameFast(fA), fastB = isFrameFast(fB);
 if (fastA && fastB) {
 closeInlineEdit();
-showRuleToast(`„${fA.name}“ und „${fB.name}“ sind gesperrt. Entsperre eines davon, dann lässt sich der Abstand ändern.`);
+showRuleToast(`„${fA.name}“ und „${fB.name}“ sind gesperrt. ${_zh('Entsperr eines davon.', 'Entsperre eines davon, dann lässt sich der Abstand ändern.')}`);
 return;
 }
 const axis = dir === 'h' ? 'x' : 'y', side = dir === 'h' ? 'width' : 'height', apartNow = () => Math.round((fB[axis] - fA[axis] - fA[side]) * 1e6) / 1e6 + 0, oldVal = apartNow();      // reckoned from where they hang: a centred A4 has half millimetres
@@ -5923,7 +5926,7 @@ const gapType = dir === 'h' ? 'GAP_H' : 'GAP_V', existing = state.constraints.fi
 const fixedBy = id => _rulesNow([id]).rules.filter(c => c !== existing && WandRules.axis(c, CT) === axis);
 const kept = c => WandSolver.getSolverId(state) === 'kiwi' || !_isKiwiOnlyRule(c) || _met(c, _then.at);      // the older reckoning knows those only while they are met
 const chain = _tieBetween(fA.id, fB.id, fixedBy(fA.id).filter(c => _RIGID.includes(c.type)));
-const holds = rules => { const n = rules.length; closeInlineEdit(); sayHeld({ rules, text: `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} diesen Abstand${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}. Abstand: ${WandUnits.formatLength(oldVal)}` }); };
+const holds = rules => { const n = rules.length; closeInlineEdit(); sayHeld({ rules, text: `${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} diesen Abstand${_rulesEnd(rules)} Abstand: ${WandUnits.formatLength(oldVal)}` }); };
 if (chain.length) { holds(chain); return; }
 const no = (text, rules = []) => {
 sayHeld({ rules, text });
@@ -5943,7 +5946,7 @@ if (Math.abs(by - go.end) > 0.2) {
 const n = bent ? bent.rules.length : 0, { text, rules } = _noRoom(bent ? [[fB, { by: bent.stops }]] : [...go.sides].sort((p, q) => (q[0] === fB) - (p[0] === fB)));
 refuse = () => (block ? no(`${WandChecks.called(block.label)} ist im Weg. ${Math.abs(fits - oldVal) < 0.05 ? `Abstand: ${WandUnits.formatLength(oldVal)}` : `Möglich sind ${WandUnits.formatLength(fits)}.`}`)
 : !bent ? no(`${most}${text}`, rules) : n && !bent.stops.length ? holds(bent.rules)
-: no(`${most}${text}${n ? ` ${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} die Bilder zusammen${n > 2 ? ', ' : ': '}${_rulesInWords(bent.rules)}.` : ''}`, bent.rules));
+: no(`${most}${text}${n ? ` ${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} die Bilder zusammen${_rulesEnd(bent.rules)}` : ''}`, bent.rules));
 if (!WandZones.list(state).length || Math.abs(fits - oldVal) < 0.05) return refuse();
 }
 newVal = fits;                                         // the figure named above is rounded: typed as it stands there it is taken
@@ -5999,7 +6002,7 @@ const { onto, shoved, out, above, line } = bad || {}, stop = lies || near, zone 
 if (bad && (!zone || onto.length || shoved.length || line.length)) {
 const far = [...shoved.map(f => f.id), ...out, ...above, ...line], tie = c => c.enabled !== false && c !== existing && WandRules.axis(c, CT) === axis && WandRules.referencesAny(c, far) && (c.priority <= 2 || _met(c, back.at));
 const rules = [...new Set([existing, ...(far.length ? state.constraints.filter(tie) : sentBy.filter(c => c !== existing))].filter(Boolean))], n = rules.length;
-sayHeld({ rules, text: `Das geht hier nicht: ${out.length ? `${_named(out)} ${out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : above.length ? `${_named(above)} ${above.length === 1 ? 'käme' : 'kämen'} über die Schräge.` : onto.length ? _ontoText(onto) : line.length ? _fixedText(line) : `${_named(shoved.map(f => f.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${n ? ` ${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} die Bilder zusammen${n > 2 ? ', ' : ': '}${_rulesInWords(rules)}.` : ''}` });
+sayHeld({ rules, text: `${_notHere()} ${out.length ? `${_named(out)} ${out.length === 1 ? 'käme' : 'kämen'} über den Rand der Wand.` : above.length ? `${_named(above)} ${above.length === 1 ? 'käme' : 'kämen'} über die Schräge.` : onto.length ? _ontoText(onto) : line.length ? _fixedText(line) : `${_named(shoved.map(f => f.id))} ${shoved.length === 1 ? 'ist gesperrt und müsste' : 'sind gesperrt und müssten'} sich verschieben.`}${n ? ` ${n === 1 ? 'Eine Regel hält' : `${n} Regeln halten`} die Bilder zusammen${_rulesEnd(rules)}` : ''}` });
 return;
 }
 const held = !bad && said && said.held && !(bent && lies) ? said.by : null;      // not who was fetched back: that is undone; nor what a window that stopped one of them did to the others by the rule
@@ -6013,7 +6016,7 @@ saveToHistory();
 closeInlineEdit();
 refreshAll();
 const p = back.at.get(N.id), gone = N[axis] - p[axis], aside = Math.abs(gone) > 0.05 && `${WandChecks.called(N)} ist dafür nach ${dir === 'h' ? (gone < 0 ? 'links' : 'rechts') : gone < 0 ? 'oben' : 'unten'} gerückt.`;
-const under = go.m * by < 0 && !WandShape.over(M).cm && `${WandChecks.called(M)} hängt jetzt unter der Schräge.`;      // it went the other way than for the distance
+const under = go.m * by < 0 && !WandShape.over(M).cm && `${WandChecks.called(M)} ${_zh('ist', 'hängt')} jetzt unter der Schräge.`;      // it went the other way than for the distance
 const now = _touchingPairs().find(p => p.ids.includes(movedId) && !(p.ids.includes(frameAId) && p.ids.includes(frameBId)));
 const gap = `Abstand: ${WandUnits.formatLength(apartNow())}`;
 const text = !now ? (over ? `${gap}. ${over}` : gap)
@@ -6085,7 +6088,7 @@ document.getElementById('toggle-drills').onchange      = (e) => { state.showDril
 document.getElementById('toggle-dims').onchange        = (e) => { state.showDimensions = e.target.checked; render(); };
 document.getElementById('toggle-images').onchange      = (e) => { state.showImages = e.target.checked; render(); };
 document.getElementById('btn-clear').onclick = () => {
-if (window.WandHome && WandHome.on()) { if (!state.frames.length && !state.guides.length) return; _clearAll(); WandImagePool.showUndoToast('Die Wand ist leer.', () => undo(), 7000); return; }
+if (window.WandHome && WandHome.on()) { if (!state.frames.length && !state.guides.length) return; _clearAll(); WandImagePool.showUndoToast('Diese Wand ist ohne Bilder.', () => undo(), 7000); return; }
 WandDialogs.confirm('Alle Bilder, Regeln und Hilfslinien dieser Wand löschen?\n\nMit „Rückgängig“ kommen sie zurück.', { ok: 'Alles löschen', danger: true }, _clearAll);
 };
 function _clearAll() {
@@ -6157,15 +6160,15 @@ return !state.frames.length && !WandZones.list(state).length && !(state.guides |
 }
 function loadExample() {
 if (window.WandWalls && WandWalls.list(state).length > 1) {
-if (window.WandProjects && WandProjects._showToast) WandProjects._showToast('Das Beispiel ersetzt Rahmentypen und Bilder. In einem Projekt mit mehreren Wänden lässt es sich nicht laden — lege dafür ein neues Projekt an.');
+if (window.WandProjects && WandProjects._showToast) WandProjects._showToast(_zh('Das Beispiel geht nur in einem Projekt mit einer Wand.', 'Das Beispiel ersetzt Rahmentypen und Bilder. In einem Projekt mit mehreren Wänden lässt es sich nicht laden. Lege dafür ein neues Projekt an.'));
 return;
 }
 if ((state.variants || []).length > 1) {
-WandProjects._showToast(WandWords.say('Das Beispiel würde die Wand für alle Varianten ersetzen. Lege dafür ein neues Projekt an.'));
+WandProjects._showToast(_zh('Das Beispiel geht nur in einem Projekt mit einer Idee.', 'Das Beispiel würde die Wand für alle Varianten ersetzen. Lege dafür ein neues Projekt an.'));
 return;
 }
 if (window.WandHome && WandHome.on() && !_wallUntouched()) {
-WandDialogs.confirm('Das Beispiel ersetzt, was an dieser Wand ist: Bilder, Möbel, Masse und alles, was im Raum eingebaut ist. Danach wird dein Plan so gespeichert.\n\nDirekt danach bringt „Rückgängig“ alles zurück, später vielleicht nicht mehr.',
+WandDialogs.confirm('Es ersetzt alles an dieser Wand: Bilder, Möbel, Masse und was eingebaut ist.\n\n„Rückgängig“ holt es zurück, aber nur gleich danach.',
 { title: 'Beispiel laden?', ok: 'Beispiel laden', danger: true, calm: true },
 () => { _loadExample(); WandImagePool.showUndoToast('Das Beispiel ist jetzt an der Wand.', () => undo(), 7000); });
 return;
@@ -6215,8 +6218,7 @@ const constraints = state.constraints
 .filter(c => WandRules.frameIds(c).every(id => selIds.has(id)))
 .map(c => JSON.parse(JSON.stringify(c)));
 _clipboard = { frames, constraints, order: drawOrder().filter(f => selIds.has(f.id)).map(f => f.id) };      // order: what lies on top
-showRuleToast(`${frames.length} ${frames.length === 1 ? 'Bild' : 'Bilder'} kopiert` +
-(constraints.length > 0 ? ` (+ ${constraints.length} Regeln)` : ''));
+showRuleToast(`${frames.length} ${frames.length === 1 ? 'Bild' : 'Bilder'} kopiert${_zh('.', constraints.length > 0 ? ` (+ ${constraints.length} Regeln)` : '')}`);
 }
 function pasteFrames() {
 if (!_clipboard || _clipboard.frames.length === 0) return;
@@ -6287,8 +6289,7 @@ saveToHistory();
 render(); updateFrameList(); updateFrameEditor(); updateConstraintList();
 updateDrillTable(); updateViolations(); renderSelectionActionBar();
 const cCount = _clipboard.constraints.length;
-showRuleToast(`${newFrames.length} ${newFrames.length === 1 ? 'Bild' : 'Bilder'} eingefügt` +
-(cCount > 0 ? ` (+ ${cCount} Regeln)` : ''));
+showRuleToast(`${newFrames.length} ${newFrames.length === 1 ? 'Bild' : 'Bilder'} eingefügt${_zh('.', cCount > 0 ? ` (+ ${cCount} Regeln)` : '')}`);
 }
 function init() {
 if (window.WandImagePool) WandImagePool.init();

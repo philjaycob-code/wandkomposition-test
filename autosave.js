@@ -185,11 +185,11 @@ cancel: 'Später', buttons: [{ id: 'keep', label: 'Wieder speichern', kind: 'pri
 }),
 version: () => (WandPlan.isFree() ? {
 title: 'Aus einer neueren Version der App',
-text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Trotzdem speichern“ entfernt, was diese Version noch nicht kennt.',
+text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Trotzdem speichern“ löscht, was diese Version noch nicht kennt.',
 cancel: 'Später', buttons: [{ id: 'keep', label: 'Trotzdem speichern', kind: 'danger' }],
 } : {
 title: 'Aus einer neueren Version der App',
-text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Als Kopie speichern“ lässt das Projekt, wie es ist. „Trotzdem speichern“ entfernt, was diese Version noch nicht kennt.',
+text: 'Dieses Projekt wurde mit einer neueren Version der App gespeichert. Damit nichts davon verloren geht, speichert dieses Fenster nicht von selbst.\n\n„Als Kopie speichern“ lässt das Projekt, wie es ist. „Trotzdem speichern“ löscht, was diese Version noch nicht kennt.',
 cancel: 'Später', buttons: [{ id: 'copy', label: 'Als Kopie speichern', kind: 'primary' }, { id: 'keep', label: 'Trotzdem speichern', kind: 'danger' }],
 }),
 full: () => (WandPlan.isFree() ? {

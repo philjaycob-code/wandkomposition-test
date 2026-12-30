@@ -122,7 +122,7 @@ einbau: [
 ['Podest', 'landing', 'einbau/podest', { when: hasPart('landing') }],
 ['Handlauf', 'handrail', 'einbau/regel', { when: hasPart('rule') }],
 ['Zoom', 'focus', focus, { on: focused, when: () => !!WandFocus.thing() || WandFocus.on }],
-['Löschen', 'trash', () => { const z = WandRoomPage.thing(); if (z) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); } else if (WandRoomPage.railOn()) WandRoomPage.dropRail(); else WandRoomPage.dropStairs(); }, { bad: true }],
+['Löschen', 'trash', () => { const z = WandRoomPage.thing(); if (z) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist gelöscht.`, () => undo(), 7000); } else if (WandRoomPage.railOn()) WandRoomPage.dropRail(); else WandRoomPage.dropStairs(); }, { bad: true }],
 ],
 wand: [
 ...(B.handy() ? [['Aussehen', 'aussehen', 'wand/farbe']] : [['Farbe', 'roller', () => WandFloorPage.show(false)], ['Boden', 'grid', () => WandFloorPage.show(true)]]), ['Linien', 'align-middle', 'wand/linien'],
@@ -134,7 +134,7 @@ wand: [
 ],
 plus: [
 ['Bilder', 'photo', null, home('tool:pictures')], ['Rahmen', 'frame-add', null, home('tool:frames')], ['Möbel', 'furniture', null, home('tool:furniture')], ['Einbauen', 'door', 'plus/einbauen'],
-['Vorlagen', 'template', null, home('tool:templates')], ['Poster', 'poster', null, home('tool:poster')], ['Leinwand', 'leinwand', 'plus/leinwand'], ['Museum', 'museum', 'plus/museum'],
+['Vorlagen', 'template', null, home('tool:templates')], ['Poster', 'poster', null, home('tool:poster')], ['Leinwand', 'leinwand', 'plus/leinwand'], ['Museum', 'museum', 'plus/museum', { word: () => 'Beispiele', attrs: 'title="Beispielbilder"' }],
 ],
 messen: [
 ['Grösse', 'ruler', 'messen/groesse', room('masse')], ['Einbauen', 'door', 'messen/einbauen', room('ein')], ['Decke', 'ceiling', 'messen/decke', room('decke')], ['Wände', 'walls', 'messen/waende', room('wand')],
@@ -149,8 +149,8 @@ haengen: [
 const groupName = () => { const g = getGroupMatchingSelection(); return g && !/^Gruppe \d+$/.test(g.name) ? g.name : ''; };
 const wallName = () => `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`;
 function holes() {
-const f = state.frames, known = !WandRail.isRail(state) && f.every(q => ['measured', 'standing', 'glued'].includes(WandHardware.frameStatus(q))), n = known ? f.reduce((k, q) => k + (WandHardware.frameStatus(q) === 'measured' ? getFrameDrillMounts(q).length : 0), 0) : 0;
-return n ? (n === 1 ? '1 Loch' : `${n} Löcher`) : !f.length ? 'Hängen' : f.length === 1 ? '1 Bild' : `${f.length} Bilder`;
+const all = state.frames, f = all.filter(q => !WandExport.hangs(q, state)), known = !WandRail.isRail(state) && f.every(q => ['measured', 'standing', 'glued'].includes(WandHardware.frameStatus(q))), n = known ? f.reduce((k, q) => k + (WandHardware.frameStatus(q) === 'measured' ? getFrameDrillMounts(q).length : 0), 0) : 0;
+return n ? (n === 1 ? '1 Loch' : `${n} Löcher`) : !all.length ? 'Hängen' : all.length === 1 ? '1 Bild' : `${all.length} Bilder`;
 }
 const ofPlace = () => !!own && B.handy() && !(window.WandFirst && WandFirst.on) && !own.shown && !B.deeper() && ['wand', 'messen', 'haengen'].includes(own.thing);
 const TITLE = { mehrere: () => groupName() || `${state.selectedFrameIds.size} Bilder`, moebel: () => (zone() || {}).label || 'Möbel', einbau: () => (WandRoomPage.thing() || {}).label || (WandRoomPage.railOn() ? 'Schiene' : 'Treppe'), wand: () => (B.handy() ? wallName() : 'Diese Wand'), messen: () => (B.handy() ? wallName() : 'Diese Wand'), plus: () => (B.handy() ? 'Was kommt dazu?' : 'Neu an die Wand'), ort: () => (B.handy() ? state.project && state.project.currentProjectName : $('#project-name-display')?.textContent) || 'Projekt', haengen: () => { if (B.handy()) return holes(); const n = !WandRail.isRail(state) && state.frames.length ? WandSafety.check(state).holes : 0; return !n ? 'Hängen' : n === 1 ? '1 Loch' : `${n} Löcher`; } };
@@ -210,7 +210,7 @@ if (b.disabled) head.querySelector('.bl-next:not(:disabled)')?.focus({ preventSc
 const word = (thing, target) => { const t = B.TILES[thing].find(q => q[2] === target); return t ? (t[3] && t[3].word ? t[3].word() : t[0]) : ''; };
 const PART = { mass: 'groesse', lage: 'lage', form: 'form', farbe: 'farbe', lane: 'leitung', name: 'name', way: 'richtung', landing: 'podest', rule: 'regel' };
 function called() {
-if (parts()) return ['Nutzung messen', ''];
+if (parts()) return [WandHome._settings === 'insight' ? 'Nutzung messen' : 'Alle Einstellungen', ''];
 if (B.handy() && WandRoomPage.live() && WandRoomPage.picked()) return [WandRoomPage.own ? 'Eigene Farbe' : TITLE.einbau(), ''];      // as with a picture: the word of the page is lit in the row below
 if (B.handy() && things() === 'moebel') return [WandDinge.own ? 'Eigene Farbe' : TITLE.moebel(), ''];
 if (WandRoomPage.live()) {

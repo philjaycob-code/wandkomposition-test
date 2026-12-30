@@ -28,10 +28,10 @@ return WandHoles._onWall(out, f, s, width);
 WandHoles.slope = function (item, s) {
 s = WandMounting.asMeasured(s);
 const m = window.WandShape ? WandShape.misfit(item, s.wall) : null, ledge = !!(window.WandLedge && WandLedge.is(item));
-return m ? { level: 'danger', reason: 'slope', zoneId: null, text: WandShape.misfitText(m, ledge ? 'Die Leiste' : 'Das Bild', ledge) } : null;
+return m ? { level: 'danger', reason: 'slope', zoneId: null, text: WandShape.misfitText(m, ledge ? 'Die Bilderleiste' : 'Das Bild', ledge) } : null;
 };
 WandHoles.outside = function (item, s, width = WandMounting.asMeasured(s).wall.width) {
-const [h] = WandChecks.outside([item], { ...s.wall, width }, ['slope']), who = window.WandLedge && WandLedge.is(item) ? 'Die Leiste' : 'Das Bild';
+const [h] = WandChecks.outside([item], { ...s.wall, width }, ['slope']), who = window.WandLedge && WandLedge.is(item) ? 'Die Bilderleiste' : 'Das Bild';
 return h ? { level: h.whole ? 'danger' : 'warn', reason: h.whole ? 'off-wall' : 'outside', zoneId: null, ...(h.measured ? { measured: h.measured, ...(h.also ? { also: true } : {}) } : {}), text: WandChecks.outsideText([{ ...h, measured: undefined }], WandUnits.screenLength, () => who) } : null;
 };
 WandHoles._onWall = function (out, item, s, width) {
@@ -53,5 +53,5 @@ return WandHoles._onWall({ open: points.length ? null : 'screws', none: null, ho
 };
 WandHoles.noWall = findings => findings.some(h => h.reason === 'slope' || h.reason === 'off-wall');
 WandHoles.blocked = hole => hole.findings.some(h => h.level === 'danger');
-WandHoles.NOTHING_KNOWN = 'Keine bekannte Leitungszone. Mit dem Ortungsgerät prüfen.';      // never "safe"
+WandHoles.NOTHING_KNOWN = 'Keine bekannte Leitungszone. Prüf mit einem Ortungsgerät.';      // never "safe"
 WandHoles.NOT_CHECKED = 'Noch nicht geprüft.';

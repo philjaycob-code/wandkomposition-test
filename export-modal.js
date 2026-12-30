@@ -6,11 +6,11 @@ WandExport._saved = [];                                   // files of the runnin
 WandExport._showSaved = function (names) {
 const p = document.getElementById('export-saved'), go = document.getElementById('btn-export-go'), done = names.length > 0;
 p.hidden = !done;
-p.textContent = !done ? '' : names.length === 1 ? `„${names[0]}“ ist gespeichert. Du findest die Datei bei deinen Downloads.` : `${names.length} Dateien sind gespeichert: ${names.join(', ')}. Du findest sie bei deinen Downloads.`;
+p.textContent = !done ? '' : names.length === 1 ? WandExport.fillIn() ? `„${names[0]}“ ist fertig.` : `„${names[0]}“ ist gespeichert. Du findest die Datei bei deinen Downloads.` : WandExport.fillIn() ? `${names.length} Dateien sind fertig: ${names.join(', ')}.` : `${names.length} Dateien sind gespeichert: ${names.join(', ')}. Du findest sie bei deinen Downloads.`;
 document.getElementById('btn-export-close2').hidden = done;
 document.getElementById('btn-export-done').hidden = !done;
 go.className = `btn ${done ? 'btn-secondary' : 'btn-primary'}`;
-go.textContent = done ? 'Nochmals exportieren' : 'Exportieren';
+go.textContent = done ? WandExport.say('Nochmals laden', 'Nochmals exportieren') : WandExport.say('PDF laden', 'Exportieren');
 };
 WandExport._downloadBlob = function(blob, filename) {
 const url  = URL.createObjectURL(blob);
@@ -50,7 +50,7 @@ warnEl.innerHTML = `
     ${result.nothing ? '' : `<div class="export-preflight-header" data-testid="export-preflight-summary">${escape(result.summary)}</div>`}
     <ul class="export-preflight-list" data-testid="export-preflight-list">${items}</ul>
     ${result.hasCritical && !result.nothing
-? '<div class="export-preflight-blocker" data-testid="export-preflight-blocker">Export blockiert — bitte zuerst kritische Punkte beheben.</div>'
+? '<div class="export-preflight-blocker" data-testid="export-preflight-blocker">' + WandExport.say('So geht es noch nicht. Fang mit dem obersten Punkt an.', 'Export blockiert — bitte zuerst kritische Punkte beheben.') + '</div>'
 : ''}
   `;
 warnEl.style.display = 'block';
@@ -62,7 +62,7 @@ result.hasWarning  ? 'export-warning-warning'  :
 if (btn) {
 btn.disabled = !!result.hasCritical;
 btn.title = result.nothing ? result.nothing : result.hasCritical
-? 'Export ist wegen kritischer Probleme deaktiviert.'
+? WandExport.say('Lös zuerst, was oben steht.', 'Export ist wegen kritischer Probleme deaktiviert.')
 : '';
 }
 return !!result.hasCritical;
@@ -203,7 +203,7 @@ return null;
 WandExport.onlyCords = function (s, workflow) {
 const own = WandExport.sheetWall(s, workflow), picked = own.allFrames && s.selectedFrameIds ? own.allFrames.filter(f => s.selectedFrameIds.has(f.id)) : [];
 if (!picked.length || picked.some(f => own.frames.includes(f))) return '';
-return picked.length === 1 ? 'Das ausgewählte Bild hängt an der Galerieschiene und braucht kein Loch.' : 'Die ausgewählten Bilder hängen an der Galerieschiene und brauchen kein Loch.';
+return picked.length === 1 ? WandExport.say('Das gewählte Bild gehört an die Schiene und braucht kein Loch.', 'Das ausgewählte Bild hängt an der Galerieschiene und braucht kein Loch.') : WandExport.say('Die gewählten Bilder gehören an die Schiene und brauchen kein Loch.', 'Die ausgewählten Bilder hängen an der Galerieschiene und brauchen kein Loch.');
 };
 WandExport._preflightOf = function (model, workflow, formatId, customRollWidthMm) {
 return WandExport.runPreflight(model, { workflow, formatId, customRollWidthMm });
@@ -224,7 +224,7 @@ if (box.hidden) return;
 const go = WandExport.roomSheets(workflow, room.walls), letters = (go.walls.length ? go.walls : room.walls).map(w => w.letter), me = WandRoom.letter(state, state.activeWallId), shown = WandExport._previewWall(workflow);
 document.getElementById('export-scope-one').textContent = `Diese Wand (${me})`;
 document.getElementById('export-scope-all').textContent = `Alle Wände im Raum (${letters.join(', ') || 'keine mit Bildern'})`;
-const cords = () => { const on = WandExport.roomWalls(window.state, 'rail').walls.map(w => w.letter); return on.length && on.length < letters.length ? `Der Plan für die Galerieschiene ist nur für Wand ${on.join(', ')}.` : ''; };
+const cords = () => { const on = WandExport.roomWalls(window.state, 'rail').walls.map(w => w.letter); return on.length && on.length < letters.length ? WandExport.say(`Der Plan für die Schiene ist nur für Wand ${on.join(', ')}.`, `Der Plan für die Galerieschiene ist nur für Wand ${on.join(', ')}.`) : ''; };
 const files = workflow === 'printshop';
 document.getElementById('export-scope-note').textContent = !all || (room.walls.length && !go.walls.length) ? '' : [files ? `${letters.length === 1 ? 'Eine Datei.' : `${letters.length} Dateien, eine pro Wand. Der Browser fragt vielleicht, ob er mehrere Dateien laden darf.`} Die Angaben unten gelten für Wand ${shown ? shown.letter : me}.`
 : ['plan', 'cards', 'noprintpdf'].includes(workflow) ? 'Eine Datei: vorne der ganze Raum, danach Wand für Wand.' : 'Wand für Wand, nacheinander.', both ? cords() : '', WandExport.skippedText([...room.skipped, ...go.left])].filter(Boolean).join(' ');
@@ -362,18 +362,18 @@ return;
 }
 }
 if (WandExport.fillIn() && !['csv', 'railcsv'].includes(workflow)) {
-const ok = WandWays.overlapOk(['noprint', 'rail'].includes(workflow) ? 'Trotzdem öffnen' : 'Trotzdem drucken', workflow);
+const ok = WandWays.overlapOk(['noprint', 'rail'].includes(workflow) ? 'Trotzdem öffnen' : 'Trotzdem laden', workflow);
 if (ok !== true && !(await ok)) return;
 }
 WandExport._showSaved([]); WandExport._saved = [];
 btnExport.disabled = true;
-btnExport.textContent = 'Wird erstellt…';
+btnExport.textContent = WandExport.say('Wird erstellt …', 'Wird erstellt…');
 const format = _WORKFLOW_FORMAT[workflow] || null;
 let trackedStart = false;
 try {
 if (workflow === 'rail') {
 document.getElementById('print-body').innerHTML = all ? WandExport.roomWalls(state, workflow).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandRail.sheetHtml(w.src, { units })}`).join('') : WandRail.sheetHtml(state, { units });
-if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Galerieschiene`);
+if (typeof _setPrintTitle === 'function') _setPrintTitle(WandExport.say('Plan für die Schiene', `${WandBrand.title} – Galerieschiene`));
 WandExport.closeExportModal(true);                                       // true: the sheet comes over it; in Zuhause it stays behind (home-export.js)
 document.getElementById('btn-print-go').hidden = false;
 document.getElementById('print-overlay').style.display = 'flex';
@@ -400,7 +400,7 @@ if (warnings.length) WandExport._warn(warnEl, warnings.join(' | '));
 const go = { installOrder, country: WandSafety.country(state) };
 const html = all ? WandExport.roomWalls(state, workflow).walls.map(w => `<h2 class="print-wall">${escHtml(WandExport.sides(w.model).foot)}</h2>${WandExport.renderNoPrintGuideHtml(w.model, go)}`).join('') : WandExport.renderNoPrintGuideHtml(model, go);
 document.getElementById('print-body').innerHTML = html;
-if (typeof _setPrintTitle === 'function') _setPrintTitle(`${WandBrand.title} – Bohrpositionen`);
+if (typeof _setPrintTitle === 'function') _setPrintTitle(WandExport.say('Masse zum Aufhängen', `${WandBrand.title} – Bohrpositionen`));
 WandExport.closeExportModal(true);
 document.getElementById('btn-print-go').hidden = true;      // made for working without a printer
 document.getElementById('print-overlay').style.display = 'flex';
@@ -449,7 +449,7 @@ WandExport._downloadPdf(bytes, filename);
 if (format) _trackEvent('export.completed', { format });
 }
 } catch (err) {
-failed = `Fehler: ${err.message}`;
+failed = !WandExport.fillIn() ? `Fehler: ${err.message}` : err.name === 'Error' && /^[A-ZÄÖÜ„][^]*\.$/.test(err.message) ? err.message : 'Das hat nicht geklappt. Versuch es nochmals.';      // our own errors are whole sentences
 console.error(err);
 if (trackedStart && format) _trackEvent('export.failed', { format, result: 'error' });
 } finally {

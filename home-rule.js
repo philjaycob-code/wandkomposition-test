@@ -7,7 +7,7 @@ const rule = id => state.constraints.find(c => c.id === id);
 const words = id => { const c = rule(id), t = c ? (/[\u2190-\u2193]/.test(c.userLabel || '') ? '' : c.userLabel) || _ruleInWords(c) : '';      // an old label of signs ("B6 down to B3") says less than the words
 return t.charAt(0).toUpperCase() + t.slice(1); };
 function does(o) {
-const list = o.consequences.map(k => { const miss = k.text.match(/ wird um (.+) verfehlt$/); return miss ? `Diese Regel ist dann um ${miss[1]} verfehlt` : k.name ? k.text.replace(`${k.name} hängt`, `${WandChecks.called(getFrame(k.frameId) || k.name)} rückt`) : k.text.replace(/\.$/, ''); });
+const list = o.consequences.map(k => { const miss = k.text.match(/ stimmt dann um (.+) nicht$/); return miss ? `Diese Regel stimmt dann um ${miss[1]} nicht` : k.name ? k.text.replace(' ist dann ', ' rückt ') : k.text.replace(/\.$/, ''); });
 const rest = list.length - 3;
 return list.length ? `${list.slice(0, 3).join('. ')}.${rest > 0 ? ` ${rest === 1 ? 'Ein weiteres Bild rückt' : `${rest} weitere Bilder rücken`} auch.` : ''}` : 'Alle Bilder bleiben, wo sie sind.';
 }

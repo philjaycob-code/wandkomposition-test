@@ -205,31 +205,31 @@ const mode = sc.inputMode || 'points';
 const _fl = (v) => v != null ? WandUnits.formatLength(v) : '–';
 const _fv = (v) => v != null ? WandUnits.formatValue(v) : '–';
 if (mode === 'points') {
-rhtml += `<span class="staircase-info-label">Treppenlänge:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
-rhtml += `<span class="staircase-info-label">Horizontaler Lauf:</span><span class="staircase-info-val">${_fl(sc.runCm)}</span>`;
-rhtml += `<span class="staircase-info-label">Höhenunterschied:</span><span class="staircase-info-val">${_fl(sc.riseCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Länge schräg', 'Treppenlänge')}:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Länge am Boden', 'Horizontaler Lauf')}:</span><span class="staircase-info-val">${_fl(sc.runCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Höhe', 'Höhenunterschied')}:</span><span class="staircase-info-val">${_fl(sc.riseCm)}</span>`;
 rhtml += `<span class="staircase-info-label">Steigung:</span><span class="staircase-info-val">${sc.risePercent?.toFixed(1) || '–'}%</span>`;
-rhtml += `<span class="staircase-info-label">Richtung:</span><span class="staircase-info-val">${sc.direction === 'ascending' ? 'Aufsteigend' : 'Absteigend'}</span>`;
+rhtml += `<span class="staircase-info-label">Richtung:</span><span class="staircase-info-val">${sc.direction === 'ascending' ? _zh('Nach rechts hinauf', 'Aufsteigend') : _zh('Nach rechts hinunter', 'Absteigend')}</span>`;
 } else if (mode === 'diagonal') {
-rhtml += `<span class="staircase-info-label">Horizontaler Lauf:</span><span class="staircase-info-val">${_fl(sc.runCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Länge am Boden', 'Horizontaler Lauf')}:</span><span class="staircase-info-val">${_fl(sc.runCm)}</span>`;
 rhtml += `<span class="staircase-info-label">Steigung:</span><span class="staircase-info-val">${sc.risePercent?.toFixed(1) || '–'}%</span>`;
-rhtml += `<span class="staircase-info-label">Endpunkt:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Ende', 'Endpunkt')}:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
 } else if (mode === 'runRise') {
-rhtml += `<span class="staircase-info-label">Treppenlänge:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Länge schräg', 'Treppenlänge')}:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
 rhtml += `<span class="staircase-info-label">Steigung:</span><span class="staircase-info-val">${sc.risePercent?.toFixed(1) || '–'}%</span>`;
-rhtml += `<span class="staircase-info-label">Endpunkt:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Ende', 'Endpunkt')}:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
 } else if (mode === 'percent') {
-rhtml += `<span class="staircase-info-label">Höhenunterschied:</span><span class="staircase-info-val">${_fl(sc.riseCm)}</span>`;
-rhtml += `<span class="staircase-info-label">Treppenlänge:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
-rhtml += `<span class="staircase-info-label">Endpunkt:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Höhe', 'Höhenunterschied')}:</span><span class="staircase-info-val">${_fl(sc.riseCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Länge schräg', 'Treppenlänge')}:</span><span class="staircase-info-val">${_fl(sc.diagonalLengthCm)}</span>`;
+rhtml += `<span class="staircase-info-label">${_zh('Ende', 'Endpunkt')}:</span><span class="staircase-info-val">${_fv(sc.endXcm)} / ${_fv(sc.endYcm)}</span>`;
 }
 if (sc.runCm < 0.1) {
-rhtml += `<span class="staircase-info-label" style="grid-column:1/-1;color:#ef4444;margin-top:4px">Start- und Endpunkt dürfen nicht senkrecht übereinander liegen.</span>`;
+rhtml += `<span class="staircase-info-label" style="grid-column:1/-1;color:#ef4444;margin-top:4px">${_zh('Anfang und Ende dürfen nicht genau übereinander liegen.', 'Start- und Endpunkt dürfen nicht senkrecht übereinander liegen.')}</span>`;
 }
 const ep = getStaircaseLineEndpoints();
 if (ep.x1 < -0.1 || ep.y1 < -0.1 || ep.x2 > state.wall.width + 0.1 || ep.y2 > state.wall.height + 0.1 ||
 ep.x1 > state.wall.width + 0.1 || ep.y1 > state.wall.height + 0.1 || ep.x2 < -0.1 || ep.y2 < -0.1) {
-rhtml += `<span class="staircase-info-label" style="grid-column:1/-1;color:#d97706;margin-top:2px">Die Treppenlinie liegt teilweise ausserhalb der Wand.</span>`;
+rhtml += `<span class="staircase-info-label" style="grid-column:1/-1;color:#d97706;margin-top:2px">${_zh('Die Treppe reicht über die Wand hinaus.', 'Die Treppenlinie liegt teilweise ausserhalb der Wand.')}</span>`;
 }
 readouts.innerHTML = rhtml;
 }

@@ -1,5 +1,5 @@
 window.WandStuds = {};
-WandStuds.STANDARD = [{ cm: 40.6, note: 'USA, 16 Zoll' }, { cm: 61, note: 'USA, 24 Zoll' }, { cm: 62.5, note: 'Schweiz, oft' }];
+WandStuds.STANDARD = [{ cm: 40.6, note: 'USA, 16 Zoll' }, { cm: 61, note: 'USA, 24 Zoll' }, { cm: 62.5, note: 'in der Schweiz' }];
 WandStuds.on = () => document.documentElement.dataset.app === 'home';
 WandStuds.MATERIALS = [['solid', 'Massiv'], ['drywall', 'Gipskarton'], ['unknown', 'Unklar']];
 WandStuds.materialWord = m => (m === 'solid' || m === 'drywall' ? WandStuds.MATERIALS.find(q => q[0] === m)[1] : null);
@@ -79,8 +79,8 @@ const rank = { good: 0, tight: 1, off: 2 };
 return q.xs.map(x => WandStuds.at(x, studs)).sort((a, b) => rank[b.level] - rank[a.level] || (b.stud && !b.stud.found) - (a.stud && !a.stud.found))[0];
 };
 WandStuds.WHAT = 'Massiv ist Beton oder Ziegel, auch verputzt.';
-WandStuds.KNOCK = 'Klopf an mehreren Stellen. Klingt es hohl und federt leicht, ist es wahrscheinlich Gipskarton. Klingt es dumpf und bleibt hart, ist es wahrscheinlich Beton oder Ziegel. Bist du unsicher, frag die Verwaltung oder eine Fachperson.';
-WandStuds.KNOCK_SHORT = 'Hohl ist wahrscheinlich Gipskarton, dumpf wahrscheinlich Beton oder Ziegel. Unsicher? Frag die Verwaltung oder eine Fachperson.';      // under the heading "Klopf an mehreren Stellen"
+WandStuds.KNOCK = 'Klopf an mehreren Stellen. Klingt es hohl und federt leicht, ist es wahrscheinlich Gipskarton. Klingt es dumpf und bleibt hart, ist es wahrscheinlich Beton oder Ziegel. Bist du unsicher, frag eine Fachperson.';
+WandStuds.KNOCK_SHORT = 'Hohl ist wahrscheinlich Gipskarton, dumpf wahrscheinlich Beton oder Ziegel. Unsicher? Frag eine Fachperson.';      // under the heading "Klopf an mehreren Stellen"
 WandStuds.due = (s = state) => WandStuds.on() && !(WandStuds.of(s) || {}).material;
 WandStuds.made = function (material, guess = false, wall = null) {
 if (!wall || wall === state.wall) { WandStuds.change(st => { st.material = material; st.guess = guess; }); return; }
@@ -94,11 +94,11 @@ return !q ? '' : st.material === 'unknown' ? 'Wand unklar' : st.guess ? `${q[1]}
 const _snMade = st => (st.material === 'drywall' ? (st.guess ? 'Nach der Klopfprobe wahrscheinlich Gipskarton.' : 'Die Wand ist aus Gipskarton.') : st.guess ? 'Nach der Klopfprobe wahrscheinlich Beton oder Ziegel.' : 'Die Wand ist massiv, aus Beton oder Ziegel.');
 WandStuds.sheetText = function (s = state) {
 const st = WandStuds.on() ? WandStuds.of(s) : null;
-return !st || !st.material ? '' : st.material === 'unknown' ? 'Woraus die Wand ist, ist noch unklar. Klär das, bevor du bohrst.' : _snMade(st);
+return !st || !st.material ? '' : st.material === 'unknown' ? 'Das Material der Wand ist unklar. Klär das, bevor du bohrst.' : _snMade(st);
 };
 WandStuds.advice = function (holes, kind, s = state) {
 const st = WandStuds.on() ? WandStuds.of(s) : null;
-if (!st || !st.material || st.material === 'unknown') return 'Woraus die Wand ist, ist noch unklar. Davon hängt ab, was hält.';
+if (!st || !st.material || st.material === 'unknown') return 'Das Material der Wand ist unklar. Davon hängt ab, was hält.';
 const short = `${st.guess ? 'Wahrscheinlich ' : ''}${st.material === 'drywall' ? 'Gipskarton' : 'Beton oder Ziegel'}.`;
 if (st.material === 'solid') return kind === 'screw' ? `${short} Nimm Dübel dafür und beachte das Gewicht auf der Packung.` : '';
 const said = [...new Set(holes.map(h => h.fixing).filter(Boolean).map(f => `${f.title}. ${f.text}`))];
@@ -107,10 +107,10 @@ return said.length ? said.join(' ') : `${short} Nimm Dübel dafür und beachte d
 WandStuds.fixing = function (r, st) {
 const len = _snLen;
 const where = r.d != null ? `${r.d === 0 ? 'Genau in der' : `${len(r.d)} neben der`} Mitte${r.stud && !r.stud.measured ? ', Breite angenommen' : ''}` : '';
-const board = { title: 'Nur Gipskarton', text: 'Dübel für Gipskarton nehmen, Gewicht auf der Packung beachten.' };
+const board = { title: 'Nur Gipskarton', text: 'Nimm Dübel für Gipskarton und beachte das Gewicht auf der Packung.' };
 if (r.level === 'off') return board;
-if (r.level === 'tight') return { title: 'Knapp am Rand des Ständers', text: `${where}. Sicherer: zur Mitte rücken oder Dübel für Gipskarton.` };
-if (!r.stud.found) return { title: 'Ständer nur berechnet', text: 'Vor dem Bohren dort nachsuchen.' };
+if (r.level === 'tight') return { title: 'Knapp am Rand des Ständers', text: `${where}. Sicherer: Rück zur Mitte oder nimm Dübel für Gipskarton.` };
+if (!r.stud.found) return { title: 'Ständer nur berechnet', text: 'Such dort nach, bevor du bohrst.' };
 if (st.kind === 'metal') return { title: 'Schraube im Metallständer', text: 'Leichtes Bild: Schnellbauschraube. Schweres Bild: Hohlraumdübel aus Metall.' };
 if (st.kind === 'wood') return { title: 'Holzschraube im Ständer', text: `Sitzt gut, ${where.charAt(0).toLowerCase()}${where.slice(1)}.` };
 return { title: 'Schraube im Ständer', text: `Sitzt gut. Holz oder Metall? Davon hängt die Schraube ab.` };
@@ -242,7 +242,7 @@ WandStuds.HELP = () => [
 ['Mit einem starken Magneten', 'Fahr langsam über die Wand. Er bleibt an den Schrauben hängen. Sie sitzen nicht immer in der Mitte.'],
 ['Darüber nochmals suchen', `Hält er auch ${_snIn() ? '12 Zoll' : '30 cm'} höher an derselben Stelle, ist es wohl ein Ständer.`],
 ['Holz oder Metall erkennen', 'Holz: Er hält nur an einzelnen Punkten. Metall: Er hält auf der ganzen Höhe.'],
-['Die Mitte prüfen', 'Stich mit einem dünnen Nagel dort ein, wo später das Bild hängt. Vorher auf Leitungen prüfen.'],
+['Die Mitte prüfen', 'Prüf erst auf Leitungen. Stich dann einen dünnen Nagel ein, wo ein Bild hinkommt.'],
 ['Den nächsten suchen', `Oft ${_snIn() ? '16 oder 24 Zoll' : '40, 60 oder 62.5 cm'} daneben. Miss immer von Mitte zu Mitte.`],
 ];
 WandStuds.cardsHtml = function () {
@@ -253,16 +253,16 @@ if (!studs.length || !nails.length) return '';
 let html = '';
 if (WandStuds._asking != null) html += `<form class="studs-card is-warn" id="studs-ask" novalidate><h3>Bei ${len(WandStuds._asking)} ist kein Ständer</h3><p>Such links und rechts davon. Wo ist der nächste?</p>
     <label class="studs-field"><input ${_snKind()} id="studs-next" placeholder="z. B. ${_snV(Math.round(WandStuds._asking + 3))}" aria-label="Mitte des nächsten Ständers in ${_snU()} von links"><span>${_snU()} von links</span></label>
-    <div class="studs-row"><button type="submit" class="btn btn-primary">Eintragen</button><button type="button" class="btn btn-secondary" data-studs="ask:none">Keinen gefunden</button></div></form>`;
+    <div class="studs-row"><button type="submit" class="btn btn-primary">Übernehmen</button><button type="button" class="btn btn-secondary" data-studs="ask:none">Keinen gefunden</button></div></form>`;
 const s = WandStuds._asking == null && WandStuds.suggest();
 if (s) {
 const dir = s.dx < 0 ? 'links' : 'rechts', far = len(Math.abs(s.dx));
-html += `<div class="studs-card is-warn"><h3>${s.now ? `${s.now} von ${s.total} Bildern ${s.now === 1 ? 'trifft' : 'treffen'} einen Ständer` : 'Kein Nagel trifft einen Ständer'}</h3><p>Rück alle Bilder ${far} nach ${dir}, dann passt es bei ${s.hits} von ${s.total}. ${s.ruled ? 'Was gesperrt ist oder von einer Regel gehalten wird, bleibt.' : state.frames.some(f => f.locked) ? 'Gesperrte Bilder bleiben, wo sie sind.' : 'Die Abstände bleiben gleich.'}</p>
+html += `<div class="studs-card is-warn"><h3>${s.now ? `${s.now} von ${s.total} Bildern ${s.now === 1 ? 'trifft' : 'treffen'} einen Ständer` : 'Kein Bild trifft einen Ständer'}</h3><p>Rück alle Bilder ${far} nach ${dir}, dann passt es bei ${s.hits} von ${s.total}. ${s.ruled ? 'Was gesperrt ist oder von einer Regel gehalten wird, bleibt.' : state.frames.some(f => f.locked) ? 'Gesperrte Bilder bleiben, wo sie sind.' : 'Die Abstände bleiben gleich.'}</p>
       <button type="button" class="btn btn-primary" data-studs="shift:${s.dx}">${far} nach ${dir} rücken</button></div>`;
 }
 const unsure = WandStuds._asking == null ? WandStuds.unsure() : [];
-if (unsure.length) html += `<div class="studs-card is-warn"><h3>Ist dort wirklich ein Ständer?</h3><p>Nur berechnet, von links gemessen. Such dort nach.</p>${unsure.map(t => `<div class="studs-check"><span>${len(t.c)}</span><button type="button" class="btn btn-secondary" data-studs="gone:${t.c}" aria-label="Bei ${len(t.c)} ist kein Ständer">Nicht da</button><button type="button" class="btn btn-secondary" data-studs="there:${t.c}" aria-label="Bei ${len(t.c)} ist ein Ständer">Gefunden</button></div>`).join('')}</div>`;
-html += `<div class="studs-card"><h3>Woran hängt was?</h3><ol class="studs-hold">${nails.map(q => { const fx = WandStuds.fixing(WandStuds.verdict(q, studs), st); return `<li><span class="studs-no">${q.no}</span><span><b>${fx.title}</b><small>${fx.text}</small></span></li>`; }).join('')}</ol></div>`;
+if (unsure.length) html += `<div class="studs-card is-warn"><h3>Ist dort wirklich ein Ständer?</h3><p>Nur berechnet, von links gezählt. Such vor jedem Loch nach.</p>${unsure.map(t => `<div class="studs-check"><span>${len(t.c)}</span><button type="button" class="btn btn-secondary" data-studs="gone:${t.c}" aria-label="Bei ${len(t.c)} ist kein Ständer">Nicht da</button><button type="button" class="btn btn-secondary" data-studs="there:${t.c}" aria-label="Bei ${len(t.c)} ist ein Ständer">Gefunden</button></div>`).join('')}</div>`;
+html += `<div class="studs-card"><h3>Was hält die Bilder?</h3><ol class="studs-hold">${nails.map(q => { const fx = WandStuds.fixing(WandStuds.verdict(q, studs), st); return `<li><span class="studs-no">${q.no}</span><span><b>${fx.title}</b><small>${fx.text}</small></span></li>`; }).join('')}</ol></div>`;
 return html;
 };
 const _snRead = el => { const v = WandUnits.getInputValue(el); return Number.isFinite(v) ? v : null; };

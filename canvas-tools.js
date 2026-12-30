@@ -102,7 +102,7 @@ const panActive = state.ui.canvasTool === 'pan' ? ' active' : '';
 el.innerHTML =
 `<div class="fc-tool-toggle">` +
 `<button id="tool-select" class="fc-tool-btn${selActive}" onclick="setCanvasTool('select')" title="Auswählen (V)">${_toolIcons.pointer}</button>` +
-`<button id="tool-pan" class="fc-tool-btn${panActive}" onclick="setCanvasTool('pan')" title="Canvas bewegen (H)">${_toolIcons.hand}</button>` +
+`<button id="tool-pan" class="fc-tool-btn${panActive}" onclick="setCanvasTool('pan')" title="${_zh('Ansicht verschieben', 'Canvas bewegen')} (H)">${_toolIcons.hand}</button>` +
 `</div>`;
 }
 const _SPACE_OWN_CONTROL = 'button, a[href], summary, [role="button"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="menuitem"]';
@@ -275,11 +275,11 @@ const ssEnabled    = state.ui.snapEnabled && state.ui.smartSpacingEnabled;
 const ssActive     = ssEnabled ? ' active' : '';
 const ssDisabled   = !state.ui.snapEnabled ? ' disabled' : '';
 const ssTitle      = state.ui.snapEnabled
-? 'Smart-Abstände'
-: 'Aktiviere Einrasten, um Smart-Abstände zu nutzen';
+? _zh('Gleiche Abstände zeigen', 'Smart-Abstände')
+: _zh('Geht nur mit „Einrasten“.', 'Aktiviere Einrasten, um Smart-Abstände zu nutzen');
 el.innerHTML =
-`<button class="fc-helper-btn${gridActive}" onclick="toggleCanvasGrid()" title="Raster anzeigen">${_helperIcons.grid}</button>` +
-`<button class="fc-helper-btn${snapActive}" onclick="toggleSnapEnabled()" title="Einrasten und Smart Guides">${_helperIcons.snap}</button>` +
+`<button class="fc-helper-btn${gridActive}" onclick="toggleCanvasGrid()" title="${_zh('Raster zeigen', 'Raster anzeigen')}">${_helperIcons.grid}</button>` +
+`<button class="fc-helper-btn${snapActive}" onclick="toggleSnapEnabled()" title="${_zh('Einrasten', 'Einrasten und Smart Guides')}">${_helperIcons.snap}</button>` +
 `<button class="fc-helper-btn${ssActive}${ssDisabled}" onclick="toggleSmartSpacingEnabled()" title="${ssTitle}">${_helperIcons.spacing}</button>`;
 }
 window.toggleCanvasGrid         = toggleCanvasGrid;

@@ -4,8 +4,8 @@ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 };
 WandImagePool._statusBadge = function(status, count) {
 if (status === 'missing') return '<span class="image-asset-badge badge-missing">Fehlt</span>';
-if (status === 'used' && count > 1) return `<span class="image-asset-badge badge-used">${count}× verwendet</span>`;
-if (status === 'used')  return '<span class="image-asset-badge badge-used">Verwendet</span>';
+if (status === 'used' && count > 1) return `<span class="image-asset-badge badge-used">${count}× ${WandWords.or('platziert', 'verwendet')}</span>`;
+if (status === 'used')  return `<span class="image-asset-badge badge-used">${WandWords.or('Platziert', 'Verwendet')}</span>`;
 return '<span class="image-asset-badge badge-unused">Nicht platziert</span>';
 };
 WandImagePool._aspectLabel = function(asset) {

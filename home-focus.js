@@ -90,7 +90,7 @@ WandFocus.TAG = { size: 13, air: 8, h: 23 };
 WandFocus.tagWide = text => Math.ceil(_wfoWide(text, WandFocus.TAG.size)) + 2 * WandFocus.TAG.air;
 WandFocus.tag = function (x, y, rows, attrs, more = '', extra = 0) {      // extra: px added to the width, for rows with many spaces (feet and inches twice)
 const { size, h } = WandFocus.TAG, step = size + 2, w = Math.max(...rows.map(WandFocus.tagWide)) + extra, hh = h + (rows.length - 1) * step;
-return `<g ${attrs}>${more}<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="7.5"/><text x="${x}" y="${y - (rows.length - 1) * step / 2}" text-anchor="middle" dominant-baseline="central" font-size="${size}" pointer-events="none">${rows.map((t, i) => (i ? ` <tspan x="${x}" dy="${step}">${escHtml(t)}</tspan>` : escHtml(t))).join('')}</text></g>`;
+return `<g ${attrs}>${more}<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="6"/><text x="${x}" y="${y - (rows.length - 1) * step / 2}" text-anchor="middle" dominant-baseline="central" font-size="${size}" pointer-events="none">${rows.map((t, i) => (i ? ` <tspan x="${x}" dy="${step}">${escHtml(t)}</tspan>` : escHtml(t))).join('')}</text></g>`;
 };
 WandFocus.insets = function () {
 const i = (window.WandFull && WandFull.insets(true)) || { top: 4, bottom: WandHome.small() ? 60 : 72, left: 0, right: 0 };

@@ -25,7 +25,7 @@ return !!window.WandLedge && WandLedge.list(s).some(z => !WandLedge.screws(z).le
 const _ER_LEDGE = 'Löcher der Bilderleiste fehlen';
 WandExport.leftOut = function (workflow, m) {
 if (!['cards', 'printshop'].includes(workflow) || [...m.frames, ...(m.ledges || [])].some(f => (f.drillPoints || []).length)) return '';
-if (workflow === 'cards') return WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : 'ohne Bohrloch';
+if (workflow === 'cards') return WandExport.ledgeOpen(m) ? _ER_LEDGE : m.hung ? 'hängt schon' : WandExport.say('ohne Loch', 'ohne Bohrloch');
 return !m.frames.every(f => f.hangs) ? '' : WandExport.ledgeOpen(m) ? _ER_LEDGE : 'hängt schon';
 };
 WandExport.roomSheets = function (workflow, walls) {
@@ -35,8 +35,8 @@ return { walls: walls.filter(w => !left.some(q => q.wallId === w.wallId)), left 
 };
 WandExport.nothingText = function (workflow, walls) {
 const why = walls.map(w => WandExport.leftOut(workflow, w.model)), ledge = walls.filter((w, i) => why[i] === _ER_LEDGE).map(w => w.letter);
-if (ledge.length === 1) return `Bei der Bilderleiste an Wand ${ledge[0]} fehlen die Löcher. Trag sie bei der Leiste ein.`;
-if (ledge.length) return `Bei den Bilderleisten an diesen Wänden fehlen die Löcher: ${ledge.join(', ')}. Trag sie bei der Leiste ein.`;
+if (ledge.length === 1) return `Bei der Bilderleiste an Wand ${ledge[0]} fehlen die Löcher. ${WandExport.say('Trag sie dort ein.', 'Trag sie bei der Leiste ein.')}`;
+if (ledge.length) return `Bei den Bilderleisten an diesen Wänden fehlen die Löcher: ${ledge.join(', ')}. ${WandExport.say('Trag sie dort ein.', 'Trag sie bei der Leiste ein.')}`;
 return why.every(w => w === 'hängt schon') ? 'Was gebohrt werden muss, hängt schon.' : 'An keiner Wand wird ein Loch gebohrt.';
 };
 WandExport.roomPreflight = function (room, check) {
@@ -62,7 +62,7 @@ return best;
 WandExport.appendRoomPage = async function (doc, kit, s, opts = {}) {
 s = WandMounting.asMeasured(s);                                 // every wall as wide as it was measured: the row, the floor plan and the distances to the corners
 const S = WandExport.SHEET, cw = S.w - 2 * S.m, page = await WandExport.sheetPage(doc, kit, 'Der ganze *Raum*'), units = opts.units;
-const len = cm => _ioWith(cm * 10, units), deg = a => `${String(a)}°`;
+const len = cm => _ioWith(cm * 10, units).replace(/ /g, '\u00a0'), deg = a => `${String(a)}°`;
 const plan = WandRoom.plan(s, s.activeWallId), row = WandRoom.row(s, s.activeWallId);
 const walls = plan.map(p => {
 const src = WandRoom.stateOf(s, p.wallId), model = WandExport.createExportModelFromState(src, { onWarn() {}, onError() {} }) || Object.defineProperty({ wall: { widthMm: p.width * 10, heightMm: p.height * 10, ...(src.wall.plannedWidth ? { plannedMm: src.wall.plannedWidth * 10 } : {}) }, frames: [], ledges: [] }, 'source', { value: src });
@@ -117,7 +117,7 @@ const HEIGHT = { top: 'Oberkanten', middle: 'Mitten', bottom: 'Unterkanten' };
 for (const w of walls) {
 const c = w.right; if (!c) continue;
 const same = c.heights.filter(q => q.state === 'equal').map(q => HEIGHT[q.what]);
-put(`${w.letter} | ${c.letter}: ${deg(c.angle)}${c.angle === 90 || c.angle === 270 ? '' : `, 100 cm ab der Ecke sind es ${WandRoom.chordFromAngle(c.angle).toFixed(1)} cm von Marke zu Marke`}.${c.gap ? ` Nächste Bilder ${len(c.mine.gap)} und ${len(c.theirs.gap)} von der Ecke${same.length ? `, ${same.join(' und ')} gleich hoch` : ''}.` : ''}`, { size: 9 });
+put(`${w.letter} | ${c.letter}: ${deg(c.angle)}${c.angle === 90 || c.angle === 270 ? '' : WandExport.say(`. Zum Nachmessen: Marken ${units === 'imperial' ? len(91.44) : '100 cm'} ab der Ecke liegen ${len(WandRoom.chordFromAngle(c.angle, units === 'imperial' ? 91.44 : 100))} auseinander`, `, 100 cm ab der Ecke sind es ${WandRoom.chordFromAngle(c.angle).toFixed(1)} cm von Marke zu Marke`)}.${c.gap ? ` Nächste Bilder ${len(c.mine.gap)} und ${len(c.theirs.gap)} von der Ecke${same.length ? `, ${same.join(' und ')} gleich hoch` : ''}.` : ''}`, { size: 9 });
 ty += 2;
 }
 y = Math.max(y + boxH, ty) + 16;
@@ -149,7 +149,7 @@ const L = window.PDFLib, parts = [];
 let next = 2;                                                  // page 1 is the overview
 for (const w of done) { const d = await L.PDFDocument.load(w.bytes), n = d.getPageCount(); parts.push({ w, d, from: next, to: next + n - 1 }); next += n; }
 const doc = await L.PDFDocument.create(), kit = await WandExport.typeKit(doc);
-doc.setTitle(`${{ plan: 'Montageplan', cards: 'Bohrkarten', noprintpdf: 'Messanleitung' }[workflow]}, ganzer Raum`); doc.setCreator(WandBrand.name); doc.setLanguage('de');
+doc.setTitle(`${{ plan: WandExport.say('Plan', 'Montageplan'), cards: 'Bohrkarten', noprintpdf: 'Messanleitung' }[workflow]}, ganzer Raum`); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 await WandExport.appendRoomPage(doc, kit, window.state, { units: opts.units, order: opts.installOrder, room: workflow === 'plan' ? opts.room : false, pages: parts.map(p => ({ wallId: p.w.wallId, from: p.from, to: p.to })) });
 kit.finish();
 for (const p of parts) for (const pg of await doc.copyPages(p.d, p.d.getPageIndices())) doc.addPage(pg);

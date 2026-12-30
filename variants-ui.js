@@ -214,17 +214,17 @@ const unit = WandUnits.unitLabel();
 const ok = (a, b) => `<span class="${a === b ? 'vc-ok' : 'vc-fail'}">${a} / ${b}</span>`;
 const rows = [
 ['Bilder', m.frames],
-['Regeln erfüllt', m.rules ? ok(m.rulesPassed, m.rules) : '–'],
+[_zh('Regeln', 'Regeln erfüllt'), m.rules ? ok(m.rulesPassed, m.rules) : '–'],
 ['Prüfungen', m.checks ? ok(m.checksPassed, m.checks) : '–'],
-['Bohrpunkte', m.drillPoints],
-['Plan', m.planKind === 'drill' ? 'Bohrplan' : '<span class="vc-fail">Rahmenkanten-Plan</span>'],
+[_zh('Löcher', 'Bohrpunkte'), WandWords.home && WandRail.isRail(state) ? '–' : m.drillPoints],
+_zh(['Aufhänger', m.planKind === 'drill' ? 'bekannt' : '<span class="vc-fail">nicht alle</span>'], ['Plan', m.planKind === 'drill' ? 'Bohrplan' : '<span class="vc-fail">Rahmenkanten-Plan</span>']),
 ['Fläche', m.bbox ? `${f1(m.bbox.width)} × ${f1(m.bbox.height)} ${unit}` : '–'],
-['Mitte über Boden', m.centreFromFloor != null ? `${f1(m.centreFromFloor)} ${unit}` : '–'],
+[_zh('Mitte ab Boden', 'Mitte über Boden'), m.centreFromFloor != null ? `${f1(m.centreFromFloor)} ${unit}` : '–'],
 ];
 return `<div class="vc-card${active ? ' active' : ''}" data-variant-id="${escHtml(v.id)}">
     ${variantPreviewSvg(WandVariants.layoutOf(state, v), 220)}
     <div class="vc-name">${escHtml(_vcLabel(v))}</div>
-    <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</div>
+    <div class="vc-verdict ${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} ${_zh('Passt', 'alle Prüfungen bestanden')}${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} ${_zh('Passt nicht', 'Abweichungen')}`}</div>
     <table class="vc-table">${rows.map(([k, val]) => `<tr><th>${k}</th><td>${val}</td></tr>`).join('')}</table>
     ${active ? '<div class="vc-current">auf der Wand</div>'
 : `<button type="button" class="btn btn-small btn-secondary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
@@ -242,7 +242,7 @@ return (/^image\/(jpeg|heic|heif)$/.test(WandLocalImages.typeOf(url)) && (a || f
 function variantLookSvg(layout, prefix, px = 0) {
 const W = state.wall.width, H = state.wall.height;
 const line = Math.max(W, H) / 400;
-let out = `<svg class="vc-look" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wand mit ${(layout.frames || []).length} Bildern">`;
+let out = `<svg class="vc-look" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wand mit ${(layout.frames || []).length} ${(layout.frames || []).length === 1 ? 'Bild' : 'Bildern'}">`;
 out += `<rect width="${W}" height="${H}" fill="${(window.Wand3D && state.wall.color) ? Wand3D.wallColor() : '#f7f5f0'}"/>`;
 if (window.WandHome && WandHome.on()) out += WandHome.roomSvg(z => [z.x, z.y, z.width, z.height]);
 else for (const z of (window.WandZones ? WandZones.list(state) : [])) {
@@ -271,13 +271,13 @@ function _vcPane(v, letter) {
 const m = WandVariants.metrics(state, v), active = v.id === state.activeVariantId;
 const f1 = _vcLen, unit = WandUnits.unitLabel();
 const facts = [`${m.frames} ${m.frames === 1 ? 'Bild' : 'Bilder'}`];
-if (m.bbox) facts.push(`Fläche ${f1(m.bbox.width)} × ${f1(m.bbox.height)} ${unit}`, `Mitte ${f1(m.centreFromFloor)} ${unit} über Boden`);
+if (m.bbox) facts.push(`Fläche ${f1(m.bbox.width)} × ${f1(m.bbox.height)} ${unit}`, `Mitte ${f1(m.centreFromFloor)} ${unit} ${_zh('ab', 'über')} Boden`);
 return `<div class="vc-pane" data-letter="${letter}">
     ${variantLookSvg(WandVariants.layoutOf(state, v), `vc-${letter}`)}
     <div class="vc-pane-foot">
       <span class="vc-letter">${letter}</span>
       <div class="vc-pane-text"><div class="vc-name">${escHtml(_vcLabel(v))}</div>
-        <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} alle Prüfungen bestanden${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} Abweichungen`}</span></div></div>
+        <div class="variant-meta">${escHtml(facts.join(' · '))} · <span class="${m.allPass ? 'vc-ok' : 'vc-fail'}">${m.allPass ? `${WandIcons.svg('check', 13)} ${_zh('Passt', 'alle Prüfungen bestanden')}${m.warnings ? ` · ${m.warnings} Hinweis${m.warnings > 1 ? 'e' : ''}` : ''}` : `${WandIcons.svg('close', 12)} ${_zh('Passt nicht', 'Abweichungen')}`}</span></div></div>
       ${active ? '<span class="vc-current">auf der Wand</span>'
 : `<button type="button" class="btn btn-small btn-secondary" data-variant-open="${escHtml(v.id)}">Öffnen</button>`}
     </div>

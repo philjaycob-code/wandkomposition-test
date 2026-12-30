@@ -75,7 +75,7 @@ WandRoomUI._ensure();                                    // the steps so far say
 const w = WandWalls.create(state, { roomId });
 if (!w) { _wallToast(`Höchstens ${WandWalls.MAX_WALLS} Wände pro Projekt.`); return null; }
 WandUndo.keep(_afterWallSwap, 'step');
-_wallToast(`„${w.name}“ in „${_wallRoomName(w)}“ angelegt — leere Wand in der Grösse der vorigen.`);
+_wallToast(_wzSay(`„${w.name}“ ist da, leer und so gross wie die vorige.`, `„${w.name}“ in „${_wallRoomName(w)}“ angelegt — leere Wand in der Grösse der vorigen.`));
 return w;
 }
 function createRoom() {
@@ -84,7 +84,7 @@ WandRoomUI._ensure();
 const r = WandWalls.createRoom(state);
 if (!r) { _wallToast(`Höchstens ${WandWalls.MAX_ROOMS} Räume und ${WandWalls.MAX_WALLS} Wände pro Projekt.`); return null; }
 WandUndo.keep(_afterWallSwap, 'step');
-_wallToast(`„${r.room.name}“ mit „${r.wall.name}“ angelegt.`);
+_wallToast(_wzSay(`„${r.room.name}“ ist da, mit „${r.wall.name}“.`, `„${r.room.name}“ mit „${r.wall.name}“ angelegt.`));
 return r;
 }
 function switchWall(id, quiet) {

@@ -231,8 +231,8 @@ const d = getFrameStaircaseDistances(f, w);
 if (!d || d.isSafe) return null;
 const severity = d.minBottomCornerDistanceCm < 0 ? 'error' : 'warning';
 const msg = severity === 'error'
-? `"${f.name}" ragt in die Treppenzone (${d.minBottomCornerDistanceCm.toFixed(1)} cm). Mindestabstand: ${d.requiredSafetyDistanceCm} cm.`
-: `"${f.name}" liegt zu nah an der Treppenlinie (${d.minBottomCornerDistanceCm.toFixed(1)} cm). Mindestabstand: ${d.requiredSafetyDistanceCm} cm.`;
+? _wzSay(`${_wzWho(f.name)} ragt in die Treppe. Nötig sind mindestens ${WandUnits.screenLength(d.requiredSafetyDistanceCm)} Abstand.`, `"${f.name}" ragt in die Treppenzone (${d.minBottomCornerDistanceCm.toFixed(1)} cm). Mindestabstand: ${d.requiredSafetyDistanceCm} cm.`)
+: _wzSay(`${_wzWho(f.name)} liegt ${WandUnits.screenLength(d.minBottomCornerDistanceCm)} über der Treppe. Nötig sind mindestens ${WandUnits.screenLength(d.requiredSafetyDistanceCm)}.`, `"${f.name}" liegt zu nah an der Treppenlinie (${d.minBottomCornerDistanceCm.toFixed(1)} cm). Mindestabstand: ${d.requiredSafetyDistanceCm} cm.`);
 return {
 frameId: f.id,
 frameName: f.name,
@@ -267,7 +267,7 @@ f.y = Math.max(0, Math.min(state.wall.height - f.height, f.y));
 function alignSelectedFramesToStaircaseSafetyLine() {
 if (!isStaircaseWall()) return;
 const frames = state.frames.filter(f => state.selectedFrameIds.has(f.id) && !f.locked);
-if (frames.length === 0) { showRuleToast('Keine bewegbaren Bilder ausgewählt.'); return; }
+if (frames.length === 0) { showRuleToast(_wzSay(state.selectedFrameIds.size ? 'Entsperr zuerst, was gesperrt ist.' : 'Wähl zuerst ein Bild.', 'Keine bewegbaren Bilder ausgewählt.')); return; }
 let skipped = 0;
 const ids = [];
 for (const f of frames) {
@@ -277,15 +277,15 @@ ids.push(f.id);
 }
 const moved = ids.length;
 if (moved === 0) {
-showRuleToast('Auswahl liegt ausserhalb der Treppenlinie.');
+showRuleToast(_wzSay('Von der Auswahl lässt sich nichts rücken.', 'Auswahl liegt ausserhalb der Treppenlinie.'));
 return;
 }
 const onto = _ontoNow();
 applyAndCommit(ids, true, true);
 saveToHistory();
 refreshUI();
-let msg = `${moved === 1 ? 'Bild' : moved + ' Bilder'} an Sicherheitslinie ausgerichtet.`;
-if (skipped > 0) msg += ` ${skipped} ausserhalb.`;
+let msg = _wzSay(moved === 1 ? 'Ein Bild an der Treppe ausgerichtet.' : `${moved} Bilder an der Treppe ausgerichtet.`, `${moved === 1 ? 'Bild' : moved + ' Bilder'} an Sicherheitslinie ausgerichtet.`);
+if (skipped > 0) msg += _wzSay(skipped === 1 ? ' Eines ist nicht über der Treppe.' : ` ${skipped} sind nicht über der Treppe.`, ` ${skipped} ausserhalb.`);
 sayAfter([msg, onto()].filter(Boolean).join(' '));
 }
 function findNearestStaircaseSafetySnap(f, proposedX, proposedY) {
@@ -315,37 +315,37 @@ function toggleFrameStaircaseLock(frameId) {
 const f = getFrame(frameId);
 if (!f) return;
 if (!isStaircaseWall()) {
-showRuleToast('Nur bei Treppenwänden verfügbar.');
+showRuleToast(_wzSay('An dieser Wand ist keine Treppe.', 'Nur bei Treppenwänden verfügbar.'));
 return;
 }
 if (f.locked) {
-showRuleToast('Bild ist gesperrt.');
+showRuleToast(_wzSay('Das Bild ist gesperrt. Entsperr es.', 'Bild ist gesperrt.'));
 return;
 }
 if (!f.staircaseLineLocked) { fixToStaircaseSafetyLine([f]); return; }
 f.staircaseLineLocked = false;
-showRuleToast('Fixierung gelöst.');
+showRuleToast(_wzSay('Abstand zur Treppe gelöst.', 'Fixierung gelöst.'));
 saveToHistory();
 refreshUI();
 }
 function fixToStaircaseSafetyLine(frames) {
-const back = _noteFrames(), left = [];
+const back = _noteFrames(), left = [], one = _wzSay('Das Bild hält den Abstand zur Treppe.', 'An Sicherheitslinie fixiert.');
 let put = frames, said = null, text = '';
 for (;;) {
 for (const f of put) { f.staircaseLineLocked = true; moveFrameToStaircaseSafetyLine(f); }
 const onto = _ontoNow();
 applyAndCommit(put.map(f => f.id), true, true);
 const off = put.filter(f => _offLine(f));
-if (!off.length) { text = [put.length === 1 ? 'An Sicherheitslinie fixiert.' : `${put.length} Bilder an Sicherheitslinie fixiert.`, onto()].filter(Boolean).join(' '); break; }
+if (!off.length) { text = [put.length === 1 ? one : _wzSay(`${put.length} Bilder halten den Abstand zur Treppe.`, `${put.length} Bilder an Sicherheitslinie fixiert.`), onto()].filter(Boolean).join(' '); break; }
 said = said || applyAndCommit.said;
 back();
 left.push(...off); put = put.filter(f => !off.includes(f));
 if (!put.length) break;
 }
 if (put.length) { saveToHistory(); refreshUI(); }
-if (left.length && put.length === 1) text = text.replace('An Sicherheitslinie fixiert.', `${_named([put[0].id])} ist an der Sicherheitslinie fixiert.`);
+if (left.length && put.length === 1) text = text.replace(one, `${_named([put[0].id])} ${_wzSay('hält den Abstand zur Treppe.', 'ist an der Sicherheitslinie fixiert.')}`);
 if (!left.length) { sayAfter(text); return; }
-sayHeld({ rules: said ? said.rules : [], text: [text, `${_named(left.map(f => f.id))} ${left.length === 1 ? 'lässt' : 'lassen'} sich hier nicht fixieren.`, said && said.text].filter(Boolean).join(' ') });
+sayHeld({ rules: said ? said.rules : [], text: [text, `${_named(left.map(f => f.id))} ${_wzSay(left.length === 1 ? 'kann den Abstand zur Treppe hier nicht halten.' : 'können den Abstand zur Treppe hier nicht halten.', left.length === 1 ? 'lässt sich hier nicht fixieren.' : 'lassen sich hier nicht fixieren.')}`, said && said.text].filter(Boolean).join(' ') });
 }
 function releaseAllStaircaseLineLocks() {
 for (const f of state.frames) {

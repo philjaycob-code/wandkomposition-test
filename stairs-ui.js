@@ -64,7 +64,7 @@ refreshUI();
 WandStairs.refuse = function (k, v, near = 0) {
 const [lo, hi] = WandStairs.range(k), L = WandStairs.LIMITS, count = k === 'steps' || k === 'landingStep', say = q => (count ? `${q}` : WandUnits.screenLength(q));
 if (v >= lo - near && v <= hi + near) return '';
-if ((k === 'length' || k === 'rise') && v > L[k][1]) return `${k === 'length' ? 'So lang' : 'So hoch'} ist keine Treppe. Bitte nochmals prüfen.`;
+if ((k === 'length' || k === 'rise') && v > L[k][1]) return `${k === 'length' ? 'So lang' : 'So hoch'} ist keine Treppe. ${_wzSay('Miss nochmals.', 'Bitte nochmals prüfen.')}`;
 return `Möglich ist hier ${say(lo)} bis ${say(hi)}.`;
 };
 WandStairs.says = function (f = WandStairs.figures()) {
@@ -73,16 +73,16 @@ if (f.riser < WandStairs.RISER[0] || f.riser > WandStairs.RISER[1]) odd.push(`St
 if (f.going < WandStairs.GOING[0] || f.going > WandStairs.GOING[1]) odd.push(`Stufentiefe ${L(f.going)}`);
 return {
 step: `Stufe: ${L(f.riser)} hoch, ${L(f.going)} tief`,
-odd: odd.length ? `Ungewöhnlich: ${odd.join(', ')}. Üblich sind ${range(WandStairs.RISER)} hoch und ${range(WandStairs.GOING)} tief.` : '',
+odd: odd.length ? `Ungewöhnlich: ${odd.join(', ')}. ${_wzSay(`Üblich: ${range(WandStairs.RISER)} hoch, ${range(WandStairs.GOING)} tief.`, `Üblich sind ${range(WandStairs.RISER)} hoch und ${range(WandStairs.GOING)} tief.`)}` : '',
 rules: [f.handrail ? `Die Unterkante der Bilder liegt mindestens ${L(WandStairs.ABOVE_RAIL_CM)} über dem Handlauf.` : `Die Unterkante der Bilder liegt mindestens ${L(WandStairs.NO_RAIL_BOTTOM_CM)} über den Stufen, damit niemand sie streift.`,
 `Die Bildmitte liegt etwa ${L(WandStairs.CENTRE_CM)} über der Stufe darunter.`],
-tip: `Tipp: Rahmen nicht tiefer als ${WandUnits.isImperial() ? L(10) : '10 cm'}, an zwei Punkten befestigen, Acrylglas statt Glas.`,
+tip: _wzSay(`Tipp: Rahmen höchstens ${WandUnits.isImperial() ? L(10) : '10 cm'} tief, Acrylglas statt Glas, jedes Bild an zwei Löchern.`, `Tipp: Rahmen nicht tiefer als ${WandUnits.isImperial() ? L(10) : '10 cm'}, an zwei Punkten befestigen, Acrylglas statt Glas.`),
 guess: WandStairs.guessText(f), seen: WandStairs.seenText(), advice: WandStairs.advice(f),
 };
 };
 WandStairs.guessText = function (f = WandStairs.figures()) {
-const g = f.guessed, names = { left: 'Anfang', length: 'Länge', rise: 'Höhe', steps: 'Zahl der Stufen', landingStep: 'Lage des Podests', landingCm: 'Länge des Podests', handrailCm: 'Höhe des Handlaufs' };
-return !g.length ? '' : g.length === 1 && g[0] === 'steps' ? 'Die Zahl der Stufen ist angenommen.' : ['length', 'rise', 'steps'].every(k => g.includes(k)) ? 'Die Masse der Treppe sind angenommen. Bitte nachmessen.' : `Angenommen: ${g.map(k => names[k]).join(', ')}. Bitte nachmessen.`;
+const again = _wzSay('Miss nach.', 'Bitte nachmessen.'), g = f.guessed, names = { left: 'Anfang', length: 'Länge', rise: 'Höhe', steps: 'Zahl der Stufen', landingStep: 'Lage des Podests', landingCm: 'Länge des Podests', handrailCm: 'Höhe des Handlaufs' };
+return !g.length ? '' : g.length === 1 && g[0] === 'steps' ? 'Die Zahl der Stufen ist angenommen.' : ['length', 'rise', 'steps'].every(k => g.includes(k)) ? `Die Masse der Treppe sind angenommen. ${again}` : `Angenommen: ${g.map(k => names[k]).join(', ')}. ${again}`;
 };
 WandStairs.seenText = function (wall = state.wall) {
 const { left, right, top } = WandStairs.beyond(wall), L = WandUnits.screenLength, out = [];

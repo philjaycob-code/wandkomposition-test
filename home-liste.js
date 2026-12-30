@@ -154,7 +154,7 @@ L.leave = () => { now = null; };
 L.html = function () {
 if (plan !== WandProjects._opened) now = null;                 // another project
 const row = (act, word) => `<button type="button" class="hf-row" data-ort="${act}"><span>${word}</span></button>`;
-if (!now || now.error) return `<p class="or-say"${now ? ' role="alert"' : ''}>${now ? escHtml(now.error) : 'Eine Tabelle als CSV, mit Name, Breite und Höhe aussen. Übernommen wird erst, was du bestätigst.'}</p><div class="or-rows">${row('list-file', now ? 'Andere Datei wählen' : 'Datei wählen')}${row('list-example', 'Beispiel sichern')}</div>`;
+if (!now || now.error) return `<p class="or-say"${now ? ' role="alert"' : ''}>${now ? escHtml(now.error) : 'CSV mit Name, Breite und Höhe mit Rahmen. Du bestätigst, was dazukommt.'}</p><div class="or-rows">${row('list-file', now ? 'Andere Datei wählen' : 'Datei wählen')}${row('list-example', 'Beispiel sichern')}</div>`;
 const { items, wrong } = L.sort(now.read, own()), unread = now.read.unread;
 return `<h3 class="or-h" role="status">${items.length ? 'Das kommt dazu' : 'Hier kommt nichts dazu'}</h3>${items.length ? `<button type="button" class="btn btn-primary li-take" data-ort="list-take">${many(items.length, 'Rahmen', 'Rahmen')} übernehmen</button>` : ''}
       ${wrong.length ? `<div class="li-out"><h3 class="or-h">${many(wrong.length, 'Zeile bleibt', 'Zeilen bleiben')} draussen</h3><ul>${wrong.map(q => `<li><b>Zeile ${q.line}:</b> ${escHtml(q.why)}</li>`).join('')}</ul></div>` : ''}
@@ -172,7 +172,7 @@ if (!f) return;
 let read;
 if (f.size > L.BYTES) read = { error: 'Diese Datei ist zu gross für eine Rahmenliste.' };
 else if (/\.(xlsx?|numbers|ods)$/i.test(f.name)) read = { error: 'Diese Datei ist keine CSV. Sichere die Tabelle zuerst als CSV.' };
-else try { const r = L.read(L.decode(await f.arrayBuffer())); read = r.error ? { error: r.error } : { read: r }; } catch (e) { console.warn('[Rahmenliste]', e); read = { error: 'Die Datei konnte nicht gelesen werden.' }; }
+else try { const r = L.read(L.decode(await f.arrayBuffer())); read = r.error ? { error: r.error } : { read: r }; } catch (e) { console.warn('[Rahmenliste]', e); read = { error: 'Die Datei lässt sich nicht lesen. Wähl sie nochmals aus.' }; }
 if (WandProjects._opened === at) L.open(read);
 });
 L.pick = () => input.click();
@@ -185,6 +185,6 @@ state.frameTypes.push(...items.map(q => createFrameType(L.type(q))));
 now = null;
 saveToHistory(); refreshUI(); populateTypeSelects(); updateFrameTypeList();
 WandOrt.listDone();
-WandImagePool.showUndoToast(`${many(items.length, 'Rahmen ist', 'Rahmen sind')} jetzt in diesem Projekt.`, () => { undo(); WandOrt.typesNew(); }, 7000);
+WandImagePool.showUndoToast(`${many(items.length, 'Rahmen ist', 'Rahmen sind')} in diesem Projekt.`, () => { undo(); WandOrt.typesNew(); }, 7000);
 };
 })();

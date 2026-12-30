@@ -18,7 +18,7 @@
   html[data-app="home"] .rs-row.is-l { gap: 4px; }
   html[data-app="home"] .rs-row.is-l { margin-inline: -8px; }
 
-  html[data-app="home"] .rs-b { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(15px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 15px/1.2 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html[data-app="home"] .rs-b { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: var(--r-knopf); background: var(--quiet); color: var(--ink); font: 400 15px/1.2 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
   html[data-app="home"] .rs-b.is-main { background: var(--room-pick, var(--fill)); color: var(--room-desk, var(--on-fill)); font-weight: 600; }
   html[data-app="home"] .rs-b.is-bad { color: var(--bad); }
   html[data-app="home"] .rs-b:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
@@ -38,7 +38,7 @@
   html[data-app="home"] .rs-b.is-main:focus-visible { outline-color: var(--on-fill); outline-offset: -4px; }
 
   /* A figure. Nobody measured it: a broken line. */
-  html[data-app="home"] .rs-f { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 5px; border: 1.5px solid transparent; border-radius: calc(15px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); cursor: text; }
+  html[data-app="home"] .rs-f { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 5px; border: 1.5px solid transparent; border-radius: var(--r-knopf); background: var(--quiet); color: var(--ink); cursor: text; }
   html[data-app="home"] :is(.rs-f, .rs-b, .rs-fig).is-assumed { border: 1.5px dashed var(--room-soft, var(--text-muted)); }
   html[data-app="home"] .rs-f:focus-within { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
   html[data-app="home"] #room-page :is(.rs-f, .rs-fig) input:nth-child(n) { flex: none; box-sizing: border-box; width: auto; field-sizing: content; min-width: 2ch; max-width: calc(100% - 22px); height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: none; box-shadow: none; color: var(--ink); font: 500 16px/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-align: center; }
@@ -62,8 +62,8 @@
   html[data-app="home"] .rs-strip .rs-b { flex: 1 0 auto; min-width: 44px; padding: 0 14px; touch-action: pan-x; }
 
   /* The floor: its pictures, its tones */
-  html[data-app="home"] .rs-p { display: block; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 4px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  html[data-app="home"] .rs-p > i { display: grid; place-items: center; width: 100%; height: 40px; border-radius: calc(9px * var(--ecke, 1)); background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); color: var(--blue); }
+  html[data-app="home"] .rs-p { display: block; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 4px; border: 0; border-radius: var(--r-knopf); background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  html[data-app="home"] .rs-p > i { display: grid; place-items: center; width: 100%; height: 40px; border-radius: calc(var(--r-knopf) - 4px); background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); color: var(--blue); }
   html[data-app="home"] .rs-p.is-tone > i { width: 38px; height: 38px; margin: 1px auto; border-radius: 50%; corner-shape: round; }
   html[data-app="home"] .rs-p[aria-pressed="true"] { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
 
@@ -71,7 +71,7 @@
   html[data-app="home"] .rs + .rs { margin-top: 16px; }
   html[data-app="home"] .rs-lines { display: flex; flex-direction: column; }
   html[data-app="home"] .rs-lines > * { box-sizing: border-box; min-height: 48px; }
-  html[data-app="home"] .rs-lines > .hf-row { height: 48px; padding: 0 4px; border-radius: calc(10px * var(--ecke, 1)); background-position: 4px 0; background-size: calc(100% - 8px) 1px; }
+  html[data-app="home"] .rs-lines > .hf-row { height: 48px; padding: 0 4px; border-radius: var(--r-teil); background-position: 4px 0; background-size: calc(100% - 8px) 1px; }
   html[data-app="home"] .rs-lines > .hf-row.is-bad { color: var(--bad); }
   html[data-app="home"] .rs-lines > .hf-row > span { flex: 1 0 auto; }
   html[data-app="home"] .rs-lines > .hf-row > small { flex: 0 1 auto; max-width: none; }
@@ -80,7 +80,7 @@
   html[data-app="home"] .rs-line + .hf-row { background-image: linear-gradient(var(--hair), var(--hair)); }
   html[data-app="home"] .rs-line > span { white-space: nowrap; }
   html[data-app="home"] .rs-line > small { color: var(--text-muted); font-size: 14px; }
-  html[data-app="home"] .rs-fig { flex: none; display: flex; align-items: center; box-sizing: border-box; width: 184px; height: 48px; margin: 4px 0; border: 1.5px solid transparent; border-radius: calc(14px * var(--ecke, 1)); background: var(--quiet); }
+  html[data-app="home"] .rs-fig { flex: none; display: flex; align-items: center; box-sizing: border-box; width: 184px; height: 48px; margin: 4px 0; border: 1.5px solid transparent; border-radius: var(--r-knopf); background: var(--quiet); }
   html[data-app="home"] .rs-fig:focus-within:has(input:focus) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
   html[data-app="home"] .rs-fig .rs-b { flex: none; width: 46px; height: 45px; background: none; color: var(--blue); }
   html[data-app="home"] .rs-fig.is-bare { gap: 8px; background: none; }

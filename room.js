@@ -314,14 +314,14 @@ return out;
 };
 WandRoom.band = function (s, ids, o) {
 s = WandRoom.root(s || window.state);
-const row = WandRoom.row(s, ids[0]), bad = t => ({ ok: false, notes: [t], walls: [] });
-if (!row || ids.length < 2) return bad('Wähle mindestens zwei verbundene Wände.');
+const row = WandRoom.row(s, ids[0]), bad = t => ({ ok: false, notes: [t], walls: [] }), say = (home, trade) => (window.WandHome && WandHome.on() ? home : trade);
+if (!row || ids.length < 2) return bad(say('Wähl zwei verschiedene Wände.', 'Wähle mindestens zwei verbundene Wände.'));
 const at = ids.map(id => row.wallIds.indexOf(id)), round = row.closed && ids.length === row.wallIds.length;
 if (at.some((p, i) => p < 0 || (i && p !== at[i - 1] + 1))) return bad('Die Wände müssen nebeneinander liegen.');
 const { count, width: w, height: h, gap, clear, centre } = o;
-if (![w, h, centre].every(v => v > 0) || !(gap >= 0) || !(clear >= 0) || !(Number.isInteger(count) && count > 0)) return bad('Bitte alle Masse angeben.');
+if (![w, h, centre].every(v => v > 0) || !(gap >= 0) || !(clear >= 0) || !(Number.isInteger(count) && count > 0)) return bad(say('Eine Zahl fehlt oder passt nicht.', 'Bitte alle Masse angeben.'));
 const size = ids.map(id => _wrSize(s, id)), letter = ids.map(id => WandRoom.letter(s, id)), m = ids.length;
-for (let i = 0; i < m; i++) if (centre + h / 2 > size[i].height || centre - h / 2 < 0) return bad(`An Wand ${letter[i]} reicht die Höhe nicht.`);
+for (let i = 0; i < m; i++) if (centre + h / 2 > size[i].height || centre - h / 2 < 0) return bad(say(`An Wand ${letter[i]} ragt das Bild oben oder unten hinaus.`, `An Wand ${letter[i]} reicht die Höhe nicht.`));
 const cap = size.map(z => Math.max(0, Math.floor((z.width - 2 * clear + gap + 1e-6) / (w + gap))));
 const narrow = cap.findIndex(c => !c);
 if (narrow >= 0) return bad(`Wand ${letter[narrow]} ist zu schmal für ein Bild mit diesem Abstand.`);
@@ -348,5 +348,5 @@ const r = v => Math.round(v * 100) / 100;
 return { ok: true, notes: [], walls: ids.map((id, i) => ({ wallId: id, letter: letter[i], left: r(left[i]), right: r(right[i]),
 frames: Array.from({ length: n[i] }, (_, k) => ({ x: r(left[i] + k * (w + gap)), y: r(size[i].height - centre - h / 2), width: w, height: h })) })) };
 }
-return bad('Dafür finde ich keine Verteilung.');
+return bad(say('Das passt nicht. Nimm weniger Bilder oder weniger Abstand.', 'Dafür finde ich keine Verteilung.'));
 };

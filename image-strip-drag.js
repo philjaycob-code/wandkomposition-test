@@ -50,12 +50,12 @@ WandHang.one(assetId, { at: toWall(p.x, p.y) });
 return;
 }
 if (!fg) {
-WandImagePool._toast('Ziehe das Bild auf einen Rahmen.');
+WandImagePool._toast(WandWords.or('Zieh das Bild auf einen Rahmen.', 'Ziehe das Bild auf einen Rahmen.'));
 return;
 }
 const frameId = fg.getAttribute('data-frame-id');
 if (WandImagePool.applyAssetToFrame(assetId, frameId)) {
-WandImagePool._toast('Bild auf Rahmen angewendet.');
+WandImagePool._toast(WandWords.or('Das Bild ist im Rahmen.', 'Bild auf Rahmen angewendet.'));
 }
 });
 svg._wandPoolDropBound = true;

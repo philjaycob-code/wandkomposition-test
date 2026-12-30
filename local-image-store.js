@@ -310,7 +310,7 @@ exportedAt: new Date().toISOString(),
 }
 async function importProjectBackup(backup, stored = []) {
 if (!backup || backup._format !== 'wandkomposition-backup') {
-throw new Error('Ungültiges Backup-Format.');
+throw new Error('Das ist keine Sicherung dieser App.');
 }
 const idMap = new Map(), records = [];      // id in the file → id here
 for (const img of (Array.isArray(backup.images) ? backup.images : [])) {

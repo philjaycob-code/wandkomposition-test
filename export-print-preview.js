@@ -4,7 +4,7 @@ const PREVIEW_WIDTH_PX  = 560;  // matches the modal column width at typical vie
 const PREVIEW_PAD_PX    = 12;
 WandExport.renderPrintPreview = function (input) {
 if (!input || !input.wallMm || !Array.isArray(input.frames)) {
-return { svg: '', caption: 'Keine Komposition vorhanden.' };
+return { svg: '', caption: WandExport.say('Kein Bild an der Wand. Platzier zuerst eins.', 'Keine Komposition vorhanden.') };
 }
 const W = input.wallMm.widthMm;
 const H = input.wallMm.heightMm;
@@ -75,14 +75,15 @@ const wCm = (pb.widthMm  / 10).toFixed(1);
 const hCm = (pb.heightMm / 10).toFixed(1);
 const xCm = (pb.minX / 10).toFixed(1);
 const yCm = (pb.minY / 10).toFixed(1);
-caption  = `<span class="ep-row"><b>Schablonenbereich:</b> ${wCm} × ${hCm} cm</span>`;
-caption += `<span class="ep-row"><b>Start:</b> ${xCm} cm von links · ${yCm} cm von oben</span>`;
+const inch = window.WandUnits && WandUnits.isImperial(), len = (mm, cm) => (inch ? WandUnits.screenLength(mm / 10) : `${cm} cm`);
+caption  = WandExport.say(`<span class="ep-row"><b>Grösse:</b> ${inch ? len(pb.widthMm) : wCm} × ${len(pb.heightMm, hCm)}</span>`, `<span class="ep-row"><b>Schablonenbereich:</b> ${wCm} × ${hCm} cm</span>`);
+caption += WandExport.say(`<span class="ep-row"><b>Obere linke Ecke:</b> ${len(pb.minX, xCm)} von links, ${len(pb.minY, yCm)} von oben</span>`, `<span class="ep-row"><b>Start:</b> ${xCm} cm von links · ${yCm} cm von oben</span>`);
 }
 if (input.chosen) caption += `<span class="ep-row"><b>Gewählt:</b> ${_escape(input.chosen)}</span>`;
 if (input.strategy && input.strategy.label) {
 caption += `<span class="ep-row"><b>Empfohlen:</b> ${_escape(input.strategy.label)}</span>`;
 }
-caption += `<span class="ep-row ep-do-not-scale">Nicht skalieren — 100 % drucken.</span>`;
+caption += `<span class="ep-row ep-do-not-scale">${WandExport.say('Mit 100 % drucken, nicht „An Seite anpassen“.', 'Nicht skalieren — 100 % drucken.')}</span>`;
 return { svg, caption };
 };
 function _escape(s) {

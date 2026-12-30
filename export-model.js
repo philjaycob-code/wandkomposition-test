@@ -1,4 +1,5 @@
 window.WandExport = window.WandExport || {};
+WandExport.say = (home, trade) => (document.documentElement.dataset.app === 'home' ? home : trade);
 WandExport._hexToRgb01 = function(hex) {
 const c = (hex || '#4361ee').replace('#', '');
 return [
@@ -25,7 +26,7 @@ script.onerror = fail;
 function fail() {
 script.remove();
 WandExport._pdfLibPromise = null;
-reject(new Error('pdf-lib ist nicht geladen.'));
+reject(new Error('Das PDF lässt sich gerade nicht erstellen. Prüf die Verbindung und versuch es nochmals.'));
 }
 document.head.appendChild(script);
 });
@@ -71,7 +72,7 @@ document.head.appendChild(s);
 });
 return WandExport._laterPromise;
 };
-WandExport.LATER_FAILED = 'Der Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es noch einmal.';
+WandExport.LATER_FAILED = 'Der Plan lässt sich gerade nicht öffnen. Prüf die Verbindung und versuch es nochmals.';
 WandExport.openExportModal = function (...args) {
 return WandExport.load().then(() => {
 WandImagePool.failDone(WandExport.LATER_FAILED);
@@ -136,11 +137,14 @@ WandExport.isRailFlow = workflow => ['rail', 'railcsv'].includes(workflow);
 WandExport.sheetWall = (s, workflow) => (WandExport.isRailFlow(workflow) ? s : WandExport.screwWall(s) || s);
 WandExport.toDrill = s => ({ frames: s.frames.filter(f => !WandExport.hangs(f, s) && WandExport.holeKnown(f, s)), unknown: s.frames.filter(f => !WandExport.holeKnown(f, s)).map(f => f.name),
 ledges: (window.WandLedge ? WandLedge.list(s) : []).filter(z => !WandExport.hangs(z, s)).map(z => z.id) });
-WandExport.railText = model => { const s = WandExport.sourceOf(model); return s && s.allFrames && s.allFrames.length > s.frames.length ? 'Bilder an der Galerieschiene brauchen kein Loch und sind hier nicht gezeichnet.' : ''; };
+WandExport.railText = model => {
+const s = WandExport.sourceOf(model), n = s && s.allFrames ? s.allFrames.length - s.frames.length : 0;
+return n < 1 ? '' : WandExport.say(n === 1 ? 'Das Bild an der Schiene braucht kein Loch und ist hier nicht gezeichnet.' : 'Bilder an der Schiene brauchen kein Loch und sind hier nicht gezeichnet.', 'Bilder an der Galerieschiene brauchen kein Loch und sind hier nicht gezeichnet.');
+};
 WandExport.hungElsewhere = (item, s) => !!window.WandMounting && !!WandMounting.get(s).hung[item.id] && !(window.WandRail && WandRail.isRail(s) && !(window.WandLedge && WandLedge.is(item))) && WandMounting.status(item, s).changed === 'plan';
 WandExport.ELSEWHERE = 'Hängt schon, im Plan aber an einer anderen Stelle';
 WandExport.elsewhereText = names => (names.length ? `${WandExport.ELSEWHERE}: ${names.join(', ')}. Hier steht der neue Platz.` : '');
-WandExport.hungText = model => (model.hung ? `Hängt schon, darum ohne Bohrloch: ${model.hung.join(', ')}.` : '');
+WandExport.hungText = model => (model.hung ? `${WandExport.say('Hängt schon, darum ohne Loch', 'Hängt schon, darum ohne Bohrloch')}: ${model.hung.join(', ')}.` : '');
 WandExport.hookLen = (model, units) => (model && model.hookMm ? (units === 'imperial' ? _ioLen(model.hookMm, units) : `${WandUnits.num(model.hookMm / 10, 2)} cm`) : '');
 WandExport.hookText = (model, units) => (model && model.hookMm ? `Bilderhaken ${WandExport.hookLen(model, units)} eingerechnet.` : '');
 WandExport.hookInSum = (model, units) => (model && model.hookMm ? ` Der Bilderhaken (${WandExport.hookLen(model, units)}) ist in der vorgegebenen Zahl schon drin.` : '');
@@ -183,15 +187,15 @@ const xs = i.holes.map(p => p[0]), ys = i.holes.map(p => p[1]); out.push([Math.m
 return WandExport.joinBoxes(out, fine.flatMap(q => q.holes), Math.max(0, ...fine.map(q => q.arm)));
 };
 WandExport.allFramed = (model, k) => WandExport.noDrillFrames(model, k).size === WandExport.noDrillNames(model).length;
-WandExport.noDrillNote = (names, ring = false) => (!names.length ? '' : `${WandExport.noDrillText({ noDrill: true })}: ${names.join(', ')}. So hast du es beim Aufhängen festgelegt.${ring ? ' Ihre Kreuze sind im Plan schwarz umrandet.' : ''}`);
+WandExport.noDrillNote = (names, ring = false) => (!names.length ? '' : `${WandExport.noDrillText({ noDrill: true })}: ${names.join(', ')}. So hast du es beim Aufhängen festgelegt.${ring ? WandExport.say(' Im Plan ist das schwarz umrandet.', ' Ihre Kreuze sind im Plan schwarz umrandet.') : ''}`);
 WandExport.nailGap = f => (f.hangs ? null : f.sizeAssumed ? 'size' : (f.drillPoints || []).some(d => d.hardwareStatus && d.hardwareStatus !== 'measured') ? 'hanger' : null);
 WandExport.noCrossText = function (f) {
-if (f.hangs) return 'Hängt schon, darum kein Bohrkreuz.';
+if (f.hangs) return WandExport.say('Hängt schon, darum kein rotes Kreuz.', 'Hängt schon, darum kein Bohrkreuz.');
 const gap = WandExport.nailGap(f);
 if (!gap) return '';
-if (gap === 'size') return 'Grösse nur angenommen, darum kein Bohrkreuz.';
-if (f.hardware && f.hardware.type === 'poster-rail') return 'Schnur nicht gemessen, darum kein Bohrkreuz.';
-return f.hardware && f.hardware.status === 'estimated' ? 'Draht nicht unter Last gemessen, darum kein Bohrkreuz.' : 'Aufhänger nicht gemessen, darum kein Bohrkreuz.';
+if (gap === 'size') return WandExport.say('Grösse nur angenommen, darum kein rotes Kreuz.', 'Grösse nur angenommen, darum kein Bohrkreuz.');
+if (f.hardware && f.hardware.type === 'poster-rail') return WandExport.say('Schnur nicht gemessen, darum kein rotes Kreuz.', 'Schnur nicht gemessen, darum kein Bohrkreuz.');
+return f.hardware && f.hardware.status === 'estimated' ? WandExport.say('Draht nicht gespannt gemessen, darum kein rotes Kreuz.', 'Draht nicht unter Last gemessen, darum kein Bohrkreuz.') : WandExport.say('Aufhänger nicht gemessen, darum kein rotes Kreuz.', 'Aufhänger nicht gemessen, darum kein Bohrkreuz.');
 };
 WandExport.knownHoles = f => (WandExport.nailGap(f) ? [] : f.drillPoints || []);
 WandExport.fillIn = () => document.documentElement.dataset.app === 'home';
@@ -199,7 +203,7 @@ WandExport.autoName = name => WandChecks.autoName(name);
 WandExport.shownHoles = f => (WandExport.fillIn() ? WandExport.knownHoles(f) : f.drillPoints || []);
 WandExport.openFrames = model => (WandExport.fillIn() ? model.frames.filter(WandExport.nailGap) : []);
 WandExport.holeKnown = (f, s) => !WandExport.fillIn() || WandExport.hangs(f, s) || !WandZones.guessed(f, s);
-WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, wo der Nagel hinkommt.`);
+WandExport.unknownText = names => (!names.length ? '' : `Noch nicht geprüft: ${names.join(', ')}. Dort steht noch nicht fest, ${WandExport.say('wo das Loch hinkommt', 'wo der Nagel hinkommt')}.`);
 WandExport.getFrameDrillPointsMm = function(frame, wallWidthCm, wallHeightCm, s) {
 const { cmToMm } = WandExport;
 if (window.WandHardware && !WandHardware.hasDrillPoints(frame, s)) return [];
@@ -236,7 +240,7 @@ if (window.WandMounting) appState = WandMounting.asMeasured(appState);
 const { cmToMm } = WandExport;
 const { selectedOnly = false, onWarn = console.warn, onError = console.error } = options;
 if (!appState.frames || (appState.frames.length === 0 && !appState.allFrames)) {
-onError('Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.');
+onError(WandExport.say('Kein Bild an der Wand. Platzier zuerst eins.', 'Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.'));
 return null;
 }
 let framesToExport = appState.frames;
@@ -245,7 +249,7 @@ const ids = appState.selectedFrameIds;
 if (ids && ids.size > 0) {
 framesToExport = appState.frames.filter(f => ids.has(f.id));
 } else {
-onWarn('Keine Bilder ausgewählt – alle Bilder werden exportiert.');
+onWarn(WandExport.say('Kein Bild ist gewählt, darum sind alle dabei.', 'Keine Bilder ausgewählt – alle Bilder werden exportiert.'));
 }
 }
 const wallW = appState.wall.width;
@@ -256,13 +260,13 @@ const label = f => (no && (WandExport.autoName(f.name) || !WandExport.writable(f
 const frames = framesToExport.map(f => {
 const ft = appState.frameTypes ? appState.frameTypes.find(t => t.id === f.frameTypeId) : null;
 if (f.x < 0 || f.y < 0 || f.x + f.width > wallW || f.y + f.height > wallH) {
-onWarn(`"${f.name}" liegt teilweise ausserhalb der Wand.`);
+onWarn(WandExport.say(`${WandChecks.called(f.name)} ragt über den Rand der Wand.`, `"${f.name}" liegt teilweise ausserhalb der Wand.`));
 }
 const mounts = (window.WandHardware && !WandHardware.hasDrillPoints(f, appState)) ? []
 : (f.mounts && f.mounts.length > 0) ? f.mounts : [{ x: f.width / 2, y: f.mountOffset }];
 for (const m of window.WandHardware && WandHardware.above(f) ? [] : mounts) {
 if (m.x < 0 || m.x > f.width || m.y < 0 || m.y > f.height) {
-onWarn(`"${f.name}": Halterung liegt ausserhalb des Rahmens.`);
+onWarn(WandExport.say(`${WandChecks.called(f.name)}: Der Aufhänger liegt ausserhalb des Bildes.`, `"${f.name}": Halterung liegt ausserhalb des Rahmens.`));
 break;
 }
 }
@@ -335,7 +339,7 @@ generatedAt: new Date().toISOString(),
 ...(room ? { room } : {}),
 ...(hung.length ? { hung } : {}),
 };
-if (!model.frames.length && !model.ledges.length && !hungLedges.length) { onError('Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.'); return null; }
+if (!model.frames.length && !model.ledges.length && !hungLedges.length) { onError(WandExport.say('Kein Bild an der Wand. Platzier zuerst eins.', 'Keine Bilder vorhanden. Bitte zuerst Bilder hinzufügen.')); return null; }
 Object.defineProperty(model, 'source', { value: appState });
 return model;
 };
@@ -352,7 +356,7 @@ return {
 left: L ? `ab ${corner(L)}` : 'von links', right: R ? `ab ${corner(R)}` : 'von rechts',
 leftHead: L ? `ab ${corner(L)}` : 'ab links', rightHead: R ? `ab ${corner(R)}` : 'ab rechts',
 leftWall: L ? `zur ${corner(L)}` : 'zur Wand links', rightWall: R ? `zur ${corner(R)}` : 'zur Wand rechts',
-leftEdge: L ? `von der Ecke zu Wand ${L.letter}` : 'von der linken Wandkante', rightEdge: R ? `von der Ecke zu Wand ${R.letter}` : 'von der rechten Wandkante',
+leftEdge: L ? `von der Ecke zu Wand ${L.letter}` : WandExport.say('vom linken Rand der Wand', 'von der linken Wandkante'), rightEdge: R ? `von der Ecke zu Wand ${R.letter}` : WandExport.say('vom rechten Rand der Wand', 'von der rechten Wandkante'),
 foot: !r ? '' : [`Wand ${r.letter}${/^Wand \d+$/.test(r.name) ? '' : ` (${r.name})`}`, ...[[L, 'links'], [R, 'rechts']].filter(q => q[0]).map(([q, w]) => `${w} Ecke zu ${q.letter}${q.angle === 90 ? '' : `, ${String(q.angle)}°`}`)].join('  ·  '),
 };
 };

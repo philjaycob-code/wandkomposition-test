@@ -110,7 +110,7 @@ before: () => WandProjects.updateStorageInfo().then(() => O.draw()),
 html: () => `<p class="home-saved" id="home-saved">${escHtml(savedText())}</p>${rows([row('save-now', 'Jetzt speichern'), row('save-file', 'Als Datei sichern'), row('save-all', 'Mit allen Bildern sichern'), row('save-open', 'Datei öffnen'), row('save-tidy', 'Platz für Bilder', el('pm-storage-text').textContent.trim())])}`,
 }],
 einstellungen: ['ort', 'Einstellen', false, {
-html: () => `${tone()}${rows([row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Prüftoleranz', `${el('tolerance-input').value} mm`), row('works', 'Werkliste'), turn('sound', 'Ton bei fertigem Plan', WandSpiel.sound()), window.WandInsight && turn('insight-on', 'Nutzung messen', WandInsight.allowed()), window.WandInsight && WandInsight.allowed() && row('insight', 'Bericht ansehen')])}
+html: () => `${tone()}${rows([row('nudge', 'Schritt der Pfeiltasten', WandUnits.screenLength(state.ui.nudge.smallCm)), row('tolerance', 'Erlaubte Abweichung', `${el('tolerance-input').value} mm`), row('works', 'Werkliste'), turn('sound', 'Ton bei fertigem Plan', WandSpiel.sound()), window.WandInsight && turn('insight-on', 'Nutzung messen', WandInsight.allowed()), window.WandInsight && WandInsight.allowed() && row('insight', 'Bericht ansehen')])}
         ${window.WandInsight ? `<p class="or-say is-small">${escHtml(el('insight-switch').querySelector('p').textContent)}</p>` : ''}
         ${free() ? `<p class="home-local">${WandIcons.svg('lock', 14)} Alle Daten bleiben auf deinem Gerät. Nichts wird hochgeladen.</p>` : ''}`,
 }],
@@ -126,7 +126,7 @@ return `${why ? part(why) : ''}<p class="or-say">${escHtml(document.querySelecto
 eigene: ['plus', 'Eigene Rahmen', true, {
 html: () => {
 const own = _whTypes(), begun = typeUp() && editingTypeId === null && ['fte-name', 'fte-short', 'fte-long'].some(k => FORM.querySelector(`#${k}`).value);
-return `${own.length ? '' : '<p class="or-say">Ein Rahmen, den du öfter brauchst: einmal ausmessen, dann mit einem Tipp an die Wand.</p>'}${rows([row('type-new', 'Neuer Rahmentyp', begun ? 'Angefangen' : ''), row('list', 'Rahmenliste einlesen'),
+return `${own.length ? '' : '<p class="or-say">Miss einen Rahmen einmal aus. Danach steht er hier bereit.</p>'}${rows([row('type-new', 'Neuer Rahmentyp', begun ? 'Angefangen' : ''), row('list', 'Rahmenliste einlesen'),
 ...own.map(t => `<button type="button" class="hf-row" data-ort-type="${escHtml(t.id)}"><span>${escHtml(t.name)}</span><small>${escHtml(WandUnits.formatDimensions(t.outerWidthCm || t.shortSide, t.outerHeightCm || t.longSide))}</small></button>`)])}`;
 },
 }, true],
@@ -150,8 +150,8 @@ linien: ['wand', 'Linien', true, {
 html: () => `<div class="hc-line"><label for="or-eye">${blatt().handy() ? `${WandIcons.svg('augenhoehe', 20)}Ab Boden` : 'Augenhöhe'}</label><span class="hc-value">${eyeStep(-1)}<input id="or-eye" ${WandUnits.figureAttrs(WandCentreLine.get(state))} aria-label="Augenhöhe ab Boden, für alle Wände">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}${eyeStep(1)}</span></div>`,
 node: () => el('hc-lines'), after: () => WandCard._lined(),
 }],
-ansicht: ['wand', 'Ansicht', true, { html: () => rows([...[['images', 'Bilder'], ['drills', 'Bohrpunkte'], ['smart-spacing', 'Hilfen beim Schieben'], ['guides', 'Linien']].map(([id, word]) => turn(`see-${id}`, word, WandHome.sees(id))), turn('figures', 'Masse zeigen', WandHome._figures)]), node: () => el('view-menu') }],
-staender: ['messen', 'Ständer', true, { html: () => `${WandStuds.cardsHtml() || '<p class="or-say">Hier steht, woran deine Bilder hängen, sobald ein Ständer gefunden ist und ein Bild an der Wand ist.</p>'}${rows([row('stud-find', 'Ständer suchen')])}` }],
+ansicht: ['wand', 'Ansicht', true, { html: () => rows([...[['images', 'Bilder'], ['drills', 'Löcher'], ['smart-spacing', 'Hilfen beim Schieben'], ['guides', 'Linien']].map(([id, word]) => turn(`see-${id}`, word, WandHome.sees(id))), turn('figures', 'Masse zeigen', WandHome._figures)]), node: () => el('view-menu') }],
+staender: ['messen', 'Ständer', true, { html: () => `${WandStuds.cardsHtml() || '<p class="or-say">Noch leer. Es braucht ein Bild an der Wand und einen gefundenen Ständer.</p>'}${rows([row('stud-find', 'Ständer suchen')])}` }],
 womit: ['haengen', 'Womit', true, {
 html: () => {
 const f = WandMounting.get(state).fastener, kind = f && f.kind;
@@ -163,7 +163,7 @@ hoehe: ['haengen', 'Höhe', true, {
 html: () => {
 const by = WandGuide.leveling();
 return `${picks('Höhe mit', [['by-level', 'Wasserwaage', by === 'level'], ['by-laser', 'Laser mit Linie', by === 'laser']])}
-          ${WandFind.can(WandFind.rows().find(r => r.key === 'haengen/hoehe:Laserlinie')) ? rows([row('laser-line', 'Laserlinie einstellen', '', { icon: 'linien' })]) : ''}${blatt().handy() && WandFind.can(WandFind.rows().find(r => r.key === 'haengen:Gerade?')) ? rows([row('level', 'Gerade?', '', { icon: 'gerade' })]) : ''}<p class="or-say is-small">Ein Laser-Distanzmesser zeigt keine Linie. Wähl dann „Wasserwaage“.</p>`;
+          ${WandFind.can(WandFind.rows().find(r => r.key === 'haengen/hoehe:Laserlinie')) ? rows([row('laser-line', 'Laserlinie einstellen', '', { icon: 'align-middle' })]) : ''}${blatt().handy() && WandFind.can(WandFind.rows().find(r => r.key === 'haengen:Gerade?')) ? rows([row('level', 'Gerade?', '', { icon: 'gerade' })]) : ''}<p class="or-say is-small">Ein Laser-Distanzmesser zeigt keine Linie. Wähl dann „Wasserwaage“.</p>`;
 },
 }],
 };

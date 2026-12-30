@@ -55,7 +55,7 @@ const ids = WandSelect.ids(), first = getFrame(WandSelect._order.find(id => ids.
 if (!first || ids.length < 2) return;
 let again = false, went = [];
 const others = ids.map(getFrame).filter(f => f && f !== first), free = others.filter(f => !f.locked);
-if (!free.length) { showRuleToast(others.length === 1 ? `${WandChecks.called(others[0])} ist gesperrt und bleibt, wie es ist.` : 'Die anderen Bilder sind gesperrt und bleiben, wie sie sind.'); return; }      // GX-2: nobody is there to get it
+if (!free.length) { showRuleToast(others.length === 1 ? `${WandChecks.called(others[0])} ist gesperrt und bleibt, wie es ist.` : 'Die anderen Bilder sind gesperrt.'); return; }      // GX-2: nobody is there to get it
 const put = some => { again = false; went = []; for (const f of some) {
 const cx = f.x + f.width / 2, cy = f.y + f.height / 2, was = { x: f.x, y: f.y, width: f.width, height: f.height }, w0 = f.width, turn = (f.width - f.height) * (first.width - first.height) < 0;
 f.width = first.width; f.height = first.height; f.orientation = first.orientation;
@@ -69,7 +69,7 @@ const places = _framePlaces(), about = some => ids.filter(id => !free.includes(g
 if (left.length && left.length === free.length) { showRuleToast(_stayAsTheyAre(left)); return; }
 applyAndCommit(about(free.filter(f => !left.includes(f)))); saveToHistory(); refreshUI(); _flyBack(places);
 const said = applyAndCommit.said;
-sayHeld({ rules: [], ...said, text: _andOver(`${free.length < others.length ? 'Alle ausser den gesperrten' : 'Alle'} haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie „${first.name}“${_butNot(left)}.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}${went.length ? ` ${_backText(went)}` : ''}${said ? ` ${said.text}` : ''}`) });
+sayHeld({ rules: [], ...said, text: _andOver(`${free.length < others.length ? 'Alle ausser den gesperrten' : 'Alle'} haben jetzt ${WandUnits.formatDimensions(first.width, first.height)}, wie ${WandChecks.called(first)}${_butNot(left)}.${again ? ' Bei gedrehten Bildern den Aufhänger neu messen.' : ''}${went.length ? ` ${_backText(went)}` : ''}${said ? ` ${said.text}` : ''}`) });
 };
 WandSelect.ALIGN = [['ALIGN_TOP', 'Oben', 'align-top', 'Oben bündig'], ['ALIGN_CENTER_V', 'Mitte', 'align-middle', 'Mitte, in einer Reihe'], ['ALIGN_BOTTOM', 'Unten', 'align-bottom', 'Unten bündig'],
 ['ALIGN_LEFT', 'Links', 'align-left', 'Links bündig'], ['ALIGN_CENTER_H', 'Mitte', 'align-center', 'Mitte, untereinander'], ['ALIGN_RIGHT', 'Rechts', 'align-right', 'Rechts bündig']];
@@ -78,7 +78,7 @@ WandSelect.act = function (what) {
 const n = WandSelect.ids().length;
 if (what === 'all') return _wsSet(state.frames.map(f => f.id));
 if (what === 'done') return WandSelect.stop();
-if (n < 2 && !['delete', 'copy', 'lock'].includes(what)) return showRuleToast('Dafür braucht es mindestens zwei Bilder.');
+if (n < 2 && !['delete', 'copy', 'lock'].includes(what)) return showRuleToast('Wähl mindestens zwei Bilder.');
 if (what === 'align') {
 const m = document.getElementById('home-select-align'); m.hidden = !m.hidden;
 document.querySelector('[data-select="align"]').setAttribute('aria-expanded', String(!m.hidden));
@@ -86,7 +86,7 @@ if (!m.hidden) m.querySelector('button').focus();
 return;
 }
 if (what === 'spread') {
-if (n < 3) return showRuleToast('Zum Verteilen braucht es mindestens drei Bilder.');
+if (n < 3) return showRuleToast('Wähl mindestens drei Bilder.');
 const f = getSelectedFrames(), wide = Math.max(...f.map(q => q.x + q.width)) - Math.min(...f.map(q => q.x)) >= Math.max(...f.map(q => q.y + q.height)) - Math.min(...f.map(q => q.y));
 return distributeSelectedFramesOnce(wide ? 'h' : 'v');
 }
@@ -110,7 +110,7 @@ WandSelect._bar = function () {
 const bar = document.getElementById('home-select-bar');
 if (!bar) return;
 const n = WandSelect.ids().length;
-bar.querySelector('.hs-count').textContent = n ? `${n} ausgewählt` : 'Bilder antippen';
+bar.querySelector('.hs-count').textContent = n ? `${n} ausgewählt` : 'Bilder wählen';
 for (const b of bar.querySelectorAll('[data-select]')) if (!['all', 'done'].includes(b.dataset.select)) b.disabled = !n;
 bar.querySelector('[data-select="lock"]').setAttribute('aria-pressed', String(n > 0 && getSelectedFrames().every(f => f.locked)));
 WandSelect._place(); requestAnimationFrame(WandSelect._place);

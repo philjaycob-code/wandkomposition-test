@@ -9,7 +9,8 @@ WandReady.widthSure = s => Math.abs((s.wall.widthConfirmed || 0) - s.wall.width)
 WandReady.heightSure = s => Math.abs(s.wall.height - 242) > 0.01 || !!(window.WandFirst && WandFirst.typedHeight && WandFirst.typedHeight());
 WandReady.status = function () {
 const frames = state.frames;
-if (!frames.length || (window.WandRail && WandRail.isRail(state))) return { ready: false };
+if (!frames.length) return { ready: false };
+const rail = !!window.WandRail && WandRail.isRail(state);
 const st = f => window.WandHardware ? WandHardware.frameStatus(f) : 'unmeasured';
 const up = f => WandExport.hangs(f, state), ready = !frames.every(up) && frames.every(f => up(f) || !(window.WandHang && WandHang.assumed(f)) && ['measured', 'standing', 'glued'].includes(st(f)));        // what hangs already asks for nothing
 if (!ready) return { ready: false };
@@ -18,9 +19,10 @@ const out = WandReady.outside(), sure = WandReady.widthSure(state), bad = WandEx
 const lock = bad.filter(i => !(out.length && ['frame-outside-wall', 'drill-point-outside-wall', 'frame-above-slope'].includes(i.type)));      // what is outside is said by name
 if (lock.length) return lock.every(i => i.measured && !i.also) && WandMounting.otherWidth(state) != null ? { ready: false, ask: 'width' } : { ready: false };      // only the measured width is in the way: then that is the question (RS-1)
 if (out.length && sure) return { ready: false, ask: 'outside', out };
-const holes = frames.filter(f => !up(f) && st(f) === 'measured' && !WandExport.noDrill(f, state)).reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
+if (rail && sure && !WandRail.sure(state)) return { ready: false };                 // every hook is told from the rail: as long as its height is assumed, not everything is measured
+const holes = rail ? 0 : frames.filter(f => !up(f) && st(f) === 'measured' && !WandExport.noDrill(f, state)).reduce((k, f) => k + getFrameDrillMounts(f).length, 0);
 const top = Math.min(...frames.map(f => f.y)), bottom = Math.max(...frames.map(f => f.y + f.height));
-return { ready: sure, holes, middle: state.wall.height - (top + bottom) / 2, ...(sure ? {} : { ask: 'width' }) };
+return { ready: sure, holes, ...(rail ? { cords: WandRail.cords(state).length } : {}), middle: state.wall.height - (top + bottom) / 2, ...(sure ? {} : { ask: 'width' }) };
 };
 WandReady.outside = function (but) {
 const wall = WandMounting.asMeasured(state).wall, hits = [...WandChecks.outside(state.frames, wall, but), ...WandChecks.outside(window.WandLedge ? WandLedge.list(state) : [], wall)]
@@ -152,7 +154,7 @@ box.querySelector('.btn-primary').focus({ preventScroll: true });
 return;
 }
 box.innerHTML = `<form novalidate><h2 id="ready-title">Stimmt die Breite der Wand?</h2>
-    <p id="ready-how">${window.WandRail && WandRail.isRail(state) ? 'Miss die Wand' : 'Deine Bilder sind gemessen. Miss noch die Wand'}, von ganz links bis ganz rechts.</p>
+    <p id="ready-how">${window.WandRail && WandRail.isRail(state) ? 'Miss die Wand' : state.frames.length === 1 ? 'Dein Bild ist gemessen. Miss noch die Wand' : 'Deine Bilder sind gemessen. Miss noch die Wand'}, von ganz links bis ganz rechts.</p>
     <div class="ready-width"><label class="nail-field"><input ${WandUnits.figureAttrs(w)} id="ready-width" aria-label="Breite der Wand" aria-describedby="ready-how"><span>${WandUnits.fieldUnit()}</span></label></div>
     <div class="ready-acts"><button type="button" class="btn btn-secondary" data-ready="later">Später</button><button type="submit" class="btn btn-primary" data-ready="width">Stimmt</button></div></form>`;
 document.body.append(box);

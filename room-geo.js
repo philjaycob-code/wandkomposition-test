@@ -106,22 +106,22 @@ WandGeo.say = function (h, typed = false) {
 if (!h) return '';
 const b = h.by || {};
 switch (h.why) {
-case 'measured': return `${h.letter} misst ${_num(h.cm, h.cm % 1 ? 1 : 0)}. Tipp auf die Zahl.`;
+case 'measured': return `${h.letter} misst ${_num(h.cm, h.cm % 1 ? 1 : 0)}. Ändern geht über die Zahl.`;
 case 'keeps':    return `${h.letter} ist gemessen und bleibt so lang.`;
-case 'used':     return `An ${h.letter} hängt schon etwas.`;
-case 'holes':    return 'Hier ist schon gebohrt. Tipp auf die Zahl.';
-case 'thing':    return b.kind === 'picture' ? (b.idea ? `In ${b.idea} hängt hier ${b.name}.` : `Hier hängt ${b.name}.`) : _THE[b.kind] || `Hier steht „${b.name}“.`;
+case 'used':     return `An ${h.letter} ist schon etwas.`;
+case 'holes':    return 'Hier hat das Aufhängen schon begonnen. Ändern geht über die Zahl.';
+case 'thing':    return b.kind === 'picture' ? (b.idea ? `In ${b.idea} ist hier ${b.name}.` : `Hier ist ${b.name}.`) : _THE[b.kind] || `Hier ist „${b.name}“.`;
 case 'short':    return typed || h.follows ? `Dann wird ${h.letter} zu kurz.` : `Mindestens ${_num(WandGeo.MIN_CM)}.`;
 case 'long':     return h.follows ? `Dann wird ${h.letter} zu lang.` : `Höchstens ${_num(WandGeo.MAX_CM)}.`;
 case 'min':      return `Mindestens ${_num(WandGeo.MIN_CM)}.`;
 case 'max':      return `Höchstens ${_num(WandGeo.MAX_CM)}.`;
-case 'angle':    return `${String(r2(h.deg))} Grad ist gemessen. Tipp auf die Zahl.`;
+case 'angle':    return `${String(r2(h.deg))} Grad sind gemessen. Ändern geht über die Zahl.`;
 case 'straight': return 'Gerader geht es nicht.';
 case 'sharp':    return 'Spitzer geht es nicht.';
 case 'cross':    return 'Wände können sich nicht kreuzen.';
 case 'full':     return `Mehr als ${WandGeo.MAX_WALLS} Wände gehen hier nicht.`;
 case 'reach':    return `${h.letter} ist zu lang für diesen Raum.`;
-default:         return 'So geht der Raum nicht auf.';
+default:         return 'So schliesst sich der Raum nicht.';
 }
 };
 function _solve(M, b) {

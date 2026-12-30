@@ -16,18 +16,18 @@ refreshUI();
 };
 WandHang.sizeAll = function (cm) {
 const F = WandHang.open(), all = F.filter(f => !f.locked);
-if (!(cm >= 5 && cm <= 300)) return `Die längere Seite muss zwischen ${WandUnits.formatLength(5, 0)} und ${WandUnits.formatLength(300, 0)} liegen.`;
-if (!all.length) return 'Diese Bilder sind gesperrt.';
+if (!(cm >= 5 && cm <= 300)) return `Längere Seite: ${WandUnits.formatLength(5, 0)} bis ${WandUnits.formatLength(300, 0)} möglich.`;
+if (!all.length) return 'Gesperrt. Entsperr zuerst.';
 const k = cm / Math.max(...all.map(f => Math.max(f.width, f.height)));
 const L = Math.min(...all.map(f => f.x)), R = Math.max(...all.map(f => f.x + f.width)), T = Math.min(...all.map(f => f.y)), B = Math.max(...all.map(f => f.y + f.height));
 const over = WandHang.over(), x0 = (L + R) / 2, y0 = over && B <= over.y + 0.01 ? B : (T + B) / 2, cm2 = v => Math.round(v * 100) / 100;
 const next = all.map(f => ({ x: cm2(x0 + (f.x - x0) * k), y: cm2(y0 + (f.y - y0) * k), width: cm2(f.width * k), height: cm2(f.height * k) }));
 const others = [...state.frames.filter(f => !all.includes(f)), ...WandZones.list(state).filter(z => WandZones.kindOf(z).blocks === 'frame')];
-if (next.some(n => n.x < 0 || n.y < 0 || n.x + n.width > state.wall.width || n.y + n.height > state.wall.height || others.some(o => _hgHits(n, o)))) return `Mit ${WandUnits.formatLength(cm, 0)} haben sie zusammen keinen Platz. Ändere sie einzeln.`;
+if (next.some(n => n.x < 0 || n.y < 0 || n.x + n.width > state.wall.width || n.y + n.height > state.wall.height || others.some(o => _hgHits(n, o)))) return all.length === 1 ? `Mit ${WandUnits.formatLength(cm, 0)} hat das Bild dort keinen Platz.` : `Mit ${WandUnits.formatLength(cm, 0)} haben die Bilder zusammen keinen Platz. Ändere sie einzeln.`;
 const back = _noteFrames(), put = some => some.forEach(f => { const i = all.indexOf(f), drop = f.mountOffset / f.height; Object.assign(f, next[i]); if (!(f.hardware && f.hardware.measured)) f.mountOffset = Math.min(10, Math.round(drop * f.height)); delete f.assumedSize; });
 put.keeps = 'place';                                     // the group grows from its middle: each hangs where that puts it
 const left = _putSizes(all, put), kept = all.filter(f => !left.includes(f));
-if (!kept.length || kept.some(f => left.some(q => _hgHits(f, q)))) { back.quiet(); return `Mit ${WandUnits.formatLength(cm, 0)} ${_whyLeft(left, true)}. Ändere die Bilder einzeln.`; }
+if (!kept.length || kept.some(f => left.some(q => _hgHits(f, q)))) { back.quiet(); return all.length === 1 ? `Mit ${WandUnits.formatLength(cm, 0)} ${_whyLeft(left, true)}.` : `Mit ${WandUnits.formatLength(cm, 0)} ${_whyLeft(left, true)}. Ändere die Bilder einzeln.`; }
 applyAndCommit(kept.map(f => f.id));
 const said = applyAndCommit.said;
 saveToHistory();

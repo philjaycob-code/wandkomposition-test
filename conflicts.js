@@ -41,6 +41,7 @@ return (s.ui && s.ui._conflict) ? s.ui._conflict.conflict : [];
 function _wcLabel(s, id) {
 const c = s.constraints.find(x => x.id === id);
 if (!c) return id;
+if (WandWords.home) return _ruleInWords(c);
 if (c.userLabel) return c.userLabel;
 return (typeof describeConstraint === 'function') ? describeConstraint(c, String) : c.type;      // plain: escaped where it is shown
 }
@@ -63,7 +64,7 @@ const dx = b.x - a.x, dy = b.y - a.y;
 const parts = [];
 if (Math.abs(dy) > tol) parts.push(`${_wcFmt(dy)} ${dy < 0 ? 'höher' : 'tiefer'}`);
 if (Math.abs(dx) > tol) parts.push(`${_wcFmt(dx)} weiter ${dx < 0 ? 'links' : 'rechts'}`);
-if (parts.length) out.push({ frameId: f.id, name: f.name, dx, dy, text: `${f.name} hängt ${parts.join(' und ')}` });
+if (parts.length) out.push({ frameId: f.id, name: f.name, dx, dy, text: _zh(`${WandChecks.called(f)} ist dann ${parts.join(' und ')}`, `${f.name} hängt ${parts.join(' und ')}`) });
 }
 return out;
 }
@@ -85,14 +86,14 @@ const pos = _wcSolve(s, rules);
 const residual = measureResidual(pos, id);
 const consequences = _wcConsequences(s, base, pos, tol);
 if (residual != null && Math.abs(residual) > tol) {
-consequences.unshift({ frameId: null, text: `„${_wcLabel(s, id)}“ wird um ${_wcFmt(residual)} verfehlt` });
+consequences.unshift({ frameId: null, text: _zh(`„${_wcLabel(s, id)}“ stimmt dann um ${_wcFmt(residual)} nicht`, `„${_wcLabel(s, id)}“ wird um ${_wcFmt(residual)} verfehlt`) });
 }
-return { kind: 'soften', constraintId: id, title: `„${_wcLabel(s, id)}“ wird weich (Priorität 3)`,
+return { kind: 'soften', constraintId: id, title: `„${_wcLabel(s, id)}“ ${_zh('gibt nach', 'wird weich (Priorität 3)')}`,
 pos, consequences, cost: consequences.reduce((a, k) => a + Math.abs(k.dx || 0) + Math.abs(k.dy || 0), 0) };
 };
 const options = [];
 if (newestId) {
-options.push({ kind: 'remove', constraintId: newestId, title: `Neue Regel „${_wcLabel(s, newestId)}“ verwerfen`,
+options.push({ kind: 'remove', constraintId: newestId, title: `Neue Regel „${_wcLabel(s, newestId)}“ ${_zh('weglassen', 'verwerfen')}`,
 pos: base, consequences: [{ frameId: null, text: 'Alles bleibt wie vor der Änderung.' }], cost: 0 });
 options.push(soften(newestId));
 }

@@ -84,9 +84,8 @@ applyAndCommit();
 saveToHistory();
 refreshUI();
 if (method === 'rail') {
-const row = window.WandHome && WandHome.on() && !document.getElementById('btn-export-open').checkVisibility();
-showRuleToast(row
-? 'Galerieschiene: Statt Bohrpunkten zeigt die App jetzt Seile. „Exportieren“ bietet das Schienen-Montageblatt an.'
+showRuleToast(window.WandHome && WandHome.on()
+? 'Schiene gewählt. Bilder daran brauchen keine Löcher.'
 : 'Galerieschiene: Statt Bohrpunkten zeigt die App jetzt Seile. „Export / Drucken“ bietet das Schienen-Montageblatt an.');
 }
 }

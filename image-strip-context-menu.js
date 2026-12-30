@@ -30,26 +30,26 @@ WandImagePool._ensureSelectionState();
 const selectedAssetCount = state.ui.selectedAssetIds.size;
 const items = [];
 items.push({
-label: oneSelected ? 'Auf ausgewählten Rahmen anwenden' : 'Auf Rahmen anwenden',
+label: WandWords.or('In den Rahmen', oneSelected ? 'Auf ausgewählten Rahmen anwenden' : 'Auf Rahmen anwenden'),
 disabled: !oneSelected,
 title: oneSelected
-? 'Wendet dieses Bild auf den ausgewählten Rahmen an.'
-: 'Wähle einen Rahmen auf der Wand, um das Bild dort anzuwenden.',
+? WandWords.or('Das Bild kommt in den gewählten Rahmen.', 'Wendet dieses Bild auf den ausgewählten Rahmen an.')
+: WandWords.or('Wähl dafür genau einen Rahmen.', 'Wähle einen Rahmen auf der Wand, um das Bild dort anzuwenden.'),
 onClick: () => {
 if (!oneSelected) return;
 const fid = [...sel][0];
 WandImagePool.applyAssetToFrame(assetId, fid);
-WandImagePool._toast('Bild auf Rahmen angewendet.');
+WandImagePool._toast(WandWords.or('Das Bild ist im Rahmen.', 'Bild auf Rahmen angewendet.'));
 },
 });
 items.push({
 label: usage.count > 0
-? `Verwendete Rahmen auswählen (${usage.count})`
-: 'Verwendete Rahmen auswählen',
+? WandWords.or(`An der Wand auswählen (${usage.count})`, `Verwendete Rahmen auswählen (${usage.count})`)
+: WandWords.or('An der Wand auswählen', 'Verwendete Rahmen auswählen'),
 disabled: usage.count === 0,
 title: usage.count === 0
-? 'Dieses Bild ist aktuell keinem Rahmen zugewiesen.'
-: `Wählt die ${usage.count} ${usage.count === 1 ? 'Rahmen' : 'Rahmen'} aus, die dieses Bild verwenden.`,
+? WandWords.or('Das Bild ist noch nicht an dieser Wand.', 'Dieses Bild ist aktuell keinem Rahmen zugewiesen.')
+: WandWords.or(usage.count === 1 ? 'Das Bild ist einmal an dieser Wand.' : `Das Bild ist ${usage.count} Mal an dieser Wand.`, `Wählt die ${usage.count} Rahmen aus, die dieses Bild verwenden.`),
 onClick: () => {
 if (usage.count === 0) return;
 if (typeof selectFrame === 'function' && state.selectedFrameIds) {
@@ -64,10 +64,10 @@ if (typeof render === 'function') render();
 items.push({ separator: true });
 const renameMulti = selectedAssetCount > 1;
 items.push({
-label: 'Bild umbenennen…',
+label: WandWords.or('Umbenennen', 'Bild umbenennen…'),
 disabled: renameMulti,
 title: renameMulti
-? 'Mehrfach-Umbenennen kommt später. Wähle ein einzelnes Bild aus.'
+? WandWords.or('Umbenennen geht nur einzeln. Wähl ein Bild aus.', 'Mehrfach-Umbenennen kommt später. Wähle ein einzelnes Bild aus.')
 : 'Bild umbenennen.',
 onClick: () => {
 if (renameMulti) return;
@@ -76,15 +76,15 @@ WandProjects.askName({ title: 'Bild umbenennen', value: asset.displayName || '',
 });
 items.push({
 label: selectedAssetCount > 1
-? `${selectedAssetCount} ausgewählte Bilder löschen`
-: WandWords.say('Aus Bildpool löschen'),
+? WandWords.or(`${selectedAssetCount} Bilder löschen`, `${selectedAssetCount} ausgewählte Bilder löschen`)
+: WandWords.or('Bild löschen', 'Aus Bildpool löschen'),
 danger: true,
 disabled: selectedAssetCount === 0,
 title: selectedAssetCount === 0
-? WandWords.say('Wähle Bilder im Bildpool aus.')
+? WandWords.or('Wähl zuerst ein Bild.', 'Wähle Bilder im Bildpool aus.')
 : (selectedAssetCount > 1
-? WandWords.say(`${selectedAssetCount} ausgewählte Bilder aus dem Bildpool löschen.`)
-: WandWords.say('Dieses Bild aus dem Bildpool löschen.')),
+? WandWords.or(`Löscht die ${selectedAssetCount} gewählten Bilder.`, `${selectedAssetCount} ausgewählte Bilder aus dem Bildpool löschen.`)
+: WandWords.or('Löscht dieses Bild.', 'Dieses Bild aus dem Bildpool löschen.')),
 onClick: () => {
 WandImagePool.deleteSelectedAssets();
 },

@@ -34,7 +34,7 @@ colorHex: e.colourHex || null,
 catalog: { source: 'ikea', article: e.article, series: e.series, colour: e.colour || '',
 url: e.url, retrieved: WandIkeaCatalog.retrieved },
 notes: `IKEA ${e.series}, Art.-Nr. ${e.article}. Masse laut IKEA-Produktseite (${WandIkeaCatalog.retrieved}).` +
-` Aufhängung nicht von IKEA angegeben: am Rahmen nachmessen.` + (e.note ? ` ${e.note}` : ''),
+WandWords.or(' Miss den Aufhänger am Rahmen.', ' Aufhängung nicht von IKEA angegeben: am Rahmen nachmessen.') + (e.note ? ` ${e.note}` : ''),
 source: 'project',
 };
 };
@@ -72,8 +72,7 @@ const q = document.getElementById('ikea-search').value;
 const series = document.getElementById('ikea-series').value;
 const withMat = document.getElementById('ikea-with-mat').checked;
 const hits = WandIkea.search(q, series);
-document.getElementById('ikea-count').textContent =
-`${hits.length} von ${WandIkea.list().length} Rahmen`;
+document.getElementById('ikea-count').textContent = `${hits.length} von ${WandIkea.list().length} Rahmen`;
 clearTimeout(WandIkea._missed);
 if (!hits.length && q.trim() && window.WandEvents) WandIkea._missed = setTimeout(() => WandEvents.track('search.empty', { catalog: 'ikea', term: q }), 1200);
 const unit = 'cm';
@@ -85,12 +84,12 @@ const mat = e.pictureWithMat
 return `<li class="ikea-item" data-ikea-id="${escHtml(e.id)}">
       <span class="ikea-swatch" style="background:${escHtml(e.colourHex || '#cccccc')}" aria-hidden="true"></span>
       <div class="ikea-body">
-        <div class="ikea-name">${escHtml(e.series)} <span class="ikea-nominal">${escHtml(_ikeaSize(e.nominal))} ${unit}</span> <span class="ikea-colour">${escHtml(e.colour || '')}</span></div>
-        <div class="ikea-meta">Aussen ${escHtml(_ikeaSize(e.outer))} · Tiefe ${escHtml(_ikeaNum(e.depth))} · ${escHtml(mat)}</div>
+        <div class="ikea-name">${escHtml(e.series)} <span class="ikea-nominal">${escHtml(_ikeaSize(e.nominal))} ${unit}</span> <span class="ikea-colour">${escHtml((e.colour || '').replace(/ß/g, 'ss'))}</span></div>
+        <div class="ikea-meta">${WandWords.or('Mit Rahmen', 'Aussen')} ${escHtml(_ikeaSize(e.outer))} · Tiefe ${escHtml(_ikeaNum(e.depth))} · ${escHtml(mat)}</div>
         <div class="ikea-meta ikea-art">Art.-Nr. ${escHtml(e.article)} · <a href="${escHtml(e.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>${e.note ? ` · <span class="ikea-warn">${escHtml(e.note)}</span>` : ''}</div>
       </div>
       <button type="button" class="btn btn-small btn-secondary" data-action="add"${inProject ? ' disabled' : ''}
-        aria-label="${escHtml(WandIkea.label(e))} ${inProject ? 'ist schon im Projekt' : 'als Rahmentyp hinzufügen'}">${inProject ? 'Im Projekt' : 'Hinzufügen'}</button>
+        aria-label="${escHtml(WandIkea.label(e).replace(/ß/g, 'ss'))} ${inProject ? 'ist schon im Projekt' : 'als Rahmentyp hinzufügen'}">${inProject ? 'Im Projekt' : 'Hinzufügen'}</button>
     </li>`;
 }).join('') || '<li class="ikea-empty">Kein Rahmen passt zur Suche.</li>';
 };
@@ -104,8 +103,8 @@ sel.innerHTML = '<option value="">Alle Serien</option>' +
 series.map(s => `<option value="${escHtml(s)}">${escHtml(s)} (${WandIkea.list().filter(e => e.series === s).length})</option>`).join('');
 }
 document.getElementById('ikea-note').textContent =
-`Masse von den IKEA-Produktseiten (ikea.com/ch/de), Stand ${WandIkeaCatalog.retrieved.split('-').reverse().join('.')}. Sortiment und Masse können sich ändern — vor dem Kauf die Produktseite prüfen. ` +
-`Die Position der Aufhängung gibt IKEA nicht an: Der Rahmentyp startet mit „nicht gemessen“, bitte am Rahmen nachmessen. ` +
+`Masse von den IKEA-Produktseiten (ikea.com/ch/de), Stand ${WandIkeaCatalog.retrieved.split('-').reverse().join('.')}. ${WandWords.or('Prüf vor dem Kauf, ob sie noch stimmen. ', 'Sortiment und Masse können sich ändern, vor dem Kauf die Produktseite prüfen. ')}` +
+WandWords.or('Wo der Aufhänger sitzt, gibt IKEA nicht an. Miss ihn am Rahmen. ', 'Die Position der Aufhängung gibt IKEA nicht an: Der Rahmentyp startet mit „nicht gemessen“, bitte am Rahmen nachmessen. ') +
 `Diese App steht in keiner Verbindung zu IKEA.`;
 WandIkea._renderList();
 ov.style.display = 'flex';
@@ -128,7 +127,7 @@ const b = e.target.closest('[data-action="add"]');
 const li = e.target.closest('.ikea-item');
 if (!b || !li) return;
 const res = WandIkea.addToProject(li.dataset.ikeaId, { withMat: document.getElementById('ikea-with-mat').checked });
-if (res && res.added) showRuleToast(window.WandHome && WandHome.on() ? `„${res.type.name}“ steht jetzt unter „Rahmen“. Wo der Aufhänger sitzt, misst du am Rahmen.` : `„${res.type.name}“ als Rahmentyp hinzugefügt. Aufhängung: nicht gemessen.`);
+if (res && res.added) showRuleToast(window.WandHome && WandHome.on() ? `„${res.type.name}“ steht unter „Rahmen“. Miss am Rahmen, wo der Aufhänger sitzt.` : `„${res.type.name}“ als Rahmentyp hinzugefügt. Aufhängung: nicht gemessen.`);
 WandIkea._renderList();
 if (window.WandOrt && WandOrt.typeDone) WandOrt.typeDone();      // the open sheet "Rahmen" behind it shows the new frame at once; a size half typed there stays
 });

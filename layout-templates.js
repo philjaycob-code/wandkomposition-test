@@ -49,7 +49,7 @@ const fits = lay.w + 2 * margin <= wall.width && lay.h + 2 * margin <= wall.heig
 if (!fits) notes.push('Die Vorlage ist grösser als die Wand.');
 const clamp = (v, size, total) => (size + 2 * margin > total) ? (total - size) / 2 : Math.min(Math.max(v, margin), total - margin - size);
 const cx = clamp(x, lay.w, wall.width), cy = clamp(y, lay.h, wall.height);
-if (fits && (Math.abs(cx - x) > 0.05 || Math.abs(cy - y) > 0.05)) notes.push('An den Wandrand angepasst.');
+if (fits && (Math.abs(cx - x) > 0.05 || Math.abs(cy - y) > 0.05)) notes.push(_zh('Vom Rand der Wand weggerückt.', 'An den Wandrand angepasst.'));
 return {
 x: _WT_ROUND(cx), y: _WT_ROUND(cy), w: _WT_ROUND(lay.w), h: _WT_ROUND(lay.h), fits, notes,
 frames: lay.frames.map(f => ({ x: _WT_ROUND(cx + f.x), y: _WT_ROUND(cy + f.y), width: f.w, height: f.h })),

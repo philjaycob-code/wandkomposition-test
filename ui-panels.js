@@ -64,7 +64,7 @@ const right  = WandUnits.getInputValue('sz-right')  || 0;
 const top    = WandUnits.getInputValue('sz-top')    || 0;
 const bottom = WandUnits.getInputValue('sz-bottom') || 0;
 if (typeof addGuide !== 'function') {
-showRuleToast('Hilfsliniensystem nicht verfügbar');
+showRuleToast(_zh('Hilfslinien gehen gerade nicht.', 'Hilfsliniensystem nicht verfügbar'));
 return;
 }
 let added = 0;
@@ -73,20 +73,20 @@ if (right > 0)  { addGuide('vertical',   state.wall.width - right, { name: `Rand
 if (top > 0)    { addGuide('horizontal', top, { name: `Rand oben ${WandUnits.formatLength(top)}`, type: 'safe-zone' });       added++; }
 if (bottom > 0) { addGuide('horizontal', state.wall.height - bottom, { name: `Rand unten ${WandUnits.formatLength(bottom)}`, type: 'safe-zone' }); added++; }
 if (added > 0) {
-showRuleToast(`${added} Randabstand-Hilfslinie${added > 1 ? 'n' : ''} erstellt`);
+showRuleToast(_zh('Die Linien am Rand sind da.', `${added} Randabstand-Hilfslinie${added > 1 ? 'n' : ''} erstellt`));
 }
 }
 function createReferenceGuide(type) {
 if (typeof addGuide !== 'function') {
-showRuleToast('Hilfsliniensystem nicht verfügbar');
+showRuleToast(_zh('Hilfslinien gehen gerade nicht.', 'Hilfsliniensystem nicht verfügbar'));
 return;
 }
 switch (type) {
 case 'center-v':
-addGuide('vertical', state.wall.width / 2, { name: 'Mitte V' });
+addGuide('vertical', state.wall.width / 2, { name: _zh('Mitte der Wand, senkrecht', 'Mitte V') });
 break;
 case 'center-h':
-addGuide('horizontal', state.wall.height / 2, { name: 'Mitte H' });
+addGuide('horizontal', state.wall.height / 2, { name: _zh('Mitte der Wand, waagrecht', 'Mitte H') });
 break;
 case 'eye-level':
 addGuide('horizontal', state.wall.height - WandCentreLine.get(state), { name: `Augenhöhe ${WandUnits.formatLength(WandCentreLine.get(state), 0)}` });

@@ -1,4 +1,6 @@
 window.WandConstants = window.WandConstants || {};
+const _zh = (home, trade) => (WandWords.home ? home : trade);
+WandWords.pick = _zh;
 WandConstants.LS_KEYS = Object.freeze({
 PROJECT_INDEX:        'wandkomposition.projects.index',
 PROJECT_PREFIX:       'wandkomposition.project.',         // append <id>

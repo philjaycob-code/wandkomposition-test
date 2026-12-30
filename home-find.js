@@ -1,28 +1,36 @@
 window.WandFind = window.WandFind || {};
 WandFind.PLACES = {
 'bild': ['Bild', ''], 'bild/tauschen': ['Bild', 'Tauschen'], 'bild/rahmen': ['Bild', 'Rahmen'], 'bild/groesse': ['Bild', 'Grösse'], 'bild/lage': ['Bild', 'Lage'], 'bild/regeln': ['Bild', 'Zwei Regeln'], 'bild/rueckseite': ['Bild', 'Rückseite'],
-'mehrere': ['Mehrere Bilder', ''], 'mehrere/ausrichten': ['Mehrere Bilder', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere Bilder', 'Verteilen'], 'mehrere/abstand': ['Mehrere Bilder', 'Abstand'], 'mehrere/gruppe': ['Mehrere Bilder', 'Gruppe'], 'mehrere/mehr': ['Mehrere Bilder', 'Ort und Typ'],
+'mehrere': ['Mehrere Bilder', ''], 'mehrere/ausrichten': ['Mehrere Bilder', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere Bilder', 'Verteilen'], 'mehrere/abstand': ['Mehrere Bilder', 'Abstand'], 'mehrere/gruppe': ['Mehrere Bilder', 'Gruppe'], 'mehrere/mehr': ['Mehrere Bilder', 'Lage und Typ'],
 'moebel': ['Möbel', ''], 'moebel/groesse': ['Möbel', 'Grösse'], 'moebel/modell': ['Möbel', 'Modell'], 'moebel/farbe': ['Möbel', 'Farbe'], 'moebel/lage': ['Möbel', 'Lage'],
 'einbau': ['Fenster, Tür und mehr', ''], 'einbau/groesse': ['Fenster, Tür und mehr', 'Grösse'], 'einbau/lage': ['Fenster, Tür und mehr', 'Lage'], 'einbau/form': ['Fenster, Tür und mehr', 'Form'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Farbe'], 'einbau/leitung': ['Fenster, Tür und mehr', 'Leitung'], 'einbau/treppe': ['Treppe', 'Masse'],
-'plus': ['Neu an die Wand', ''], 'plus/bilder': ['Neu an die Wand', 'Bilder'], 'plus/museum': ['Neu an die Wand', 'Museum'], 'plus/rahmen': ['Neu an die Wand', 'Rahmen'], 'plus/typ': ['Neu an die Wand', 'Rahmentyp'], 'plus/poster': ['Neu an die Wand', 'Poster'], 'plus/leinwand': ['Neu an die Wand', 'Leinwand'], 'plus/moebel': ['Neu an die Wand', 'Möbel'], 'plus/einbauen': ['Neu an die Wand', 'Einbauen'], 'plus/vorlagen': ['Neu an die Wand', 'Vorlagen'],
+'plus': ['Neu an die Wand', ''], 'plus/bilder': ['Neu an die Wand', 'Bilder'], 'plus/museum': ['Neu an die Wand', 'Beispielbilder'], 'plus/rahmen': ['Neu an die Wand', 'Rahmen'], 'plus/typ': ['Neu an die Wand', 'Rahmentyp'], 'plus/poster': ['Neu an die Wand', 'Poster'], 'plus/leinwand': ['Neu an die Wand', 'Leinwand'], 'plus/moebel': ['Neu an die Wand', 'Möbel'], 'plus/einbauen': ['Neu an die Wand', 'Einbauen'], 'plus/vorlagen': ['Neu an die Wand', 'Vorlagen'],
 'wand': ['Wand', ''], 'wand/farbe': ['Wand', 'Farbe'], 'wand/boden': ['Wand', 'Boden'], 'wand/linien': ['Wand', 'Linien'], 'wand/ansicht': ['Wand', 'Ansicht'],
 'messen': ['Messen', ''], 'messen/groesse': ['Messen', 'Grösse'], 'messen/decke': ['Messen', 'Decke'], 'messen/waende': ['Messen', 'Wände'], 'messen/boden': ['Messen', 'Boden'], 'messen/material': ['Messen', 'Material'], 'messen/einheit': ['Messen', 'Einheit'],
 'ort': ['Projekt', ''], 'ort/waende': ['Projekt', 'Wände'], 'ort/ideen': ['Projekt', 'Ideen'], 'ort/projekte': ['Projekt', 'Projekte'], 'ort/sichern': ['Projekt', 'Sichern'], 'ort/einstellungen': ['Projekt', 'Einstellen'], 'ort/hilfe': ['Projekt', 'Hilfe'], 'ort/pass': ['Projekt', 'Pass'],
 'kopf': ['Immer da', ''], '3d': ['3D', ''],
-'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
+'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'Schritte'],
 };
 WandFind.HANDY = {
 'bild/tauschen': ['Bild', 'Foto'], 'bild/rahmen': ['Bild', 'Aussehen'],
 'mehrere': ['Mehrere', ''], 'mehrere/ausrichten': ['Mehrere', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere', 'Verteilen'], 'mehrere/abstand': ['Mehrere', 'Abstand'], 'mehrere/gruppe': ['Mehrere', 'Gruppe'], 'mehrere/mehr': ['Mehrere', 'Mehr'],
 'moebel/farbe': ['Möbel', 'Aussehen'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Aussehen'],
-'plus': ['Dazu', ''], 'plus/bilder': ['Dazu', 'Bilder'], 'plus/museum': ['Dazu', 'Museum'], 'plus/rahmen': ['Dazu', 'Rahmen'], 'plus/typ': ['Dazu', 'Rahmentyp'], 'plus/poster': ['Dazu', 'Poster'], 'plus/leinwand': ['Dazu', 'Leinwand'], 'plus/moebel': ['Dazu', 'Möbel'], 'plus/einbauen': ['Dazu', 'Einbauen'], 'plus/vorlagen': ['Dazu', 'Vorlagen'],
+'plus': ['Dazu', ''], 'plus/bilder': ['Dazu', 'Bilder'], 'plus/museum': ['Dazu', 'Beispielbilder'], 'plus/rahmen': ['Dazu', 'Rahmen'], 'plus/typ': ['Dazu', 'Rahmentyp'], 'plus/poster': ['Dazu', 'Poster'], 'plus/leinwand': ['Dazu', 'Leinwand'], 'plus/moebel': ['Dazu', 'Möbel'], 'plus/einbauen': ['Dazu', 'Einbauen'], 'plus/vorlagen': ['Dazu', 'Vorlagen'],
 'haengen/masse': ['Hängen', 'Tabelle'], 'haengen/offen': ['Hängen', 'Zu klären'], 'wand/farbe': ['Wand', 'Aussehen'],
 };
 WandFind.NAMES = {
-'wand:Masse zeigen': 'Abstände zeigen', 'haengen/masse:Alle Masse': 'Tabelle mit allen Massen', 'bild/rueckseite:Von oben': 'Ab Oberkante', 'bild/rueckseite:Von der linken Kante': 'Ab linker Kante',
+'wand:Masse zeigen': 'Abstände zeigen', 'haengen/masse:Alle Masse': 'Tabelle mit Massen', 'bild/rueckseite:Von oben': 'Ab Oberkante', 'bild/rueckseite:Von der linken Kante': 'Ab linker Kante',
 };
+WandFind.CALLED = {
+'bild/tauschen:Museum': 'Beispielbilder', 'bild/tauschen:Neues Foto': 'Foto wählen', 'bild/lage:Auf Wandmitte': 'Mitte der Wand', 'mehrere/ausrichten:Auf Wandmitte': 'Mitte der Wand',
+'bild/rueckseite:Nagel an der Wand': 'Loch an der Wand', 'bild/rueckseite:Bohrdaten kopieren': 'Masse kopieren', 'mehrere/mehr:Position': 'Lage',
+'plus/bilder:Aufhängen als': 'Platzieren als', 'plus/museum:Werke': 'Beispielbilder',
+'plus/typ:Aussen breit': 'Breite mit Rahmen', 'plus/typ:Aussen hoch': 'Höhe mit Rahmen', 'plus/typ:Bild breit': 'Breite des Bildes', 'plus/typ:Bild hoch': 'Höhe des Bildes',
+'wand/ansicht:Bohrpunkte': 'Löcher', 'ort/einstellungen:Prüftoleranz': 'Erlaubte Abweichung', 'haengen/drucken:Seile und Haken': 'Plan für die Schiene',
+};
+for (const r of window.WandFindRows || []) if (WandFind.CALLED[r.key]) { r.also = `${r.also || ''} ${r.name}`.trim(); r.name = WandFind.CALLED[r.key]; }
 WandFind.OFTEN = ['bild/rahmen:Farbe', 'wand/farbe:Wandfarbe', 'haengen/drucken:Plan mit allen Massen', 'bild/lage:Abstand halten', 'mehrere/ausrichten:In der Höhe', 'ort/waende:Wand'];
-WandFind.LATER = new Set(['haengen/womit:Tragkraft der Schiene', 'haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
+WandFind.LATER = new Set(['haengen/reihenfolge:Reihenfolge', 'kopf:Zurück-Geste', 'messen:Schutz']);
 WandFind.PASS = new Set(['bild/tauschen:Neues Foto', 'bild/rueckseite:Bohrdaten kopieren', 'plus/bilder:Neue Fotos', 'messen/waende:Wand dazu', 'messen/waende:Rechteck', 'messen/waende:L-Form', 'messen/waende:Mit eigenen Massen', 'ort/waende:Neuer Raum']);
 (function () {
 if (!window.WandHome || !WandHome.on()) return;

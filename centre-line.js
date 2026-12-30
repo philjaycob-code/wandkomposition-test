@@ -19,8 +19,8 @@ return s.wall.height - WandCentreLine.get(s) - frame.height / 2;
 function setCentreLine(raw, opts = {}) {
 const cm = opts.cm ? WandCentreLine.clean(raw) : WandCentreLine.clean(WandUnits.parseNumberInput(raw));
 if (cm == null || cm >= state.wall.height) {
-showRuleToast(`${window.WandHome && WandHome.on() ? 'Augenhöhe' : 'Mittellinie'} zwischen ${WandUnits.formatLength(WandCentreLine.MIN_CM, 0)} und ` +
-`${WandUnits.formatLength(Math.min(WandCentreLine.MAX_CM, state.wall.height), 0)} angeben.`);
+showRuleToast(`${_zh('Möglich sind', 'Mittellinie zwischen')} ${WandUnits.formatLength(WandCentreLine.MIN_CM, 0)} ${_zh('bis', 'und')} ` +
+`${WandUnits.formatLength(Math.min(WandCentreLine.MAX_CM, state.wall.height), 0)}${_zh('.', ' angeben.')}`);
 updateCentreLineUI(true);
 return false;
 }
@@ -43,9 +43,9 @@ return true;
 }
 function placeFramesOnCentreLine(frames) {
 frames = (frames || []).filter(Boolean);
-if (!frames.length) { showRuleToast('Zuerst Bilder auswählen.'); return null; }
+if (!frames.length) { showRuleToast(_zh('Wähl zuerst ein Bild.', 'Zuerst Bilder auswählen.')); return null; }
 const movable = frames.filter(f => !f.locked);
-if (!movable.length) { showRuleToast('Alle gewählten Bilder sind gesperrt.'); return { moved: 0, onLine: 0, locked: frames.length }; }
+if (!movable.length) { showRuleToast(_zh('Entsperr zuerst, was gesperrt ist.', 'Alle gewählten Bilder sind gesperrt.')); return { moved: 0, onLine: 0, locked: frames.length }; }
 for (const f of movable) f.y = WandCentreLine.yFor(f, state);
 applyAndCommit(movable.map(f => f.id));
 saveToHistory();
@@ -55,8 +55,8 @@ const h = WandUnits.formatLength(WandCentreLine.get(state), 0);
 const locked = frames.length - movable.length;
 const said = applyAndCommit.said, ruled = !!said && said.held;
 let msg = onLine === movable.length
-? `${onLine} Bild${onLine === 1 ? '' : 'er'} mit der Mitte auf ${h} gesetzt.`
-: `${onLine} von ${movable.length} Bildern liegen auf ${h}. ${ruled ? 'Die übrigen werden von Regeln gehalten.' : 'Die übrigen haben dort keinen Platz.'}`;
+? _zh(onLine === 1 ? `Das Bild ist auf Augenhöhe, ${h}.` : `${onLine} Bilder auf Augenhöhe, ${h}.`, `${onLine} Bild${onLine === 1 ? '' : 'er'} mit der Mitte auf ${h} gesetzt.`)
+: _zh(movable.length === 1 ? (ruled ? 'Eine Regel hält das Bild auf seiner Höhe.' : 'Auf Augenhöhe ist kein Platz für das Bild.') : `Auf Augenhöhe: ${onLine} von ${movable.length} Bildern. ${ruled ? 'Eine Regel hält den Rest.' : 'Für den Rest ist dort kein Platz.'}`, `${onLine} von ${movable.length} Bildern liegen auf ${h}. ${ruled ? 'Die übrigen werden von Regeln gehalten.' : 'Die übrigen haben dort keinen Platz.'}`);
 if (locked) msg += ` ${locked} gesperrt.`;
 sayAfter(msg, movable.length > 1);                     // of several it says how many are on the line, for one the rule in words
 return { moved: movable.length, onLine, locked };
@@ -87,9 +87,9 @@ const btn = document.getElementById('btn-centre-line-apply');
 if (btn) {
 const n = typeof getSelectedFrames === 'function' ? getSelectedFrames().length : 0;
 btn.disabled = n === 0;
-btn.textContent = n > 1 ? `${n} Bilder auf Mittellinie` : 'Auswahl auf Mittellinie';
+btn.textContent = _zh(n > 1 ? `${n} Bilder auf Augenhöhe` : 'Auf Augenhöhe', n > 1 ? `${n} Bilder auf Mittellinie` : 'Auswahl auf Mittellinie');
 }
 document.querySelectorAll('[data-eye-level-title]').forEach(b => {
-b.title = `Augenhöhe (${WandUnits.formatLength(cm, 0)} v. Boden)`;
+b.title = `Augenhöhe (${WandUnits.formatLength(cm, 0)} ab Boden)`;
 });
 }

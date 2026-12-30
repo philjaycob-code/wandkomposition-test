@@ -145,11 +145,11 @@ menuEl.style.top = top + 'px';
 function openZoomMenu(triggerEl) {
 const hasSel = getSelectedFrames().length > 0;
 openFloatingMenu(triggerEl, [
-{ label: 'Reinzoomen', shortcut: _modKey + '+', action: () => zoomIn() },
-{ label: 'Rauszoomen', shortcut: _modKey + '−', action: () => zoomOut() },
+{ label: _zh('Grösser', 'Reinzoomen'), shortcut: _modKey + '+', action: () => zoomIn() },
+{ label: _zh('Kleiner', 'Rauszoomen'), shortcut: _modKey + '−', action: () => zoomOut() },
 'divider',
 { label: 'Zoom 100%', shortcut: _modKey + '0', action: () => setZoomTo100() },
-{ label: 'Wand einpassen', shortcut: _modKey + '1', action: () => fitView() },
+{ label: _zh('Ganze Wand zeigen', 'Wand einpassen'), shortcut: _modKey + '1', action: () => fitView() },
 { label: 'Auswahl heranholen', shortcut: _modKey + '2', action: () => centerSelectionInView(), disabled: !hasSel },
 'divider',
 { label: 'Schnellzoom', toggle: true, toggled: !!(state.ui && state.ui.fastZoom), action: () => toggleFastZoom() },
@@ -163,14 +163,14 @@ openFloatingMenu(triggerEl, [
 { label: 'Unterkante', action: () => alignSelectedFramesOnce('ALIGN_BOTTOM') },
 { label: 'Linke Kante', action: () => alignSelectedFramesOnce('ALIGN_LEFT') },
 { label: 'Rechte Kante', action: () => alignSelectedFramesOnce('ALIGN_RIGHT') },
-{ label: 'Horizontal mittig', action: () => alignSelectedFramesOnce('ALIGN_CENTER_H') },
-{ label: 'Vertikal mittig', action: () => alignSelectedFramesOnce('ALIGN_CENTER_V') },
+{ label: _zh('Mitte, untereinander', 'Horizontal mittig'), action: () => alignSelectedFramesOnce('ALIGN_CENTER_H') },
+{ label: _zh('Mitte, in einer Reihe', 'Vertikal mittig'), action: () => alignSelectedFramesOnce('ALIGN_CENTER_V') },
 ]);
 }
 function openDistributeMenu(triggerEl) {
 openFloatingMenu(triggerEl, [
-{ label: 'Horizontal verteilen', action: () => distributeSelectedFramesOnce('h') },
-{ label: 'Vertikal verteilen', action: () => distributeSelectedFramesOnce('v') },
+{ label: _zh('Waagrecht verteilen', 'Horizontal verteilen'), action: () => distributeSelectedFramesOnce('h') },
+{ label: _zh('Senkrecht verteilen', 'Vertikal verteilen'), action: () => distributeSelectedFramesOnce('v') },
 ]);
 }
 function renderFloatingControls() {
@@ -329,7 +329,7 @@ return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 function duplicateSelectedFrames() {
 if (!(window.WandHome && WandHome.on()) && typeof isDeepSelectedGroupChild === 'function' && isDeepSelectedGroupChild()) {
 if (typeof showRuleToast === 'function') {
-showRuleToast('Duplizieren innerhalb einer Gruppe kommt später.');
+showRuleToast(_zh('Geht in der Gruppe noch nicht. Dupliziere die ganze Gruppe.', 'Duplizieren innerhalb einer Gruppe kommt später.'));
 }
 return;
 }
@@ -352,9 +352,9 @@ const frames = getSelectedFrames();
 if (!frames.length || !WandPlan.allow('export')) return;
 let text = '';
 for (const f of frames) {
-const holes = getFrameHoles(f), mounts = holes.length ? holes : getFrameMounts(f);      // where to drill: a picture hook is counted in
+const holes = getFrameHoles(f), mounts = holes.length || WandWords.home ? holes : getFrameMounts(f);      // where to drill: a picture hook is counted in
 const e = frameEdges(f);
-text += `${f.name} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
+text += `${_zh(WandChecks.title(f), f.name)} (${WandUnits.formatDimensions(f.width, f.height)})\n`;
 if (WandExport.noDrill(f, state)) text += `  ${WandExport.noDrillText({ noDrill: true })}\n`;
 const unknown = WandNail.unknown(f), high = unknown && _asksForNail() && WandHardware.frameStatus(f) !== 'invalid' && !WandShape.over(f).cm ? '' : WandShape.noHoles(f);
 if (WandExport.hangs(f, state)) {
@@ -367,9 +367,9 @@ text += `  ${unknown === 'Noch nicht gemessen.' ? 'Aufhänger noch nicht gemesse
 mounts.forEach((m, i) => {
 const fromLeft = WandUnits.formatLength(e.left + m.x);
 const fromBottom = WandUnits.formatLength(state.wall.height - (e.top + m.y));
-text += `  P${i+1}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
+text += `  ${_zh(mounts.length > 1 ? `Loch ${i + 1}` : 'Loch', `P${i + 1}`)}: ${fromLeft} ab links, ${fromBottom} ab Boden\n`;
 });
-} else {
+} else if (!WandWords.home) {
 text += `  Bohrpunkt: ${WandUnits.formatLength(e.drillX)} ab links, ${WandUnits.formatLength(drillFromFloor(f))} ab Boden\n`;
 }
 if (!high && WandExport.hungElsewhere(f, state)) text += `  ${WandExport.ELSEWHERE}.\n`;
@@ -378,10 +378,10 @@ text += '\n';
 }
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(text.trim())
-.then(() => showRuleToast('Bohrdaten kopiert.'))
-.catch(() => showFailure('Kopieren fehlgeschlagen.'));
+.then(() => showRuleToast(_zh('Masse kopiert.', 'Bohrdaten kopiert.')))
+.catch(() => showFailure(_zh('Kopieren hat nicht geklappt.', 'Kopieren fehlgeschlagen.')));
 } else {
-showFailure('Zwischenablage nicht verfügbar.');
+showFailure(_zh('Kopieren geht in diesem Browser nicht.', 'Zwischenablage nicht verfügbar.'));
 }
 }
 function addFrameAtCanvasPosition(xCm, yCm) {
@@ -395,56 +395,56 @@ refreshAll();
 function buildSingleFrameMenu(f) {
 const locked = f.locked;
 const header = {
-title: f.name,
+title: _zh(WandChecks.title(f), f.name),
 meta: WandUnits.formatDimensions(f.width, f.height) + (locked ? ' · Gesperrt' : ''),
 };
 const items = [
 { label: 'Details öffnen', action: () => {
 expandPanelAndScrollToSection('left', 'frame-editor');
 }},
-{ label: 'Bild ersetzen', action: () => {
+{ label: _zh('Bild tauschen', 'Bild ersetzen'), action: () => {
 expandPanelAndScrollToSection('left', 'frame-editor');
 setTimeout(() => document.getElementById('fe-image-upload-label')?.click(), 300);
 }},
 { label: 'Duplizieren', shortcut: _modKey + 'D', action: duplicateSelectedFrames },
 { label: locked ? 'Entsperren' : 'Sperren', shortcut: _modKey + 'L', action: toggleSelectedFramesLocked },
 'divider',
-{ label: 'Auf Wandmitte (H)', action: () => centerFrameOnWallOnce(f.id) },
-{ label: 'Auf Wandmitte (V)', action: () => centerFrameOnWallVerticalOnce(f.id) },
-{ label: `Auf Mittellinie setzen (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => placeFramesOnCentreLine([f]) },
-...(WandLedge.list(state).length ? [{ label: 'Auf die Bilderleiste stellen', action: () => placeFramesOnLedge([f]) }] : []),
-{ label: `Mitte auf Augenhöhe halten (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => createCenterAtRule([f]) },
+{ label: _zh('In die Mitte der Wand', 'Auf Wandmitte (H)'), action: () => centerFrameOnWallOnce(f.id) },
+{ label: _zh('Auf halbe Höhe der Wand', 'Auf Wandmitte (V)'), action: () => centerFrameOnWallVerticalOnce(f.id) },
+{ label: `${_zh('Auf Augenhöhe setzen', 'Auf Mittellinie setzen')} (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => placeFramesOnCentreLine([f]) },
+...(WandLedge.list(state).length ? [{ label: _zh('Auf die Bilderleiste', 'Auf die Bilderleiste stellen'), action: () => placeFramesOnLedge([f]) }] : []),
+{ label: `${_zh('Auf Augenhöhe halten', 'Mitte auf Augenhöhe halten')} (${WandUnits.formatLength(WandCentreLine.get(state), 0)})`, action: () => createCenterAtRule([f]) },
 { label: 'Deckenabstand halten', action: () => createMinEdgeRule([f], 'top') },
-{ label: 'In Ansicht zentrieren', shortcut: _modKey + '2', action: centerSelectionInView },
+{ label: _zh('Heranholen', 'In Ansicht zentrieren'), shortcut: _modKey + '2', action: centerSelectionInView },
 ];
 if (isStaircaseWall()) {
-items.push({ label: 'An Treppenlinie ausrichten', action: () => {
+items.push({ label: _zh('An der Treppe ausrichten', 'An Treppenlinie ausrichten'), action: () => {
 alignFrameToStaircase(f.id);
 applyAndCommit([f.id], true, true);                  // a rule may hold it; others stay
 saveToHistory();
 refreshUI();
 }});
-items.push({ label: 'An Sicherheitslinie ausrichten', action: () => {
-if (f.locked) { showRuleToast('Bild ist gesperrt.'); return; }
+items.push({ label: _zh('Auf Mindestabstand zur Treppe', 'An Sicherheitslinie ausrichten'), action: () => {
+if (f.locked) { showRuleToast(_zh('Das Bild ist gesperrt. Entsperr es.', 'Bild ist gesperrt.')); return; }
 moveFrameToStaircaseSafetyLine(f);
 const onto = _ontoNow();
 applyAndCommit([f.id], true, true);
 saveToHistory();
 refreshUI();
-sayAfter(['Bild an Sicherheitslinie ausgerichtet.', onto()].filter(Boolean).join(' '));
+sayAfter([_zh('Mindestabstand zur Treppe, soweit es geht.', 'Bild an Sicherheitslinie ausgerichtet.'), onto()].filter(Boolean).join(' '));
 }});
-items.push({ label: f.staircaseLineLocked ? 'Fixierung an Sicherheitslinie lösen' : 'An Sicherheitslinie fixieren',
+items.push({ label: f.staircaseLineLocked ? _zh('Abstand zur Treppe lösen', 'Fixierung an Sicherheitslinie lösen') : _zh('Abstand zur Treppe halten', 'An Sicherheitslinie fixieren'),
 action: () => toggleFrameStaircaseLock(f.id),
 disabled: f.locked,
 });
 }
 items.push('divider');
-items.push({ label: 'Bohrdaten kopieren', action: copyDrillDataForSelection });
+items.push({ label: _zh('Masse kopieren', 'Bohrdaten kopieren'), action: copyDrillDataForSelection });
 const frameGroup = getGroupForFrame(f.id);
 if (frameGroup) {
 items.push('divider');
-items.push({ label: `Gruppe "${frameGroup.name}" auswählen`, action: () => selectGroup(frameGroup.id) });
-items.push({ label: 'Aus Gruppe entfernen', action: () => removeFramesFromGroup([f.id], frameGroup.id) });
+items.push({ label: `Gruppe „${frameGroup.name}“ auswählen`, action: () => selectGroup(frameGroup.id) });
+items.push({ label: _zh('Aus der Gruppe nehmen', 'Aus Gruppe entfernen'), action: () => removeFramesFromGroup([f.id], frameGroup.id) });
 items.push({ label: 'Gruppe auflösen', action: () => ungroupById(frameGroup.id) });
 }
 items.push('divider');
@@ -463,81 +463,81 @@ const alignStatus = canAlignSelection(frames);
 const alignBlocked = !alignStatus.ok && alignStatus.reason === 'distanceRulesBlockAlignment';
 items.push({ section: 'Ausrichten' });
 items.push({ iconGrid: [
-{ icon: _alignIcons.alignLeft,    tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Linke Kanten ausrichten',      disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_LEFT') },
-{ icon: _alignIcons.alignCenterX, tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Horizontal mittig ausrichten', disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_CENTER_H') },
-{ icon: _alignIcons.alignRight,   tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Rechte Kanten ausrichten',     disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_RIGHT') },
-{ icon: _alignIcons.alignTop,     tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Oberkanten ausrichten',        disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_TOP') },
-{ icon: _alignIcons.alignCenterY, tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Vertikal mittig ausrichten',   disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_CENTER_V') },
-{ icon: _alignIcons.alignBottom,  tooltip: alignBlocked ? 'Fixierte Abstände blockieren Ausrichtung' : 'Unterkanten ausrichten',       disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_BOTTOM') },
+{ icon: _alignIcons.alignLeft,    tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : 'Linke Kanten ausrichten',      disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_LEFT') },
+{ icon: _alignIcons.alignCenterX, tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : _zh('Mitte, untereinander', 'Horizontal mittig ausrichten'), disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_CENTER_H') },
+{ icon: _alignIcons.alignRight,   tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : 'Rechte Kanten ausrichten',     disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_RIGHT') },
+{ icon: _alignIcons.alignTop,     tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : 'Oberkanten ausrichten',        disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_TOP') },
+{ icon: _alignIcons.alignCenterY, tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : _zh('Mitte, in einer Reihe', 'Vertikal mittig ausrichten'),   disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_CENTER_V') },
+{ icon: _alignIcons.alignBottom,  tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Ausrichtung') : 'Unterkanten ausrichten',       disabled: alignBlocked, action: () => alignSelectedFramesOnce('ALIGN_BOTTOM') },
 ]});
 if (n >= 3) {
 items.push({ section: 'Verteilen' });
 items.push({ pillRow: [
-{ icon: _alignIcons.distribH, label: 'Horizontal', tooltip: alignBlocked ? 'Fixierte Abstände blockieren Verteilung' : 'Horizontal verteilen', disabled: alignBlocked, action: () => distributeSelectedFramesOnce('h') },
-{ icon: _alignIcons.distribV, label: 'Vertikal',   tooltip: alignBlocked ? 'Fixierte Abstände blockieren Verteilung' : 'Vertikal verteilen',   disabled: alignBlocked, action: () => distributeSelectedFramesOnce('v') },
+{ icon: _alignIcons.distribH, label: _zh('Waagrecht', 'Horizontal'), tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Verteilung') : _zh('Waagrecht verteilen', 'Horizontal verteilen'), disabled: alignBlocked, action: () => distributeSelectedFramesOnce('h') },
+{ icon: _alignIcons.distribV, label: _zh('Senkrecht', 'Vertikal'),   tooltip: alignBlocked ? _zh('Lös erst jeden festen Abstand.', 'Fixierte Abstände blockieren Verteilung') : _zh('Senkrecht verteilen', 'Vertikal verteilen'), disabled: alignBlocked, action: () => distributeSelectedFramesOnce('v') },
 ]});
 }
-items.push({ section: 'Layout' });
+items.push({ section: _zh('Abstand', 'Layout') });
 if (n === 2) {
 const gapStatus = canCreateDistanceRule(frames);
 if (gapStatus.ok) {
 items.push({ pillRow: [
-{ icon: _alignIcons.gap, label: 'Abstand fixieren', tooltip: 'Aktuellen Abstand als Layout-Regel speichern', action: () => createGapRuleFromSelection(getSelectedFrames()) },
+{ icon: _alignIcons.gap, label: _zh('Abstand halten', 'Abstand fixieren'), tooltip: _zh('Der Abstand bleibt beim Verschieben.', 'Aktuellen Abstand als Layout-Regel speichern'), action: () => createGapRuleFromSelection(getSelectedFrames()) },
 ]});
 } else if (gapStatus.reason === 'duplicateDistanceRule') {
 items.push({ pillRow: [
-{ icon: _alignIcons.gap, label: 'Abstand bereits fixiert', tooltip: 'Zwischen diesen Bildern ist bereits ein Abstand fixiert', disabled: true },
+{ icon: _alignIcons.gap, label: _zh('Halten schon Abstand', 'Abstand bereits fixiert'), tooltip: _zh('Diese Bilder halten schon Abstand.', 'Zwischen diesen Bildern ist bereits ein Abstand fixiert'), disabled: true },
 ]});
 } else {
 items.push({ pillRow: [
-{ icon: _alignIcons.gap, label: 'Abstand fixieren', tooltip: gapStatus.message, disabled: true },
+{ icon: _alignIcons.gap, label: _zh('Abstand halten', 'Abstand fixieren'), tooltip: gapStatus.message, disabled: true },
 ]});
 }
 } else {
 items.push({ pillRow: [
-{ icon: _alignIcons.gap, label: 'Abstand fixieren', tooltip: 'Nur für genau 2 Bilder. Für 3+ Bilder: Gruppe erstellen.', disabled: true },
+{ icon: _alignIcons.gap, label: _zh('Abstand halten', 'Abstand fixieren'), tooltip: _zh('Nur mit zwei Bildern. Bei mehr hilft eine Gruppe.', 'Nur für genau 2 Bilder. Für 3+ Bilder: Gruppe erstellen.'), disabled: true },
 ]});
 }
 items.push({ section: 'Regeln' });
 if (n >= 3) {
 items.push({ pillRow: [
-{ label: 'Gleiche Abstände H', tooltip: 'Abstände zwischen den Bildern (links → rechts) dauerhaft gleich halten', action: () => createEqualGapsRules(getSelectedFrames(), 'h') },
-{ label: 'Gleiche Abstände V', tooltip: 'Abstände zwischen den Bildern (oben → unten) dauerhaft gleich halten', action: () => createEqualGapsRules(getSelectedFrames(), 'v') },
+{ label: _zh('Waagrecht gleich', 'Gleiche Abstände H'), tooltip: _zh('Die Abstände nebeneinander bleiben gleich.', 'Abstände zwischen den Bildern (links → rechts) dauerhaft gleich halten'), action: () => createEqualGapsRules(getSelectedFrames(), 'h') },
+{ label: _zh('Senkrecht gleich', 'Gleiche Abstände V'), tooltip: _zh('Die Abstände übereinander bleiben gleich.', 'Abstände zwischen den Bildern (oben → unten) dauerhaft gleich halten'), action: () => createEqualGapsRules(getSelectedFrames(), 'v') },
 ]});
 }
 if (n === 2 || n === 3) {
 items.push({ pillRow: [
-{ label: n === 2 ? 'Symmetrisch zur Wandmitte' : 'Äussere symmetrisch um Mitte',
-tooltip: n === 2 ? 'Beide Bilder spiegelbildlich zur Wandmitte halten' : 'Linkes und rechtes Bild spiegelbildlich um das mittlere halten',
+{ label: n === 2 ? _zh('Gleich weit von der Mitte', 'Symmetrisch zur Wandmitte') : _zh('Gleich weit vom Mittelbild', 'Äussere symmetrisch um Mitte'),
+tooltip: n === 2 ? _zh('Beide bleiben gleich weit von der Mitte der Wand.', 'Beide Bilder spiegelbildlich zur Wandmitte halten') : _zh('Die äusseren bleiben gleich weit vom mittleren Bild.', 'Linkes und rechtes Bild spiegelbildlich um das mittlere halten'),
 action: () => createSymmetryRule(getSelectedFrames()) },
 ]});
 }
 items.push({ pillRow: [
-{ label: 'Je auf Mittellinie', tooltip: `Jedes gewählte Bild einzeln mit seiner Mitte auf ${WandUnits.formatLength(WandCentreLine.get(state), 0)} setzen (ohne Regel)`, action: () => placeFramesOnCentreLine(getSelectedFrames()) },
-...(WandLedge.list(state).length ? [{ label: 'Auf die Bilderleiste stellen', action: () => placeFramesOnLedge(getSelectedFrames()) }] : []),
-{ label: 'Mitte auf Augenhöhe', tooltip: `Mitte der Auswahl ${WandUnits.formatLength(WandCentreLine.get(state), 0)} über dem Boden halten`, action: () => createCenterAtRule(getSelectedFrames()) },
-{ label: 'Deckenabstand halten', tooltip: 'Aktuellen Abstand zur Decke als Mindestabstand speichern', action: () => createMinEdgeRule(getSelectedFrames(), 'top') },
+{ label: _zh('Auf Augenhöhe', 'Je auf Mittellinie'), tooltip: _zh(`Setzt die Bildmitten auf ${WandUnits.formatLength(WandCentreLine.get(state), 0)}, ohne Regel.`, `Jedes gewählte Bild einzeln mit seiner Mitte auf ${WandUnits.formatLength(WandCentreLine.get(state), 0)} setzen (ohne Regel)`), action: () => placeFramesOnCentreLine(getSelectedFrames()) },
+...(WandLedge.list(state).length ? [{ label: _zh('Auf die Bilderleiste', 'Auf die Bilderleiste stellen'), action: () => placeFramesOnLedge(getSelectedFrames()) }] : []),
+{ label: _zh('Augenhöhe halten', 'Mitte auf Augenhöhe'), tooltip: _zh(`Die Mitte dieser Bilder bleibt ${WandUnits.formatLength(WandCentreLine.get(state), 0)} ab Boden.`, `Mitte der Auswahl ${WandUnits.formatLength(WandCentreLine.get(state), 0)} über dem Boden halten`), action: () => createCenterAtRule(getSelectedFrames()) },
+{ label: 'Deckenabstand halten', tooltip: _zh('Das oberste Bild kommt der Decke nicht näher.', 'Aktuellen Abstand zur Decke als Mindestabstand speichern'), action: () => createMinEdgeRule(getSelectedFrames(), 'top') },
 ]});
 items.push({ pillRow: [
-{ label: state.selectedGroupId ? 'Gruppe zentrieren' : 'Auswahl zentrieren', action: centerSelectedGroupOnWallOnce },
-{ label: 'Ansicht zentrieren', shortcut: _modKey + '2', action: centerSelectionInView },
+{ label: state.selectedGroupId ? _zh('Mitte der Wand', 'Gruppe zentrieren') : _zh('Mitte der Wand', 'Auswahl zentrieren'), action: centerSelectedGroupOnWallOnce },
+{ label: _zh('Heranholen', 'Ansicht zentrieren'), shortcut: _modKey + '2', action: centerSelectionInView },
 ]});
 if (isStaircaseWall()) {
 items.push({ pillRow: [
-{ label: 'An Treppenlinie ausrichten', action: alignSelectedToStaircase },
-{ label: 'An Sicherheitslinie ausrichten', action: alignSelectedFramesToStaircaseSafetyLine },
+{ label: _zh('An der Treppe ausrichten', 'An Treppenlinie ausrichten'), action: alignSelectedToStaircase },
+{ label: _zh('Auf Mindestabstand zur Treppe', 'An Sicherheitslinie ausrichten'), action: alignSelectedFramesToStaircaseSafetyLine },
 ]});
 const allLocked = frames.filter(f => !f.locked).every(f => f.staircaseLineLocked);
-const lockLabel = allLocked ? 'Fixierung an Sicherheitslinie lösen' : 'An Sicherheitslinie fixieren';
+const lockLabel = allLocked ? _zh('Abstand zur Treppe lösen', 'Fixierung an Sicherheitslinie lösen') : _zh('Abstand zur Treppe halten', 'An Sicherheitslinie fixieren');
 items.push({ label: lockLabel, action: () => {
 const movable = frames.filter(f => !f.locked);
-if (movable.length === 0) { showRuleToast('Keine bewegbaren Bilder.'); return; }
+if (movable.length === 0) { showRuleToast(_zh('Entsperr zuerst, was gesperrt ist.', 'Keine bewegbaren Bilder.')); return; }
 if (!allLocked) { fixToStaircaseSafetyLine(movable); return; }
 for (const f of movable) f.staircaseLineLocked = false;
 applyAndCommit([], true, true);
 saveToHistory();
 refreshUI();
-sayAfter('Fixierung gelöst.');
+sayAfter(_zh('Abstand zur Treppe gelöst.', 'Fixierung gelöst.'));
 }});
 }
 items.push('divider');
@@ -545,7 +545,7 @@ items.push({ pillRow: [
 { label: 'Duplizieren', shortcut: _modKey + 'D', action: duplicateSelectedFrames },
 { label: frames.every(f => f.locked) ? 'Entsperren' : 'Sperren', shortcut: _modKey + 'L', action: toggleSelectedFramesLocked },
 ]});
-items.push({ label: 'Bohrdaten kopieren', action: copyDrillDataForSelection });
+items.push({ label: _zh('Masse kopieren', 'Bohrdaten kopieren'), action: copyDrillDataForSelection });
 const matchingGroup = getGroupMatchingSelection();
 const anyInGroup = frames.some(f => getGroupForFrame(f.id));
 if (matchingGroup) {
@@ -569,7 +569,7 @@ mergeGroups(distinctGroups.map(g => g.id), ungroupedIds.length > 0 ? ungroupedId
 }});
 }
 if (activeGroup && ungroupedFrames.length > 0) {
-items.push({ label: `${ungroupedFrames.length === 1 ? ungroupedFrames[0].name : ungroupedFrames.length + ' Bilder'} zu „${activeGroup.name}" hinzufügen`, action: () => {
+items.push({ label: `${ungroupedFrames.length === 1 ? ungroupedFrames[0].name : ungroupedFrames.length + ' Bilder'} zu „${activeGroup.name}“ hinzufügen`, action: () => {
 addFramesToGroup(ungroupedFrames.map(f => f.id), activeGroup.id);
 const updated = getGroupById(activeGroup.id);
 if (updated) {
@@ -583,7 +583,7 @@ if (!anyInGroup) {
 items.push({ label: 'Gruppe erstellen', shortcut: _modKey + 'G', action: createGroupFromSelection });
 if (state.groups.length > 0) {
 for (const g of state.groups) {
-items.push({ label: `Zu „${escHtml(g.name)}" hinzufügen`, action: () => addFramesToGroup(frames.map(f => f.id), g.id) });
+items.push({ label: `Zu „${escHtml(g.name)}“ hinzufügen`, action: () => addFramesToGroup(frames.map(f => f.id), g.id) });
 }
 }
 } else if (distinctGroups.length < 2 && ungroupedFrames.length > 0 && groupedFrames.length > 0) {
@@ -606,19 +606,19 @@ const clampedX = Math.max(0, Math.min(state.wall.width, wallX));
 const clampedY = Math.max(0, Math.min(state.wall.height, wallY));
 const items = [];
 if (insideWall) {
-items.push({ label: 'Rahmen hinzufügen', action: () => addFrameAtCanvasPosition(clampedX, clampedY) });
+items.push({ label: _zh('Leeren Rahmen hinzufügen', 'Rahmen hinzufügen'), action: () => addFrameAtCanvasPosition(clampedX, clampedY) });
 items.push('divider');
 if (window.addGuide) {
-items.push({ label: `Vertikale Hilfslinie bei ${WandUnits.formatLength(clampedX, 0)}`, action: () => {
+items.push({ label: `${_zh('Senkrechte', 'Vertikale')} Hilfslinie bei ${WandUnits.formatLength(clampedX, 0)}`, action: () => {
 addGuide('vertical', clampedX); if (window.renderGuidesPanel) renderGuidesPanel(); saveToHistory();
 }});
-items.push({ label: `Horizontale Hilfslinie bei ${WandUnits.formatLength(clampedY, 0)}`, action: () => {
+items.push({ label: `${_zh('Waagrechte', 'Horizontale')} Hilfslinie bei ${WandUnits.formatLength(clampedY, 0)}`, action: () => {
 addGuide('horizontal', clampedY); if (window.renderGuidesPanel) renderGuidesPanel(); saveToHistory();
 }});
 items.push('divider');
 }
 }
-items.push({ label: 'Wand einpassen', shortcut: _modKey + '1', action: fitView });
+items.push({ label: _zh('Ganze Wand zeigen', 'Wand einpassen'), shortcut: _modKey + '1', action: fitView });
 items.push({ label: 'Ansicht zurücksetzen', action: resetView });
 if (state.selectedFrameIds.size > 0) {
 items.push({ label: 'Auswahl aufheben', action: () => selectFrame(null) });

@@ -51,13 +51,13 @@ return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 function createGroupFromSelection() {
 const frames = getSelectedFrames();
 if (frames.length < 2) {
-showRuleToast('Wähle mindestens 2 Bilder aus, um eine Gruppe zu erstellen.');
+showRuleToast(_zh('Eine Gruppe braucht mindestens zwei Bilder.', 'Wähle mindestens 2 Bilder aus, um eine Gruppe zu erstellen.'));
 return null;
 }
 for (const f of frames) {
 const existing = getGroupForFrame(f.id);
 if (existing) {
-showRuleToast('Einige Bilder sind bereits in einer Gruppe. Entferne sie zuerst.');
+showRuleToast(_zh('Ein Bild ist schon in einer Gruppe. Lös sie zuerst auf.', 'Einige Bilder sind bereits in einer Gruppe. Entferne sie zuerst.'));
 return null;
 }
 }
@@ -82,7 +82,7 @@ state.groups = state.groups.filter(g => g.id !== groupId);
 if (state.selectedGroupId === groupId) state.selectedGroupId = null;
 saveToHistory();
 refreshUI();
-showRuleToast('Gruppe aufgelöst.');
+showRuleToast(_zh('Gruppe aufgelöst. Die Bilder bleiben.', 'Gruppe aufgelöst.'));
 }
 function ungroupSelected() {
 if (!state.selectedGroupId) {
@@ -193,7 +193,7 @@ state.selectedFrameIds = new Set(primary.frameIds);
 state.selectedFrameId = primary.frameIds[0] || null;
 saveToHistory();
 refreshUI();
-showRuleToast('Gruppen zusammengeführt.');
+showRuleToast(_zh('Das ist jetzt eine einzige Gruppe.', 'Gruppen zusammengeführt.'));
 }
 function addFramesToGroup(frameIds, groupId) {
 const g = getGroupById(groupId);
@@ -201,7 +201,7 @@ if (!g) return;
 for (const fid of frameIds) {
 const existing = getGroupForFrame(fid);
 if (existing) {
-showRuleToast('Einige Bilder sind bereits in einer Gruppe. Entferne sie zuerst.');
+showRuleToast(_zh('Ein Bild ist schon in einer Gruppe. Lös sie zuerst auf.', 'Einige Bilder sind bereits in einer Gruppe. Entferne sie zuerst.'));
 return;
 }
 }
@@ -210,7 +210,7 @@ if (!g.frameIds.includes(fid)) g.frameIds.push(fid);
 }
 saveToHistory();
 refreshUI();
-showRuleToast('Auswahl zur Gruppe hinzugefügt.');
+showRuleToast(_zh('Das gehört jetzt zur Gruppe.', 'Auswahl zur Gruppe hinzugefügt.'));
 }
 function removeFramesFromGroup(frameIds, groupId) {
 const g = getGroupById(groupId);
@@ -219,25 +219,25 @@ g.frameIds = g.frameIds.filter(id => !frameIds.includes(id));
 if (g.frameIds.length < 2) {
 state.groups = state.groups.filter(g2 => g2.id !== groupId);
 if (state.selectedGroupId === groupId) state.selectedGroupId = null;
-showRuleToast('Gruppe wurde aufgelöst.');
+showRuleToast(_zh('Gruppe aufgelöst. Die Bilder bleiben.', 'Gruppe wurde aufgelöst.'));
 } else {
-showRuleToast('Bilder aus Gruppe entfernt.');
+showRuleToast(_zh('Aus der Gruppe genommen. Das Bild bleibt.', 'Bilder aus Gruppe entfernt.'));
 }
 saveToHistory();
 refreshUI();
 }
 function canMoveGroup(groupId) {
 const g = getGroupById(groupId);
-if (!g) return { ok: false, message: 'Gruppe nicht gefunden.' };
-if (g.locked) return { ok: false, message: 'Gruppe ist gesperrt.' };
+if (!g) return { ok: false, message: _zh('Diese Gruppe gibt es nicht mehr.', 'Gruppe nicht gefunden.') };
+if (g.locked) return { ok: false, message: _zh('Die Gruppe ist gesperrt. Entsperr sie zuerst.', 'Gruppe ist gesperrt.') };
 const frames = getFramesInGroup(groupId);
 const lockedFrames = frames.filter(f => f.locked);
-if (lockedFrames.length > 0) return { ok: false, message: 'Diese Gruppe enthält gesperrte Bilder. Entsperre sie zuerst.' };
+if (lockedFrames.length > 0) return { ok: false, message: _zh('Entsperr zuerst, was in der Gruppe gesperrt ist.', 'Diese Gruppe enthält gesperrte Bilder. Entsperre sie zuerst.') };
 const groupFrameIds = new Set(g.frameIds);
 const clusterIds = getDistanceClusterForFrames([...groupFrameIds], getBindingDistanceRules(groupFrameIds));
 const outsideCluster = clusterIds.filter(id => !groupFrameIds.has(id));
 if (outsideCluster.length > 0) {
-return { ok: false, message: 'Diese Gruppe ist durch fixierte Abstände mit Bildern ausserhalb der Gruppe verbunden. Löse die Abstands-Regel oder füge die verbundenen Bilder zur Gruppe hinzu.' };
+return { ok: false, message: _zh('Die Gruppe hält Abstand nach aussen. Lös ihn zuerst.', 'Diese Gruppe ist durch fixierte Abstände mit Bildern ausserhalb der Gruppe verbunden. Löse die Abstands-Regel oder füge die verbundenen Bilder zur Gruppe hinzu.') };
 }
 return { ok: true };
 }

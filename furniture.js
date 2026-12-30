@@ -1,4 +1,5 @@
 window.WandFurniture = window.WandFurniture || {};
+const _FU_LOW = document.documentElement.dataset.app === 'home' ? 'Lounge, niedrig' : 'Lounge, bodennah';
 WandFurniture.MODELS = {
 sideboard:     { label: 'Sideboard',     w: 160, d: 42, h: 75,  color: '#b08a63', params: { doors: 3, legHeightCm: 10 } },
 kommode:       { label: 'Kommode',       w: 80,  d: 48, h: 100, color: '#f1efea', params: { drawers: 4, legHeightCm: 0 } },
@@ -65,8 +66,8 @@ WandFurniture.defaults = function (model) {
 return WandFurniture.sanitize({ model });
 };
 WandFurniture.DESIGNS = {
-sofa:      [['klassisch', 'Klassisch'], ['leicht', 'Schmale Lehnen'], ['lounge', 'Lounge, bodennah']],
-sessel:    [['klassisch', 'Klassisch'], ['leicht', 'Schmale Lehnen'], ['lounge', 'Lounge, bodennah']],
+sofa:      [['klassisch', 'Klassisch'], ['leicht', 'Schmale Lehnen'], ['lounge', _FU_LOW]],
+sessel:    [['klassisch', 'Klassisch'], ['leicht', 'Schmale Lehnen'], ['lounge', _FU_LOW]],
 sideboard: [['glatt', 'Glatte Türen'], ['lamellen', 'Lamellen'], ['offen', 'Offenes Fach']],
 'tv-bank': [['glatt', 'Glatte Türen'], ['lamellen', 'Lamellen'], ['offen', 'Offenes Fach']],
 kommode:   [['griff', 'Griffleisten'], ['knopf', 'Knöpfe'], ['grifflos', 'Grifflos']],

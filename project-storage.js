@@ -1203,26 +1203,29 @@ WandProjects._showToast('Kopie erstellt und geöffnet.');
 }
 return result;
 };
+const _openFailed = what => (WandPlan.isFree() ? `${what} Hast du es als Datei? Lösch es, dann öffne sie.` : `${what} Hast du es als Datei? Öffne sie unter „Sichern“.`);
 WandProjects.openProject = function(projectId, { stay = false } = {}) {
 WandProjects.ensureProjectState();
 const at = stay && state.project.currentProjectId === projectId ? { wall: state.activeWallId || null, idea: state.activeVariantId || null } : null;
 const project = WandProjects.loadProject(projectId);
 if (!project) {
-alert('Projekt konnte nicht geladen werden.');
+alert(WandWords.or(_openFailed('Das Projekt lässt sich nicht öffnen.'), 'Projekt konnte nicht geladen werden.'));
 return false;
 }
 const v = WandProjects.validateProjectData(project);
 if (!v.valid) {
-alert('Ungültige Projektdaten: ' + v.reason);
+if (WandWords.home) console.error('[Projekt]', v.reason);
+alert(WandWords.or(_openFailed('Das Projekt ist beschädigt.'), 'Ungültige Projektdaten: ' + v.reason));
 return false;
 }
 const sanitizeResult = WandProjects.sanitizeProjectState(project.state);
 if (sanitizeResult.warnings.length > 0) {
 console.warn('Projekt-Bereinigung:', sanitizeResult.warnings);
-WandProjects._showToast(_stairSaid(sanitizeResult.warnings) || `Projekt bereinigt (${sanitizeResult.warnings.length} Problem${sanitizeResult.warnings.length > 1 ? 'e' : ''} behoben).`);
+WandProjects._showToast(_stairSaid(sanitizeResult.warnings) || WandWords.or(sanitizeResult.warnings.length === 1 ? 'Eine Angabe war beschädigt. Prüf, ob etwas fehlt.' : `${sanitizeResult.warnings.length} Angaben waren beschädigt. Prüf, ob etwas fehlt.`,
+`Projekt bereinigt (${sanitizeResult.warnings.length} Problem${sanitizeResult.warnings.length > 1 ? 'e' : ''} behoben).`));
 }
 if (project._newerSchema) {
-WandProjects._showToast('Dieses Projekt stammt aus einer neueren App-Version. Beim Speichern können neuere Daten verloren gehen.');
+WandProjects._showToast(WandWords.or('Projekt aus einer neueren Version. Beim Speichern kann etwas verloren gehen.', 'Dieses Projekt stammt aus einer neueren App-Version. Beim Speichern können neuere Daten verloren gehen.'));
 }
 if (at) WandProjects._goTo(project.state, at);
 WandProjects.restoreProjectToState(project);
@@ -1248,7 +1251,7 @@ console.log(`[Migration] Migrated ${count} legacy images to IndexedDB`);
 if (!(window.WandAutosave && WandAutosave.on())) WandProjects.saveCurrentProject();
 else if (!WandAutosave.why()) WandProjects.markProjectDirty();
 if (window.render) render();
-if (!notStored) WandProjects._showToast(`${count} Bild${count > 1 ? 'er' : ''} lokal optimiert.`);
+if (!notStored) WandProjects._showToast(WandWords.or(count === 1 ? 'Ein Bild braucht weniger Platz.' : `${count} Bilder brauchen weniger Platz.`, `${count} Bild${count > 1 ? 'er' : ''} lokal optimiert.`));
 }
 if (notStored) showFailure(`${WandLocalImages.STORE_FULL} Deine Bilder bleiben im Projekt.`);
 })
@@ -1297,7 +1300,7 @@ updatedAt: now,
 };
 WandMounting.clear(copy.state);                      // the copy hangs nowhere yet
 WandProjects.saveProject(copy);
-WandProjects._showToast('Projekt dupliziert.');
+WandProjects._showToast(WandWords.or('Projekt kopiert.', 'Projekt dupliziert.'));
 return true;
 };
 WandProjects.markProjectDirty = function() {
@@ -1326,8 +1329,8 @@ if (window.confirm('Möchtest du vor dem ' + (actionLabel || 'Fortfahren') + ' s
 else done(window.confirm('Änderungen wirklich verwerfen?') ? 'discard' : 'cancel');
 return;
 }
-WandDialogs.ask('Möchtest du sie vor dem ' + (actionLabel || 'Fortfahren') + ' speichern?',
-{ title: 'Du hast ungespeicherte Änderungen', buttons: [{ id: 'discard', label: 'Nicht speichern', kind: 'danger' }, { id: 'save', label: 'Speichern', kind: 'primary' }] },
+WandDialogs.ask(WandWords.or('Zuerst speichern?', 'Möchtest du sie vor dem ' + (actionLabel || 'Fortfahren') + ' speichern?'),
+{ title: WandWords.or('Änderungen nicht gespeichert', 'Du hast ungespeicherte Änderungen'), buttons: [{ id: 'discard', label: 'Nicht speichern', kind: 'danger' }, { id: 'save', label: 'Speichern', kind: 'primary' }] },
 a => { if (a === 'save') save(); else done(a); });
 };
 WandProjects.generateProjectThumbnail = function() {
@@ -1372,13 +1375,13 @@ WandProjects._toastTimer = setTimeout(() => toast.classList.remove('show'), 2500
 WandProjects._handleStorageError = function(e) {
 if (WandProjects._quiet) throw e;                                 // the caller says it itself, once
 if (e && e.name === 'QuotaExceededError') {
-alert(
-'Das Projekt ist zu gross für den lokalen Browser-Speicher.\n\n' +
-'Bitte entferne grosse Bilder oder exportiere das Projekt als Datei.'
-);
+alert(WandWords.or(
+'Der Speicher ist voll.\n\nSichere dein Projekt mit Bildern als Datei.' + (WandPlan.isFree() ? '' : ' Lösch unter „Projekte“, was du nicht mehr brauchst.'),
+'Das Projekt ist zu gross für den lokalen Browser-Speicher.\n\nBitte entferne grosse Bilder oder exportiere das Projekt als Datei.'
+));
 } else {
 console.error('localStorage-Fehler:', e);
-alert('Fehler beim Speichern: ' + (e ? e.message : 'Unbekannter Fehler'));
+alert(WandWords.or('Speichern geht nicht. Sichere dein Projekt mit Bildern als Datei, bevor du schliesst.', 'Fehler beim Speichern: ' + (e ? e.message : 'Unbekannter Fehler')));
 }
 };
 WandProjects.savedText = function() {
@@ -1435,7 +1438,7 @@ WandProjects.ensureProjectState();
 const currentId = state.project.currentProjectId;
 const had = container.contains(document.activeElement) && document.activeElement.closest('.pm-item'), nth = had ? [...had.querySelectorAll('button')].indexOf(document.activeElement) : -1;      // the keyboard stays where it was
 if (index.length === 0) {
-container.innerHTML = '<div class="pm-empty">Noch keine gespeicherten Projekte.</div>';
+container.innerHTML = '<div class="pm-empty">Noch kein Projekt gespeichert.</div>';
 return;
 }
 index.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
@@ -1452,12 +1455,12 @@ const thumbHtml = entry.thumbnailDataUrl
 html += `<div class="pm-item${isCurrent ? ' pm-item-current' : ''}" data-project-id="${_escHtml(entry.id)}">
       ${thumbHtml}
       <div class="pm-item-info">
-        <div class="pm-item-name">${_escHtml(entry.name || 'Unbenannt')}${isCurrent ? ' <span class="pm-current-badge">Aktuell</span>' : ''}</div>
+        <div class="pm-item-name">${_escHtml(entry.name || 'Unbenannt')}${isCurrent ? ' <span class="pm-current-badge">' + WandWords.or('Geöffnet', 'Aktuell') + '</span>' : ''}</div>
         <div class="pm-item-meta">${updatedStr} · ${entry.frameCount === 1 ? '1 Bild' : `${Number(entry.frameCount) || 0} Bilder`}</div>
       </div>
       <div class="pm-item-actions">
         ${!isCurrent ? `<button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmOpen(${jsArg(entry.id)})">Öffnen</button>` : ''}
-        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate(${jsArg(entry.id)})">${WandPlan.isFree() && index.length >= WandPlan.FREE.projects ? WandIcons.svg('lock', 14) + ' ' : ''}Duplizieren</button>
+        <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmDuplicate(${jsArg(entry.id)})">${WandPlan.isFree() && index.length >= WandPlan.FREE.projects ? WandIcons.svg('lock', 14) + ' ' : ''}${WandWords.or('Kopieren', 'Duplizieren')}</button>
         <button class="btn btn-small btn-secondary pm-btn" onclick="WandProjects._pmRename(${jsArg(entry.id)})">Umbenennen</button>
         <button class="btn btn-small btn-danger pm-btn" onclick="WandProjects._pmDelete(${jsArg(entry.id)})">Löschen</button>
       </div>
@@ -1510,7 +1513,7 @@ const wasCurrent = state.project.currentProjectId === id;
 if (wasCurrent) { WandProjects._clearState(); state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); state.historyIndex = -1; }      // nothing of it stays on screen or in undo
 WandProjects.deleteProject(id).then(n => {
 WandProjects.updateStorageInfo();
-if (n === null) WandProjects._showToast('Projekt gelöscht. Seine Bilder werden entfernt, sobald du die App das nächste Mal nur in einem Fenster öffnest.');
+if (n === null) WandProjects._showToast(WandWords.or('Projekt gelöscht. Seine Bilder folgen, sobald die App nur einmal offen ist.', 'Projekt gelöscht. Seine Bilder werden entfernt, sobald du die App das nächste Mal nur in einem Fenster öffnest.'));
 });
 if (wasCurrent) {
 const remaining = WandProjects.getProjectIndex();
@@ -1546,7 +1549,7 @@ a.href = url;
 a.download = safeName + `.${WandBrand.id}.json`;
 a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
-WandProjects._showToast('Projekt exportiert.');
+WandProjects._showToast(WandWords.or(_insidePictures(project) ? 'Projekt als Datei gesichert.' : 'Projekt als Datei gesichert, ohne Bilder.', 'Projekt exportiert.'));
 };
 WandProjects._readFile = function(file) {
 const read = WandProjects._read(file);
@@ -1555,7 +1558,7 @@ return window.Wand3D && Wand3D.waits ? Wand3D.waits(read, 'Die Datei wird gelese
 WandProjects._read = async function(file) {
 let text;
 try { text = await file.text(); }
-catch (err) { throw new Error('Die Datei lässt sich nicht lesen. Prüfe, ob sie noch da ist, und wähle sie noch einmal aus.', { cause: err }); }
+catch (err) { throw new Error(WandWords.or('Die Datei lässt sich nicht lesen. Wähl sie nochmals aus.', 'Die Datei lässt sich nicht lesen. Prüfe, ob sie noch da ist, und wähle sie noch einmal aus.'), { cause: err }); }
 return WandProjects.cleanFile(JSON.parse(text));
 };
 WandProjects.importProjectFile = function() {
@@ -1572,7 +1575,8 @@ const project = await WandProjects._readFile(file);
 if (project && project._format === 'wandkomposition-backup') { await WandProjects._restoreBackup(project); return; }      // "Mit Bildern sichern" made it (SF-1)
 const v = WandProjects.validateProjectData(project);
 if (!v.valid) {
-alert('Ungültige Projektdatei: ' + v.reason);
+if (WandWords.home) console.error('[Projekt]', v.reason);
+alert(WandWords.or('In dieser Datei ist kein Projekt. Nimm eine aus dieser App.', 'Ungültige Projektdatei: ' + v.reason));
 return;
 }
 const migrated = WandProjects.migrateProjectData(project);
@@ -1584,12 +1588,13 @@ migrated.id = WandProjects._generateId();
 migrated.updatedAt = new Date().toISOString();
 WandProjects._quiet = true;                              // said below, once
 try { WandProjects.saveProject(migrated); } finally { WandProjects._quiet = false; }
-WandDialogs.confirm('Projekt „' + migrated.name + '“ importiert. Jetzt öffnen?' + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+WandDialogs.confirm(WandWords.or(`„${migrated.name}“ steht in der Liste. Öffnen?`, 'Projekt „' + migrated.name + '“ importiert. Jetzt öffnen?') + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
 if (result !== 'cancel') WandProjects.openProject(migrated.id);
 }));
 WandProjects.renderProjectManagerList();
 } catch(err) {
-alert(err && err.name === 'QuotaExceededError' ? 'Im Browser ist kein Platz mehr. Das Projekt wurde nicht importiert.' : 'Fehler beim Importieren: ' + err.message);
+if (WandWords.home) console.error('[Projekt]', err);
+alert(err && err.name === 'QuotaExceededError' ? WandWords.or('Die Datei ist nicht geöffnet. Im Browser ist kein Platz mehr.', 'Im Browser ist kein Platz mehr. Das Projekt wurde nicht importiert.') : WandWords.or(_fileFailed(err), 'Fehler beim Importieren: ' + err.message));
 }
 };
 input.click();
@@ -1597,14 +1602,16 @@ input.click();
 const _insidePictures = project => new Set(WandWalls.allFrames(project.state).filter(f => f && f.imageDataUrl && !f.imageId).map(f => f.imageDataUrl)).size;
 const _picturesGone = (project, ids) => [...new Set(WandProjects._imageIdsIn(JSON.stringify(project)))].filter(id => !ids.includes(id)).length;
 const _goneText = n => (n === 1 ? '1 Bild fehlt in der Datei.' : `${n} Bilder fehlen in der Datei.`);
-WandProjects.exportBackup = async function({ plain = false } = {}) {
+const _fileFailed = err => (err && err.cause ? err.message : 'Die Datei lässt sich nicht öffnen. Nimm eine aus dieser App.');
+const _noStore = () => WandWords.or('Dieser Browser kann keine Bilder speichern. Versuch es mit einem anderen.', 'Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
+WandProjects.exportBackup = async function({ plain = WandWords.home } = {}) {
 if (!window.WandLocalImages) {
-alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
+alert(_noStore());
 return;
 }
 WandProjects.ensureProjectState();
 try {
-WandProjects._showToast(plain ? 'Dein Projekt wird als Datei gesichert …' : 'Backup wird erstellt…');
+WandProjects._showToast(plain ? 'Dein Projekt wird gesichert …' : 'Backup wird erstellt…');
 const project = WandProjects.serializeCurrentProject();
 const backup = await WandLocalImages.exportProjectBackup(project);
 const json = JSON.stringify(backup);
@@ -1618,19 +1625,19 @@ a.click();
 setTimeout(() => URL.revokeObjectURL(url), 5000);
 const imgCount = backup.images.length + _insidePictures(project);
 const gone = _picturesGone(project, backup.images.map(q => q.id));
-if (plain && gone) { showFailure(gone === 1 ? 'Dein Projekt ist gesichert, aber 1 Bild fehlt in der Datei.' : `Dein Projekt ist gesichert, aber ${gone} Bilder fehlen in der Datei.`); return; }
-if (plain) { WandProjects._showToast(imgCount ? `Dein Projekt ist mit ${imgCount} ${imgCount === 1 ? 'Bild' : 'Bildern'} als Datei gesichert.` : 'Dein Projekt ist als Datei gesichert.'); return; }
+if (plain && gone) { showFailure(gone === 1 ? 'Dein Projekt ist gesichert. Ein Bild fehlt in der Datei.' : `Dein Projekt ist gesichert. ${gone} Bilder fehlen in der Datei.`); return; }
+if (plain) { WandProjects._showToast(imgCount ? `Projekt als Datei gesichert, mit ${imgCount} ${imgCount === 1 ? 'Bild' : 'Bildern'}.` : 'Projekt als Datei gesichert.'); return; }
 const sizeStr = _formatBackupSize(json.length);
 (gone ? showFailure : WandProjects._showToast)(`Backup exportiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}, ${sizeStr}).${gone ? ` ${_goneText(gone)}` : ''}`);
 } catch (err) {
 console.error('[Backup] Export failed:', err);
-alert('Backup-Export fehlgeschlagen: ' + err.message);
+alert(WandWords.or('Keine Datei gesichert. Versuch es nochmals.', 'Backup-Export fehlgeschlagen: ' + err.message));
 }
 };
 WandProjects.importBackup = function() {
 if (!WandPlan.allowNewProject()) return;
 if (!window.WandLocalImages) {
-alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
+alert(_noStore());
 return;
 }
 const input = document.createElement('input');
@@ -1640,30 +1647,31 @@ input.onchange = async function(e) {
 const file = e.target.files[0];
 if (!file) return;
 try {
-WandProjects._showToast('Backup wird geladen…');
+WandProjects._showToast(WandWords.or('Die Datei wird gelesen …', 'Backup wird geladen…'));
 const backup = await WandProjects._readFile(file);      // project AND pictures: their ids belong together
 if (backup._format !== 'wandkomposition-backup') {
-alert('Keine gültige Backup-Datei. Verwende "Projekt importieren" für normale Projektdateien.');
+alert(WandWords.or('Das ist keine Datei mit Bildern. Öffne sie in der Zeile „Ohne Bilder“.', 'Keine gültige Backup-Datei. Verwende "Projekt importieren" für normale Projektdateien.'));
 return;
 }
 await WandProjects._restoreBackup(backup);
 } catch (err) {
 console.error('[Backup] Import failed:', err);
-alert('Backup-Import fehlgeschlagen: ' + err.message);
+alert(WandWords.or(_fileFailed(err), 'Backup-Import fehlgeschlagen: ' + err.message));
 }
 };
 input.click();
 };
 WandProjects._restoreBackup = async function(backup) {
 if (!window.WandLocalImages) {
-alert('Backup-Funktion benötigt IndexedDB (nicht verfügbar in diesem Browser).');
+alert(_noStore());
 return;
 }
 const stored = [];                                           // the pictures written so far
 try {
 const v = WandProjects.validateProjectData(backup.project);
 if (!v.valid) {
-alert('Ungültige Projektdaten im Backup: ' + v.reason);
+if (WandWords.home) console.error('[Projekt]', v.reason);
+alert(WandWords.or('Das Projekt in dieser Datei ist beschädigt.', 'Ungültige Projektdaten im Backup: ' + v.reason));
 return;
 }
 const put = WandLocalImages.importProjectBackup(backup, stored), project = await (window.Wand3D && Wand3D.waits ? Wand3D.waits(put, 'Die Bilder werden gespeichert.') : put);
@@ -1679,16 +1687,17 @@ try { WandProjects.saveProject(migrated); }
 catch (err) { localStorage.removeItem(_PK.PREFIX + migrated.id); throw err; }      // written, but no room for its line in the list
 finally { WandProjects._quiet = false; }
 const imgCount = stored.length + _insidePictures(migrated), gone = _picturesGone(migrated, stored);
-WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
-WandDialogs.confirm('Backup „' + migrated.name + '“ importiert. Jetzt öffnen?' + (gone ? `\n\n${_goneText(gone)}` : '') + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
+if (!WandWords.home) WandProjects._showToast(`Backup importiert (${imgCount} Bild${imgCount !== 1 ? 'er' : ''}).`);
+else if (imgCount) WandProjects._showToast(imgCount === 1 ? 'Ein Bild ist mitgekommen.' : `${imgCount} Bilder sind mitgekommen.`);
+WandDialogs.confirm(WandWords.or(`„${migrated.name}“ steht in der Liste. Öffnen?`, 'Backup „' + migrated.name + '“ importiert. Jetzt öffnen?') + (gone ? `\n\n${_goneText(gone)}` : '') + (_stairSaid(sanitizeResult.warnings) ? `\n\n${_stairSaid(sanitizeResult.warnings)}` : ''), { ok: 'Öffnen', cancel: 'Später' }, () => WandProjects.confirmDiscardChanges('Laden', result => {
 if (result !== 'cancel') WandProjects.openProject(migrated.id);
 }));
 WandProjects.renderProjectManagerList();
 } catch (err) {
 console.error('[Backup] Import failed:', err);
 if (stored.length) await WandProjects.removeLooseImages(img => stored.includes(img.id));      // no project names them
-if (err.message === WandLocalImages.STORE_FULL || err.name === 'QuotaExceededError') showFailure(`Das Backup wurde nicht importiert. ${WandLocalImages.STORE_FULL}`);
-else alert('Backup-Import fehlgeschlagen: ' + err.message);
+if (err.message === WandLocalImages.STORE_FULL || err.name === 'QuotaExceededError') showFailure(`${WandWords.or('Die Datei ist nicht geöffnet.', 'Das Backup wurde nicht importiert.')} ${WandLocalImages.STORE_FULL}`);
+else alert(WandWords.or(_fileFailed(err), 'Backup-Import fehlgeschlagen: ' + err.message));
 }
 };
 function _formatBackupSize(bytes) {
@@ -1717,7 +1726,7 @@ container.style.display = '';
 const textEl = document.getElementById('pm-storage-text');
 const fillEl = document.getElementById('pm-storage-fill');
 const pct = est.quotaBytes > 0 ? Math.min(100, (est.usageBytes / est.quotaBytes) * 100) : 0;
-textEl.textContent = `${est.usageFormatted} / ${est.quotaFormatted}`;
+textEl.textContent = WandWords.or(`${est.usageFormatted} von ${est.quotaFormatted}`, `${est.usageFormatted} / ${est.quotaFormatted}`);
 fillEl.style.width = pct.toFixed(1) + '%';
 if (pct > 80) fillEl.style.background = '#e53935';
 else if (pct > 60) fillEl.style.background = '#FF9800';
@@ -1732,27 +1741,27 @@ if (!window.WandLocalImages) return;
 WandProjects.ensureProjectState();
 const projectId = state.project.currentProjectId;
 if (!projectId) {
-WandProjects._showToast('Kein Projekt geladen.');
+WandProjects._showToast(WandWords.or('Noch nichts zu löschen.', 'Kein Projekt geladen.'));
 return;
 }
 try {
 const elsewhere = await WandProjects.openElsewhere();
 if (elsewhere) {
-showFailure('Nichts gelöscht: Schliesse zuerst alle anderen Fenster mit dieser App und bereinige dann noch einmal.');
+showFailure(WandWords.or('Nichts gelöscht. Schliess die App zuerst überall sonst.', 'Nichts gelöscht: Schliesse zuerst alle anderen Fenster mit dieser App und bereinige dann noch einmal.'));
 return;
 }
-if (elsewhere === null && !await new Promise(answer => WandDialogs.confirm('Ist die App nur in diesem Fenster offen?\n\nBilder, die in einem anderen Fenster noch nicht gespeichert sind, gehen beim Bereinigen verloren. Schliesse die anderen Fenster zuerst.',
-{ ok: 'Bereinigen', danger: true }, () => answer(true), () => answer(false)))) return;
+if (elsewhere === null && !await new Promise(answer => WandDialogs.confirm(WandWords.or('Ist die App nur hier offen?\n\nIst sie auch anderswo offen, schliess sie dort zuerst. Bilder, die dort noch nicht gespeichert sind, gehen sonst verloren.', 'Ist die App nur in diesem Fenster offen?\n\nBilder, die in einem anderen Fenster noch nicht gespeichert sind, gehen beim Bereinigen verloren. Schliesse die anderen Fenster zuerst.'),
+{ ok: WandWords.or('Löschen', 'Bereinigen'), danger: true }, () => answer(true), () => answer(false)))) return;
 const removed = await WandProjects.removeLooseImages(img => img.projectId === projectId);
 if (removed > 0) {
-WandProjects._showToast(`${removed} ungenutzte${removed > 1 ? '' : 's'} Bild${removed > 1 ? 'er' : ''} entfernt.`);
+WandProjects._showToast(WandWords.or(removed === 1 ? 'Ein ungenutztes Bild gelöscht.' : `${removed} ungenutzte Bilder gelöscht.`, `${removed} ungenutzte${removed > 1 ? '' : 's'} Bild${removed > 1 ? 'er' : ''} entfernt.`));
 } else {
-WandProjects._showToast('Keine ungenutzten Bilder gefunden.');
+WandProjects._showToast(WandWords.or('Kein Bild ist ungenutzt.', 'Keine ungenutzten Bilder gefunden.'));
 }
 WandProjects.updateStorageInfo();
 } catch (err) {
 console.error('[Cleanup] Failed:', err);
-showFailure('Bereinigung fehlgeschlagen.');
+showFailure(WandWords.or('Nicht gelöscht. Versuch es nochmals.', 'Bereinigung fehlgeschlagen.'));
 }
 };
 function _escHtml(s) {

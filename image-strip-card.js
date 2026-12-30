@@ -20,7 +20,7 @@ const multiTargetCount = (isInSelection && sel.size > 1) ? sel.size : 1;
 const starsHtml = [1, 2, 3, 4, 5].map(n => {
 const filled = n <= rating;
 const tip = (multiTargetCount > 1)
-? `${n} ${n === 1 ? 'Stern' : 'Sterne'} auf ${multiTargetCount} Bilder anwenden`
+? WandWords.or(`${multiTargetCount} Bildern ${n} ${n === 1 ? 'Stern' : 'Sterne'} geben`, `${n} ${n === 1 ? 'Stern' : 'Sterne'} auf ${multiTargetCount} Bilder anwenden`)
 : `${n} ${n === 1 ? 'Stern' : 'Sterne'} vergeben`;
 return `<span class="image-asset-star${filled ? ' filled' : ''}" data-rating="${n}" title="${esc(tip)}" draggable="false">${WandIcons.svg('star', 14)}</span>`;
 }).join('');

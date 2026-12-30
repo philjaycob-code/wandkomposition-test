@@ -95,11 +95,11 @@ if (result.changed > 0) {
 const count = targetIds.length;
 if (newRating === 0) {
 WandImagePool._toast(count > 1
-? `Bewertung von ${count} Bildern entfernt.`
-: 'Bewertung entfernt.');
+? WandWords.or(`${count} Bilder haben keine Sterne mehr.`, `Bewertung von ${count} Bildern entfernt.`)
+: WandWords.or('Sterne gelöscht.', 'Bewertung entfernt.'));
 } else {
 WandImagePool._toast(count > 1
-? `${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'} auf ${count} Bilder angewendet.`
+? WandWords.or(`${count} Bilder haben ${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'}.`, `${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'} auf ${count} Bilder angewendet.`)
 : `${newRating} ${newRating === 1 ? 'Stern' : 'Sterne'} vergeben.`);
 }
 }
@@ -124,13 +124,13 @@ deleteBtn.textContent = selCount > 1 ? `${selCount} löschen` : 'Löschen';
 if (selCount === 0) {
 deleteBtn.disabled = true;
 deleteBtn.setAttribute('aria-disabled', 'true');
-deleteBtn.title = WandWords.say('Wähle Bilder im Bildpool aus');
+deleteBtn.title = WandWords.or('Wähl zuerst ein Bild', 'Wähle Bilder im Bildpool aus');
 } else {
 deleteBtn.disabled = false;
 deleteBtn.removeAttribute('aria-disabled');
 deleteBtn.title = selCount === 1
-? WandWords.say('Ausgewähltes Bild aus dem Bildpool löschen')
-: WandWords.say('Ausgewählte Bilder aus dem Bildpool löschen');
+? WandWords.or('Gewähltes Bild löschen', 'Ausgewähltes Bild aus dem Bildpool löschen')
+: WandWords.or('Gewählte Bilder löschen', 'Ausgewählte Bilder aus dem Bildpool löschen');
 }
 deleteBtn.onclick = (e) => {
 e.preventDefault();
@@ -141,7 +141,7 @@ WandImagePool.deleteSelectedAssets();
 }
 const scrollEl = root.querySelector('.image-strip-scroll');
 if (scrollEl) {
-const list = { role: 'listbox', 'aria-label': 'Bilder im Bildpool', 'aria-multiselectable': 'true' }, filled = expanded && visible.length > 0;
+const list = { role: 'listbox', 'aria-label': WandWords.or('Deine Bilder', 'Bilder im Bildpool'), 'aria-multiselectable': 'true' }, filled = expanded && visible.length > 0;
 for (const k in list) if (filled) scrollEl.setAttribute(k, list[k]); else scrollEl.removeAttribute(k);
 if (!expanded) {
 scrollEl.innerHTML = '';
@@ -149,13 +149,13 @@ scrollEl.innerHTML = '';
 const ratingMin = (typeof state.ui.imageStripRatingMin === 'number') ? state.ui.imageStripRatingMin : 0;
 const noAssets = all.length === 0;
 const noActiveFilter = (filter === 'all' && ratingMin === 0);
-const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine eigenen Bilder. Hol dir Werke aus Museen, oder schalte mit dem Pass deine eigenen Fotos frei.' : 'Noch keine Bilder. Wähle Fotos, sie kommen sofort an die Wand.') : noAssets
+const hint = noAssets && window.WandHome && WandHome.on() ? (window.WandPlan && WandPlan.isFree() ? 'Noch keine Bilder. Nimm ein Beispielbild. Deine Fotos kommen mit dem Pass.' : 'Noch keine Bilder. Wähl eins, es kommt sofort an die Wand.') : noAssets
 ? 'Noch keine Bilder. Ziehe Bilder hier hin, klicke auf „+ Bilder" oder nimm freie Museumsbilder unter „Motive".'
 : (noActiveFilter
 ? 'Keine Bilder.'
-: 'Keine Bilder, die zu den aktiven Filtern passen.');
+: WandWords.or('Kein Bild passt zu diesem Filter.', 'Keine Bilder, die zu den aktiven Filtern passen.'));
 const asked = !noAssets && window.WandHome && WandHome.poolFind ? WandHome.poolFind.trim() : '';
-scrollEl.innerHTML = asked ? `<div class="image-strip-empty"><p>${noActiveFilter ? '' : 'In dieser Auswahl: '}Kein Bild mit „${WandImagePool._escape(asked)}“ im Namen.</p><button type="button" class="btn btn-secondary" data-home="pool-all">Alle zeigen</button></div>`
+scrollEl.innerHTML = asked ? `<div class="image-strip-empty"><p>${noActiveFilter ? `Kein Bild heisst „${WandImagePool._escape(asked)}“.` : `Hier heisst kein Bild „${WandImagePool._escape(asked)}“.`}</p><button type="button" class="btn btn-secondary" data-home="pool-all">Alle zeigen</button></div>`
 : `<div class="image-strip-empty">${hint}</div>`;
 } else {
 WandImagePool._drawCards(scrollEl, visible);

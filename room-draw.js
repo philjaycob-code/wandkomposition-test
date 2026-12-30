@@ -300,9 +300,9 @@ const L = (key, cls, a, b, more) => [key, 'line', { class: cls, x1: a[0], y1: a[
 const round = v => Math.round(v * 100) / 100;
 const shineLine = (key, pts, op) => [key, 'g', { class: 'rd-glow', opacity: round(op) }, [24, 18].map((w, i) => [i, 'polyline', { class: `is-${i}`, points: pts.map(p => p.map(n1).join(',')).join(' '), 'stroke-width': w }])];
 const shineDot = (key, x, y, op) => [key, 'g', { class: 'rd-glow is-dot', opacity: round(op) }, [23, 19].map((r, i) => [i, 'circle', { class: `is-${i}`, cx: x, cy: y, r }])];
-const shineBox = (key, q, h, op) => [key, 'g', { class: 'rd-glow is-dot', opacity: round(op) }, [7, 4].map((m, i) => [i, 'rect', { class: `is-${i}`, x: q.x - q.w / 2 - m, y: q.y - h / 2 - m, width: q.w + 2 * m, height: h + 2 * m, rx: 9 + m }])];
+const shineBox = (key, q, h, op) => [key, 'g', { class: 'rd-glow is-dot', opacity: round(op) }, [7, 4].map((m, i) => [i, 'rect', { class: `is-${i}`, x: q.x - q.w / 2 - m, y: q.y - h / 2 - m, width: q.w + 2 * m, height: h + 2 * m, rx: 10 + m }])];
 const light = (g, t) => clamp((t - g.t0) / 200, 0, 1) * (t < g.end ? 1 : 1 - clamp((t - g.end) / 600, 0, 1));
-const pill = (key, cls, q, h = 26) => [key, 'g', { class: `rd-pill ${cls}${q.sure ? '' : ' is-guess'}` }, [['r', 'rect', { x: q.x - q.w / 2, y: q.y - h / 2, width: q.w, height: h, rx: 9 }], ['t', 'text', { x: q.x, y: q.y + 5 }, q.text]]];
+const pill = (key, cls, q, h = 26) => [key, 'g', { class: `rd-pill ${cls}${q.sure ? '' : ' is-guess'}` }, [['r', 'rect', { x: q.x - q.w / 2, y: q.y - h / 2, width: q.w, height: h, rx: 10 }], ['t', 'text', { x: q.x, y: q.y + 5 }, q.text]]];
 function paint() {
 const real = performance.now(); if (ticking && hold !== null) { lag = real - hold; hold = null; } else if (ticking && drawnAt && real - drawnAt > 50) lag += real - drawnAt - 16;
 if (painting) { again = true; return; }

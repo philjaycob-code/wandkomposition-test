@@ -101,7 +101,7 @@ return `<g class="distance-cluster-outline" pointer-events="none">` +
 `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="4" fill="none" stroke="${color}" ` +
 `stroke-width="1.5" stroke-dasharray="6 4"/>` +
 `<text x="${p.x + 4}" y="${p.y - 5}" font-size="11" font-family="system-ui" font-weight="600" fill="${color}">` +
-`Abstands-Verbund · ${frames.length} Bilder</text></g>`;
+`${_zh('Fester Abstand', 'Abstands-Verbund')} · ${frames.length} Bilder</text></g>`;
 }
 function saveDistanceClusterAsGroup() {
 const cluster = getSelectedDistanceCluster();
@@ -127,13 +127,13 @@ if (locked.length > 0) {
 result.ok = false;
 result.reason = 'lockedFrames';
 result.lockedFrameIds = locked.map(f => f.id);
-result.message = 'Diese Auswahl enthält gesperrte Bilder. Entsperre sie zuerst.';
+result.message = _zh('Entsperr zuerst, was gesperrt ist.', 'Diese Auswahl enthält gesperrte Bilder. Entsperre sie zuerst.');
 return result;
 }
 if (window.WandHome && WandHome.on() && selectedFrames.some(f => (getGroupForFrame(f.id) || {}).locked)) {
 result.ok = false;
 result.reason = 'lockedGroup';
-result.message = 'Die Gruppe ist gesperrt. Entsperre sie zuerst.';
+result.message = _zh('Die Gruppe ist gesperrt. Entsperr sie zuerst.', 'Die Gruppe ist gesperrt. Entsperre sie zuerst.');
 return result;
 }
 }
@@ -141,7 +141,7 @@ if (actionType === 'distanceLock') {
 if (selectedFrames.length !== 2) {
 result.ok = false;
 result.reason = 'invalidDistanceSelection';
-result.message = 'Abstand fixieren ist nur für genau 2 Bilder möglich.';
+result.message = _zh('Abstand halten: nur mit zwei Bildern.', 'Abstand fixieren ist nur für genau 2 Bilder möglich.');
 return result;
 }
 const dir = detectGapDirection(selectedFrames[0], selectedFrames[1]);
@@ -150,7 +150,7 @@ if (existing) {
 result.ok = false;
 result.reason = 'duplicateDistanceRule';
 result.affectedRuleIds = [existing.id];
-result.message = 'Zwischen diesen Bildern ist bereits ein Abstand fixiert.';
+result.message = _zh('Diese Bilder halten schon Abstand.', 'Zwischen diesen Bildern ist bereits ein Abstand fixiert.');
 return result;
 }
 return result;
@@ -162,8 +162,8 @@ result.ok = false;
 result.reason = 'distanceRulesBlockAlignment';
 result.affectedRuleIds = affectedRules.map(r => r.id);
 result.message = actionType === 'align'
-? 'Diese Auswahl enthält fixierte Abstände. Löse die Abstand-Regeln, bevor du sie ausrichtest.'
-: 'Diese Auswahl enthält fixierte Abstände. Löse die Abstand-Regeln, bevor du sie verteilst.';
+? _zh('Hier gilt ein fester Abstand. Lös ihn vor dem Ausrichten.', 'Diese Auswahl enthält fixierte Abstände. Löse die Abstand-Regeln, bevor du sie ausrichtest.')
+: _zh('Hier gilt ein fester Abstand. Lös ihn vor dem Verteilen.', 'Diese Auswahl enthält fixierte Abstände. Löse die Abstand-Regeln, bevor du sie verteilst.');
 return result;
 }
 return result;
@@ -177,7 +177,7 @@ result.ok = false;
 result.reason = 'lockedClusterFrames';
 result.lockedFrameIds = lockedCluster;
 result.clusterFrameIds = fullCluster;
-result.message = 'Verbundene Bilder sind gesperrt. Entsperre sie oder löse die Abstands-Regel.';
+result.message = _zh(lockedCluster.length === 1 ? 'Ein verbundenes Bild ist gesperrt. Entsperr es oder lös den Abstand.' : 'Verbundene Bilder sind gesperrt. Entsperr sie oder lös den Abstand.', 'Verbundene Bilder sind gesperrt. Entsperre sie oder löse die Abstands-Regel.');
 return result;
 }
 }

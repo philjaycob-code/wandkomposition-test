@@ -5,7 +5,7 @@ const P = WandSeiten, B = WandBlatt, byId = id => document.getElementById(id), s
 const fine = () => matchMedia('(pointer: fine)').matches;
 const ALL = {
 'furniture-overlay': ['Möbel', WandFurnitureUI, 'open', 'close', () => WandFurnitureUI._render()],
-'motifs-overlay': ['Museum', WandMotifs, 'open', 'close', () => WandMotifs._render(), { of: () => (B.route() === 'bild' ? 'bild' : 'plus') }],
+'motifs-overlay': ['Beispielbilder', WandMotifs, 'open', 'close', () => WandMotifs._render(), { of: () => (B.route() === 'bild' ? 'bild' : 'plus') }],
 'templates-overlay': ['Alle Vorlagen', WandTemplatesUI, 'open', 'close', () => WandTemplatesUI._render()],
 'ikea-catalog-overlay': ['IKEA-Rahmen', WandIkea, 'openDialog', 'closeDialog', () => WandIkea._renderList(), { focus: 'ikea-search' }],
 };

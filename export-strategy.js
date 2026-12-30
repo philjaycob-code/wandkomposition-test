@@ -94,7 +94,7 @@ if (fitsVert) {
 strategies.push({
 id: `single-roll-${rollW}`,
 kind: 'single-roll',
-label: `Rollenplot ${rollW} mm, 1 Bahn`,
+label: `${WandExport.say('Rolle', 'Rollenplot')} ${rollW} mm, 1 Bahn`,
 rollWidthMm:  rollW,
 pageWidthMm:  rollW,
 pageHeightMm: H,
@@ -111,7 +111,7 @@ if (fitsRot && !fitsVert) {
 strategies.push({
 id: `single-roll-${rollW}-rotated`,
 kind: 'single-roll-rotated',
-label: `Rollenplot ${rollW} mm, 1 Bahn quer`,
+label: `${WandExport.say('Rolle', 'Rollenplot')} ${rollW} mm, 1 Bahn quer`,
 rollWidthMm:  rollW,
 pageWidthMm:  W,
 pageHeightMm: rollW,
@@ -131,7 +131,7 @@ const stripCount = layout.stripCount;
 strategies.push({
 id: `multi-strip-vertical-${rollW}`,
 kind: 'multi-strip-vertical',
-label: `Rollenplot ${rollW} mm, ${stripCount} Bahnen senkrecht`,
+label: WandExport.say(`Rolle ${rollW} mm, ${stripCount} Bahnen nebeneinander`, `Rollenplot ${rollW} mm, ${stripCount} Bahnen senkrecht`),
 rollWidthMm:  rollW,
 pageWidthMm:  rollW,
 pageHeightMm: H,
@@ -171,7 +171,7 @@ reason:     `Komposition passt auf ein einzelnes ${sheet.id}-Blatt.`,
 strategies.push({
 id: 'plan-a4',
 kind: 'plan-fallback',
-label: 'Montageplan auf A4',
+label: WandExport.say('Plan auf A4', 'Montageplan auf A4'),
 pageWidthMm:  210,
 pageHeightMm: 297,
 landscape:    false,

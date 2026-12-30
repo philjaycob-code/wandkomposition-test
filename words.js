@@ -11,21 +11,132 @@ WandWords.HOME = [
 ['in den Bildpool legen', 'zu deinen Bildern legen'], ['im Bildpool', 'in deinen Bildern'],
 ['Bildpool öffnen', 'Deine Bilder öffnen'], ['Bildpool Aktionen', 'Was mit diesem Bild'],
 ['Rahmentypen und Bildpool', 'Rahmentypen und deine Bilder'], ['Bildpool', 'Deine Bilder'],
-['Layout-Prüfung', 'Prüfung'], ['Layout-Hilfen', 'Hilfen'], ['Layout-Regeln', 'Regeln'], ['Layout-Regel', 'Regel'], ['Layout-Warnungen', 'Warnungen'],
+['Layout-Prüfung', 'Passt alles?'], ['Layout-Hilfen', 'Hilfen'], ['Layout-Regeln', 'Regeln'], ['Layout-Regel', 'Regel'], ['Layout-Warnungen', 'Warnungen'],
 ['Varianten', 'Ideen'], ['Variante', 'Idee'],
+];
+WandWords.PAGE = {
+'Ungespeicherte Änderungen': 'Noch nicht gespeichert',
+'Sichern und übertragen': 'Datei sichern, öffnen',
+'Dieses Projekt als Datei': 'Ohne Bilder',
+'Alles, mit allen Bildern': 'Mit Bildern',
+'Vollständiges Backup mit allen Bildern (lokal gespeichert)': 'Projekt mit Bildern als Datei sichern',
+'Backup mit Bildern wiederherstellen': 'Datei mit Bildern öffnen',
+'Zurückholen': 'Öffnen',
+'Lokaler Speicher': 'Auf diesem Gerät',
+'Bilder entfernen, die keinem Rahmen mehr zugeordnet sind': 'Löscht Bilder, die das Projekt nicht mehr braucht.',
+'Ungenutzte Bilder bereinigen': 'Ungenutzte Bilder löschen',
+'Kopie des aktuellen Layouts als neue Variante': 'Kopie deiner Wand als neue Idee',
+'Metrisch (cm)': 'Zentimeter', 'Imperial (Zoll)': 'Zoll',
+'Mittellinie': 'Augenhöhe', 'Mittellinie wählen': 'Augenhöhe wählen',
+'Höhe über dem Boden, auf der die Mitte der Bilder hängt. Gilt für die Augenhöhe-Hilfslinie, neue Regeln „Mitte auf Augenhöhe“ und Kompositions-Vorlagen.': 'Höhe der Bildmitten über dem Boden. Gilt für Hilfslinie, Vorlagen und neue Regeln.',
+'Auswahl auf Mittellinie': 'Auf Augenhöhe',
+'Jedes gewählte Bild einzeln mit seiner Mitte auf die Mittellinie setzen (ohne Regel)': 'Jedes gewählte Bild rückt mit der Mitte auf diese Höhe, wo es geht. Ohne Regel.',
+'Prüftoleranz (mm)': 'Abweichung (mm)',
+'Ab dieser Abweichung gilt eine Regel im Prüfbericht als nicht erfüllt.': 'Ist etwas weiter daneben, meldet es die App.',
+'Regel-Löser': 'Regeln rechnen',
+'Cassowary: Regeln haben Vorrang, Ziehen ist nur ein Vorschlag; Widersprüche werden erkannt.': '„Standard“ findet auch Regeln, die sich widersprechen.',
+'Cassowary': 'Standard', 'Klassisch (Fallback)': 'Einfach',
+'Jedes Bild bekommt Bohrlöcher': 'Bilder an eigenen Löchern', 'Bohren': 'Löcher',
+'Galerieschiene unter der Decke, Bilder an Seilen': 'Schiene unter der Decke, Bilder an Seilen',
+'Eingabemodus': 'Eingabe',
+'Sicherheitsabstand': 'Mindestabstand zur Treppe', 'Sicherheitslinie anzeigen': 'Linie zeigen', 'Sicherheitsbereich anzeigen': 'Bereich zeigen',
+'Die App prüft die untere Ecke, die der Treppe am nächsten ist. Bei geraden Rahmen an schrägen Treppenlinien kann die Ecke kritischer sein als die Bildmitte.': 'Es zählt die untere Ecke, die der Treppe am nächsten ist.',
+'Kompositions-Vorlagen': 'Vorlagen',
+'Hängungen für 3 bis 15 Bilder: Reihe, Raster, Petersburger Hängung, Block …': 'Fertige Anordnungen für 3 bis 15 Bilder',
+'Freie Bilder aus Museen: in den Bildpool legen oder leere Rahmen füllen': 'Beispielbilder wählen oder leere Rahmen füllen',
+'CSV importieren': 'CSV einlesen', 'CSV exportieren': 'CSV sichern',
+'Art der neuen Sperrzone': 'Was kommt dazu?', '+ Zone': 'Hinzufügen',
+'Randabstand-Hilfslinien erstellen': 'Hilfslinien anlegen',
+'Referenzen': 'Mitte der Wand',
+'Vertikale Wandmitte': 'Senkrechte Linie in der Mitte der Wand', 'Horizontale Wandmitte': 'Waagrechte Linie in der Mitte der Wand',
+'Horizontale Hilfslinie': 'Waagrechte Hilfslinie', 'Vertikale Hilfslinie': 'Senkrechte Hilfslinie',
+'Nur Abweichungen': 'Nur, was nicht passt', 'Prüfergebnisse': 'Was die App geprüft hat',
+'Objekte auf der Wand': 'Bilder an der Wand',
+'Linke Leiste einklappen': 'Linke Spalte einklappen', 'Rechte Leiste einklappen': 'Rechte Spalte einklappen', 'Linke Leiste': 'Linke Spalte', 'Rechte Leiste': 'Rechte Spalte',
+'– Kein Typ –': 'Ohne Rahmentyp',
+'mit Passepartout': 'Passepartout', 'Aufsteigend': 'Nach rechts hinauf', 'Absteigend': 'Nach rechts hinunter', 'Startpunkt': 'Anfang', 'Endpunkt': 'Ende', 'Diag.': 'Schräg', 'z.B. Typ A': 'z. B. Eiche', 'z.B. Modell, Marke, Hinweise': 'z. B. Modell', 'am Rahmen messen': 'messen', 'optional, mit Glas und Bild': 'mit Glas und Bild',
+'Aussenmass Breite': 'Breite mit Rahmen', 'Aussenmass Breite (Hochformat)': 'im Hochformat',
+'Aussenmass Höhe': 'Höhe mit Rahmen', 'Aussenmass Höhe (Hochformat)': 'im Hochformat',
+'Bildmass Breite': 'Breite des Bildes', 'Bildmass Höhe': 'Höhe des Bildes',
+'Für die Tragkraft-Prüfung bei einer Galerieschiene': 'Zählt, wenn das Bild an einer Schiene hängt',
+'Speicherort': 'Gilt für', 'Projekt (nur dieses Projekt)': 'Dieses Projekt', 'Meine Library (alle Projekte)': 'Alle Projekte',
+'Draht / Schnur': 'Draht oder Schnur', 'D-Ringe (Paar)': 'Zwei D-Ringe', 'Ohne Aufhängung (nur Rahmenkante)': 'Kein Aufhänger', 'Freie Bohrpunkte': 'Eigene Stellen',
+'Halterungen (im Hochformat gemessen)': 'Aufhänger (im Hochformat gemessen)',
+'Draht gespannt gemessen (unter Last)': 'Draht gespannt gemessen, wie er hängt',
+'Werte am echten Rahmen gemessen': 'Am Rahmen gemessen',
+'Für Wandplanung und Bohrpunkte wird das Aussenmass verwendet.': 'An der Wand zählt die Grösse mit Rahmen.',
+'Bohrpunkte werden ab der äusseren Rahmenkante gemessen.': 'Masse zum Aufhänger zählen ab der äusseren Rahmenkante.',
+'Beispiel: Ein 50 × 70 Rahmen kann aussen z. B. 52 × 72 cm gross sein.': 'Ein Rahmen für 50 × 70 cm kann aussen 52 × 72 cm messen.',
+'Bohrpunkte': 'Löcher', 'Layout-Hilfen': 'Regeln', 'Smart-Abstände': 'Hilfen beim Schieben',
+'Ein Rahmen ist gesperrt. Entsperre ihn, um die Auswahl zu bearbeiten.': 'Entsperr zuerst, was gesperrt ist.',
+'Diese Auswahl enthält fixierte Abstände. Wähle alle verbundenen Rahmen aus oder löse den Abstand.': 'Lös hier zuerst jeden festen Abstand.',
+'Alle verbundenen Rahmen auswählen': 'Verbundene auswählen',
+'Horizontal mittig': 'Mitte, seitlich', 'Vertikal mittig': 'Mitte, in der Höhe', 'Mitte H': 'Mitte', 'Mitte V': 'Mitte',
+'Horizontal verteilen': 'Nebeneinander verteilen', 'Horizontal': 'Waagrecht', 'Vertikal verteilen': 'Übereinander verteilen', 'Vertikal': 'Senkrecht',
+'Benötigt 3 oder mehr Rahmen.': 'Ab 3 Bildern.',
+'Eingabe wird auf alle ausgewählten Rahmen angewendet.': 'Gilt für alle gewählten Bilder.',
+'Rahmen duplizieren': 'Duplizieren', 'Rahmen löschen': 'Bilder löschen',
+'Fixierte Abstände': 'Feste Abstände', 'Nagel an der Wand': 'Loch an der Wand',
+'Bild entfernen': 'Bild herausnehmen', 'Bild entfernen — bleibt im Bildpool erhalten': 'Nimmt das Bild heraus. Es bleibt in „Deine Bilder“.', 'Entfernen': 'Herausnehmen',
+'Bild aus diesem Rahmen entfernen — bleibt im Bildpool erhalten': 'Nimmt das Bild heraus. Es bleibt in „Deine Bilder“.',
+'Anderes Bild aus dem Bildpool wählen oder neues hochladen': 'Ein anderes Bild wählen', 'Ersetzen': 'Tauschen',
+'Rahmen löschen — Bilder im Bildpool bleiben erhalten.': 'Löscht von der Wand, nicht aus „Deine Bilder“.',
+'Gewicht dieses Bildes mit Rahmen und Glas, für die Tragkraft-Prüfung bei einer Galerieschiene. Leer = Gewicht des Rahmentyps.': 'Mit Rahmen und Glas. Zählt an einer Schiene. Leer gilt das Gewicht des Rahmentyps.',
+'Neuen Bohrpunkt hinzufügen': 'Weiteren Aufhänger hinzufügen', '+ Bohrpunkt': '+ Aufhänger',
+'Aufhängung aus dem Rahmentyp übernehmen': 'Aufhänger vom Rahmentyp übernehmen', 'Aus Rahmentyp zurücksetzen': 'Wie Rahmentyp',
+'Wähle einen Rahmen auf der Wand oder in den Ebenen.': 'Wähl ein Bild an der Wand.',
+'Wähle, welche Regel nachgeben soll. Die Vorschau zeigt den bisherigen Stand grau und das Ergebnis gestrichelt.': 'Welche soll nachgeben? Grau ist der Stand jetzt, gestrichelt das Ergebnis.',
+'Bestehende Bilder ersetzen': 'Bestehendes ersetzen', 'Lieber waagrecht hängen': 'Lieber waagrecht',
+'Band über Eck': 'Bilderreihe über Eck', 'Eine Bilderreihe über mehrere Wände, mit gleichem Abstand zu jeder Ecke': 'Über mehrere Wände, gleicher Abstand zur Ecke',
+'Die Vorlagen setzen neue Rahmen in den angegebenen Grössen. Danach sind es gewöhnliche Rahmen: Grösse, Rahmentyp und Position bleiben frei. Höhen und Abstände folgen der Galerie- und Museumspraxis (Mitte der Gruppe auf 150 cm, 20 cm über Möbeln); jede Vorlage nennt, wie gut sie belegt ist.':
+'Jede Vorlage setzt leere Rahmen, die du frei änderst. Auf freier Wand liegt die Mitte der Gruppe auf Augenhöhe, über Möbeln liegt sie 20 cm höher als das Möbel. Wie gut das belegt ist, steht bei jeder Vorlage.',
+'Motive aus Museen': 'Beispielbilder', 'Motive': 'Beispielbilder', 'Kategorie': 'Thema',
+'Möbel-Bibliothek': 'Möbel', 'IKEA-Katalog': 'IKEA-Rahmen', 'Im IKEA-Katalog suchen': 'IKEA-Rahmen suchen', 'Rahmen im IKEA-Katalog': 'IKEA-Rahmen',
+'Suchen: Serie, Farbe, Grösse (z. B. rödalm 50x70)': 'Serie, Farbe oder Grösse',
+'Bildausschnitt mit dem mitgelieferten Passepartout übernehmen': 'Der Rahmen kommt mit seinem Passepartout.',
+'Montage-Export': 'Drucken', 'Nokkou – Bohrpositionen': 'Nokkou – Plan',
+'Montageplan': 'Plan mit allen Massen', 'Deine Wand mit Möbeln, von vorn und im Raum. Dazu alle Masse, die Bohrtabelle und der Sicherheits-Check.': 'Deine Wand von vorn und im Raum, mit Massen und Sicherheits-Check.',
+'Eine A4-Seite pro Bohrloch: das Bild, das Kreuz und die Masse, mit zwei Massen zur Kontrolle.': 'Eine A4-Seite pro Loch, mit zwei Massen zum Kontrollieren.',
+'Druckerei-PDF 1:1': 'Schablone 1:1', 'Grossformat-PDF für Druckerei oder Plotter, Massstab 1:1. Vorne A4-Blätter mit Anweisungen und Massen, dahinter die Schablone.': 'Für die Druckerei, in Originalgrösse.',
+'Schritt-für-Schritt-Anleitung zum Messen mit Zollstock – kein Drucker nötig.': 'Loch für Loch mit dem Massband.',
+'Montageblatt Galerieschiene': 'Plan für die Schiene', 'Pro Seil: Gleiter ab linker Wandkante, Haken ab Schiene, Mindestlänge – zum Ausdrucken.': 'Gleiter, Haken und Länge je Seil.',
+'Messanleitung als PDF': 'Messanleitung', 'Messanleitung als herunterladbares PDF.': 'Loch für Loch mit dem Massband. PDF auf A4.',
+'Bohrtabelle als CSV': 'Tabelle', 'Alle Bohrpunkte in Montagereihenfolge, ab links, rechts, Decke und Boden – für Excel oder Numbers.': 'Abstände ab links, rechts, Decke und Boden. CSV, auch für Numbers.',
+'Seil-Liste als CSV': 'Liste der Seile', 'Dieselben Werte für Excel oder Numbers.': 'Gleiter, Haken und Länge je Seil. CSV, auch für Numbers.',
+'Nur ausgewählte Bilder': 'Nur gewählte Bilder', 'Montagereihenfolge': 'Reihenfolge',
+'Druckerei-PDF – Format': 'Schablone 1:1', 'Auto (empfohlen)': 'Automatisch (empfohlen)', 'Rollenbreite (mm)': 'Breite der Rolle (mm)',
+'Rollenplot 914 mm (36″)': 'Rolle 914 mm (36″)', 'Rollenplot 1067 mm (42″)': 'Rolle 1067 mm (42″)', 'Eigene Rollenbreite…': 'Andere Rolle',
+'Für Druckereien mit eigener Rollenbreite. Länge wird automatisch aus der Komposition berechnet (1:1).': 'Frag die Druckerei, wie breit ihre Rolle ist. Die Länge rechnet die App.',
+'Druckerei-Anweisungsseite (A4) + Schablonenseite (Originalformat) werden im gleichen PDF generiert.': 'Vorne A4-Seiten für die Druckerei mit den Massen, dahinter die Schablone.',
+'Schablonen-Vorschau': 'Vorschau', 'Exportieren': 'PDF laden',
+'Vor jedem Loch mit einem Ortungsgerät prüfen. Masse am Rahmen und an der Wand nachmessen, das nimmt dir die Software nicht ab.': 'Vor jedem Loch mit einem Ortungsgerät prüfen. Masse am Rahmen und an der Wand nachmessen, das nimmt dir die App nicht ab.',
+};
+WandWords.AT = [
+['#hanging-toggle', 'aria-label', 'Bilder hängen'], [':has(> #hanging-toggle) > label', '', 'Bilder hängen'],
+['label[for="fte-hw-type"]', '', 'Aufhänger'], ['#fe-mounts-label', '', 'Aufhänger'],
+['#section-zones > h2', '', 'Möbel und Einbauten'], ['#zone-list', 'aria-label', 'Möbel und Einbauten'],
+...['ref-center', 'wall-center'].flatMap(k => [[`#btn-${k}-v`, '', 'Senkrecht'], [`#btn-${k}-h`, '', 'Waagrecht']]),
+['#frame-list-empty', '', 'Noch kein Bild an der Wand. Fang mit einem an.'],
+...['m', 's'].flatMap(k => [[`[data-section-key="${k}-position"] .fe-field:nth-child(1) > span`, 'first', 'Ab links '], [`[data-section-key="${k}-position"] .fe-field:nth-child(2) > span`, 'first', 'Ab oben ']]),
+['[data-section-key="m-position"] .inspector-section-title', '', 'Lage'], ['[data-section-key="s-position"] .inspector-section-title', '', 'Sperren und Gewicht'],
+['[data-section-key="s-groesse"] .inspector-section-title', '', 'Format'],
+['label:has(> #furniture-kind) > span', '', 'Art'],
 ];
 WandWords.home = document.documentElement.dataset.app === 'home';
 WandWords.say = text => (WandWords.home ? WandWords.HOME.reduce((s, [a, b]) => s.split(a).join(b), text) : text);
+WandWords.or = (home, trade) => (WandWords.home ? home : trade);
 (function applyWords() {
 if (!WandWords.home) return;
+const PAGE = WandWords.PAGE, page = text => { const t = text.replace(/\s+/g, ' ').trim(); return Object.hasOwn(PAGE, t) ? text.replace(/\S[^]*\S|\S/, () => PAGE[t]) : WandWords.say(text); };      // the room around a word stays
+for (const [where, what, says] of WandWords.AT) for (const el of document.querySelectorAll(where)) if (what === 'first') el.firstChild.nodeValue = says; else if (what) el.setAttribute(what, says); else el.textContent = says;
 const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 for (let n = texts.nextNode(); n; n = texts.nextNode()) {
 if (n.parentNode.closest('script, style')) continue;
-const said = WandWords.say(n.nodeValue);
+const said = page(n.nodeValue);
 if (said !== n.nodeValue) n.nodeValue = said;
 }
 for (const a of ['title', 'aria-label', 'placeholder']) for (const el of document.querySelectorAll(`[${a}]`)) {
-const said = WandWords.say(el.getAttribute(a));
+const said = page(el.getAttribute(a));
 if (said !== el.getAttribute(a)) el.setAttribute(a, said);
 }
 })();

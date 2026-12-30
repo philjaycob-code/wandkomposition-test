@@ -1,12 +1,13 @@
 window.WandZones = window.WandZones || {};
+const _WZ_HOME = document.documentElement.dataset.app === 'home';
 WandZones.KINDS = {
 furniture:  { label: 'Möbel',                color: '#8d6e63', clearanceCm: 10, blocks: 'frame' },
 window:     { label: 'Fenster',              color: '#29b6f6', clearanceCm: 5,  blocks: 'frame' },
 door:       { label: 'Tür',                  color: '#a1887f', clearanceCm: 5,  blocks: 'frame' },
 outlet:     { label: 'Steckdose',            color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true },
-switch:     { label: 'Lichtschalter',        color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true, reach: true },   // reach: no picture in front
+switch:     { label: _WZ_HOME ? 'Schalter' : 'Lichtschalter',        color: '#f9a825', clearanceCm: 10, blocks: 'drill', cables: true, reach: true },   // reach: no picture in front
 'no-drill': { label: 'Nicht bohren',         color: '#e53935', clearanceCm: 0,  blocks: 'drill' },
-custom:     { label: 'Sperrfläche',          color: '#78909c', clearanceCm: 0,  blocks: 'frame' },
+custom:     { label: _WZ_HOME ? 'Frei halten' : 'Sperrfläche',          color: '#78909c', clearanceCm: 0,  blocks: 'frame' },
 niche:      { label: 'Nische',               color: '#6d7a99', clearanceCm: 0,  blocks: 'frame' },   // a recess in the wall (W2, schema 20)
 };
 WandZones.KIND_IDS = Object.keys(WandZones.KINDS);
@@ -279,9 +280,18 @@ WandZones.holeAt = (at, label) => (at === 'in' ? `in „${label}“` : at === 'o
 const _wzHoleDepth = (parts, p) => Math.max(0, ...parts.map(r => _wzInsideDepth(p.x, p.y, r)));
 const _wzNoHole = (f, z) => { const parts = f.id === z.id || _wzLedgeIn(f, z) ? [] : WandZones.noHole(z), own = f.id === z.id ? [] : _wzInNiche(f, z), tol = WandZones.HOLE_TOL_CM;
 return p => (own.length ? !f.guess && own.some(q => !(p.x > q.x - tol && p.x < q.x + q.width + tol && p.y > q.y - tol && p.y < q.y + q.height + tol)) : _wzHoleDepth(parts, p) > tol); };
+const _wzSay = (home, trade) => (_WZ_HOME ? home : trade);
+const _wzWho = name => { const n = String(name), bare = n.replace(/^"(.*)"$/, '$1'); return /^„.*“$/.test(bare) || /^(Bild|Rahmen|Poster|Leinwand|Band|Nummer) \d/.test(bare) ? bare : `„${bare}“`; };
 const _wzLen = cm => `${cm.toFixed(1)} cm`;
 function _wzClearanceNote(z, len = _wzLen) {
-return z.clearanceCm > 0 ? ` (inkl. ${len(Number(z.clearanceCm))} Abstand)` : '';
+return z.clearanceCm > 0 ? _wzSay(` (nötig: ${len(Number(z.clearanceCm))})`, ` (inkl. ${len(Number(z.clearanceCm))} Abstand)`) : '';
+}
+const _wzHole = (name, short) => _wzSay(`${short ? 'Loch' : 'Ein Loch'} von ${_wzWho(name)}`, `Bohrpunkt von ${name}`);
+function _wzNearText(f, z, { d, least, maybe }, tol, len) {
+const own = _wzDepths(f, z, q => q), who = _wzWho(f.name);
+if (own.least > tol) return `${who} liegt über „${z.label}“.`;
+if (own.d > tol) return maybe ? `${who} liegt vielleicht über „${z.label}“.` : `${who} liegt zu nah an „${z.label}“${_wzClearanceNote(z, len)}.`;
+return `${who}: ${maybe ? 'vielleicht ' : len(least) !== len(d) ? 'bis zu ' : ''}${len(d)} zu nah an „${z.label}“${_wzClearanceNote(z, len)}.`;
 }
 WandZones.findIssues = function (input, tol = 0) {
 const frameHits = [], drillHits = [], cableHits = [], rimHits = [], len = input.len || _wzLen, holeTol = WandZones.HOLE_TOL_CM;
@@ -291,23 +301,23 @@ const r = WandZones.expanded(z);
 for (const f of (kind.blocks ? input.frames || [] : [])) {             // a plant or a floor lamp blocks nothing
 if (kind.blocks === 'edge') {                                           // a niche that takes pictures: inside or outside, not across
 const at = WandZones.places(z).map(q => (WandZones.across(f, q, tol) ? _wzOverlapDepth(f, WandZones.expanded(q)) : 0)), d = Math.max(...at);
-if (d && at.includes(0)) rimHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, ...(_wzInNiche(f, z, tol).length ? { own: true } : {}), message: `${f.name} hängt vielleicht über den Rand von „${z.label}“. Miss nach, wie hoch „${z.label}“ liegt.` });
-else if (d) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: `${f.name} hängt über den Rand von „${z.label}“.` });
+if (d && at.includes(0)) rimHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, ...(_wzInNiche(f, z, tol).length ? { own: true } : {}), message: `${_wzSay(`${_wzWho(f.name)} liegt vielleicht über dem Rand von „${z.label}“.`, `${f.name} hängt vielleicht über den Rand von „${z.label}“.`)} Miss nach, wie hoch „${z.label}“ liegt.` });
+else if (d) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, message: _wzSay(`${_wzWho(f.name)} liegt über dem Rand von „${z.label}“.`, `${f.name} hängt über den Rand von „${z.label}“.`) });
 } else if (kind.blocks === 'frame') {
 const { d, least } = _wzDepths(f, z, WandZones.expanded), maybe = least <= tol;
 if (d > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: d, ...(maybe ? { maybe } : {}),
-message: `${f.name} ragt ${maybe ? 'vielleicht ' : len(least) !== len(d) ? 'bis zu ' : ''}${len(d)} in „${z.label}“${_wzClearanceNote(z, len)}.` });
+message: _wzSay(_wzNearText(f, z, { d, least, maybe }, tol, len), `${f.name} ragt ${maybe ? 'vielleicht ' : len(least) !== len(d) ? 'bis zu ' : ''}${len(d)} in „${z.label}“${_wzClearanceNote(z, len)}.`) });
 } else {
 const { d: covered, least } = kind.reach ? _wzDepths(f, z, q => q) : { d: 0 }, maybe = least <= tol;
-if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, ...(maybe ? { maybe } : {}), message: `${f.name} verdeckt ${maybe ? 'vielleicht ' : ''}„${z.label}“.` });
+if (covered > tol) frameHits.push({ frameIds: [f.id], zoneId: z.id, residual: covered, ...(maybe ? { maybe } : {}), message: `${_wzSay(_wzWho(f.name), f.name)} verdeckt ${maybe ? 'vielleicht ' : ''}„${z.label}“.` });
 const deep = (f.drillPoints || []).map(p => _wzHoleDepth(WandZones.noHole(z), p)).filter(d => d > holeTol), sure = (f.drillPoints || []).some(p => _wzInsideDepth(p.x, p.y, r) > holeTol);
 if (deep.length) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, at: sure ? 'near' : 'maybe',
-message: sure ? `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.` : `Bohrpunkt von ${f.name} liegt ${WandZones.holeAt('maybe', z.label)}.` });
+message: sure ? _wzSay(z.clearanceCm > 0 ? `Ein Loch von ${_wzWho(f.name)} liegt in „${z.label}“ oder zu nah daran${_wzClearanceNote(z, len)}.` : `Ein Loch von ${_wzWho(f.name)} liegt in „${z.label}“.`, `Bohrpunkt von ${f.name} liegt in „${z.label}“${_wzClearanceNote(z, len)}.`) : `${_wzHole(f.name)} liegt ${WandZones.holeAt('maybe', z.label)}.` });
 }
 if (kind.blocks !== 'drill') {                                          // in the thing itself; a sofa stands in front and has no body in the wall
 const bad = (f.drillPoints || []).filter(_wzNoHole(f, z)), at = _wzInNiche(f, z).length ? 'off' : bad.some(p => _wzHoleDepth(_wzNoHoleAt(z), p) > holeTol) ? 'in' : 'maybe';
 const said = !input.holes && !kind.body && frameHits.some(h => h.zoneId === z.id && h.frameIds[0] === f.id && (!h.maybe || at === 'maybe'));      // a hole that is in there for sure is more than a picture that perhaps is
-if (bad.length && !said) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, at, message: `Bohrpunkt von ${f.name} liegt ${WandZones.holeAt(at, z.label)}.` });
+if (bad.length && !said) drillHits.push({ frameIds: [f.id], zoneId: z.id, residual: _wzHoleDepth(WandZones.noHole(z), bad[0]), holes: bad.length, at, message: `${_wzHole(f.name)} liegt ${WandZones.holeAt(at, z.label)}.` });
 }
 }
 }
@@ -316,10 +326,10 @@ for (const z of input.zones || []) {
 const kind = WandZones.kindOf(z), bad = _wzNoHole(f, z);
 const near = (f.drillPoints || []).filter(p => !bad(p))      // this hole is an error here already: say it once
 .map(p => WandZones.nearCable([z], input.wall, p.x, p.y, holeTol)).filter(Boolean), c = near[0];
-if (c) cableHits.push({ frameIds: [f.id], zoneId: z.id, residual: c.depth, holes: near.length,
+if (c) cableHits.push({ frameIds: [f.id], zoneId: z.id, residual: c.depth, holes: near.length, dir: c.dir,
 message: kind.lanes === 'pipes'                                      // basin, radiator: a careful hint, not a measure
-? `Bohrpunkt von ${f.name}: Hier können Leitungen zu „${z.label}“ liegen (${c.dir}).`
-: `Bohrpunkt von ${f.name}: Hier könnte die Leitung zu „${z.label}“ liegen (${c.dir}).` });
+? `${_wzHole(f.name, true)}: Hier können Leitungen zu „${z.label}“ liegen (${c.dir}).`
+: `${_wzHole(f.name, true)}: Hier ${_wzSay('kann', 'könnte')} die Leitung zu „${z.label}“ liegen (${c.dir}).` });
 }
 }
 let plan = null;
@@ -330,7 +340,7 @@ return out;
 WandZones.flueHits = function (input) {
 const flueHits = (input.frames || []).flatMap(f => (input.zones || []).flatMap(z => {
 const l = WandZones.flueLane(z, input.wall), bad = _wzNoHole(f, z), deep = l ? (f.drillPoints || []).filter(p => !bad(p)).map(p => _wzInsideDepth(p.x, p.y, l)).filter(d => d > WandZones.HOLE_TOL_CM) : [];
-return deep.length ? [{ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, message: `Bohrpunkt von ${f.name}: ${WandZones.flueText(z.label)}` }] : [];
+return deep.length ? [{ frameIds: [f.id], zoneId: z.id, residual: deep[0], holes: deep.length, message: `${_wzHole(f.name, true)}: ${WandZones.flueText(z.label)}` }] : [];
 }));
 return _wzWhy({ flueHits }, input.zones || [], () => ({ flueHits: WandZones.flueHits({ ...input, zones: input.zones.map(WandZones.inPlan) }) })).flueHits;
 };

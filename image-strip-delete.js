@@ -93,7 +93,11 @@ const elsewhere = WandImagePool._usedInOtherVariants(ids);
 if (elsewhere) {
 msg += '\n\nAuch in einer anderen Variante oder Wand verwendet — dort wird die Bildzuweisung ebenfalls entfernt (nicht rückgängig zu machen).';
 }
-msg = WandWords.say(msg);                              // counts only, no names in it
+if (WandWords.home && elsewhere) {                     // the title asks; here stands what is lost
+const frames = ids.reduce((n, id) => n + WandImagePool.getImageAssetUsage(id).count, 0), empty = frames === 1 ? 'Dort bleibt ein leerer Rahmen.' : 'Dort bleiben leere Rahmen.';
+msg = (!usedCount ? '' : total === 1 ? `Das Bild ist an dieser Wand. ${empty}\n\n` : usedCount === 1 ? `Eines der ${total} Bilder ist an dieser Wand. ${empty}\n\n` : `${usedCount} der ${total} Bilder sind an dieser Wand. ${empty}\n\n`)
++ (total === 1 ? 'Das Bild verschwindet auch an einer anderen Wand oder Idee.' : 'Mindestens eines verschwindet auch an einer anderen Wand oder Idee.') + ' Das lässt sich nicht rückgängig machen.';
+}
 const quiet = !elsewhere && !!(window.WandHome && WandHome.on());
 if (!quiet) {
 let done = null;                                                 // a test's window.confirm answers at once

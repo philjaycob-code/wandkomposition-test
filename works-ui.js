@@ -17,7 +17,7 @@ const el = document.getElementById('fe-work-' + x.key);
 if (el && el.value !== (w[x.key] || '')) el.value = w[x.key] || '';
 }
 const cap = document.getElementById('fe-work-caption');
-if (cap) cap.textContent = WandWorks.caption(f) || 'Noch keine Werkdaten.';
+if (cap) cap.textContent = WandWorks.caption(f) || WandWords.or('Noch nichts eingetragen.', 'Noch keine Werkdaten.');
 }
 function setFrameWorkField(key, value) {
 const f = state.selectedFrameId ? getFrame(state.selectedFrameId) : null;
@@ -35,7 +35,7 @@ const read = WandWorks.readList(text, { units: WandUnits.getSystem() });
 if (read.error) { showRuleToast(read.error); return { error: read.error }; }
 const plan = WandWorks.planImport(read.items, state.frames);
 if (!plan.updates.length && !plan.creates.length) {
-showRuleToast('Keine verwertbaren Zeilen in der Werkliste.');
+showRuleToast(WandWords.or('In dieser Liste steht kein Bild, das die App lesen kann.', 'Keine verwertbaren Zeilen in der Werkliste.'));
 return { updated: 0, created: 0, skipped: read.skipped };
 }
 for (const u of plan.updates) {
@@ -69,14 +69,14 @@ return { updated: plan.updates.length, created: created.length, skipped: read.sk
 function onWorkListFile(input) {
 const file = input && input.files && input.files[0];
 if (!file) return;
-if (file.size > 2 * 1024 * 1024) { showRuleToast('Die Datei ist zu gross für eine Werkliste (über 2 MB).'); input.value = ''; return; }
+if (file.size > 2 * 1024 * 1024) { showRuleToast(WandWords.or('Die Datei ist zu gross. Bis 2 MB gehen.', 'Die Datei ist zu gross für eine Werkliste (über 2 MB).')); input.value = ''; return; }
 const reader = new FileReader();
 reader.onload = () => { importWorkList(String(reader.result || '')); input.value = ''; };
-reader.onerror = () => { showFailure('Die Datei konnte nicht gelesen werden.'); input.value = ''; };
+reader.onerror = () => { showFailure(WandWords.or('Die Datei lässt sich nicht lesen. Wähl sie nochmals aus.', 'Die Datei konnte nicht gelesen werden.')); input.value = ''; };
 reader.readAsText(file);
 }
 function exportWorkList() {
-if (!state.frames.length) { showRuleToast('Keine Bilder auf der Wand.'); return false; }
+if (!state.frames.length) { showRuleToast(WandWords.or('Noch kein Bild an der Wand.', 'Keine Bilder auf der Wand.')); return false; }
 const csv = WandWorks.csv(state, { units: WandUnits.getSystem() });
 WandExport.load().then(() => WandExport._downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'werkliste.csv'));      // job 12: the plan's scripts may come later
 return true;

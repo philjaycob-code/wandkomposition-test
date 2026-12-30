@@ -88,11 +88,11 @@ let tip;
 if (ratingMode) {
 tip = isActiveExact
 ? (selCount === 1
-? 'Bewertung entfernen'
-: `Bewertung von ${selCount} ausgewählten Bildern entfernen`)
+? WandWords.or('Sterne löschen', 'Bewertung entfernen')
+: WandWords.or(`Sterne von ${selCount} Bildern löschen`, `Bewertung von ${selCount} ausgewählten Bildern entfernen`))
 : (selCount === 1
 ? `${n} ${n === 1 ? 'Stern' : 'Sterne'} vergeben`
-: `${n} ${n === 1 ? 'Stern' : 'Sterne'} auf ${selCount} ausgewählte Bilder anwenden`);
+: WandWords.or(`${selCount} Bildern ${n} ${n === 1 ? 'Stern' : 'Sterne'} geben`, `${n} ${n === 1 ? 'Stern' : 'Sterne'} auf ${selCount} ausgewählte Bilder anwenden`));
 } else {
 tip = isActiveExact
 ? 'Bewertungsfilter zurücksetzen'

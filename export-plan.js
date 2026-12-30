@@ -317,10 +317,10 @@ const h = await WandExport.drawWallLook(kit, page, model, S.m + (cw - w) / 2, to
 if (shot) await kit.picture(page, shot, S.m, top + h + gap, cw, room, { dpi: 220 });
 const items = model.frames.length ? model.frames : model.ledges, board = items !== model.frames, ys = items.map(f => f.yMm), ye = items.map(f => f.yMm + f.heightMm), unknown = (model.ledges || []).some(l => !l.drillPoints.length), holes = [...model.frames, ...(model.ledges || [])].reduce((n, f) => n + WandExport.shownHoles(f).length, 0), open = WandExport.openFrames(model).length, up = model.frames.filter(f => f.hangs).length;
 const facts = [[S.yellow, S.ink, `${_ioLen(model.wall.widthMm, opts.units)} × ${_ioWith(model.wall.heightMm, opts.units)}`, model.wall.plannedMm ? 'deine Wand, gemessen' : 'deine Wand'],
-[S.red, S.ink, board ? `${items.length} ${items.length === 1 ? 'Leiste' : 'Leisten'}` : `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? 'Bohrloch' : 'Bohrlöcher'}${unknown && !up ? ', dazu die Leiste' : ''}`],
+[S.red, S.ink, board ? `${items.length} ${items.length === 1 ? WandExport.say('Bilderleiste', 'Leiste') : WandExport.say('Bilderleisten', 'Leisten')}` : `${model.frames.length} ${model.frames.length === 1 ? 'Bild' : 'Bilder'}`, open ? `bei ${open === model.frames.length && open > 1 ? 'allen' : open} fehlt noch ein Mass` : up && !holes ? (up === 1 ? 'hängt schon' : `${up} hängen schon`) : `${up ? `${up} ${up === 1 ? 'hängt' : 'hängen'}, ` : ''}${holes} ${holes === 1 ? WandExport.say('Loch', 'Bohrloch') : WandExport.say('Löcher', 'Bohrlöcher')}${unknown && !up ? WandExport.say((model.ledges || []).filter(l => !l.drillPoints.length).length === 1 ? ', dazu die Bilderleiste' : ', dazu die Bilderleisten', ', dazu die Leiste') : ''}`],
 [S.blue, '#ffffff', `${_ioWith(model.wall.heightMm - (board ? Math.min(...ys) : (Math.min(...ys) + Math.max(...ye)) / 2), opts.units)}`, board ? 'Oberkante über dem Boden' : 'Mitte über dem Boden']];
 const fw = (cw - 20) / 3;                                      // fy: above the red line about the measured width (sheetFooters) as much air as else above the grey one (WB-5)
-facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: Math.min(15, 15 * (fw - 28) / kit.width(big, { size: 15, track: -0.04 })), track: -0.04, color: fg });      /* a wall in feet and inches is long */ kit.text(page, small, x + 14, fy + 38, { size: 9, color: fg }); });
+facts.forEach(([bg, fg, big, small], i) => { const x = S.m + i * (fw + 10); kit.box(page, x, fy, fw, 50, bg, 12); kit.text(page, big, x + 14, fy + 23, { size: Math.min(15, 15 * (fw - 28) / kit.width(big, { size: 15, track: -0.04 })), track: -0.04, color: fg });      /* a wall in feet and inches is long */ kit.text(page, small, x + 14, fy + 38, { size: Math.min(9, 9 * (fw - 28) / kit.width(small, { size: 9 })), color: fg }); });
 return page;
 };
 WandExport.appendSafetyPage = async function (doc, kit, model, opts) {
@@ -331,11 +331,11 @@ const off = kit.wrap(WandExport.noDrillNote(WandExport.noDrillNames(model), Wand
 const danger = r.findings.some(f => f.level === 'danger'), { shown, more, corners } = WandSafety.forPaper(r.findings, Math.max(4, 9 - off.length));
 const ledge = (model.ledges || []).some(l => !l.drillPoints.length);
 const open = WandExport.openFrames(model), nothing = open.length > 0 && !r.holes;
-const first = open.length > 0 && !nothing, many = `${r.hit} von ${r.holes} ${r.hit === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`;
-const head = nothing ? 'Noch steht kein Nagel fest.' : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && !ledge && model.hung ? 'Was gebohrt werden muss, hängt schon.' : !r.holes && ledge ? 'Für diese Bilder wird nur die Leiste gebohrt.' : !r.findings.length ? 'Kein Bohrloch liegt in einer üblichen Leitungszone.' : many;
+const first = open.length > 0 && !nothing, many = WandExport.say(r.holes === 1 ? 'Ein Loch liegt an einer heiklen Stelle.' : `${r.hit} von ${r.holes} Löchern ${r.hit === 1 ? 'liegt' : 'liegen'} an einer heiklen Stelle.`, `${r.hit} von ${r.holes} ${r.hit === 1 ? 'Bohrlöchern liegt' : 'Bohrlöchern liegen'} an einer heiklen Stelle.`);
+const head = nothing ? WandExport.say('Noch steht kein Loch fest.', 'Noch steht kein Nagel fest.') : first ? `${open.length === 1 ? '1 Bild ist' : `${open.length} Bilder sind`} noch nicht geprüft.` : !r.holes && !ledge && model.hung ? 'Was gebohrt werden muss, hängt schon.' : !r.holes && ledge ? WandExport.say('Hier bohrst du nur für die Bilderleiste.', 'Für diese Bilder wird nur die Leiste gebohrt.') : !r.findings.length ? WandExport.say('Kein Loch liegt in einer üblichen Leitungszone.', 'Kein Bohrloch liegt in einer üblichen Leitungszone.') : many;
 const missing = kit.wrap(WandExport.unknownText(open.map(f => f.name)), cw - 32, { size: 9.5 }).filter(Boolean).slice(0, 3);
-const calm = !r.holes && !ledge && model.hung ? 'Auf diesem Plan ist kein Bohrloch mehr offen.' : 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.';
-const rest = !first ? [] : kit.wrap(r.findings.length ? `Bei den übrigen: ${many}` : `Bei den übrigen liegt kein Bohrloch in einer üblichen Leitungszone. ${calm}`, cw - 32, { size: 9.5 });
+const calm = !r.holes && !ledge && model.hung ? WandExport.say('Auf diesem Plan ist kein Loch mehr offen.', 'Auf diesem Plan ist kein Bohrloch mehr offen.') : WandExport.say('Das heisst nicht, dass dort keine Leitung ist. Prüf trotzdem jede Stelle.', 'Das heisst nicht, dass dort keine Leitung ist. Prüfe trotzdem jede Stelle.');
+const rest = !first ? [] : kit.wrap(r.findings.length ? WandExport.say(`Geprüft: ${many}`, `Bei den übrigen: ${many}`) : `${WandExport.say('Sonst liegt kein Loch in einer üblichen Leitungszone.', 'Bei den übrigen liegt kein Bohrloch in einer üblichen Leitungszone.')} ${calm}`, cw - 32, { size: 9.5 });
 const lines = first ? [...missing.map(t => [t, 'text']), ...rest.map(t => [t, r.findings.length ? 'bold' : 'text'])] : !shown.length && !nothing ? [[calm, 'text']] : [];
 const tail = [...(first ? [] : missing).map(t => [t, 'text']), ...off.map(t => [t, 'bold'])], listH = (shown.length ? shown.length * 14 + (more ? 14 : 0) : 0) + lines.length * 13 + (nothing ? -4 : 0);
 const boxH = 48 + listH + tail.length * 13;
@@ -346,7 +346,7 @@ for (const [t, font] of lines) { kit.text(page, t, S.m + 16, ly, { size: 9.5, fo
 if (lines.length && shown.length) ly += 1;
 const called = new Map(model.frames.map(f => [f.id, f.name]));       // the name on paper ("Bild 7" for the thirteenth that was loaded), not the one in the app
 shown.forEach(f => { const w = kit.text(page, kit.fit(called.get(f.frameId) ?? f.name, 150, { size: 9.5, font: 'bold' }), S.m + 16, ly, { size: 9.5, font: 'bold' }); kit.text(page, kit.fit(f.text, cw - 44 - w, { size: 9.5 }), S.m + 22 + w, ly, { size: 9.5 }); ly += 14; });
-if (more) { kit.text(page, corners ? `und ${more} weitere, davon ${corners} nahe an einer Ecke (nicht in der Bohrtabelle)` : `und ${more} weitere, siehe Bohrtabelle (!)`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
+if (more) { kit.text(page, corners ? `und ${more} weitere, davon ${corners} nahe an einer Ecke (${WandExport.say('nicht in der Tabelle', 'nicht in der Bohrtabelle')})` : `und ${more} weitere, ${WandExport.say('in der Tabelle mit ! markiert', 'siehe Bohrtabelle (!)')}`, S.m + 16, ly, { size: 9.5 }); ly += 14; }
 tail.forEach(([l, font], i) => kit.text(page, l, S.m + 16, y + 44 + listH + i * 13 + (shown.length ? 0 : 1), { size: 9.5, font }));
 y += boxH + 14;
 const lanes = WandExport.safetyLanes(model, r.country);
@@ -382,7 +382,7 @@ return page;
 WandExport.renderMountingPlanPdf = async function (model, opts = {}) {
 await WandExport.ensurePdfLib();
 const doc = await PDFLib.PDFDocument.create(), kit = await WandExport.typeKit(doc);
-doc.setTitle('Montageplan'); doc.setCreator(WandBrand.name); doc.setLanguage('de');
+doc.setTitle(WandExport.say('Plan', 'Montageplan')); doc.setCreator(WandBrand.name); doc.setLanguage('de');
 const o = { units: opts.units === 'imperial' ? 'imperial' : 'metric', order: opts.installOrder, country: WandSafety.country(WandExport.sourceOf(model)), room: opts.room, kit };
 o.ledges = true;
 o.rows = WandExport.buildDrillRows(model, o);

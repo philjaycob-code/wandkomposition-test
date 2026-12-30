@@ -7,7 +7,7 @@ WandBezug.said = () => lines().map(d => d.label).join(', ') || 'Keine';
 WandBezug.html = function (group, pick) {
 const all = lines(), kinds = WandDatums.KIND_IDS.filter(k => ALWAYS.includes(k) || all.some(d => d.kind === k)), tiles = kinds.map(k => pick(`datum-${k}`, WORDS[k], all.some(d => d.kind === k))), rows = [];
 while (tiles.length) rows.push(tiles.splice(0, 2));
-return `<div class="dg">${group('Messen ab', 'linie', rows)}</div>${all.map(d => `<div class="hc-line"><label for="bz-${escHtml(d.id)}">${escHtml(d.label)} ${d.orientation === 'vertical' ? 'von links' : 'vom Boden'}</label><span class="hc-value"><input id="bz-${escHtml(d.id)}" data-datum="${escHtml(d.id)}" ${WandUnits.figureAttrs(shown(d))}>${WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>`).join('')}`;
+return `<div class="dg">${group('Messen ab', 'linie', rows)}</div>${all.map(d => `<div class="hc-line"><label for="bz-${escHtml(d.id)}">${escHtml(d.label)} ${d.orientation === 'vertical' ? 'von links' : 'ab Boden'}</label><span class="hc-value"><input id="bz-${escHtml(d.id)}" data-datum="${escHtml(d.id)}" ${WandUnits.figureAttrs(shown(d))}>${WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>`).join('')}`;
 };
 WandBezug.tap = function (key) {
 const kind = String(key).startsWith('datum-') && key.slice(6);

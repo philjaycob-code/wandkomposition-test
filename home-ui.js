@@ -67,7 +67,7 @@ const n = WandHang.open().length;
 if (!n) return '';
 const long = Math.max(...WandHang.open().map(f => Math.max(f.width, f.height)));
 return `<form class="home-sizes" id="home-sizes" novalidate><h3>${n === 1 ? 'Wie gross ist dein Bild?' : `Wie gross sind deine ${n} Bilder?`}</h3>
-      <p id="home-sizes-how">Angenommen sind ${WandUnits.formatLength(long, 0)} für die längere Seite, mit Rahmen. ${n === 1 ? 'Miss nach, bevor du bohrst.' : 'Sind sie verschieden gross, tippe sie einzeln an.'}</p>
+      <p id="home-sizes-how">Angenommen sind ${WandUnits.formatLength(long, 0)} für die längere Seite, mit Rahmen. ${n === 1 ? 'Miss nach, bevor du bohrst.' : 'Sind sie verschieden gross, wähl sie einzeln.'}</p>
       <div class="home-sizes-row"><label class="nail-field"><input ${WandUnits.tape() ? WandUnits.figureAttrs(long) : `type="number" step="0.1" value="${WandUnits.formatValue(long, 0)}"`} id="home-size-all" aria-label="Längere Seite" aria-describedby="home-sizes-how"><span>${WandUnits.fieldUnit()}</span></label><button type="submit" class="btn btn-primary">${n === 1 ? 'Übernehmen' : 'Für alle'}</button></div></form>`;
 }
 function _whAsk() {
@@ -119,7 +119,7 @@ if (WandHome._sheet === 'pictures') WandHome.tool(null);
 selectFrame(f.id);
 refreshUI();
 WandHome._flyIn(from, img ? img.currentSrc || img.src : null, f.id);
-WandImagePool.showUndoToast(`Das Bild ist jetzt in ${WandChecks.called(f)}.`, () => undo(), 6000);
+WandImagePool.showUndoToast(`Das Bild ist in ${WandChecks.called(f)}.`, () => undo(), 6000);
 return true;
 };
 WandHome._flyIn = function (from, src, frameId) {
@@ -150,7 +150,7 @@ const f = WandHome.on() ? WandHome.fillTarget() : null;
 if (!f || !before) { note?.remove(); return; }
 if (!note) { note = document.createElement('p'); note.id = 'hs-fill'; note.className = 'pool-fill'; }
 if (note.nextElementSibling !== before) before.before(note);
-const text = `Bild antippen, es kommt in ${WandChecks.called(f)}.`;
+const text = `Wähl ein Bild, es kommt in ${WandChecks.called(f)}.`;
 if (note.textContent !== text) note.textContent = text;
 };
 WandHome.poolFind = '';
@@ -164,7 +164,7 @@ WandHome.poolFind = text;
 if (state.ui.selectedAssetIds && state.ui.selectedAssetIds.size) WandImagePool.clearSelection();      // what is chosen could be out of sight, and "Löschen" is about it
 WandImagePool.renderStrip();
 const n = WandImagePool.getVisibleAssetIds().length, said = document.getElementById('hs-find-said');
-if (said) said.textContent = !text.trim() ? '' : n === 1 ? '1 Bild gefunden' : `${n} Bilder gefunden`;
+if (said) said.textContent = !text.trim() ? '' : n === 0 ? 'Kein Bild gefunden' : n === 1 ? '1 Bild gefunden' : `${n} Bilder gefunden`;
 };
 document.addEventListener('input', e => { if (e.target.id === 'hs-find-text') WandHome._findPool(e.target.value); });
 document.addEventListener('focusin', e => { if (e.target.id === 'hs-find-text' && !WandHome._big && !WandFull.sideways()) { WandHome._big = true; WandHome.update(); } });      // what is found stands above the keyboard
@@ -199,8 +199,8 @@ return `<p class="hs-label" id="hs-sizes-label">Bildgrösse</p>
 }
 if (kind === 'pictures') {
 const free = window.WandPlan && WandPlan.isFree();
-return `<div class="hs-acts"><button type="button" class="btn btn-secondary" data-home="motifs">Werke aus Museen</button>
-      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Eigene Fotos' : '+ Fotos'}</button></div>${_whSeg('as', WandHome._as, [['frame', 'Im Rahmen'], ['poster', 'Als Poster'], ['canvas', 'Auf Leinwand']], 'So kommen neue Bilder an die Wand')}<label class="hs-find" id="hs-find" hidden>${WandIcons.svg('search', 20)}<input type="search" id="hs-find-text" placeholder="Name suchen" aria-label="In deinen Bildern suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><p class="visually-hidden" role="status" id="hs-find-said"></p><div class="hs-pool" id="hs-pool"></div>`;
+return `<div class="hs-acts"><button type="button" class="btn btn-secondary" data-home="motifs">Beispielbilder</button>
+      <button type="button" class="btn btn-primary" id="btn-home-upload" data-home="upload">${free ? 'Deine Fotos' : '+ Fotos'}</button></div>${_whSeg('as', WandHome._as, [['frame', 'Im Rahmen'], ['poster', 'Als Poster'], ['canvas', 'Auf Leinwand']], 'So kommen neue Bilder an die Wand')}<label class="hs-find" id="hs-find" hidden>${WandIcons.svg('search', 20)}<input type="search" id="hs-find-text" placeholder="Name suchen" aria-label="In deinen Bildern suchen" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><p class="visually-hidden" role="status" id="hs-find-said"></p><div class="hs-pool" id="hs-pool"></div>`;
 }
 return WandIdeas.html();
 }
@@ -483,7 +483,7 @@ document.querySelector('.canvas-toolbar').hidden = true;
 document.querySelector('.wall3d-color-label')?.remove();                   // never to be seen here: the colour of the wall is chosen in "Dein Raum"
 const more = document.getElementById('header-secondary'), fig = document.createElement('button');
 fig.type = 'button'; fig.id = 'btn-home-figures'; fig.className = 'btn btn-secondary'; fig.dataset.home = 'figures';
-fig.title = 'Masse, Bohrpunkte und Regeln auch ohne Auswahl zeigen'; fig.textContent = 'Masse anzeigen';
+fig.title = 'Masse, Löcher und Regeln auch ohne Auswahl zeigen'; fig.textContent = 'Masse anzeigen';
 more.prepend(fig, document.getElementById('view-menu'));
 const view = document.createElement('div'), space = document.createElement('button');
 view.id = 'wall-view'; view.className = 'wall-view';
@@ -574,7 +574,7 @@ document.fonts?.ready.then(WandHome.fitSign);
 WandHome.fitSign();
 const hang = document.createElement('button'), hang2 = document.createElement('button');
 hang.id = 'btn-hang-mode'; hang2.id = 'btn-hang-menu';
-for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Jetzt aufhängen'; }
+for (const b of [hang, hang2]) { b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = 'Aufhängen'; }
 document.getElementById('btn-export-open').before(hang);
 document.getElementById('header-secondary').prepend(hang2);
 pick.addEventListener('change', () => {

@@ -374,7 +374,7 @@ if (bar.querySelector('.sab-smart-spacing')) return;
 const actionHtml = `<span class="sab-smart-spacing" style="margin-left:8px;display:inline-flex;align-items:center;gap:4px;">
     <span style="color:#e639d5;font-weight:600;font-size:11px;">= ${gapLabel}</span>
     <button class="sab-btn" style="background:#e639d5;color:white;border:none;"
-      onclick="createGapFromSmartSpacing()">Abstand fixieren</button>
+      onclick="createGapFromSmartSpacing()">${_zh('Abstand halten', 'Abstand fixieren')}</button>
   </span>`;
 bar.insertAdjacentHTML('beforeend', actionHtml);
 bar.style.display = 'flex';
@@ -411,7 +411,7 @@ applyAndCommit();
 if (tried()) return;
 saveToHistory();
 refreshAll();
-showRuleToast(`Abstand fixiert: ${WandUnits.formatLength(value)}`);
+showRuleToast(_zh('Dieser Abstand bleibt gleich.', `Abstand fixiert: ${WandUnits.formatLength(value)}`));
 state.smartSpacing.activeSnap = null;
 }
 function clearSmartSpacingSuggestions() {

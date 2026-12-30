@@ -21,7 +21,7 @@ const targetIds = WandImagePool._ratingTargetIds(cardId);
 const result = WandImagePool.setRatingForAssets(targetIds, r);
 if (result.changed > 0) {
 WandImagePool._toast(targetIds.length > 1
-? `${r} ${r === 1 ? 'Stern' : 'Sterne'} auf ${targetIds.length} Bilder angewendet.`
+? WandWords.or(`${targetIds.length} Bilder haben ${r} ${r === 1 ? 'Stern' : 'Sterne'}.`, `${r} ${r === 1 ? 'Stern' : 'Sterne'} auf ${targetIds.length} Bilder angewendet.`)
 : `${r} ${r === 1 ? 'Stern' : 'Sterne'} vergeben.`);
 }
 }
@@ -59,11 +59,11 @@ const sel = state.selectedFrameIds || new Set();
 if (sel.size === 1) {
 const fid = [...sel][0];
 WandImagePool.applyAssetToFrame(assetId, fid);
-WandImagePool._toast('Bild auf Rahmen angewendet.');
+WandImagePool._toast(WandWords.or('Das Bild ist im Rahmen.', 'Bild auf Rahmen angewendet.'));
 } else if (window.WandHang && WandHang.on()) {
 WandHang.one(assetId);
 } else {
-WandImagePool._toast('Wähle einen Rahmen, um dieses Bild dort anzuwenden.');
+WandImagePool._toast(WandWords.or('Wähl dafür genau einen Rahmen.', 'Wähle einen Rahmen, um dieses Bild dort anzuwenden.'));
 }
 });
 root.addEventListener('contextmenu', (e) => {

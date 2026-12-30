@@ -22,6 +22,11 @@ standing:   'steht auf der Leiste',
 invalid:    'ungültig',
 hung:       'hängt schon',                 // only in the plan's model (export-model.js), never of a frame
 };
+if (document.documentElement.dataset.app === 'home') {
+Object.assign(WandHardware.LABELS, { 'edge-only': 'Kein Aufhänger', 'custom-points': 'Eigene Stellen' });
+Object.assign(WandHardware.SHORT_LABELS, { 'edge-only': 'Kein Aufhänger', 'custom-points': 'Eigene Stellen' });
+Object.assign(WandHardware.STATUS_LABELS, { estimated: 'angenommen', 'edge-only': 'nur Bildkante', standing: 'steht auf der Bilderleiste', invalid: 'ausserhalb des Bildes' });
+}
 function _hwNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
 WandHardware.normalize = function (hw) {
 const h = hw && typeof hw === 'object' ? hw : {};
@@ -115,6 +120,7 @@ const valid = counts.measured + counts.estimated + (counts.standing || 0) + (cou
 return { kind: total > 0 && valid === total ? 'drill' : 'frame-edge', counts, total, problems };
 };
 WandHardware.planTitle = function (kind) {
+if (document.documentElement.dataset.app === 'home') return 'Plan';
 return kind === 'drill' ? 'Bohrplan' : 'Rahmenkanten-Plan';
 };
 WandHardware.summaryText = function (summary) {

@@ -66,7 +66,7 @@ lend(byId('hc-stand'), l); if (byId('hc-corner')) lend(byId('hc-corner'), l); le
 const strip = slot(`<div id="bi-own">${head('Deine Bilder')}<div class="bi-strip"></div></div>`, o);
 byId('hc-pool').querySelector('span').textContent = 'Alle';
 lend(byId('hc-pool'), strip.querySelector('h3'));
-o.insertAdjacentHTML('beforeend', head('Museum')); lend(byId('hc-museum'), o);
+o.insertAdjacentHTML('beforeend', head('Beispielbilder')); lend(byId('hc-museum'), o);
 const acts = slot('<div class="bi-wahl is-acts" role="group" aria-label="Foto"></div>', o);
 for (const id of ['hc-own', 'hc-crop', 'hc-out']) lend(byId(id), acts);
 for (const [id, box] of [['size', g], ['place', l], ['back', byId('hc-pane-haengen')]]) box.append(desks[id]);
@@ -77,7 +77,7 @@ if (!desk) for (const e of Object.values(desks)) write(e, '');
 for (const h of card.querySelectorAll('[data-bi-desk]')) h.hidden = !desk;
 if (desk) desks.size.after(card.querySelector('.hc-look-sum')); else desks.size.before(card.querySelector('.hc-look-sum'));
 byId('bi-hold')[desk ? 'after' : 'before'](mid);      // the order of the draft
-byId('hc-own').querySelector('span').textContent = desk ? 'Neues Foto' : 'Eigenes Foto';
+byId('hc-own').querySelector('span').textContent = 'Foto wählen';
 byId('hc-pane-haengen').classList.toggle('bi', desk);
 byId('hc-look')._html = null;
 WandCard.update();
@@ -96,12 +96,12 @@ if (!desk || (a && a.closest('.bi-desk') && a.matches('input') && a.value !== a.
 const others = state.frames.length > 1, tied = frameHasDistanceRule(f.id) ? getDistanceClusterForFrame(f.id) : [], group = getGroupForFrame(f.id), paper = WandKind.of(f) === 'poster';
 write(desks.size, `${head('Rahmentyp')}<div class="bi-wahl is-type" style="--n:2" role="group" aria-label="Rahmentyp">${[...byId('fe-type').options].map(o => { const t = o.value && getFrameType(o.value), long = t ? o.textContent.trim() : 'Keiner'; return chip(`data-key="type-${escHtml(o.value)}" data-bi-type="${escHtml(o.value)}" aria-label="${escHtml(long)}" title="${escHtml(long)}"`, o.value === (f.frameTypeId || ''), escHtml(t ? t.name : long)); }).join('')}</div>`);
 write(desks.place, (group ? go('data-key="group" data-bi-group', 'Ganze Gruppe', group.name) : '')
-+ (tied.length < 2 ? '' : go('data-key="tied" data-bi-tied', 'Verbundene auswählen', String(tied.length)) + (tied.some(id => getGroupForFrame(id)) ? '' : go('data-key="tied-group" data-bi-tied-group', 'Als Gruppe speichern'))));
++ (tied.length < 2 ? '' : go('data-key="tied" data-bi-tied', 'Verbundene auswählen', String(tied.length)) + (tied.some(id => getGroupForFrame(id)) ? '' : go('data-key="tied-group" data-bi-tied-group', 'Gruppe erstellen'))));
 const nail = byId('fe-drill-info').innerHTML.trim();
 write(desks.back, (paper ? '' : P.depth(f))
 + `<label class="bi-row"><span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg) : ''}"><small>kg</small></b></label>`
 + (paper || !others ? '' : go('data-key="others" data-back="others"', 'Für andere Bilder') + go('data-key="others-deep" data-bi-deep', 'Tiefe für andere Bilder'))
-+ (nail ? `<div class="bi-row is-nail"><div><span>Nagel an der Wand</span>${nail}</div></div>` : ''));
++ (nail ? `<div class="bi-row is-nail"><div><span>Loch an der Wand</span>${nail}</div></div>` : ''));
 }
 const rules = (f, is) => (state.constraints || []).filter(c => c.enabled !== false && is(c) && WandRules.referencesAny(c, new Set([f.id])));
 const HOLD = { eye: c => c.type === 'CENTER_AT_FLOOR', top: c => c.type === 'MIN_DIST_EDGE' && c.edge === 'top' }, held = c => HOLD.eye(c) || HOLD.top(c), gap = c => /^GAP_[HV]$/.test(c.type);
@@ -137,7 +137,7 @@ const STEP = { bar: 0.5, mat: 0.5, depth: 0.5 };
 function setFigure(f, key, cm) {
 if (key === 'depth') return WandBack.setDepth(f, cm);
 const [lo, hi] = WandCard.LIMITS[key], ok = WandCard.setLook(key, cm, false, f);
-if (!ok && !(cm >= lo && cm <= hi)) showRuleToast(key === 'bar' ? 'Eine Leiste ist 0.5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.');
+if (!ok && !(cm >= lo && cm <= hi)) showRuleToast(key === 'bar' ? `Eine Leiste ist ${WandUnits.screen(0.5)} bis ${WandUnits.screenLength(20)} breit.` : `Ein Passepartout ist 0 bis ${WandUnits.screenLength(30)} breit.`);
 return ok;
 }
 function clicked(e) {
@@ -209,8 +209,8 @@ write(plain.lastElementChild, toggle('data-key="lock" data-bi-lock', 'Sperren', 
 + `${types(f)}${paper ? '' : figure('depth', 'Tiefe', 'Tiefe', WandKind.depth(f), { lo: 0.5, hi: WandBack.MAX_DEPTH, sign: 'leinwand', id: 'bi-depth' })}
           <label class="bi-row">${ic('weight')}<span>Gewicht</span><b class="bi-field"><input type="text" inputmode="decimal" id="bi-weight" data-key="weight" autocomplete="off" placeholder="Offen" aria-label="Gewicht in Kilogramm" value="${f.weightKg != null ? String(f.weightKg) : ''}"><small>kg</small></b></label>`
 + (getGroupForFrame(f.id) ? `<button type="button" class="bi-row" data-key="group" data-bi-group>${ic('group')}<span>Ganze Gruppe</span></button>` : '')
-+ (tied.length < 2 ? '' : `<button type="button" class="bi-row" data-key="tied" data-bi-tied>${ic('fixed')}<span>Verbundene auswählen</span><small>${tied.length}</small></button>${tied.some(id => getGroupForFrame(id)) ? '' : `<button type="button" class="bi-row" data-key="tied-group" data-bi-tied-group>${ic('group')}<span>Als Gruppe speichern</span></button>`}`)
-+ `<div class="bi-row is-nail">${ic('drill-card')}<div><span>Nagel an der Wand</span>${byId('fe-drill-info').innerHTML}</div></div>`);
++ (tied.length < 2 ? '' : `<button type="button" class="bi-row" data-key="tied" data-bi-tied>${ic('fixed')}<span>Verbundene auswählen</span><small>${tied.length}</small></button>${tied.some(id => getGroupForFrame(id)) ? '' : `<button type="button" class="bi-row" data-key="tied-group" data-bi-tied-group>${ic('group')}<span>Gruppe erstellen</span></button>`}`)
++ `<div class="bi-row is-nail">${ic('drill-card')}<div><span>Loch an der Wand</span>${byId('fe-drill-info').innerHTML}</div></div>`);
 },
 };
 const behind = document.createElement('div'), pane = byId('hc-pane-haengen');
@@ -244,13 +244,13 @@ P.rule = k => { if (k === 'off') { releaseRules([...of(RULE.h[0]), ...of(RULE.v[
 const at = (page, i, text, name) => { const t = B.SUB[page][i]; return chip(`data-tile="${page}:${i}"${name ? ` aria-label="${name}"` : ''}${page.endsWith('verteilen') && getSelectedFrames().length < 3 ? ' disabled' : ''}`, null, text || t[0]); };
 const line = (n, inner, name) => `<div class="bi-wahl" style="--n:${n}" role="group" aria-label="${name}">${inner}</div>`;
 const PAGES = {
-'mehrere/ausrichten': p => `${head('In der Höhe')}${line(3, at(p, 4) + at(p, 5, '', 'Mitte, in der Höhe') + at(p, 6), 'In der Höhe')}${head('Seitlich')}${line(3, at(p, 0) + at(p, 1, '', 'Mitte, seitlich') + at(p, 2), 'Seitlich')}<button type="button" class="bi-row" data-tile="${p}:3"><span>Auf Wandmitte</span></button>${!B.handy() && isStaircaseWall() ? `<button type="button" class="bi-row" data-tile="${p}:7"><span>Auf eine Treppe legen</span></button>` : ''}`,
-'mehrere/verteilen': p => `${head('Gleiche Lücken')}${line(2, at(p, 0, 'Quer', 'Nebeneinander verteilen') + at(p, 1, 'Hoch', 'Übereinander verteilen'), 'Gleiche Lücken')}${getSelectedFrames().length < 3 ? '<p class="bi-note">Dafür braucht es drei Bilder.</p>' : ''}<button type="button" class="bi-row" data-bi-same><span>Gleich gross</span></button>`,
-'mehrere/abstand': () => { const n = getSelectedFrames().length; return `${toggle('data-bi-rule="gap"', 'Abstand halten', P.holds('gap'), '', !P.holds('gap') && n !== 2)}${n !== 2 ? '<p class="bi-note">Den Abstand halten genau zwei Bilder.</p>' : ''}${head('Gleiche Abstände')}${line(3, chip('data-bi-rule="off"', !P.holds('h') && !P.holds('v'), 'Aus') + chip(`data-bi-rule="h" aria-label="Gleiche Abstände nebeneinander"${!P.holds('h') && n < 3 ? ' disabled' : ''}`, P.holds('h'), 'Quer') + chip(`data-bi-rule="v" aria-label="Gleiche Abstände übereinander"${!P.holds('v') && n < 3 ? ' disabled' : ''}`, P.holds('v'), 'Hoch'), 'Gleiche Abstände')}${n < 3 ? '<p class="bi-note">Dafür braucht es drei Bilder.</p>' : ''}${B.handy() ? '' : toggle('data-bi-rule="mirror"', 'Symmetrisch', P.holds('mirror'), '', !P.holds('mirror') && n > 3) + (B.SUB['mehrere/abstand'][4][3].when() ? '<button type="button" class="bi-row" data-tile="mehrere/abstand:4"><span>Regeln lösen</span></button>' : '')}`; },      // a phone has both in "Mehr"
+'mehrere/ausrichten': p => `${head('In der Höhe')}${line(3, at(p, 4) + at(p, 5, '', 'Mitte, in einer Reihe') + at(p, 6), 'In der Höhe')}${head('Seitlich')}${line(3, at(p, 0) + at(p, 1, '', 'Mitte, untereinander') + at(p, 2), 'Seitlich')}<button type="button" class="bi-row" data-tile="${p}:3"><span>Mitte der Wand</span></button>${!B.handy() && isStaircaseWall() ? `<button type="button" class="bi-row" data-tile="${p}:7"><span>Auf eine Treppe legen</span></button>` : ''}`,
+'mehrere/verteilen': p => `${head('Gleiche Lücken')}${line(2, at(p, 0, 'Quer', 'Nebeneinander verteilen') + at(p, 1, 'Hoch', 'Übereinander verteilen'), 'Gleiche Lücken')}${getSelectedFrames().length < 3 ? '<p class="bi-note">Geht ab drei Bildern.</p>' : ''}<button type="button" class="bi-row" data-bi-same><span>Gleich gross</span></button>`,
+'mehrere/abstand': () => { const n = getSelectedFrames().length; return `${toggle('data-bi-rule="gap"', 'Abstand halten', P.holds('gap'), '', !P.holds('gap') && n !== 2)}${n !== 2 && !P.holds('gap') ? '<p class="bi-note">Geht nur mit zwei Bildern.</p>' : ''}${head('Gleiche Abstände')}${line(3, chip('data-bi-rule="off"', !P.holds('h') && !P.holds('v'), 'Aus') + chip(`data-bi-rule="h" aria-label="Gleiche Abstände nebeneinander"${!P.holds('h') && n < 3 ? ' disabled' : ''}`, P.holds('h'), 'Quer') + chip(`data-bi-rule="v" aria-label="Gleiche Abstände übereinander"${!P.holds('v') && n < 3 ? ' disabled' : ''}`, P.holds('v'), 'Hoch'), 'Gleiche Abstände')}${n < 3 ? '<p class="bi-note">Geht ab drei Bildern.</p>' : ''}${B.handy() ? '' : toggle('data-bi-rule="mirror"', 'Symmetrisch', P.holds('mirror'), '', !P.holds('mirror') && n > 3) + (B.SUB['mehrere/abstand'][4][3].when() ? '<button type="button" class="bi-row" data-tile="mehrere/abstand:4"><span>Regeln lösen</span></button>' : '')}`; },      // a phone has both in "Mehr"
 'mehrere/gruppe': () => {
 const g = getGroupMatchingSelection(), free = g ? state.frames.filter(f => !getGroupForFrame(f.id)) : [];
 return toggle('id="bi-group" data-bi-group-on', 'Zusammen bewegen', !!g, '')
-+ (!g ? '<p class="bi-note">Wer eines davon verschiebt, nimmt die anderen mit.</p>' : `<button type="button" class="bi-row" data-bi-group-name><span>Name der Gruppe</span><small>${escHtml(g.name)}</small></button>`)
++ (!g ? '<p class="bi-note">Schieb eines, die anderen kommen mit.</p>' : `<button type="button" class="bi-row" data-bi-group-name><span>Name der Gruppe</span><small>${escHtml(g.name)}</small></button>`)
 + (free.length ? `${head('Bild dazunehmen')}<div class="bi-wahl" style="--n:${Math.min(2, free.length)}">${free.map(f => chip(`data-bi-join="${escHtml(f.id)}"`, null, escHtml(WandChecks.title(f)))).join('')}</div>` : '');
 },
 };

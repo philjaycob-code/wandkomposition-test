@@ -870,7 +870,7 @@ const q = G.beside(s, i, 1), deg = s.turns[i].deg, id = s.walls[i].id, g = WandR
 if (!column) out.push(pick('Form', FORMS.map(([k, [, word, d]]) => button(`z-${k}`, word, `corner:${k}`, { sign: line(`<path d="${d}"/>`, 30), on: k === now }))).replace('is-pick', 'is-pick is-wide'));
 out.push(fig('deg', 'Winkel', num(deg), '°', !s.turns[i].sure), lead('chord', 'Aus drei Längen', 'chord'));
 if (g.left && g.right) out.push(lead('gaps', 'Abstand zur Ecke', 'gaps', inch() ? `${cmText(g.left.gap)} und ${cmText(g.right.gap)}` : `${num(g.left.gap)} und ${num(g.right.gap)} cm`));
-if (!(s.closed && i === n - 1)) out.push(lead('band', 'Bilderreihe über die Ecke', 'band'));
+if (!(s.closed && i === n - 1)) out.push(lead('band', 'Bilderreihe über Eck', 'band'));
 for (const k of [i, q]) if (n > 1) out.push(lead(`off-${k}`, `Wand ${G.letter(s, k)} abtrennen`, `off:${s.walls[k].id}`, '', { stay: true }));
 } else if (kind === 'lose' && known(chosen())) {
 const id = real(R.sel.wall), own = of(id), w = own.walls[at(own, id)], ends = WandLooseForm.ends(id), it = WandWalls.list(state).find(x => x.id === id), c = _rpColour(null);

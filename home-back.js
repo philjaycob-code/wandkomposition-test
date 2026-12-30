@@ -9,7 +9,11 @@ one: '<path d="M4 3h16v18H4zM9 8h6l-1 2.5h-1L12 8.7l-1 1.8h-1z"/>', two: '<path 
 wire: '<path d="M4 3h16v18H4zM7 12l5-4 5 4"/>', none: '<path d="M4 3h16v18H4zM9 9l6 6M15 9l-6 6"/>', middle: '<path d="M12 3v18M4 8v8h16V8"/>',
 mirror: '<path d="M12 3v18M8.5 7L3 17h5.5zM15.5 7L21 17h-5.5z"/>', add: '<path d="M12 5v14M5 12h14"/>', share: '<path d="M4 4h10v10H4zM17 9h3v11H9v-3"/>', down: '<path d="M7 10l5 5 5-5"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
-WandBack.has = f => !!f && WandKind.of(f) !== 'poster' && !['rail', 'standing'].includes(WandNail.kind(f));
+WandBack.has = f => !!f && WandKind.of(f) !== 'poster' && WandNail.kind(f) !== 'standing';
+WandBack.kind = function (f) {
+const kind = WandNail.kind(f);
+return kind !== 'rail' ? kind : WandNail.kind(f, Object.assign(Object.create(state), { wall: { ...state.wall, hanging: { ...state.wall.hanging, method: 'drill' } } }));
+};
 WandBack.chosen = function (f) {
 const t = f.hardware && f.hardware.type;
 if (t === 'edge-only') return 'none';
@@ -24,7 +28,7 @@ if (pts.length > 1 && !WandHardware.isMeasured(f) && known.every(k => k.x && k.y
 return { how, pts, known, wire };
 };
 const _wbOpen = known => known.findIndex(k => !(k.x && k.y));
-WandBack.missing = f => WandBack.has(f) && !WandExport.hangs(f, state) && WandNail.kind(f) !== 'none' && WandNail.kind(f) !== 'measured';
+WandBack.missing = f => WandBack.has(f) && !WandExport.hangs(f, state) && WandBack.kind(f) !== 'none' && WandBack.kind(f) !== 'measured';
 WandBack.next = function (f) {
 const all = state.frames, i = all.indexOf(f);
 return [...all.slice(i + 1), ...all.slice(0, i)].find(WandBack.missing) || null;
@@ -63,15 +67,15 @@ const _wbBtn = (act, text, sign, cls = '', more = '') => `<button type="button" 
 const _wbNext = f => (WandBack.next(f) ? _wbBtn('next', 'Nächstes Bild', '', ' is-main') : '');
 WandBack.nextButton = _wbNext;
 const _wbField = (axis, label) => `<div class="hb-f" data-axis="${axis}"><button type="button" data-back="less" data-axis="${axis}" aria-label="${label}: weniger">−</button><label><span>${label}</span><input id="hb-${axis}" ${WandUnits.figureAttrs(NaN)} placeholder="messen" aria-label="${label}, in ${WandUnits.unitLabel()}"><small aria-hidden="true"></small></label><button type="button" data-back="more" data-axis="${axis}" aria-label="${label}: mehr">+</button></div>`;
-WandBack.asks = f => WandBack.has(f) && !WandNail.later(f) && (WandBack._at(f) != null || (!WandExport.hangs(f, state) && ['ask', 'wire', 'two', 'outside'].includes(WandNail.kind(f))));
+WandBack.asks = f => WandBack.has(f) && !WandNail.later(f) && (WandBack._at(f) != null || (!WandExport.hangs(f, state) && ['ask', 'wire', 'two', 'outside'].includes(WandBack.kind(f))));
 WandBack._at = function (f) {
 const { pts, known } = WandBack.read(f);
 if (WandBack._of === f.id && WandBack.sel != null && WandBack.sel < pts.length) return WandBack.sel;
 const i = _wbOpen(known);
-return i >= 0 && !WandExport.hangs(f, state) && !['again', 'copy'].includes(WandNail.kind(f)) ? i : null;
+return i >= 0 && !WandExport.hangs(f, state) && !['again', 'copy'].includes(WandBack.kind(f)) ? i : null;
 };
 WandBack.page = function (box, f) {
-const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : WandNail.kind(f) === 'outside' ? '<p class="nail-went"><b>Der Aufhänger liegt jetzt ausserhalb des Bildes. Miss neu.</b></p>' : '';
+const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : WandBack.kind(f) === 'outside' ? '<p class="nail-went"><b>Der Aufhänger liegt jetzt ausserhalb des Bildes. Miss neu.</b></p>' : '';
 const mid = _wbMid(f, pts), one = pts.length === 1, done = at != null && _wbOpen(known) < 0;
 let html;
 html = _wbLines(f, at, { pts, known, wire, one, mid, done, went });
@@ -93,7 +97,7 @@ box.querySelector('[data-back="middle"]')?.setAttribute('aria-pressed', String(!
 function _wbLines(f, at, { pts, wire, one, mid, done, went }) {
 const pc = !_wbHandy(), top = pc ? 'Von oben' : 'Ab Oberkante', how = WandBack.chosen(f), now = !how ? null : how === 'points' ? (one ? 'one' : pts.length === 2 ? 'two' : null) : how;
 const kinds = `${pc ? '' : `<h3>${WandIcons.svg('haken', 20)}<span>Aufhänger</span></h3>`}<div class="bi-wahl" style="--n:4" role="group" aria-label="Aufhänger">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="bi-chip" data-nail="kind" data-back="${k}" aria-pressed="${k === now}">${pc ? _wbL(_WB_SIGN[k]) : ''}<span>${t}</span></button>`).join('')}</div>`;
-if (at == null) return `${went}${kinds}<p class="bi-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
+if (at == null) return `${went}${kinds}<p class="bi-note">Oder zeig auf der Rückseite, wo einer sitzt.</p>`;
 const last = done && _wbNext(f) ? `<div class="bi-wahl" style="--n:1">${_wbNext(f)}</div>` : '';
 if (wire) return `${went}${kinds}${_wbField('y', top)}<p class="bi-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p>${last}`;
 const which = pts.length > 1 ? `<h3><span>Aufhänger ${at + 1} von ${pts.length}</span></h3>` : '';
@@ -102,7 +106,7 @@ return `${went}${kinds}${which}${_wbField('y', top)}${_wbField('x', pc ? 'Von de
 function _wbFigure(f, axis, cm) {
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), max = axis === 'x' ? f.width : f.height;
 if (at == null) return false;
-if (!(cm > 0 && cm < max)) { showRuleToast(`Das muss zwischen 0 und ${WandUnits.formatLength(max)} liegen.`); return false; }
+if (!(cm > 0 && cm < max)) { showRuleToast(`Möglich sind 0 bis ${WandUnits.formatLength(max)}.`); return false; }
 const was = _wbOpen(known) < 0;
 pts[at][axis] = axis === 'x' ? WandBack.seen(f, cm) : cm; known[at][axis] = true;
 WandBack._of = f.id; WandBack.sel = at;
@@ -175,7 +179,7 @@ WandCard.showTab('haengen');
 };
 WandBack.MAX_DEPTH = 20;
 WandBack.setDepth = function (f, cm) {
-if (!(cm > 0 && cm <= WandBack.MAX_DEPTH)) { showRuleToast(`Das muss zwischen 0 und ${WandUnits.formatLength(WandBack.MAX_DEPTH)} liegen.`); return false; }
+if (!(cm > 0 && cm <= WandBack.MAX_DEPTH)) { showRuleToast(`Möglich sind 0 bis ${WandUnits.formatLength(WandBack.MAX_DEPTH)}.`); return false; }
 if (f.depthCm === cm) return true;
 f.depthCm = cm; saveToHistory(); refreshUI();
 return true;
@@ -185,10 +189,9 @@ const k = 46 / Math.max(f.width, f.height), { pts, known, wire } = WandBack.read
 return `<svg width="${f.width * k}" height="${f.height * k}" viewBox="0 0 ${f.width} ${f.height}" aria-hidden="true"><rect width="${f.width}" height="${f.height}" fill="${_wbBar(f)}"/><rect x="${b}" y="${b}" width="${Math.max(0, f.width - 2 * b)}" height="${Math.max(0, f.height - 2 * b)}" fill="#c8ab80"/>${wire ? `<path d="M${b * 2} ${f.height * 0.35}L${f.width / 2} ${pts[0].y}L${f.width - b * 2} ${f.height * 0.35}" fill="none" stroke="#3b3a36" stroke-width="${1.6 / k}"/>` : pts.map((p, i) => `<circle cx="${WandBack.seen(f, p.x)}" cy="${p.y}" r="${r}" fill="${known[i].x && known[i].y ? '#12472f' : '#ffc93c'}"/>`).join('')}</svg>`;
 };
 function _wbState(f) {
-const kind = WandNail.kind(f), n = getFrameMounts(f).length;
+const kind = WandBack.kind(f), n = getFrameMounts(f).length;
 if (WandExport.hangs(f, state)) return ['Hängt schon'];
-if (kind === 'rail') return ['Hängt an der Galerieschiene'];
-if (kind === 'standing') return ['Steht auf der Leiste'];
+if (kind === 'standing') return ['Steht auf der Bilderleiste'];
 if (WandKind.of(f) === 'poster' && kind === 'none') return ['Wird geklebt'];
 if (kind === 'none') return ['Kein Aufhänger'];
 if (WandNail.later(f)) return ['Grösse noch bestätigen', true];
@@ -343,7 +346,7 @@ const f = _wb.f, r = _wb.pic.querySelector('.hb-back').getBoundingClientRect(), 
 if (e.clientX < r.left - out || e.clientX > r.right + out || e.clientY < r.top - out || e.clientY > r.bottom + out) { WandBack.close(); return; }
 if (document.activeElement && document.activeElement.matches('input')) document.activeElement.blur();
 if (side || WandNail.later(f) || Math.abs(r.width - _wb.w) > 2) return;      // still turning
-const cm = q => ({ x: (q.clientX - r.left) / _wb.k, y: (q.clientY - r.top) / _wb.k }), p = cm(e), { how, pts, known, wire } = WandBack.read(f), kind = WandNail.kind(f);
+const cm = q => ({ x: (q.clientX - r.left) / _wb.k, y: (q.clientY - r.top) / _wb.k }), p = cm(e), { how, pts, known, wire } = WandBack.read(f), kind = WandBack.kind(f);
 if (how === 'none' || kind === 'again' || kind === 'copy' || WandExport.hangs(f, state)) return;
 if (wire) { WandBack._of = f.id; WandBack.sel = 0; WandCard.update(); return; }
 const list = pts.map(m => ({ x: WandBack.seen(f, m.x), y: m.y }));

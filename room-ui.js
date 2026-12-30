@@ -84,9 +84,9 @@ for (const f of c.inFront) out += `<g class="room-infront"><title>${escHtml(`${f
 for (const id of new Set(c.collisions.map(x => x.mine.id))) {
 const p = state.frames.find(q => q.id === id); if (!p) continue;
 const a = toSvg(p.x, p.y);
-out += `<rect class="room-clash" x="${_ruNum(a.x - 3)}" y="${_ruNum(a.y - 3)}" width="${_ruNum(p.width * k + 6)}" height="${_ruNum(p.height * k + 6)}"><title>Stösst in der Ecke an ein Bild der Nachbarwand</title></rect>`;
+out += `<rect class="room-clash" x="${_ruNum(a.x - 3)}" y="${_ruNum(a.y - 3)}" width="${_ruNum(p.width * k + 6)}" height="${_ruNum(p.height * k + 6)}"><title>${_wzSay('Stösst in der Ecke an ein Bild der anderen Wand', 'Stösst in der Ecke an ein Bild der Nachbarwand')}</title></rect>`;
 }
-for (const d of c.drill) { const a = toSvg(d.x, d.y); out += `<circle class="room-tight" cx="${_ruNum(a.x)}" cy="${_ruNum(a.y)}" r="9"><title>${escHtml(`${d.dist} cm neben der Ecke, Richtwert ${d.limit} cm`)}</title></circle>`; }
+for (const d of c.drill) { const a = toSvg(d.x, d.y); out += `<circle class="room-tight" cx="${_ruNum(a.x)}" cy="${_ruNum(a.y)}" r="9"><title>${escHtml(_ruHome() ? `Loch ${WandUnits.screenLength(d.dist)} neben der Ecke, Richtwert ${WandUnits.screenLength(d.limit)}` : `${d.dist} cm neben der Ecke, Richtwert ${d.limit} cm`)}</title></circle>`; }
 }
 const drop = WandRoomUI._drop;
 if (drop && state.drag) {
@@ -144,7 +144,7 @@ for (const [side, edge] of [['left', o.x - 8], ['right', o.x + W * k + 8]]) {
 const n = near[side], x = Math.min(wide - 6, Math.max(6, edge));
 if (n ? WandRoomUI.whole() : !(add && atEnd(side))) continue;
 if (edge < -4 || edge > wide + 4) continue;                                // zoomed in, that edge of the wall is off screen           // "Ganzer Raum" shows the neighbours themselves
-const label = n ? `Wand ${WandRoom.letter(state, n.wallId)} öffnen` : `Nebenwand ${side === 'left' ? 'links' : 'rechts'} anfügen`;
+const label = n ? `Wand ${WandRoom.letter(state, n.wallId)} öffnen` : _wzSay(side === 'left' ? 'Wand links anfügen' : 'Wand rechts anfügen', `Nebenwand ${side === 'left' ? 'links' : 'rechts'} anfügen`);
 out += `<g class="room-strip${n ? ' is-there' : ''}" data-room-strip="${side}"${n ? ` data-room-goto="${escHtml(n.wallId)}"` : ''} role="button" tabindex="0" aria-label="${label}"><title>${label}</title>
       <rect class="room-strip-bar" x="${_ruNum(x - 4.5)}" y="${_ruNum(o.y)}" width="9" height="${_ruNum(H * k)}" rx="2"/></g>`;
 }
@@ -354,7 +354,7 @@ if (state.view.userAdjusted === false) Object.assign(state.view, computeFitView(
 refreshUI();
 if (window.WandFull && WandFull.on()) { WandFull.arrive(); bringIntoView([f], !dropped); }
 if (_ruHome() && window.WandEcke) { _ruSaid([WandEcke.moved(f, WandRoom.letter(state, toWallId), rules + ties, group), told].filter(Boolean).join(' ')); return true; }
-showRuleToast(`${WandChecks.called(f)} ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${rules ? ` ${rules === 1 ? 'Eine Regel' : `${rules} Regeln`} mit Bildern der anderen Wand ${rules === 1 ? 'wurde' : 'wurden'} entfernt.` : ''}${told && ` ${told}`}`);
+showRuleToast(`${WandChecks.called(f)} ist jetzt an Wand ${WandRoom.letter(state, toWallId)}.${!rules ? '' : rules === 1 ? _wzSay(' Eine Regel mit Bildern der anderen Wand ist gelöscht.', ' Eine Regel mit Bildern der anderen Wand wurde entfernt.') : _wzSay(` ${rules} Regeln mit Bildern der anderen Wand sind gelöscht.`, ` ${rules} Regeln mit Bildern der anderen Wand wurden entfernt.`)}${told && ` ${told}`}`);
 return true;
 };
 WandRoomUI.cornerGaps = function (wallId) {
@@ -421,10 +421,10 @@ const pick = (id, label, on) => _ruPick(id, label, row.wallIds.map((w, i) => `<o
 const pair = (a, b) => `<div class="rp-row is-2">${a}${b}</div>`;
 return `<div class="rp-form"><div><div class="room-band-view" id="room-band-view"></div><p class="rp-say" id="room-band-says" role="status"></p></div><button type="button" class="rp-go" id="room-band-wider" hidden></button>
     ${pair(pick('band-from', 'Von', from), pick('band-to', 'Bis', to))}
-    ${pair('<label class="rp-fig"><span>Anzahl Bilder</span><span class="rp-fig-in"><input type="text" inputmode="numeric" autocomplete="off" value="6" id="band-count"></span></label>', _ruLen('band-centre', 'Mitte ab Boden', WandCentreLine.get(state)))}
+    ${pair('<label class="rp-fig"><span>Anzahl Bilder</span><span class="rp-fig-in"><input type="text" inputmode="numeric" autocomplete="off" value="6" id="band-count"></span></label>', _ruLen('band-centre', 'Augenhöhe', WandCentreLine.get(state)))}
     ${pair(_ruLen('band-width', 'Bildbreite', 40), _ruLen('band-height', 'Bildhöhe', 50))}
-    ${pair(_ruLen('band-gap', 'Abstand', 8), _ruLen('band-clear', 'Mindestens zur Ecke', 20))}
-    <label class="rp-check"><input type="checkbox" id="band-replace"> Bilder, die dort sind, ersetzen</label>
+    ${pair(_ruLen('band-gap', 'Abstand', 8), _ruLen('band-clear', 'Ecke, mindestens', 20))}
+    <label class="rp-check"><input type="checkbox" id="band-replace"> Jedes Bild dieser Wände ersetzen</label>
     <p class="room-bad" id="room-bad" role="alert" hidden></p><button type="button" class="rp-go is-main" id="btn-room-apply">Platzieren</button></div>`;
 }
 WandRoomUI._band = function () {
@@ -466,7 +466,7 @@ const r = WandRoomUI._band(), rep = document.getElementById('band-replace').chec
 if (!r.ok) return _ruBad(r.notes[0]);
 if (!WandPlan.allow('walls')) return false;
 if (rep) {
-WandDialogs.confirm(`${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`, { ok: 'Band platzieren' }, () => _ruHangBand(r, rep, from));
+WandDialogs.confirm(_wzSay(r.hang === 1 ? 'Das Bild an diesen Wänden samt Regeln ersetzen?' : `Alle ${r.hang} Bilder an diesen Wänden samt Regeln ersetzen?`, `${r.hang === 1 ? 'Das Bild' : `Alle ${r.hang} Bilder`} an diesen Wänden und ihre Regeln durch das Band ersetzen?`), { ok: _wzSay('Ersetzen', 'Band platzieren') }, () => _ruHangBand(r, rep, from));
 return false;                                                   // done on the answer
 }
 return _ruHangBand(r, rep, from);
@@ -480,7 +480,7 @@ WandRoomUI._keepHistory(() => {
 for (const w of r.walls) {
 if (state.activeWallId !== w.wallId) WandWalls.switchTo(state, w.wallId);
 if (rep) { state.frames = []; state.constraints = []; state.groups = []; state.guideLocks = []; }
-const made = w.frames.map(f => createFrame({ name: `Band ${++n}`, ...f, orientation: f.width > f.height ? 'landscape' : 'portrait', shape: f.width === f.height ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(f.height / 4)) }));
+const made = w.frames.map((f, i) => createFrame({ name: (++n, _wzSay(`Bild ${state.frames.length + i + 1}`, `Band ${n}`)), ...f, orientation: f.width > f.height ? 'landscape' : 'portrait', shape: f.width === f.height ? 'square' : 'rectangle', mountOffset: Math.min(10, Math.round(f.height / 4)) }));
 state.frames.push(...made);
 applyAndCommit(made.map(f => f.id));
 if (applyAndCommit.over) over.push(applyAndCommit.over);
@@ -491,7 +491,7 @@ _afterVariantSwap();
 if (window.setEditMode) setEditMode('frames');
 refreshUI();
 if (out) WandRoomPage.leave();                                                   // it was asked for among the templates: back to the wall, where the new pictures are seen
-showRuleToast([`${n} Bilder über ${r.walls.length} Wände platziert. Rückgängig nimmt alle zusammen zurück.`, ...over].join(' '));
+showRuleToast([_wzSay(`${n} leere Rahmen an ${r.walls.length} Wänden platziert.`, `${n} Bilder über ${r.walls.length} Wände platziert. Rückgängig nimmt alle zusammen zurück.`), ...over].join(' '));
 return true;
 }
 WandRoomUI.mapSvg = function (size = 104, letterPx = 11) {
@@ -644,7 +644,7 @@ title.innerHTML = `Wand <i>${what.side === 'left' ? 'links' : 'rechts'}</i> anf�
 box.innerHTML = `<label class="room-field">Welche Wand?<select id="room-which">${full ? '' : '<option value="">Neue Wand</option>'}${full ? '' : free.map(w => `<option value="${escHtml(w.id)}">${escHtml(w.name)}</option>`).join('')}${far ? `<option value="${escHtml(far)}">Wand ${letter(far)} (${escHtml(_ruWall(far).name)}): der Raum schliesst sich</option>` : ''}</select></label>
       <div class="room-size" id="room-size"><label class="room-field">Breite<span><input ${size(null)} id="room-width"> ${WandUnits.fieldUnit()}</span></label>
         <label class="room-field">Höhe<span><input ${size(state.wall.height)} id="room-height"> ${WandUnits.fieldUnit()}</span></label></div>
-      <p class="room-hint" id="room-size-hint">Miss die Breite von Ecke zu Ecke, auf der Höhe, auf der die Bilder hängen.</p>
+      <p class="room-hint" id="room-size-hint">${window.WandHome && WandHome.on() ? 'Miss die Breite von Ecke zu Ecke, auf der Höhe der Bilder.' : 'Miss die Breite von Ecke zu Ecke, auf der Höhe, auf der die Bilder hängen.'}</p>
       ${_ruCornerFields(90)}<p class="room-bad" id="room-bad" role="alert" hidden></p>
       <div class="room-acts"><button type="button" class="btn btn-primary" id="btn-room-apply">Anfügen</button></div>`;
 } else {
@@ -693,7 +693,7 @@ if (!what) return WandRoomUI.sheet() ? WandRoomUI.sheet().html('wand') : _ruStri
 const back = `<button type="button" class="rp-sign" data-room-back aria-label="Zurück" title="Zurück">${_rpLine('<path d="m14 6-6 6 6 6"/>')}</button>`;
 if (what.mode === 'add') return [back, _ruOffer(what), what.side === 'left' ? 'Links anfügen' : 'Rechts anfügen'];
 if (what.mode === 'join') return [back, _ruOwn(), 'Wand anfügen'];
-if (what.mode === 'band') return [back, _ruBandHtml(what), 'Bilderreihe'];
+if (what.mode === 'band') return [back, _ruBandHtml(what), 'Bilderreihe über Eck'];
 return [back, _ruTurn(what), what.part ? _RU_PARTS[what.part] : `Ecke ${letter(what.wallId)} | ${letter(_ruCorner(what.wallId).other)}`];
 };
 function _ruStrip(mark) {
@@ -715,7 +715,7 @@ const gap = WandRoom.closingGap(state, state.activeWallId), short = gap > WandRo
 const own = (short && row.wallIds.length < WandRoom.MAX_WALLS ? '<button type="button" class="rp-own-size" id="btn-room-open">Raum öffnen</button>' : why ? `<span>${why}</span>` : `<button type="button" class="rp-own-size" id="room-join-detail" data-side="${mark || 'right'}">Eigene Masse</button>`), handy = !!window.WandMenue && WandMenue.on();      // phone and tablet: the two tabs have the line, these two stand under the walls
 const dots = handy ? '<button type="button" class="rp-own-size" id="room-wall-more" aria-haspopup="menu">Wand und Raum</button>' : `<button type="button" class="rp-sign" id="room-wall-more" aria-haspopup="menu" aria-label="Wand und Raum: umbenennen oder löschen" title="Mehr">${WandIcons.svg('more', 20)}</button>`;
 return [WandRoomPage.subs('wand') + (handy ? '' : own + dots),
-`${short ? `<p class="rp-say">Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>${handy ? `<div class="rp-pair">${own}${dots}</div>` : ''}`, 'Wände'];
+`${short ? `<p class="rp-say">Der Raum hat ${WandUnits.formatLength(gap, 0)} Lücke.</p>` : ''}<div class="rp-ends${left ? '' : ' is-full'}${short ? ' is-short' : ''}">${left}<div class="rp-walls" role="group" aria-label="Welche Wand?"><div>${line}</div></div>${right}</div>${handy ? `<div class="rp-pair">${own}${dots}</div>` : ''}`, 'Wände'];
 }
 function _ruMenu(dots) {
 const walls = WandWalls.list(state), rooms = WandWalls.rooms(state), w = WandWalls.active(state), room = w && rooms.find(r => r.id === w.roomId);
@@ -760,7 +760,7 @@ const _ruCorners = (angle, make) => { const known = _RU_CORNERS.some(c => c[0] =
 return `<div class="rp-row is-4" role="group" aria-label="Die Ecke">${_RU_CORNERS.map(([deg, name, d]) => make(deg, `<svg viewBox="0 0 30 30" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${d}"/></svg><span>${deg ? name : 'Winkel'}</span>`, deg ? deg === angle : !known)).join('')}</div>`; };
 const _ruOther = (angle, hidden) => `<div class="rp-form" id="room-other"${hidden ? ' hidden' : ''}><div class="rp-row is-2"><label class="rp-fig"><span>Marke zu Marke</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" id="room-chord" value="${angle ? _ruNum(WandRoom.chordFromAngle(angle)) : ''}"><i>cm</i></span></label>
   <label class="rp-fig"><span>Oder der Winkel</span><span class="rp-fig-in"><input type="text" inputmode="decimal" autocomplete="off" id="room-angle" value="${angle || ''}"><i>°</i></span></label></div>
-  <p class="rp-say" id="room-says" role="status"></p><p class="rp-say">Markiere an beiden Wänden 100 cm ab der Ecke und miss von Marke zu Marke.</p>
+  <p class="rp-say" id="room-says" role="status"></p><p class="rp-say">Markier an beiden Wänden 100 cm ab der Ecke und miss von Marke zu Marke.</p>
   <label class="rp-check"><input type="checkbox" id="room-outside"${angle > 180 ? ' checked' : ''}> Die Ecke springt in den Raum vor</label></div>`;
 function _ruOwn() {
 const list = WandRoomUI.offers('left'), word = o => (o.key === 'new' ? 'Neue Wand' : o.key === 'close' ? 'Raum schliessen' : o.key === 'row' ? 'An die anderen Wände' : WandHome.wallName(_ruWall(o.wallId)));      // both sides have the same choices
@@ -776,11 +776,11 @@ function _ruTurn(what) {
 const c = _ruCorner(what.wallId), letter = id => WandRoom.letter(state, id), own = !_RU_CORNERS.some(q => q[0] === c.angle), g = WandRoomUI.cornerGaps(what.wallId), cm = v => WandUnits.formatLength(v, 1);
 const tiles = _ruCorners(what.other ? 0 : c.angle, (deg, html, on) => `<button type="button" class="rp-pick" data-room-angle="${deg}" aria-pressed="${on}"${_ruCornerName(deg)}>${html}</button>`);
 const typed = own || what.other || what.part === 'chord' ? `${_ruOther(own ? c.angle : null, false)}<p class="room-bad" id="room-bad" role="alert" hidden></p><button type="button" class="rp-go is-main" id="btn-room-apply">Übernehmen</button>` : '';
-const equal = g.left && g.right ? `<div class="room-equal"><p class="rp-say">Das nächste Bild bis zur Ecke: an Wand ${letter(what.wallId)} ${cm(g.left.gap)}, an Wand ${letter(c.other)} ${cm(g.right.gap)}.${Math.abs(g.left.gap - g.right.gap) < 0.05 ? ' Beide sind gleich weit weg.' : ''}</p>
+const equal = g.left && g.right ? `<div class="room-equal"><p class="rp-say">Nächstes Bild bis zur Ecke: Wand ${letter(what.wallId)} ${cm(g.left.gap)}, Wand ${letter(c.other)} ${cm(g.right.gap)}.${Math.abs(g.left.gap - g.right.gap) < 0.05 ? ' Beide sind gleich weit weg.' : ''}</p>
     ${Math.abs(g.left.gap - g.right.gap) < 0.05 ? '' : `<div class="rp-row is-2">${[g.left.gap, g.right.gap].map(v => `<button type="button" class="rp-go" data-room-equal="${v}">Beide auf ${cm(v)}</button>`).join('')}</div>`}</div>` : '';
 if (what.part) return `<div class="rp-form">${what.part === 'chord' ? typed : equal || '<p class="rp-say">An einer der beiden Wände ist noch kein Bild.</p>'}</div>`;
 return `<div class="rp-form">${tiles}${typed}${!c.off.length ? '' : `<div class="rp-row${c.off.length > 1 ? ' is-2' : ' is-1'}">${c.off.map(id => `<button type="button" class="rp-go" data-room-separate="${escHtml(id)}">Wand ${letter(id)} abtrennen</button>`).join('')}</div>`}
-    <button type="button" class="rp-go" id="btn-room-band">Bilderreihe über die Ecke setzen</button>${equal}</div>`;
+    <button type="button" class="rp-go" id="btn-room-band">Bilderreihe über Eck</button>${equal}</div>`;
 }
 function _ruPage(what) {
 if (what.mode === 'join' && !what.side) what.side = 'right';
@@ -837,7 +837,7 @@ return a != null && WandRoomUI.turn(a);
 WandRoomUI.leavePage = function () {
 const what = WandRoomUI._sheet;
 if (!what || !_ruHome() || !WandRoomUI.half()) return;
-if (what.mode !== 'corner') showRuleToast(what.mode === 'band' ? 'Die Bilderreihe ist noch nicht platziert. Das geschieht erst mit „Platzieren“.' : 'Die Wand ist noch nicht angefügt. Das geschieht erst mit „Anfügen“.');
+if (what.mode !== 'corner') showRuleToast(what.mode === 'band' ? 'Die Bilderreihe ist noch nicht platziert.' : 'Die Wand ist noch nicht angefügt.');
 else if (WandRoomUI.takeAngle() === false) { what.other = false; showRuleToast(`Dieser Winkel geht nicht, es bleibt bei ${_ruNum(_ruCorner(what.wallId).angle)}°.`); }
 };
 function _ruCame(id) { if (id && WandRoomUI.sheet() && WandRoomPage.fromAbove()) WandRoomUI.sheet().choose({ wall: id }); }
@@ -858,7 +858,7 @@ _ruSaid('Der Raum ist offen');
 };
 WandRoomUI.gapNews = function (before) {
 const gap = _ruHome() ? WandRoom.closingGap(state, state.activeWallId) : 0;
-return before <= WandRoom.MEET_CM && gap > WandRoom.MEET_CM ? `Der Raum geht jetzt um ${WandUnits.formatLength(gap, 0)} nicht auf.` : '';
+return before <= WandRoom.MEET_CM && gap > WandRoom.MEET_CM ? `Der Raum hat jetzt ${WandUnits.formatLength(gap, 0)} Lücke.` : '';
 };
 WandRoomUI.turn = function (angle) {
 const what = WandRoomUI.page(), c = what && what.mode === 'corner' && _ruCorner(what.wallId);
@@ -962,7 +962,7 @@ if (which) { const fresh = !which.value; document.getElementById('room-size').hi
 if (from !== undefined && WandRoomUI._sheet) WandRoomUI._sheet.changed = _ruOtherAngle();      // by hand; a radio has no id, so `from` is '' then
 };
 function _ruBad(text) { const b = document.getElementById('room-bad'); b.textContent = text || ''; b.hidden = !text; if (text && _ruHome()) b.scrollIntoView({ block: 'nearest' }); return !!text; }
-const _ruGap = () => { const gap = WandRoom.closingGap(state, state.activeWallId); return gap > WandRoom.MEET_CM ? `Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf. Stimmen die Breiten und die Winkel? Planen kannst du trotzdem.` : ''; };
+const _ruGap = () => { const gap = WandRoom.closingGap(state, state.activeWallId); return gap > WandRoom.MEET_CM ? _wzSay(`Noch ${WandUnits.formatLength(gap, 0)} Lücke. Stimmen Breiten und Winkel? Planen geht trotzdem.`, `Der Raum geht um ${WandUnits.formatLength(gap, 0)} nicht auf. Stimmen die Breiten und die Winkel? Planen kannst du trotzdem.`) : ''; };
 WandRoomUI.gap = () => WandRoom.closingGap(state, state.activeWallId);
 WandRoomUI.savedText = before => [Math.abs(WandRoomUI.gap() - before) > 0.05 && _ruGap(), 'Projekt gespeichert.'].filter(Boolean).join(' ');
 function _ruOtherAngle() {
@@ -974,7 +974,7 @@ WandRoomUI.apply = function () {
 if (WandRoomUI._sheet.mode === 'band') return WandRoomUI.applyBand();
 const what = WandRoomUI._sheet, a = _ruAngle();
 let came = null;
-if (a == null) return _ruBad('Gib die Ecke an: eine der drei Formen, die Strecke von Marke zu Marke oder den Winkel.');
+if (a == null) return _ruBad(_wzSay('Die Ecke fehlt. Wähl eine Form oder tipp den Winkel ein.', 'Gib die Ecke an: eine der drei Formen, die Strecke von Marke zu Marke oder den Winkel.'));
 if (what.mode === 'corner' && _ruHome()) return WandRoomUI.turn(a);
 if (what.mode === 'corner') {
 if (!_ruOtherAngle()) return WandRoomUI.closeSheet();                          // the same again is no step: it would end "Wiederholen"
@@ -986,7 +986,7 @@ let other = which, from = state.activeWallId;
 if (!which) {
 const w = WandUnits.readFigure(document.getElementById('room-width')), h = WandUnits.readFigure(document.getElementById('room-height'));
 if (_ruHome()) {                                                             // the same limits and words as "Masse"
-for (const k of ['width', 'height']) if (!document.getElementById(`room-${k}`).value.trim()) { document.getElementById(`room-${k}`).focus(); return _ruBad(`Die ${k === 'width' ? 'Breite' : 'Höhe'} fehlt.`); }
+for (const k of ['width', 'height']) if (!document.getElementById(`room-${k}`).value.trim()) { document.getElementById(`room-${k}`).focus(); return _ruBad(k === 'width' ? 'Die Breite fehlt. Miss sie von Ende zu Ende.' : 'Die Höhe fehlt. Miss sie vom Boden bis zur Decke.'); }
 const bad = wallSizeProblem(w, h);
 if (bad) { document.getElementById(`room-${bad.field}`).focus(); return _ruBad(bad.text); }
 }

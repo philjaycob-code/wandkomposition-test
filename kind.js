@@ -34,7 +34,7 @@ return true;
 };
 WandKind._done = function (f) {
 if (!WandExport.hangs(f, state) && !(window.WandMounting && WandMounting.get(state).marks[f.id])) return false;
-showRuleToast(`${WandChecks.called(f)} ist schon angezeichnet oder hängt. Nimm es zuerst unter „Hängen“ zurück.`);
+showRuleToast(`${WandChecks.called(f)} ist unter „Hängen“ schon begonnen. Nimm es dort zurück.`);
 return true;
 };
 WandKind.sanitize = function (f) {

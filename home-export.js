@@ -6,7 +6,21 @@ const phone = matchMedia('(max-width: 760px)'), esc = s => escHtml(String(s));
 const ov = document.getElementById('export-modal-overlay'), print = document.getElementById('print-overlay'), box = document.createElement('div');
 box.id = 'export-ways';
 modal.querySelector('.print-header').after(box);
-modal.querySelector('[value="cards"]').closest('.export-workflow-card').querySelector('.ewc-desc').textContent = 'Eine A4-Seite pro Loch: wo das Bild hängt, wo das Loch hinkommt und die Masse gross.';
+const put = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+put('.export-workflow-card:has([value="cards"]) .ewc-desc', 'Eine A4-Seite pro Loch oder Bild: wo es hinkommt, Masse gross.');
+put('#export-opts-printshop > .export-section-title', 'Schablone 1:1');
+put('#export-ps-format [value="auto"]', 'Automatisch');
+put('#export-ps-format [value="ROLL_914"]', 'Rolle 914 mm (36″)');
+put('#export-ps-format [value="ROLL_1067"]', 'Rolle 1067 mm (42″)');
+put('#export-ps-format [value="ROLL_CUSTOM"]', 'Andere Rolle');
+put('label[for="export-ps-custom-roll-width"]', 'Breite der Rolle (mm)');
+put('#export-ps-custom-roll-hint', 'Frag die Druckerei, wie breit ihre Rolle ist. Die Länge rechnet die App.');
+put('.export-workflow-card:has([value="printshop"]) .ewc-desc', '');                    // said once, under the format
+put('#export-opts-printshop > p:last-of-type', 'Vorne A4-Seiten für die Druckerei mit den Massen, dahinter die Schablone.');
+put('#export-print-preview > .export-section-title', 'Vorschau');
+put('#export-remind', 'Vor jedem Loch mit einem Ortungsgerät prüfen. Masse am Rahmen und an der Wand nachmessen, das nimmt dir die Software nicht ab.');
+put('#btn-export-go', 'PDF laden');
+document.getElementById('export-sel-only').nextSibling.nodeValue = ' Nur gewählte Bilder';
 const models = workflow => {
 const quiet = { onWarn() {}, onError() {} }, m = WandExport._allWalls() ? WandExport.roomWalls(state, workflow).walls.map(w => w.model) : [WandExport.createExportModelFromState(workflow ? WandExport.sheetWall(state, workflow) : state, quiet)];
 return m.filter(Boolean);
@@ -21,7 +35,7 @@ const SAID = ['size-assumed', 'hardware-not-measured', 'hardware-estimated', 'ha
 const SOFT = ['frames-overlap', 'frame-near-furniture', 'frame-partly-outside-wall', 'frame-hung-over-zone', 'frame-hung-over-slope', 'drill-behind-picture'];
 const _yes = new Set();             // confirmed in this visit: every two pictures, by wall and idea (`pairs`, export-preflight.js)
 WandWays.forget = () => _yes.clear();
-WandWays.overlapOk = function (go = 'Trotzdem drucken', workflow) {
+WandWays.overlapOk = function (go = 'Trotzdem laden', workflow) {
 const made = WandMade.gate(workflow, ov.closest('#blatt') ? again : null);      // what the wall is made of, once per wall, before a sheet that names plugs (home-made.js)
 if (made !== true) return made.then(ok => ok && WandWays.overlapOk(go, workflow));
 if (!WandExport._allWalls()) { const ok = WandWarn.gate(ov.closest('#blatt') ? again : undefined); if (ok !== true) return ok; } else WandMounting.fixNumbers(true);      // the open wall: every point that is still open, on one page (home-warn.js)
@@ -54,33 +68,33 @@ const names = drilled.flatMap(m => WandExport.noDrillNames(m).map(t => (all && m
 const len = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm) : WandUnits.formatLength(cm)), other = open.map(w => ({ ...w, cm: WandMounting.otherWidth(w.src) })).filter(w => w.cm != null), blank = open.filter(w => WandMounting.otherWidth(w.src) == null);
 const walls_ = q => (q.length === 1 ? `Wand ${q[0].letter}` : `Wände ${q.slice(0, -1).map(w => w.letter).join(', ')} und ${q[q.length - 1]?.letter}`), said = w => `${len(w.cm)} gemessen, im Plan ${other.length > 1 ? '' : 'stehen '}${len(w.src.wall.width)}.`;
 const askOther = !other.length ? '' : `<p class="ways-title">${esc(`${all ? walls_(other) : 'Die Wand'} ${other.length > 1 ? 'sind' : 'ist'} anders breit als im Plan`)}</p>${other.map(w => `<p>${esc(other.length > 1 ? `Wand ${w.letter}: ${said(w)}` : `Du hast ${said(w)} Von rechts zählt die gemessene Breite.`)}</p>`).join('')}${other.length > 1 ? '<p>Von rechts zählt die gemessene Breite.</p>' : ''}`;
-const askWidth = `${askOther}${other.length && !blank.length ? '' : `<p class="ways-title">${esc(`Die Breite ${!all ? 'der Wand' : blank.length === 1 ? `von ${walls_(blank)}` : `der ${walls_(blank)}`} ist noch nicht bestätigt`)}</p><p>Miss sie, bevor du bohrst. Alle Löcher sind ab dem Rand der Wand gemessen.</p>`}`, widthButton = '<button type="button" class="btn btn-secondary" id="ways-width">Breite bestätigen</button>', slopeButton = '<button type="button" class="btn btn-primary" id="ways-slope">Zeigen</button>', slope = q => (q.some(i => i.type === 'frame-above-slope') ? slopeButton : '');
+const askWidth = `${askOther}${other.length && !blank.length ? '' : `<p class="ways-title">${esc(`Die Breite ${!all ? 'der Wand' : blank.length === 1 ? `von ${walls_(blank)}` : `der ${walls_(blank)}`} ist noch nicht bestätigt`)}</p><p>Miss sie zuerst. Jedes Loch ist ab dem Rand der Wand angegeben.</p>`}`, widthButton = '<button type="button" class="btn btn-secondary" id="ways-width">Breite bestätigen</button>', slopeButton = '<button type="button" class="btn btn-primary" id="ways-slope">Zeigen</button>', slope = q => (q.some(i => i.type === 'frame-above-slope') ? slopeButton : '');
 const cords = list.reduce((k, m) => k + m.frames.filter(f => (!both || !f.standsOn) && !f.glued).length, 0);
 const srcs = !both ? [] : dw ? dw.walls.map(w => w.src) : [state], ledges = srcs.some(s => WandLedge.list(s).some(z => !WandExport.hangs(z, s))), glued = srcs.reduce((k, s) => k + WandExport.toGlue(s).length, 0);      // beside the cords
 const forLedge = !both ? '' : stopD.length ? stopD.filter(i => !stop.some(q => q.message === i.message)).map(i => `<p>${esc(i.message)}</p>`).join('') + (slope(stop) ? '' : slope(stopD)) : `<p>${sd.nails ? `Gebohrt wird trotzdem: ${n(sd.nails, 'Loch', 'Löcher')}.` : esc([ledges ? WandLedge.SCREWS : '', glued ? `${n(glued, 'Poster wird', 'Poster werden')} geklebt, ohne Loch.` : ''].filter(Boolean).join(' '))}</p>${hung}${lacks(sd) ? `<p>${lacks(sd)}.</p><button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>` : open.length ? `${askWidth}${widthButton}` : ''}`;
-const state_ = empty && both ? `<p class="ways-title">Noch kein Bild an der Galerieschiene</p>${forLedge}${off}`
+const state_ = empty && both ? `<p class="ways-title">Noch kein Bild an der Schiene</p>${forLedge}${off}`
 : empty ? '<p class="ways-title">Noch ist kein Bild an der Wand</p><p>Platzier zuerst ein Bild. Dann bekommst du hier den Plan.</p>'
 : stop.length ? `<p class="ways-title">So geht es noch nicht</p>${stop.map(i => `<p>${esc(i.message)}</p>`).join('')}${forLedge}${off}${slope(stop)}`
-: rail ? `${cords ? `<p class="ways-title">${n(cords, 'Bild', 'Bilder')} an der Galerieschiene</p>` : ''}${forLedge}${off}`
-: ready && st.up === st.pictures && !st.nails ? `<p class="ways-title">Alle Bilder hängen schon</p><p>Auf dem Plan ist kein Bohrloch mehr offen.</p>`
+: rail ? `${cords ? `<p class="ways-title">${n(cords, 'Bild', 'Bilder')} an der Schiene</p>` : ''}${forLedge}${off}`
+: ready && st.up === st.pictures && !st.nails ? `<p class="ways-title">Alle Bilder hängen schon</p><p>Im Plan ist kein Loch mehr offen.</p>`
 : ready && open.length ? `${askWidth}${hung}${off}
         ${widthButton}`
-: ready ? `<p class="ways-title">Alles gemessen: ${n(st.pictures, 'Bild', 'Bilder')}, ${n(st.nails, 'Nagel', 'Nägel')}</p>${hung}${off}`
+: ready ? `<p class="ways-title">Nichts ist offen: ${n(st.pictures, 'Bild', 'Bilder')}, ${n(st.nails, 'Loch', 'Löcher')}</p>${hung}${off}`
 : `<p class="ways-title">Noch nicht bereit zum Bohren</p><p>${missing}.</p>${hung}${off}<button type="button" class="btn btn-primary" id="ways-measure">Jetzt messen</button>`;
-const no = empty ? 'Zuerst ein Bild platzieren' : stop.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
-const noD = !both ? no : stopD.length ? 'Geht, sobald der Punkt oben gelöst ist' : '';
-const ways = [...(rail ? [{ id: 'rail', title: 'Plan für die Galerieschiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }] : []),
+const no = empty ? 'Zuerst ein Bild platzieren' : stop.length ? 'Geht, sobald gelöst ist, was oben steht' : '';
+const noD = !both ? no : stopD.length ? 'Geht, sobald gelöst ist, was oben steht' : '';
+const ways = [...(rail ? [{ id: 'rail', title: 'Plan für die Schiene', text: no || 'Pro Seil: wo der Gleiter sitzt und wie lang das Seil ist', go: 'Öffnen', off: !!no }] : []),
 ...(rail && !both ? [] : [
 { id: 'plan', title: both && (sd.nails || ledges) ? 'Plan zum Bohren' : 'Plan mit allen Massen', text: noD || (all ? 'Alle Wände in einer Datei, A4 zum Mitnehmen' : 'A4 zum Mitnehmen: Ansicht, Masse und Sicherheits-Check'), go: (both ? !sd.size && !sd.hanger : ready) ? 'PDF laden' : 'PDF mit Lücken', off: !!noD, main: ready && !both },
-{ id: 'screen', title: 'Ohne Drucker', text: noD || (phone.matches && !both ? 'Die Masse am Handy, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!noD },
-{ id: 'cards', title: 'Bohrkarten', text: noD || 'Eine A4-Seite pro Loch', go: 'PDF', off: !!noD },
-{ id: 'printshop', title: 'Schablone 1:1', text: noD || 'Für die Druckerei, in echter Grösse', go: 'Wählen', off: !!noD },
+{ id: 'screen', title: 'Ohne Drucker', text: noD || (phone.matches && !both ? 'Die Masse am Bildschirm, Bild für Bild' : 'Die Masse am Bildschirm, Loch für Loch'), go: 'Öffnen', off: !!noD },
+{ id: 'cards', title: 'Bohrkarten', text: noD || (sd.size || sd.hanger ? 'Eine A4-Seite pro Loch oder Bild' : 'Eine A4-Seite pro Loch'), go: 'PDF', off: !!noD },
+{ id: 'printshop', title: 'Schablone 1:1', text: noD || 'Für die Druckerei, in Originalgrösse', go: 'Wählen', off: !!noD },
 { id: 'noprintpdf', title: 'Messanleitung', text: noD || 'Schritt für Schritt messen', go: 'PDF', off: !!noD },
 { id: 'csv', title: 'Tabelle', text: noD || 'Alle Löcher für Excel oder Numbers', go: 'CSV', off: !!noD },
 ]), ...(rail ? [{ id: 'railcsv', title: 'Liste der Seile', text: no || (all ? 'Nur diese Wand' : 'Für Excel oder Numbers'), go: 'CSV', off: !!no, note: all }] : [])];
 modal.toggleAttribute('data-picked', state.selectedFrameIds.size > 0 || document.getElementById('export-sel-only').checked);      // "Nur ausgewählte Bilder" is about something
 const helps = i => i.measured && !i.also, byWidth = state_.includes('id="ways-width"') ? null : (stop.length || stopD.length ? [...stop, ...stopD] : [...issues, ...own, ...notes]).find(helps), toWidth = byWidth ? widthButton.replace('<button ', `<button data-wall="${esc(byWidth.wallId || '')}" `).replace('Breite bestätigen', 'Breite wählen') : '', inSoft = !!byWidth && soft.includes(byWidth.message);
-const danger = notes.some(i => i.severity === 'danger'), hints = text.length ? `<details class="ways-notes"${danger ? ' open' : ''}><summary>${n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : '';      // what is dangerous stands before the sheets
+const danger = notes.some(i => i.severity === 'danger'), warned = notes.some(i => i.severity !== 'info'), hints = text.length ? `<details class="ways-notes"${danger ? ' open' : ''}><summary>${warned ? n(text.length, 'Warnung', 'Warnungen') : n(text.length, 'Hinweis', 'Hinweise')} zu ${all ? 'deinen Wänden' : 'deiner Wand'}</summary><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : '';      // what is dangerous stands before the sheets
 const calm = !empty && !stop.length && !stopD.length ? ' is-calm' : '';      // nothing is locked: only said, the formats stand right below
 const html = `<div class="ways-state ${ready && !empty && !stop.length && !open.length && !(both && (stopD.length || lacks(sd))) ? 'is-ready' : `is-open${calm}`}" role="status">${state_}${inSoft ? '' : toWidth}</div>
       ${danger ? hints : ''}
@@ -119,7 +133,7 @@ return !(window.WandRoomPage && WandRoomPage.on) || WandRoomPage.leave();
 };
 WandWays.measure = function () {
 if (!WandWays.toWall()) return;
-const own = WandExport.screwWall(state) || state, open = WandList.order().find(f => own.frames.includes(f) && !WandExport.holeKnown(f, own));      // a cord needs no hole
+const own = WandExport.screwWall(state) || state, open = WandList.order().find(f => own.frames.includes(f) && !WandExport.holeKnown(f, own)) || (WandRail.isRail(state) && WandList.order().find(f => WandZones.guessed(f, state)));      // a cord needs no hole, but its hook a height
 const away = !open && WandExport._allWalls() ? WandExport.holeWalls(state).walls.find(w => WandExport.openFrames(w.model).length) : null;
 if (away) { WandRoomUI.open(away.wallId); return; }
 if (!open) return;
@@ -157,7 +171,7 @@ else if (b.dataset.way === 'screen' && phone.matches && !WandExport._allWalls() 
 else if (b.dataset.way) {
 const w = b.dataset.way === 'screen' ? 'noprint' : b.dataset.way, warn = document.getElementById('export-warning');
 warn.classList.remove('is-error');
-if (!w.endsWith('csv')) { const ok = WandWays.overlapOk(['noprint', 'rail'].includes(w) ? 'Trotzdem öffnen' : 'Trotzdem drucken', w); if (ok !== true && !(await ok)) return; }
+if (!w.endsWith('csv')) { const ok = WandWays.overlapOk(['noprint', 'rail'].includes(w) ? 'Trotzdem öffnen' : 'Trotzdem laden', w); if (ok !== true && !(await ok)) return; }
 await WandExport._doExport(w, box.querySelector(`[data-way="${b.dataset.way}"]`) || b);
 const pf = WandExport._runPreflightForModal(w);
 if (pf && pf.hasCritical) { WandExport._renderPreflight(pf); warn.classList.add('is-error'); }      // this format alone can not be made: said at once

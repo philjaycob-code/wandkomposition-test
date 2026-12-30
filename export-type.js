@@ -4,7 +4,7 @@ if (window.WandPdfFonts) return Promise.resolve();
 return WandExport._pdfFontsPromise || (WandExport._pdfFontsPromise = new Promise((resolve, reject) => {
 const s = document.createElement('script');
 s.src = WandBrand.pdfFonts(); s.onload = resolve;
-s.onerror = () => { s.remove(); WandExport._pdfFontsPromise = null; reject(new Error('Die Schriften für das PDF konnten nicht geladen werden.')); };
+s.onerror = () => { s.remove(); WandExport._pdfFontsPromise = null; reject(new Error('Die Schriften für das PDF fehlen gerade. Prüf die Verbindung und versuch es nochmals.')); };
 document.head.append(s);
 }));
 };

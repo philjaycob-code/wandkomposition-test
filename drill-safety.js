@@ -1,24 +1,25 @@
 window.WandSafety = window.WandSafety || {};
-WandSafety.NOTICE = 'Ohne Gewähr. Die Zonen sind Richtwerte aus den genannten Quellen. In Altbauten und nach Umbauten verlaufen Leitungen oft anders. Im Zweifel eine Fachperson fragen.';
+const _wsHome = document.documentElement.dataset.app === 'home', _wsSay = (trade, home) => (_wsHome ? home : trade);
+WandSafety.NOTICE = 'Ohne Gewähr. Die Zonen sind Richtwerte aus den genannten Quellen. In Altbauten und nach Umbauten verlaufen Leitungen oft anders. ' + _wsSay('Im Zweifel eine Fachperson fragen.', 'Frag im Zweifel eine Fachperson.');
 const _WS_DIN = { top: [15, 45], bottom: [15, 45], corner: [10, 30], door: [10, 30], window: [10, 30] };
 const _WS_BAUNETZ = { name: 'Baunetz Wissen: Installationszonen nach DIN 18015-3', url: 'https://www.baunetzwissen.de/elektro/fachwissen/leitungen-verteiler/leitungsverlegung-und-installationszonen-153012' };
 const _wsLen = (a, b) => { const v = q => (WandUnits.isImperial() ? Math.round(q / 2.54) : q); return `${b == null ? v(a) : `${v(a)} bis ${v(b)}`} ${WandUnits.isImperial() ? 'Zoll' : 'cm'}`; };
 const _wsAt = cm => (WandUnits.isImperial() ? WandUnits.feetInches(cm).replace(/″/g, ' Zoll') : `${cm} cm`);
 WandSafety.COUNTRIES = {
 ch: { label: 'Schweiz', zones: _WS_DIN, level: true, found: false,
-get facts() { return ['Eine frei zugängliche Schweizer Regel mit Zonenmassen haben wir nicht gefunden.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.', 'Kabel werden häufig waagrecht oder senkrecht zu Steckdosen und Schaltern geführt.']; },
+get facts() { return [_wsSay('Eine frei zugängliche Schweizer Regel mit Zonenmassen haben wir nicht gefunden.', 'Für die Schweiz haben wir keine frei zugängliche Regel mit Massen gefunden.'), 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.', 'Kabel werden häufig waagrecht oder senkrecht zu Steckdosen und Schaltern geführt.']; },
 sources: [{ name: 'schwyzticker.ch: Sicher bohren (2026)', url: 'https://schwyzticker.ch/2026/07/17/sicher-bohren-so-finden-sie-leitungen-in-der-wand-und-vermeiden-teure-schaeden/' }, _WS_BAUNETZ] },
 de: { label: 'Deutschland', zones: _WS_DIN, found: true,
-get facts() { return [`Waagrecht: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `Senkrecht: ${_wsLen(10, 30)} neben Türen, Fenstern und Ecken.`, `In Küchen zusätzlich ${_wsLen(100, 130)} über dem Boden (hier nicht geprüft).`]; },
+get facts() { return [`${_wsSay('Waagrecht', 'Waagrechte Kabel')}: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `${_wsSay('Senkrecht', 'Senkrechte Kabel')}: ${_wsLen(10, 30)} neben Türen, Fenstern und Ecken.`, `In Küchen zusätzlich ${_wsLen(100, 130)} über dem Boden (hier nicht geprüft).`]; },
 sources: [_WS_BAUNETZ] },
 at: { label: 'Österreich', zones: { ..._WS_DIN, window: [30, 50] }, found: true,
-get facts() { return [`Waagrecht: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `Senkrecht: ${_wsLen(10, 30)} neben Türen und Ecken, ${_wsLen(30, 50)} neben Fenstern.`, `In Küchen zusätzlich ${_wsLen(90, 120)} über dem Boden (hier nicht geprüft). Die Zonen sind eine Empfehlung (OVE E 8015).`]; },
+get facts() { return [`${_wsSay('Waagrecht', 'Waagrechte Kabel')}: ${_wsLen(15, 45)} unter der Decke und über dem Boden.`, `${_wsSay('Senkrecht', 'Senkrechte Kabel')}: ${_wsLen(10, 30)} neben Türen und Ecken, ${_wsLen(30, 50)} neben Fenstern.`, `In Küchen zusätzlich ${_wsLen(90, 120)} über dem Boden (hier nicht geprüft). Die Zonen sind eine Empfehlung (OVE E 8015).`]; },
 sources: [{ name: 'goconnecta.at: Vor dem Bohren Leitungen finden', url: 'https://goconnecta.at/ratgeber/vor-dem-bohren-leitungen-finden' }] },
 fr: { label: 'Frankreich', zones: { corner: [0, 50] }, level: true, found: true,
 get facts() { return ['Kabel laufen senkrecht oder waagrecht, nie schräg.', `Besonders zu meiden: über und unter Dosen und Schaltern und die ${_wsLen(50)} neben einer Ecke.`]; },
 sources: [{ name: 'jechange.fr: Percer un mur sans toucher un câble (2026)', url: 'https://www.jechange.fr/energie/electricite/news/percer-mur-sans-toucher-cable-detecteur-regles-norme-prises' }, { name: 'IZI by EDF: installation encastrée', url: 'https://izi-by-edf.fr/blog/regles-installation-electrique-encastree' }] },
 gb: { label: 'Grossbritannien', zones: { top: [0, 15], corner: [0, 15] }, level: true, found: true,
-get facts() { return [`„Safe zones“ für Kabel: ${_wsLen(15)} unter der Wandoberkante und ${_wsLen(15)} neben Ecken.`, 'Dazu senkrecht und waagrecht von jeder Dose und jedem Schalter, bei dünnen Wänden auch von der anderen Seite.']; },
+get facts() { return [_wsSay(`„Safe zones“ für Kabel: ${_wsLen(15)} unter der Wandoberkante und ${_wsLen(15)} neben Ecken.`, `Kabel laufen meist in den obersten ${_wsLen(15)} der Wand und bis ${_wsLen(15)} neben Ecken („safe zones“).`), 'Dazu senkrecht und waagrecht von jeder Dose und jedem Schalter' + _wsSay('', ' weg') + ', bei dünnen Wänden auch von der anderen Seite.']; },
 sources: [{ name: 'DIYWiki: Safe zones for electric cables', url: 'https://wiki.diyfaq.org.uk/index.php/Safe_zones_for_electric_cables' }, { name: 'HSE: Work near electricity', url: 'https://hse.gov.uk/electricity/nearelectric.htm' }] },
 other: { label: 'Anderes Land', zones: _WS_DIN, level: true, found: false,
 get facts() { return ['Für dieses Land haben wir keine Regel geprüft.', 'Zur Vorsicht rechnen wir mit den deutschen Zonen und zusätzlich waagrecht neben Dosen und Schaltern.']; },
@@ -27,8 +28,8 @@ sources: [_WS_BAUNETZ] },
 WandSafety.READ_ON = '19.12.2026';
 WandSafety.CHECKLIST = [
 'Wand von beiden Seiten ansehen: Dosen, Schalter, Lampen, Wasser, Heizung.',
-'Mit dem Ortungsgerät langsam senkrecht und waagrecht über jede Bohrstelle fahren. Der Strom ist dabei an, sonst fehlen Kabel in der Anzeige.',
-'Meldet das Gerät etwas oder ist es unklar: Bohrstelle verschieben.',
+_wsSay('Mit dem Ortungsgerät langsam senkrecht und waagrecht über jede Bohrstelle fahren.', 'Mit einem Ortungsgerät langsam senkrecht und waagrecht über jedes geplante Loch fahren.') + ' Der Strom ist dabei an, sonst fehlen Kabel in der Anzeige.',
+_wsSay('Meldet das Gerät etwas oder ist es unklar: Bohrstelle verschieben.', 'Meldet das Gerät etwas oder ist es unklar: nicht bohren, Loch verschieben.'),
 'Vor dem Bohren die Sicherung des Zimmers ausschalten und prüfen, ob wirklich kein Strom da ist.',
 'Älteres Haus: Putz oder Kleber können Asbest enthalten. Im Zweifel zuerst prüfen lassen.',
 'Leitung getroffen: nichts anfassen, Strom abschalten, Fachperson rufen.',
@@ -81,7 +82,7 @@ const said = new Set(out.map(h => h.zoneId)), once = k => !said.has(k) && said.a
 const tol = WandZones.HOLE_TOL_CM, on = l => x > l.x + tol && x < l.x + l.width - tol && y > l.y + tol && y < l.y + l.height - tol, inside = [...WandSafety.lanes(g.zones, g.wall, g.country, g.ends), ...g.round].filter(on);
 const inPlan = (g.planLanes || []).filter(on), why = l => (!g.planLanes || l.wallId || inPlan.some(q => q.why === l.why && q.zoneId === l.zoneId) ? {} : { measured: g.wall.width });
 const cables = inside.filter(l => l.reason === 'cable' && once(l.wallId ? `${l.wallId} ${l.zoneId}` : l.zoneId));
-for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, ...why(l), text: `Übliche Leitungszone: ${l.why}.` });
+for (const l of cables.length ? cables : inside.filter(q => q.reason !== 'cable' && q.reason !== 'flue').slice(0, 1)) out.push({ level: 'warn', reason: l.reason, zoneId: l.zoneId || null, dir: l.dir || null, wallId: l.wallId || null, ...why(l), text: _wsSay(`Übliche Leitungszone: ${l.why}.`, `Hier kann eine Leitung liegen (${l.why}).`) });
 for (const l of inside) if (l.reason === 'flue' && !said.has(l.zoneId)) out.push({ level: 'warn', reason: 'flue', zoneId: l.zoneId, ...why(l), text: WandZones.flueText(g.zones.find(z => z.id === l.zoneId).label) });
 const t = g.tight.find(q => q.mine.id === owner && Math.abs(q.x - x) < 0.01);
 if (t) out.push({ level: 'warn', reason: 'near-corner', zoneId: null, wallId: t.wallId, dist: t.dist, limit: t.limit, corner: true, ...(t.side === 'right' && g.planLanes && g.wall.plannedWidth !== g.wall.width ? { measured: g.wall.width, ...(g.wall.plannedWidth - x < t.limit - 0.05 ? { also: true } : {}) } : {}),
@@ -131,7 +132,7 @@ const html = `<div class="export-section-title">Sicherheits-Check</div>
     ${unknown.length ? `<p class="safety-none">${escHtml(WandExport.unknownText(unknown))}</p>` : ''}
     ${off.length ? `<p class="safety-none"><b>${escHtml(WandExport.noDrillNote(off))}</b></p>` : ''}
     ${!r.holes && unknown.length ? '' : r.findings.length ? `<ul class="safety-list">${r.findings.map(item).join('')}</ul>`
-: `<p class="safety-none">${r.holes ? 'Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.' : up ? 'Hier ist kein Bohrloch mehr offen, was gebohrt werden muss, hängt schon.' : 'Noch keine Bohrlöcher.'}</p>`}
+: `<p class="safety-none">${r.holes ? _wsSay('Kein Bohrloch liegt in einer üblichen Leitungszone. Trotzdem vor jedem Loch mit einem Ortungsgerät prüfen.', r.holes === 1 ? 'Das Loch liegt in keiner üblichen Leitungszone. Sicher ist das nicht: Prüf die Stelle mit einem Ortungsgerät.' : 'Kein Loch liegt in einer üblichen Leitungszone. Sicher ist das nicht: Prüf jedes mit einem Ortungsgerät.') : up ? _wsSay('Hier ist kein Bohrloch mehr offen, was gebohrt werden muss, hängt schon.', 'Von den eingetragenen Löchern ist keines mehr offen.') : _wsSay('Noch keine Bohrlöcher.', 'Keine Löcher.')}</p>`}
     ${window.WandLedge && srcs.some(s => WandLedge.list(s).some(z => !WandLedge.screws(z).length && !WandExport.hangs(z, s))) ? `<p class="safety-none">${WandLedge.SCREWS}</p>` : ''}
     <details class="safety-more"><summary>Was gilt: ${c.label}</summary><ul>${c.facts.map(t => `<li>${escHtml(t)}</li>`).join('')}</ul>
       <p>Quelle: ${c.sources.map(q => `<a href="${escHtml(q.url)}" target="_blank" rel="noopener noreferrer">${escHtml(q.name)}</a>`).join(', ')}. Gelesen am ${WandSafety.READ_ON}.</p></details>

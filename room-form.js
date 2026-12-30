@@ -96,7 +96,7 @@ return [..._ideas(state).flatMap(i => i.frames.map(f => ({ id: f.id, name: name(
 }
 const KEEP = () => ['wall', 'rooms', 'walls', 'activeWallId', 'variants', 'activeVariantId', ...WandVariants.LAYOUT_KEYS, ...Object.keys(state).filter(k => /^next[A-Z]\w*Id$/.test(k))];
 const _refuse = (held, more) => ({ ok: false, held: [held], text: WandForm.say(held), ...more });
-WandForm.say = (h, typed) => (!h ? '' : h.why === 'stale' ? 'Der Raum hat sich inzwischen geändert.' : h.why === 'walls' ? `Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.` : h.why === 'space' ? WandFlat.say(h) : h.why === 'row' ? 'Diese Wand gehört nicht zur Reihe dieses Raums.' : WandGeo.say(h, typed));
+WandForm.say = (h, typed) => (!h ? '' : h.why === 'stale' ? 'Der Raum hat sich inzwischen geändert. Versuch es nochmals.' : h.why === 'walls' ? `Ein Projekt hat höchstens ${WandWalls.MAX_WALLS} Wände.` : h.why === 'space' ? WandFlat.say(h) : h.why === 'row' ? 'Diese Wand gehört nicht zur Reihe dieses Raums.' : WandGeo.say(h, typed));
 WandForm.apply = function (r, o = {}) {
 const s = r.shape || r, said = r.said, known = s.walls.find(w => w.id != null && wallOf(w.id)), now = WandForm.read(known ? known.id : state.activeWallId);
 if (r.ok === false) return { ok: false, held: r.held || [], text: WandForm.say((r.held || [])[0], said != null) };
@@ -191,12 +191,12 @@ if (window.WandLedge) WandLedge.remember(state);
 }
 WandForm.news = function (n) {
 const out = n.out.filter(o => o.kind === 'picture' && o.fresh), things = n.out.filter(o => o.kind !== 'picture' && o.fresh), cm = v => WandUnits.formatLength(v, v % 1 > 0.05 && v % 1 < 0.95 ? 1 : 0), m = new Set(n.moved.map(q => `${q.wallId}|${q.id}`)).size;
-if (out.length === 1) return `${out[0].idea ? `In ${out[0].idea} ragt ${out[0].name}` : `${out[0].name} ragt`} ${cm(out[0].cm)} hinaus.`;
-if (out.length) return `${out.length} Bilder ragen hinaus.`;
-if (things.length) return things.length === 1 ? `„${things[0].name}“ ragt ${cm(things[0].cm)} hinaus.` : `${things.length} Dinge ragen hinaus.`;
-if (n.rested.length) return n.rested.length === 1 ? 'Hier ist schon gebohrt. Eine Regel ist jetzt aus.' : `Hier ist schon gebohrt. ${n.rested.length} Regeln sind jetzt aus.`;
-if (m) return m === 1 ? 'Ein Bild rückt mit der Mitte.' : `${m} Bilder rücken mit der Mitte.`;
-return n.gave ? `${cm(Math.round(n.gave) || n.gave)} Unterschied. Die Ecken geben nach.` : '';
+if (out.length === 1) return `${out[0].idea ? `In ${out[0].idea} ragt ${out[0].name}` : `${out[0].name} ragt`} ${cm(out[0].cm)} über die Wand hinaus.`;
+if (out.length) return `${out.length} Bilder ragen über die Wand hinaus.`;
+if (things.length) return things.length === 1 ? `„${things[0].name}“ ragt ${cm(things[0].cm)} über die Wand hinaus.` : `${things.length} Dinge ragen über die Wand hinaus.`;
+if (n.rested.length) return n.rested.length === 1 ? 'Hier hat das Aufhängen schon begonnen. Eine Regel ist jetzt aus.' : `Hier hat das Aufhängen schon begonnen. ${n.rested.length} Regeln sind jetzt aus.`;
+if (m) return m === 1 ? 'Ein Bild ist mitgerückt, wie es die Regel verlangt.' : `${m} Bilder sind mitgerückt, wie es die Regeln verlangen.`;
+return n.gave ? `Die Ecken gleichen ${cm(Math.round(n.gave) || n.gave)} aus.` : '';
 };
 WandForm.setFloor = function (floor, o = {}) {
 WandRoomUI._ensure();

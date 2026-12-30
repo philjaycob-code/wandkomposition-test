@@ -6,7 +6,7 @@ const t = WandTemplates.find(id), hung = WandTemplates.around(id, zone, { gapCm:
 if (!hung) return null;
 const f = hung.frames, m = WandTemplates.RULES.wallMarginCm, W = state.wall.width, H = state.wall.height, notes = [];
 const x = Math.min(...f.map(q => q.x)), y = Math.min(...f.map(q => q.y)), w = Math.max(...f.map(q => q.x + q.width)) - x, h = Math.max(...f.map(q => q.y + q.height)) - y;
-if (x < m || y < m || x + w > W - m || y + h > H - m) notes.push(`Braucht mehr Platz: ${y < m ? 'bis zur Decke' : y + h > H - m ? 'bis zum Boden' : 'neben dem Rand'} fehlt Raum.`);
+if (x < m || y < m || x + w > W - m || y + h > H - m) notes.push(_zh(y < m ? 'Oben fehlt Platz.' : y + h > H - m ? 'Unten fehlt Platz.' : 'Seitlich fehlt Platz.', `Braucht mehr Platz: ${y < m ? 'bis zur Decke' : y + h > H - m ? 'bis zum Boden' : 'neben dem Rand'} fehlt Raum.`));
 const others = WandZones.list(state).filter(z => z.id !== zone.id);
 const hit = WandZones.findIssues({ zones: others, frames: f.map((q, i) => ({ id: String(i), name: '', ...q, drillPoints: [] })), wall: state.wall }, 0.05).frameHits[0];
 if (hit) notes.push(`„${others.find(z => z.id === hit.zoneId).label}“ ist im Weg.`);
@@ -147,7 +147,7 @@ return { where, place, opts, usable, available, count: available.length && !avai
 WandTemplatesUI.SHORT = { 'row-3': 'Reihe', 'column-3': 'Säule', 'symmetric-3': 'Grosse Mitte', 'anchor-stack-3': 'Gross mit zwei', 'grid-2x2': 'Raster 2 × 2', 'axis-cross-4': 'Kreuz', 'pinwheel-4': 'Windmühle',
 'anchor-stack-4': 'Gross mit drei', 'centre-line-row-5': 'Gestaffelt', 'anchor-satellites-5': 'Mitte mit vier', 'stair-5': 'Aufsteigend', 'ledge-5': 'Bilderleiste', 'l-shape-5': 'L-Form', 'edge-top-5': 'Oben bündig',
 'grid-2x3': 'Raster 2 × 3', 'grid-3x2': 'Raster 3 × 2', 'pyramid-6': 'Pyramide', 'around-void-6': 'Links, rechts', 'edge-bottom-6': 'Unten bündig', 'salon-7': 'Raute', 'anchor-satellites-7': 'Mitte mit sechs',
-'row-7': 'Reihe', 'stair-7': 'Aufsteigend', 'ledge-7': 'Zwei Leisten', 'grid-2x4': 'Raster 2 × 4', 'axis-horizontal-8': 'Mittelachse', 'mosaic-8': 'Block', 'around-void-8': 'Ring', 'grid-3x3': 'Raster 3 × 3',
+'row-7': 'Reihe', 'stair-7': 'Aufsteigend', 'ledge-7': 'Zwei Bilderleisten', 'grid-2x4': 'Raster 2 × 4', 'axis-horizontal-8': 'Mittelachse', 'mosaic-8': 'Block', 'around-void-8': 'Ring', 'grid-3x3': 'Raster 3 × 3',
 'salon-9': 'Wolke', 'symmetric-centre-9': 'Grosse Mitte', 'grid-2x5': 'Raster 2 × 5', 'pyramid-10': 'Pyramide', 'mosaic-10': 'Mit Hauptbild', 'staggered-11': 'Versetzt', 'mosaic-11': 'Block', 'around-void-11': 'Bogen',
 'grid-3x4': 'Raster 3 × 4', 'grid-4x3': 'Raster 4 × 3', 'mosaic-12': 'Block', 'anchor-in-grid-13': 'Mit Hauptbild', 'salon-13': 'Oval', 'around-void-14': 'Ring', 'axis-horizontal-14': 'Mittelachse',
 'grid-3x5': 'Raster 3 × 5', 'mosaic-15': 'Block', 'salon-15': 'Linse' };
@@ -163,7 +163,7 @@ let c = ask(st.where);
 if (!c.usable.length) c = ask('wall');
 const list = c.usable.filter(t => t.count === c.count).map(t => {
 const p = WandTemplatesUI.preview(t.id, c.opts), { fits, notes } = p.placed, up = c.place === 'stairs';
-return { id: t.id, name: up ? 'Treppe hinauf' : WandTemplatesUI.SHORT[t.id] || t.name, full: t.name, fits, locked: !WandPlan.hasTemplate(t.id), notes: notes.join(' '),
+return { id: t.id, name: up ? 'Treppe hinauf' : WandTemplatesUI.SHORT[t.id] || t.name, full: _zh(t.plain, t.name), fits, locked: !WandPlan.hasTemplate(t.id), notes: notes.join(' '),
 why: fits ? '' : c.place !== 'wall' && notes.some(n => n.endsWith('im Weg.')) ? 'Etwas im Weg' : p.around ? 'Zu wenig Platz' : 'Wand zu klein',
 look: up ? _wtStairsThumb(p) : !p.around && window.WandCords && WandCords.on() ? WandCords.form(p.placed.frames) : p.around ? _wtAroundThumb(p) : _wtThumb(t, p.gap) };
 });
@@ -179,7 +179,7 @@ const { place } = WandTemplatesUI.cards(), made = WandTemplatesUI.apply(id, { ga
 if (made) _wtSaid(made, 0);
 return made;
 };
-const _wtSaid = (made, old) => WandImagePool.showUndoToast((old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `Vorlage mit ${made.length} Bildern gesetzt.`) + (_tooHigh(made) && ` ${_tooHigh(made)}`), () => undo(), 9000);
+const _wtSaid = (made, old) => WandImagePool.showUndoToast((old ? (old === 1 ? 'Die Vorlage ersetzt das bisherige Bild.' : `Die Vorlage ersetzt die ${old} bisherigen Bilder.`) : `${made.length} leere Rahmen platziert.`) + (_tooHigh(made) && ` ${_tooHigh(made)}`), () => undo(), 9000);
 WandTemplatesUI._render = function () {
 const st = WandTemplatesUI._state;
 const counts = document.getElementById('tpl-counts'), list = document.getElementById('tpl-list');
@@ -206,14 +206,14 @@ gapIn.closest('label').querySelector('span').textContent = `Abstand (${WandUnits
 if (WandUnits.isImperial() && st.gap) WandUnits.setInputValue(gapIn, st.gap); else gapIn.value = st.gap ? _wtFmt(st.gap) : '';
 if (up) {                                                                   // up a stair: one drawing for the chosen number
 const p = usable.length ? WandTemplatesUI.preview(`stairs-${st.count}`, { gapCm: st.gap, ..._wtPlace(place) }) : null, pl = p && p.placed;
-list.innerHTML = !p ? '<li class="zone-empty">Die Treppe ist zu kurz für drei Bilder. Wähle „Freie Wand“.</li>' : `<li class="tpl-item" data-template-id="${p.template.id}">
+list.innerHTML = !p ? `<li class="zone-empty">${WandWords.or('Die Treppe ist zu kurz für drei Bilder. Wähl „Freie Wand“.', 'Die Treppe ist zu kurz für drei Bilder. Wähle „Freie Wand“.')}</li>` : `<li class="tpl-item" data-template-id="${p.template.id}">
       ${_wtStairsThumb(p)}
       <div class="tpl-body">
         <div class="ikea-name">Die Treppe hinauf</div>
         <div class="ikea-meta">${st.count}× ${_wtFmt(pl.frames[0].width)} × ${_wtFmt(pl.frames[0].height)} cm · ${p.level ? 'in einer Reihe' : 'stufenweise mit der Treppe'}</div>
         ${pl.notes.length ? `<div class="tpl-note${pl.fits ? '' : ' is-bad'}">${escHtml(pl.notes.join(' '))}</div>` : ''}
         <details class="tpl-more"><summary>Mehr dazu</summary>
-          <p>Jede Bildmitte etwa ${WandStairs.CENTRE_CM} cm über der Stufe darunter; wo eine Unterkante zu nah käme, hängt das Bild höher. Faustregel, keine Norm.</p>
+          <p>Jede Bildmitte etwa ${WandStairs.CENTRE_CM} cm über der Stufe darunter; wo eine Unterkante zu nah käme, ist das Bild höher. Faustregel, keine Norm.</p>
           <p>Abstand ${_wtFmt(p.gap)} cm. Waagrecht in einer Reihe wirkt ruhiger, braucht aber mehr Höhe.</p>
         </details>
       </div>
@@ -221,23 +221,23 @@ list.innerHTML = !p ? '<li class="zone-empty">Die Treppe ist zu kurz für drei B
     </li>`;
 return;
 }
-list.innerHTML = !usable.length ? '<li class="zone-empty">Dafür reicht keine Vorlage. Wähle „Freie Wand“.</li>' : usable.filter(t => t.count === st.count).map(t => {
+list.innerHTML = !usable.length ? `<li class="zone-empty">${WandWords.or('Dafür passt keine Vorlage. Wähl „Freie Wand“.', 'Dafür passt keine Vorlage. Wähle „Freie Wand“.')}</li>` : usable.filter(t => t.count === st.count).map(t => {
 const has = WandPlan.hasTemplate(t.id);
 const p = WandTemplatesUI.preview(t.id, { gapCm: st.gap, ..._wtPlace(place) });
 const pl = p.placed;
 return `<li class="tpl-item${has ? '' : ' is-locked'}" data-template-id="${escHtml(t.id)}">
       ${around ? _wtAroundThumb(p) : _wtThumb(t, p.gap)}
       <div class="tpl-body">
-        <div class="ikea-name">${escHtml(t.name)}</div>
+        <div class="ikea-name">${escHtml(_zh(t.plain, t.name))}</div>
         <div class="ikea-meta">${_wtFmt(pl.w)} × ${_wtFmt(pl.h)} cm · ${escHtml(t.character)}</div>
         ${pl.notes.length ? `<div class="tpl-note${pl.fits ? '' : ' is-bad'}">${escHtml(pl.notes.join(' '))}</div>` : ''}
         <details class="tpl-more"><summary>Mehr dazu</summary>
-          <p>${around ? `Berechnet für „${escHtml(p.around.label)}“ (${_wtFmt(p.around.width)} × ${_wtFmt(p.around.height)} cm), mit üblichen Bildformaten.` : escHtml(t.description)}</p>
+          <p>${around ? `Berechnet für „${escHtml(p.around.label)}“ (${_wtFmt(p.around.width)} × ${_wtFmt(p.around.height)} cm), mit üblichen Bildformaten.` : escHtml(_zh('', t.description))}</p>
           <p>${around ? _wtSizes(pl.frames) : escHtml(t.sizes)}, Abstand ${_wtFmt(p.gap)} cm${around || t.gapAdjustable ? '' : ' (fest)'}</p>
-          <p>${around ? 'Eigene Berechnung, keine Regel aus der Galeriepraxis' : `Passt: ${escHtml(t.suits)} · ${escHtml(t.evidence)}`}</p>
+          <p>${around ? _zh('Von uns berechnet, keine Regel aus der Galeriepraxis.', 'Eigene Berechnung, keine Regel aus der Galeriepraxis') : `Passt: ${escHtml(t.suits)} · ${escHtml(_zh({ 'Prinzip belegt, Zusammenstellung eigene': 'Anordnung belegt, Masse von uns', Wohnkonvention: 'Zuhause so üblich' }[t.evidence] || t.evidence, t.evidence))}`}</p>
         </details>
       </div>
-      <button type="button" class="btn btn-small btn-secondary" data-action="apply"${pl.fits || !has ? '' : ' disabled'}>${has ? 'Anwenden' : 'Mit Pass'}</button>
+      <button type="button" class="btn btn-small btn-secondary" data-action="apply"${pl.fits || !has ? '' : ' disabled'}>${has ? _zh('Platzieren', 'Anwenden') : 'Mit Pass'}</button>
     </li>`;
 }).join('');
 };
@@ -267,7 +267,7 @@ document.getElementById('tpl-level')?.addEventListener('change', e => { st.level
 document.getElementById('tpl-gap').addEventListener('change', e => {
 const v = WandUnits.parseNumberInput(e.target.value), typed = e.target.value.trim() !== '';
 if (typed && !(v >= 0.95 && v <= 30)) {                              // said; it used to be each template's own gap without a word
-showRuleToast(`Der Abstand muss zwischen ${WandUnits.screenLength(1)} und ${WandUnits.screenLength(30)} liegen.`);
+showRuleToast(_zh(`Möglich sind ${WandUnits.screenLength(1)} bis ${WandUnits.screenLength(30)}.`, `Der Abstand muss zwischen ${WandUnits.screenLength(1)} und ${WandUnits.screenLength(30)} liegen.`));
 e.target.value = !st.gap ? '' : WandUnits.isImperial() ? WandUnits.formatInputValue(st.gap) : _wtFmt(st.gap);
 return;
 }

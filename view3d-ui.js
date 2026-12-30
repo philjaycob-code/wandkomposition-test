@@ -199,7 +199,7 @@ if (window.WandAbend) WandAbend.meet(Wand3D.view);                          // t
 if (window.WandTone) WandTone.apply();                                       // its ground in the tone of the page
 }
 function _w3Failed() {
-if (typeof showRuleToast === 'function') showFailure('Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.');
+if (typeof showRuleToast === 'function') showFailure(_wzSay('3D startet nicht. Lad die Seite neu oder nimm einen anderen Browser.', 'Die 3D-Ansicht konnte nicht gestartet werden. Bitte die Seite neu laden; hilft das nicht, unterstützt dein Browser oder deine Grafikkarte WebGL 2 womöglich nicht.'));
 }
 Wand3D.PICTURES_MS = 1500;       // so long the room waits for photos and floor; what comes later appears in it
 Wand3D.SIGN_MS = 300;            // what is ready sooner shows no sign
@@ -430,6 +430,7 @@ if (ms) _w3Say.timer = setTimeout(() => { t.hidden = true; }, ms);
 Wand3D.say = _w3Say;
 function _w3Turn(e) {
 if (!Wand3D.look.on || !Wand3D.view || (e.alpha == null && e.beta == null)) return;
+if (!Wand3D.look.last) _w3Say('Dreh und neig das Gerät. Antippen: wieder geradeaus.', 4000);      // only once the sensor answers: a computer has none
 Wand3D.look.last = Date.now();
 Wand3D.view.lookTurn(e.alpha, e.beta, e.gamma, screen.orientation ? screen.orientation.angle : (window.orientation || 0));
 }
@@ -443,9 +444,8 @@ const b = document.getElementById('btn-look');
 if (b) { b.lastChild.textContent = 'Fertig'; b.setAttribute('aria-pressed', 'true'); }
 if (granted) {
 addEventListener('deviceorientation', _w3Turn);
-_w3Say('Dreh und neig das Handy. Antippen: wieder geradeaus.', 4000);
-setTimeout(() => { if (Wand3D.look.on && !Wand3D.look.last) _w3Say('Kein Bewegungssensor: mit dem Finger ziehen.', 5000); }, 1200);
-} else _w3Say('Ohne Bewegungssensor: mit dem Finger ziehen.', 5000);
+setTimeout(() => { if (Wand3D.look.on && !Wand3D.look.last) _w3Say('Zieh zum Umschauen.', 5000); }, 1200);
+} else _w3Say('Zieh zum Umschauen.', 5000);
 return true;
 };
 Wand3D.lookStop = function () {

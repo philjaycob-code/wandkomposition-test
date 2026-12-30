@@ -12,22 +12,22 @@ ALIGN_TOP:          { quantity: 'Versatz Oberkanten',   target: () => 0,       a
 ALIGN_BOTTOM:       { quantity: 'Versatz Unterkanten',  target: () => 0,       actual: (a, b) => (b.y + b.height) - (a.y + a.height) },
 ALIGN_LEFT:         { quantity: 'Versatz linke Kanten', target: () => 0,       actual: (a, b) => b.x - a.x },
 ALIGN_RIGHT:        { quantity: 'Versatz rechte Kanten', target: () => 0,      actual: (a, b) => (b.x + b.width) - (a.x + a.width) },
-ALIGN_CENTER_V:     { quantity: 'Versatz Mitten vertikal', target: () => 0,  actual: (a, b) => (b.y + b.height / 2) - (a.y + a.height / 2) },
-ALIGN_CENTER_H:     { quantity: 'Versatz Mitten horizontal', target: () => 0, actual: (a, b) => (b.x + b.width / 2) - (a.x + a.width / 2) },
-CENTER_ON_FRAME_H:  { quantity: 'Versatz Mitten horizontal', target: () => 0, actual: (a, b) => (b.x + b.width / 2) - (a.x + a.width / 2) },
-WALL_CENTER_H:      { quantity: 'Abstand zur Wandmitte', target: () => 0,      actual: (a, _b, w) => (a.x + a.width / 2) - w.width / 2 },
+ALIGN_CENTER_V:     { quantity: _zh('Versatz Mitten senkrecht', 'Versatz Mitten vertikal'), target: () => 0,  actual: (a, b) => (b.y + b.height / 2) - (a.y + a.height / 2) },
+ALIGN_CENTER_H:     { quantity: _zh('Versatz Mitten waagrecht', 'Versatz Mitten horizontal'), target: () => 0, actual: (a, b) => (b.x + b.width / 2) - (a.x + a.width / 2) },
+CENTER_ON_FRAME_H:  { quantity: _zh('Versatz Mitten waagrecht', 'Versatz Mitten horizontal'), target: () => 0, actual: (a, b) => (b.x + b.width / 2) - (a.x + a.width / 2) },
+WALL_CENTER_H:      { quantity: _zh('Abstand zur Mitte der Wand', 'Abstand zur Wandmitte'), target: () => 0,      actual: (a, _b, w) => (a.x + a.width / 2) - w.width / 2 },
 FIXED_BOTTOM_FLOOR: { quantity: 'Unterkante über Boden', target: c => c.value, actual: (a, _b, w) => w.height - (a.y + a.height) },
 FIXED_TOP_CEILING:  { quantity: 'Oberkante unter Decke', target: c => c.value, actual: (a) => a.y },
 OFFSET_LEFT_EDGE:   { quantity: 'Versatz linke Kanten', target: c => c.value,  actual: (a, b) => b.x - a.x },
-GAP_H:              { quantity: 'Horizontaler Abstand', target: c => c.value,  actual: (a, b) => b.x - (a.x + a.width) },
-GAP_V:              { quantity: 'Vertikaler Abstand',   target: c => c.value,  actual: (a, b) => b.y - (a.y + a.height) },
-EQUAL_GAPS_H:       { quantity: 'Abstand A→B (Soll = C→D)',
+GAP_H:              { quantity: _zh('Abstand waagrecht', 'Horizontaler Abstand'), target: c => c.value,  actual: (a, b) => b.x - (a.x + a.width) },
+GAP_V:              { quantity: _zh('Abstand senkrecht', 'Vertikaler Abstand'),   target: c => c.value,  actual: (a, b) => b.y - (a.y + a.height) },
+EQUAL_GAPS_H:       { quantity: _zh('Abstand im Vergleich', 'Abstand A→B (Soll = C→D)'),
 target: (c, a, b, w, C, D) => D.x - (C.x + C.width),
 actual: (a, b) => b.x - (a.x + a.width) },
-EQUAL_GAPS_V:       { quantity: 'Abstand A→B (Soll = C→D)',
+EQUAL_GAPS_V:       { quantity: _zh('Abstand im Vergleich', 'Abstand A→B (Soll = C→D)'),
 target: (c, a, b, w, C, D) => D.y - (C.y + C.height),
 actual: (a, b) => b.y - (a.y + a.height) },
-SYMMETRIC_H:        { quantity: 'Versatz zur Spiegelachse', target: () => 0,
+SYMMETRIC_H:        { quantity: _zh('Versatz zur Mitte', 'Versatz zur Spiegelachse'), target: () => 0,
 actual: (a, b, w, C) => ((a.x + a.width / 2) + (b.x + b.width / 2)) / 2 -
 (C ? C.x + C.width / 2 : w.width / 2) },
 CENTER_AT_FLOOR:    { quantity: 'Mitte über Boden', target: c => c.value,
@@ -39,6 +39,7 @@ actual: (a, b, w, C, D, c) => c.edge === 'bottom' ? w.height - (a.y + a.height)
 WandChecks.RULE_MEASURES = _RULE_MEASURES;
 function _frameName(f) { return f ? (f.name || f.id) : '?'; }
 function _ruleLabel(c, fa, fb) {
+if (WandWords.home && _RULE_MEASURES[c.type] && fa) { const t = _ruleInWords(c); return t.charAt(0).toUpperCase() + t.slice(1); }      // an old saved label has arrows and signs
 if (c.userLabel) return c.userLabel;
 const def = (typeof CT !== 'undefined' && CT[c.type]) ? CT[c.type] : null;
 const base = def ? def.label.split('(')[0].trim() : c.type;
@@ -65,17 +66,17 @@ frameIds: (window.WandRules ? WandRules.frameIds(c) : [c.frameA, c.frameB].filte
 };
 if (!measure) {
 return { ...base, status: 'invalid', pass: false, target: null, actual: null, residual: null,
-message: 'Regeltyp wird nicht geprüft.' };
+message: _zh('Die App prüft diese Regel nicht.', 'Regeltyp wird nicht geprüft.') };
 }
 if (!fa || (needsB && !fb) || (needsCD && (!fc || !fd)) || (c.frameC && !fc)) {
 return { ...base, status: 'invalid', pass: false, target: null, actual: null, residual: null,
-message: 'Rahmen der Regel fehlt.' };
+message: _zh('Ein Bild dieser Regel fehlt.', 'Rahmen der Regel fehlt.') };
 }
 const target = measure.target(c, fa, fb, wall, fc, fd);
 const actual = measure.actual(fa, fb, wall, fc, fd, c);
 if (!Number.isFinite(target) || !Number.isFinite(actual)) {
 return { ...base, status: 'invalid', pass: false, target: null, actual: null, residual: null,
-message: 'Regel hat keinen gültigen Wert.' };
+message: _zh('Dieser Regel fehlt die Zahl.', 'Regel hat keinen gültigen Wert.') };
 }
 const residual = measure.atLeast ? Math.min(0, actual - target) : actual - target;
 const pass = Math.abs(residual) <= tol + 1e-9;
@@ -150,16 +151,17 @@ const all = WandZones.places(z).map(at), by = ['edge', 'over', 'near'].find(k =>
 return { f, z, by, ...(measured ? { measured: z.moved.to } : {}), ...(part ? { [measured ? 'maybe' : 'plan']: true } : {}) };
 });
 };
-WandChecks.hungOverTexts = function (hits, name = f => WandChecks.called(f)) {
+WandChecks.hungOverTexts = (hits, name) => [...new Set(WandChecks.hungOverGroups(hits, name).map(g => g.text))];
+WandChecks.hungOverGroups = function (hits, name = f => WandChecks.called(f)) {
 const out = [], where = { over: 'über', near: 'zu nah an', edge: 'über dem Rand von' };
 for (const z of new Set(hits.map(h => h.z))) for (const by of Object.keys(where)) {
 const all = hits.filter(h => h.z === z && h.by === by), sure = all.filter(h => !h.maybe), apart = sure.some(h => h.measured) && sure.some(h => h.plan);      // no place named that is not the one of all in the sentence
 for (const list of [sure.filter(h => !apart || !h.plan), sure.filter(h => apart && h.plan), all.filter(h => h.maybe)]) {
 const one = list.length === 1;
-if (list.length) out.push(`${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 'hängt' : 'hängen'} schon, ${one ? 'liegt' : 'liegen'} ${WandChecks.whereText(list)} aber ${list[0].maybe ? 'vielleicht ' : ''}${where[by]} „${z.label}“. Miss nochmals nach.`);
+if (list.length) out.push({ list, sort: by + (list[0].maybe ? '-maybe' : ''), text: `${_wcAnd(_wcSort(list.map(h => name(h.f))))} ${one ? 'hängt' : 'hängen'} schon, ${one ? 'liegt' : 'liegen'} ${WandChecks.whereText(list)} aber ${list[0].maybe ? 'vielleicht ' : ''}${where[by]} „${z.label}“. Miss nochmals nach.` });
 }
 }
-return [...new Set(out)];
+return out;
 };
 WandChecks.nearRim = function (frames, zones, hangs, name = f => WandChecks.called(f), tol = WandChecks.DEFAULT_TOLERANCE_CM) {
 if (!window.WandZones || !zones.some(z => WandZones.kindOf(z).blocks === 'edge')) return [];
@@ -208,16 +210,18 @@ out.push({ f, z, ...w, ...(maybe ? { maybe } : {}), ...(z.moved && (maybe || !sa
 }
 return out;
 };
-WandChecks.nearTexts = function (hits, name = f => WandChecks.called(f), len = WandUnits.screenLength) {
+WandChecks.nearTexts = (hits, name, len) => [...new Set(WandChecks.nearGroups(hits, name, len).map(g => g.text))];
+WandChecks.nearGroups = function (hits, name = f => WandChecks.called(f), len = WandUnits.screenLength) {
 const out = [], none = WandUnits.isImperial() ? 0.16 : 0.05;                    // less than the tape shows: no "nur 0 cm"
 for (const z of new Set(hits.map(h => h.z))) for (const behind of [true, false]) for (const maybe of [false, true]) {
 const list = hits.filter(h => h.z === z && !!h.behind === behind && !!h.maybe === maybe), may = maybe ? 'vielleicht ' : '', who = _wcAnd(_wcSort(list.map(h => name(h.f)))), thing = `„${z.label}“`, why = WandShape.widthWhy(WandChecks.byWidth(list));
 if (!list.length) continue;
-if (behind) out.push(list.length > 1 ? `${who} hängen ${may}zum Teil hinter ${thing}.${why}` : `${who} hängt ${may}${list[0].behind === 'all' ? 'hinter' : 'zum Teil hinter'} ${thing}.${why}`);
-else if (list.length > 1) out.push(`${who} hängen ${may}näher als ${len(z.clearanceCm)} an ${thing}.${why}`);
-else out.push(list[0].gap < none ? `Zwischen ${who} und ${thing} ist ${may}kein Platz.${why}` : `Zwischen ${who} und ${thing} sind ${may}nur ${len(list[0].gap)} Platz.${why}`);
+const put = text => out.push({ text, list, sort: (behind ? (list.length === 1 && list[0].behind === 'all' ? 'all' : 'part') : 'near') + (maybe ? '-maybe' : '') });
+if (behind) put(list.length > 1 ? `${who} ${_zh('sind', 'hängen')} ${may}zum Teil hinter ${thing}.${why}` : `${who} ${_zh('ist', 'hängt')} ${may}${list[0].behind === 'all' ? 'hinter' : 'zum Teil hinter'} ${thing}.${why}`);
+else if (list.length > 1) put(`${who} ${_zh('sind', 'hängen')} ${may}näher als ${len(z.clearanceCm)} an ${thing}.${why}`);
+else put(list[0].gap < none ? `Zwischen ${who} und ${thing} ist ${may}kein Platz.${why}` : `Zwischen ${who} und ${thing} sind ${may}nur ${len(list[0].gap)} Platz.${why}`);
 }
-return [...new Set(out)];
+return out;
 };
 WandChecks.few = (list, more) => (list.length > 2 ? [list[0], more] : list);
 WandChecks.MORE = { over: 'An weiteren Stellen liegen auch Bilder übereinander.', near: 'Auch bei anderen Möbeln ist es eng.' };
@@ -234,20 +238,20 @@ const outside = [];
 for (const f of frames) {
 const over = Math.max(0, -f.x, -f.y, (f.x + f.width) - wall.width, (f.y + f.height) - wall.height);
 if (over > tol) outside.push({ frameIds: [f.id], residual: over,
-message: `${_frameName(f)} ragt ${over.toFixed(1)} cm über die Wand.${WandShape.widthWhy(WandChecks.outside([f], wall, ['slope'], tol)[0])}` });
+message: `${_zh(WandChecks.called(f), _frameName(f))} ragt ${_zh(WandUnits.screenLength(over), `${over.toFixed(1)} cm`)} über ${_zh('den Rand der Wand', 'die Wand')}.${WandShape.widthWhy(WandChecks.outside([f], wall, ['slope'], tol)[0])}` });
 }
-out.push({ kind: 'implicit', check: 'inside-wall', label: 'Alle Rahmen innerhalb der Wand',
+out.push({ kind: 'implicit', check: 'inside-wall', label: _zh('Kein Bild ragt über die Wand', 'Alle Rahmen innerhalb der Wand'),
 pass: outside.length === 0, status: outside.length ? 'fail' : 'pass', failures: outside });
 const overlaps = [];
 for (let i = 0; i < frames.length; i++) {
 for (let j = i + 1; j < frames.length; j++) {
 const d = _overlapDepth(frames[i], frames[j]);
 if (d > tol) overlaps.push({ frameIds: [frames[i].id, frames[j].id], residual: d,
-message: `${_frameName(frames[i])} und ${_frameName(frames[j])} überlappen um ${d.toFixed(1)} cm.` });
+message: _zh(`${WandChecks.called(frames[i])} und ${WandChecks.called(frames[j])} liegen ${WandUnits.screenLength(d)} übereinander.`, `${_frameName(frames[i])} und ${_frameName(frames[j])} überlappen um ${d.toFixed(1)} cm.`) });
 }
 }
 const soft = WandChecks.onlyWarns();
-out.push({ kind: 'implicit', check: 'no-overlap', label: 'Keine Überlappungen',
+out.push({ kind: 'implicit', check: 'no-overlap', label: _zh('Kein Bild liegt auf einem anderen', 'Keine Überlappungen'),
 pass: soft || overlaps.length === 0, status: !overlaps.length ? 'pass' : soft ? 'warn' : 'fail', failures: overlaps });
 if (window.WandZones && WandZones.list(s).length) {
 const zones = WandZones.list(s);
@@ -257,34 +261,34 @@ const near = soft ? WandChecks.nearFurniture(frames, zones, tol) : [], up = Wand
 const hung = h => up.find(q => q.z.id === h.zoneId && q.f.id === h.frameIds[0]), hard = h => !soft || (zones.find(z => z.id === h.zoneId).kind !== 'furniture' && !hung(h));
 const frameHits = found.frameHits.filter(h => hard(h) || hung(h) || near.some(n => n.z.id === h.zoneId && n.f.id === h.frameIds[0])).map(h => (hung(h) ? { ...h, message: WandChecks.hungOverTexts([hung(h)])[0] } : h)), fails = frameHits.some(hard);
 if (zones.some(z => WandZones.kindOf(z).blocks === 'frame' || WandZones.kindOf(z).blocks === 'edge' || WandZones.kindOf(z).reach)) {
-out.push({ kind: 'implicit', check: 'zones-frames', label: 'Rahmen frei von Sperrzonen',
+out.push({ kind: 'implicit', check: 'zones-frames', label: _zh('Kein Bild stösst an Möbel und Einbauten', 'Rahmen frei von Sperrzonen'),
 pass: !fails, status: fails ? 'fail' : frameHits.length ? 'warn' : 'pass', failures: frameHits });
 }
 const drilled = !(window.WandRail && WandRail.isRail(s)) || ledges.length > 0;
 if (drilled && (drillHits.length || zones.some(z => WandZones.kindOf(z).blocks === 'drill'))) {      // a lamp or a radiator forbids only the holes inside it: said when there is one
-out.push({ kind: 'implicit', check: 'zones-drill', label: 'Bohrpunkte ausserhalb der Bohrverbotszonen',
+out.push({ kind: 'implicit', check: 'zones-drill', label: _zh('Kein Loch, wo niemand bohren soll', 'Bohrpunkte ausserhalb der Bohrverbotszonen'),
 pass: drillHits.length === 0, status: drillHits.length ? 'fail' : 'pass', failures: drillHits });
 }
 if (drilled && zones.some(z => WandZones.cableLanes(z, wall).length)) {
-out.push({ kind: 'implicit', check: 'cable-lanes', label: 'Bohrpunkte abseits möglicher Leitungen',
+out.push({ kind: 'implicit', check: 'cable-lanes', label: _zh('Kein Loch auf möglicher Leitung', 'Bohrpunkte abseits möglicher Leitungen'),
 pass: true, status: cableHits.length ? 'warn' : 'pass', failures: cableHits });
 }
 if (drilled && zones.some(z => WandZones.flueLane(z, wall))) {
 const flues = WandZones.flueHits({ zones, frames: [...WandZones.framesForCheck(frames, s), ...ledges], wall });
-out.push({ kind: 'implicit', check: 'flue-lanes', label: 'Bohrpunkte abseits des möglichen Kaminzugs',
+out.push({ kind: 'implicit', check: 'flue-lanes', label: _zh('Kein Loch im möglichen Kaminzug', 'Bohrpunkte abseits des möglichen Kaminzugs'),
 pass: true, status: flues.length ? 'warn' : 'pass', failures: flues });
 }
 }
 if (window.WandLedge && frames.some(f => WandLedge.under(f, s))) {
 const over = WandLedge.findIssues(s, tol);
-out.push({ kind: 'implicit', check: 'ledge-end', label: 'Bilder stehen ganz auf der Leiste',
+out.push({ kind: 'implicit', check: 'ledge-end', label: _zh('Bilder stehen ganz auf der Bilderleiste', 'Bilder stehen ganz auf der Leiste'),
 pass: true, status: over.length ? 'warn' : 'pass', failures: over });
 }
 if (window.WandRail && WandRail.isRail(s)) {
 const { aboveRail, crossings, noRail } = WandRail.findIssues(s, tol);
 if (WandRail.slope(s)) out.push({ kind: 'implicit', check: 'rail-slope', label: 'Über jedem Seil ist Platz für die Schiene',
 pass: noRail.length === 0, status: noRail.length ? 'fail' : 'pass', failures: noRail });
-out.push({ kind: 'implicit', check: 'rail-below', label: 'Alle Rahmen unter der Schiene',
+out.push({ kind: 'implicit', check: 'rail-below', label: _zh('Kein Bild über der Schiene', 'Alle Rahmen unter der Schiene'),
 pass: aboveRail.length === 0, status: aboveRail.length ? 'fail' : 'pass', failures: aboveRail });
 out.push({ kind: 'implicit', check: 'rail-cords', label: 'Kein Seil läuft hinter einem fremden Bild',
 pass: crossings.length === 0, status: crossings.length ? 'fail' : 'pass', failures: crossings });
@@ -301,17 +305,19 @@ const no = {}, q = (i, id = wallId) => (WandChecks.onlyWarns() && i.kind === 'pi
 const before = Object.hasOwn(s, 'planned') ? WandRoom.cornerFindings(s.planned, wallId) : null, same = (a, b) => a.wallId === b.wallId && a.mine.id === b.mine.id && a.theirs.id === b.theirs.id;
 const why = (x, list) => { const w = !before || before[list].some(p => same(p, x)) ? null : x.side === 'right' ? wall : WandRoom.stateOf(WandRoom.root(s), x.wallId).wall;
 return !w || w.plannedWidth == null ? '' : x.side === 'right' ? WandShape.widthWhy({ measured: w.width }) : ` Grund ist die Breite: Wand ${x.letter} ist mit ${WandUnits.screenLength(w.width)} gemessen.`; };
-const hit = c.collisions.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
+const box = (id, i) => { const o = WandRoom.stateOf(s, id), z = o.frames.find(f => f.id === i.id) || WandZones.list(o).find(q => q.id === i.id); return `${i.id}:${[o.wall.width, ...(z ? [z.x, z.y, z.width, z.height] : [])].map(v => (+v).toFixed(1))}`; };
+const at = (x, sort) => ({ sort, about: `${x.mine.id},${x.wallId},${x.theirs.id}`, place: `${box(wallId, x.mine)};${box(x.wallId, x.theirs)}${x.dist === undefined ? '' : `;${x.dist.toFixed(1)}`}` });
+const hit = c.collisions.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId, ...at(x, 'collide'),
 message: `${q(x.mine)} und ${q(x.theirs, x.wallId)} an Wand ${x.letter} stossen in der Ecke zusammen. Beide können so nicht hängen.${why(x, 'collisions')}` }));
 out.push({ kind: 'implicit', check: 'corner-pictures', label: 'Über Eck: Bilder stossen nicht zusammen',
 pass: hit.length === 0, status: hit.length ? 'fail' : 'pass', failures: hit });
 const soft = [
-...c.touching.map(x => ({ frameIds: x.mine.kind === 'picture' ? [x.mine.id] : [], wallId: x.wallId,
+...c.touching.map(x => ({ frameIds: x.mine.kind === 'picture' ? [x.mine.id] : [], wallId: x.wallId, ...at(x, 'touch'),
 message: (x.mine.kind === 'picture' ? `${q(x.mine)} stösst an ${q(x.theirs, x.wallId)} von Wand ${x.letter}.`
 : x.theirs.kind === 'picture' ? `${q(x.mine)} steht im Weg von ${q(x.theirs, x.wallId)} an Wand ${x.letter}.`
 : `${q(x.mine)} und ${q(x.theirs, x.wallId)} von Wand ${x.letter} brauchen in der Ecke denselben Platz.`) + why(x, 'touching') })),
-...c.hidden.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId,
-message: `${q(x.mine)} hängt hinter ${q(x.theirs, x.wallId)} von Wand ${x.letter} (steht ${Math.round(x.dist)} cm davor).${why(x, 'hidden')}` })),
+...c.hidden.map(x => ({ frameIds: [x.mine.id], wallId: x.wallId, ...at(x, 'hidden'),
+message: `${q(x.mine)} ${_zh('ist', 'hängt')} hinter ${q(x.theirs, x.wallId)} von Wand ${x.letter} (steht ${Math.round(x.dist)} cm davor).${why(x, 'hidden')}` })),
 ];
 out.push({ kind: 'implicit', check: 'corner-furniture', label: 'Über Eck: Möbel und Bilder kommen sich nicht in den Weg',
 pass: true, status: soft.length ? 'warn' : 'pass', failures: soft });
@@ -331,7 +337,7 @@ const v = getFrameStaircaseViolation(f, wall);
 if (v) stair.push({ frameIds: [f.id], severity: v.severity, message: v.message,
 residual: v.requiredSafetyDistanceCm - v.minBottomCornerDistanceCm });
 }
-out.push({ kind: 'implicit', check: 'staircase', label: 'Sicherheitsabstand zur Treppe',
+out.push({ kind: 'implicit', check: 'staircase', label: _zh('Mindestabstand zur Treppe', 'Sicherheitsabstand zur Treppe'),
 pass: stair.length === 0, status: stair.length ? 'fail' : 'pass', failures: stair });
 }
 return out;

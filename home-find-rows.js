@@ -83,10 +83,10 @@ const { header, items } = frames.length > 1 ? buildMultiFrameMenu(frames) : buil
 openContextMenu(p.x, p.y, items, header);
 return true;
 };
-const item = word => () => [...document.querySelectorAll('.ctx-menu button:not(.disabled)')].find(b => b.textContent.startsWith(word)) || null;
+const item = (...words) => () => [...document.querySelectorAll('.ctx-menu button:not(.disabled)')].find(b => words.some(w => b.textContent.startsWith(w))) || null;      // a second word: as the menu says it since job 59
 const turned = f => {
 WandCard.reveal(byId('hc-nail'));
-const { pts } = hooks(f), kind = WandNail.kind(f);
+const { pts } = hooks(f), kind = WandBack.kind(f);
 if (pts.length && WandBack._at(f) == null && !['again', 'copy', 'outside', 'none'].includes(kind)) { WandBack._of = f.id; WandBack.sel = 0; WandCard.update(); }
 };
 const ask = () => $('#hc-nail .hc-tiles') || $('#hc-nail .nail-fix') || $('#hc-nail .nail-box :is(input, button)');
@@ -147,15 +147,15 @@ at: gapAt,
 });
 const partner = f => { const n = beside(f); return n.other && canCreateDistanceRule([f, getFrame(n.other)]).ok ? n.other : null; };
 const tie = c => c && $(`:is(#hc-ties, #bi-hold) [data-tie="rule"][data-tie-id="${CSS.escape(c.id)}"]`);
-const kept = (of, begin, word) => ({
+const kept = (of, begin, ...words) => ({
 act: true,
 open: f => { const b = tie(of(f)[0]); if (!b) return begin(f); WandCard.reveal(b); return true; },
-at: f => ($('.ctx-menu') ? item(word)() : tie(of(f)[0])),
+at: f => ($('.ctx-menu') ? item(...words)() : tie(of(f)[0])),
 });
 const ruled = (q, o) => ({ ...o, open: () => !!WandCard.reveal(byId('hc-left')), at: () => $(`#bi-hold ${q}`) });
 const gaps = f => rules(f, GAPS);
-row('bild/lage:Abstand halten', 'fixieren fest binden', 'b56', { ...ruled('[data-bi-gap]', kept(gaps, menu(partner), 'Abstand fixieren')), ok: f => gaps(f).length > 0 || !!partner(f), say: f => (gaps(f).length ? 'Ein' : 'Aus') });
-row('bild/lage:Höhe halten', 'regel fix deckenabstand', 'b57 b50', { ...ruled('[data-bi-hold="eye"]', kept(holds, menu(), 'Mitte auf Augenhöhe halten')), say: f => { const c = holds(f)[0]; return !c ? 'Frei' : c.type === 'CENTER_AT_FLOOR' ? 'Augenhöhe' : 'Decke'; } });
+row('bild/lage:Abstand halten', 'fixieren fest binden', 'b56', { ...ruled('[data-bi-gap]', kept(gaps, menu(partner), 'Abstand halten', 'Abstand fixieren')), ok: f => gaps(f).length > 0 || !!partner(f), say: f => (gaps(f).length ? 'Ein' : 'Aus') });
+row('bild/lage:Höhe halten', 'regel fix deckenabstand', 'b57 b50', { ...ruled('[data-bi-hold="eye"]', kept(holds, menu(), 'Auf Augenhöhe halten', 'Mitte auf Augenhöhe halten')), say: f => { const c = holds(f)[0]; return !c ? 'Frei' : c.type === 'CENTER_AT_FLOOR' ? 'Augenhöhe' : 'Decke'; } });
 row('bild/lage:Auf Augenhöhe', 'bildmitte 150', 'b50', { at: one('#hc-eye'), act: true, say: () => len(WandCentreLine.get(state)) });
 row('bild/lage:Auf Wandmitte', 'zentrieren mitte', 'b51', { at: one('#hc-middle'), act: true });
 row('bild/lage:Gleich weit zur Ecke', 'abstand über eck eckabstand', 'neu', { ok: f => WandEcke.at(f).some(c => !c.same), at: one('#hc-corner [data-ec-ask]'), act: true });
@@ -189,10 +189,10 @@ b('Noch ein Aufhänger', 'dazu', 'b44', { ok: f => back(f) && !hooks(f).wire && 
 b('Tiefe', 'dicke wie dick', 'b47', { ok: f => !poster(f), best: null, open: onPage('hc-hang'), at: () => field('bi-depth', 'Tiefe'), say: f => len(WandKind.depth(f)) });
 b('Gewicht', 'schwer kilo', 'b42 h51', { ok: null, best: null, open: onPage('hc-hang'), at: () => field('bi-weight', 'Gewicht'), say: f => (f.weightKg != null ? `${f.weightKg} kg` : null) });
 b('Für andere Bilder', 'aufhänger übernehmen gleich', 'b46 b39', { ok: f => !poster(f), when: () => state.frames.length > 1, open: () => { if (handy()) wallOnly(); else WandCard.reveal(byId('hc-nail')); }, at: () => (handy() ? [$('#mn-box [data-mn-row^="Aufhänger"]')].find(e => e && e.checkVisibility()) || rest('Aufhänger für andere')() || rest('Tiefe für andere')() : $('#hc-pane-haengen [data-back="others"]')) });
-b('Nagel an der Wand', 'nagel von links ab boden bohrpunkt', 'b43', { ok: null, best: null, open: onPage('hc-hang'), at: () => (handy() ? rest('Nagel')() : $('#hc-pane-haengen .is-nail')) });
+b('Nagel an der Wand', 'nagel von links ab boden bohrpunkt', 'b43', { ok: null, best: null, open: onPage('hc-hang'), at: () => (handy() ? rest('Loch')() || rest('Nagel')() : $('#hc-pane-haengen .is-nail')) });
 b('Verbundene auswählen', 'abstand verbund', 'b51', { ok: f => frameHasDistanceRule(f.id), best: null, open: onPage('hc-left'), at: () => (handy() ? rest('Verbundene auswählen')() : $('#hc-pane-lage [data-bi-tied]')) });
 b('Nächstes Bild', 'weiter', 'b45', { when: () => state.frames.length > 1, best: null, open: () => { WandCard.reveal(byId('hc-nail')); }, at: () => $('#hc-nail [data-back="next"]') || $('.hb-view:not([data-gone]) .hb-name'), wall: true });
-b('Bohrdaten kopieren', 'zwischenablage', 'b58', { ok: null, best: null, act: true, open: menu(), at: item('Bohrdaten kopieren') });
+b('Bohrdaten kopieren', 'zwischenablage', 'b58', { ok: null, best: null, act: true, open: menu(), at: item('Masse kopieren', 'Bohrdaten kopieren') });
 })();
 (function () {
 const q = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -438,6 +438,11 @@ for (const [name, also, f, get] of [['Von links', 'abstand', 'left', z => sides(
 row('moebel/lage', name, also, ['r45'], 'furniture', () => furniture(piece(), 'place', own(f)), { value: its(any, z => len(get(z))) });
 row('einbau', 'Zoom', 'fokus gross zeigen', ['r27'], 'opening', () => build(thing(), null, () => q(tile('einbau', 'Zoom'))));
 row('einbau', 'Löschen', 'entfernen', ['r25'], 'opening', () => build(thing(), null, () => q(tile('einbau', 'Löschen')), [null, '']), { act: true });
+const railed = f => async () => { if (!WandRail.isRail(state) || !await clear()) return null; if (WandFocus.on) WandFocus.stop(); if (!WandRoomPage.on || WandRoomPage.tab !== 'ein') WandRoomPage.enter('ein', null); WandRoomPage.chooseRail(); WandRoomPage.showPart('mass'); return shown(`#room-pane-ein ${fig(f)}`); };
+const onRail = { when: () => WandRail.isRail(state) }, carries = k => ({ ...onRail, value: () => { const v = WandRail.get(state)[k]; return v == null ? 'Offen' : `${v} kg`; } });
+row('einbau/groesse', 'Schiene ab Decke', 'galerieschiene höhe', ['h50'], null, railed('rail'), { ...onRail, value: () => (WandRail.isRail(state) ? `${len(WandRail.get(state).railYCm)}${WandRail.sure(state) ? '' : ', angenommen'}` : null) });
+row('einbau/groesse', 'Traglast Seil', 'tragkraft gewicht last kilo haken schiene', ['h51'], null, railed('cordMaxKg'), carries('cordMaxKg'));
+row('einbau/groesse', 'Traglast Schiene', 'tragkraft gewicht last kilo seil galerieschiene', ['h51'], null, railed('railMaxKgPerM'), carries('railMaxKgPerM'));
 row('einbau/groesse', 'Breite', 'fensterbreite', ['r25'], 'opening', () => build(thing(), 'mass', fig('width'), ['mass', fig('stairs:length')]), { value: room(any, z => len(z.width)) });
 row('einbau/groesse', 'Höhe', 'fensterhöhe', ['r25'], 'opening', () => build(thing(), 'mass', fig('height'), ['mass', fig('stairs:rise')]), { value: room(any, z => len(z.height)) });
 row('einbau/groesse', 'Tiefe', 'nische heizkörper', ['r14', 'r18'], 'opening', () => build(thing(deep), 'mass', fig('depth')), { when: () => built().some(deep), value: room(deep, z => len(niche(z) ? z.niche.depthCm : z.furniture.depthCm)) });
@@ -445,7 +450,7 @@ row('einbau/lage', 'Von links', 'abstand', ['r25'], 'opening', () => build(thing
 row('einbau/lage', 'Bis zum Boden', 'brüstung', ['r25'], 'opening', () => build(thing(lifted), 'mass', fig('bottom')), { when: () => built().some(lifted), value: room(lifted, z => len(sides(z).bottom)) });
 row('einbau/lage', 'Luft bis zum Bild', 'bildabstand', ['r12'], 'opening', () => build(thing(z => !niche(z)), 'mass', fig('clearance')), { when: () => built().some(z => !niche(z)), value: room(z => !niche(z), z => len(z.clearanceCm || 0)) });
 row('einbau/lage', 'Name', 'fläche beschriften', ['r22', 'r23'], 'opening', () => build(thing(area), 'name', fig('label')), { when: () => built().some(area), value: room(area, z => z.label) });
-row('einbau/form', 'Form', 'flügel füllung glas', ['r12', 'r13'], 'opening', () => build(thing(look), 'form', on('look:design')), { when: () => built().some(look), value: room(look, z => { const l = look(z); return (_RP_FORMS[z.kind][l.design] || [l.design])[0]; }) });
+row('einbau/form', 'Form', 'flügel füllung glas scharnier anschlag', ['r12', 'r13'], 'opening', () => build(thing(look), 'form', on('look:design')), { when: () => built().some(look), value: room(look, z => { const l = look(z); return (_RP_FORMS[z.kind][l.design] || [l.design])[0]; }) });
 row('einbau/form', 'Bilder darin', 'nische', ['r14'], 'opening', () => build(thing(niche), 'mass', '[data-dg-turn="pictures"]'), { when: () => built().some(niche), value: room(niche, z => (z.niche.pictures ? 'Ja' : 'Nein')) });
 row('einbau/farbe', 'Farbe', 'fensterfarbe türfarbe', ['r24'], 'opening', () => build(thing(toned), 'farbe', '.rp-tones [aria-pressed="true"]'), { when: () => built().some(toned), value: room(toned, z => colourWord(z.furniture ? z.furniture.model : 'window', zoneColourOf(z))) });
 row('einbau/leitung', 'Leitung', 'strom kabel rohr', ['r16', 'r17', 'r18', 'r19'], 'opening', () => build(thing(lane), 'lane', on('cables')), { when: () => built().some(lane), value: room(lane, z => LANES[z.cables || 'vertical']) });
@@ -606,7 +611,7 @@ go: () => furniture() && there(() => $('#furniture-kinds .fu-kind')) });
 row('plus/moebel:IKEA-Möbel', 'r43', 'masse übernehmen', { act: true,
 go: () => furniture(true) && there(() => $('#furniture-list [data-item-id] [data-action="add"]')) });
 row('plus/moebel:Bilderleiste', 'h52', 'leiste brett', { act: true,
-value: safe(() => many(WandLedge.list(state).length, 'Leiste', 'Leisten')),
+value: safe(() => many(WandLedge.list(state).length, 'Bilderleiste', 'Bilderleisten')),
 go: () => furniture() && there(() => $(`#furniture-kinds [data-kind-add="${WandLedge.MODEL}"]`)) });
 function build() {
 shut();
@@ -649,7 +654,7 @@ return !w ? 'Automatisch' : w === 'wall' ? 'Freie Wand' : w === 'stairs' ? 'Trep
 }),
 go: () => (both() || (!arranges() && WandTemplatesUI.places().length > 1) ? templates(arranges() ? false : null) && there(() => id('hs-where')) : dialog('tpl-where')) });
 const joined = () => !!WandRoom.row(state, state.activeWallId);
-row('plus/vorlagen:Über die Ecke', 'r34', 'zwei wände reihe', {
+row('plus/vorlagen:Über die Ecke', 'r34', 'zwei wände reihe bilderreihe über eck', {
 when: joined,
 go() {
 if (!joined()) return null;
@@ -751,7 +756,7 @@ add('wand/linien', 'Linie für alle Wände', 'raum ecke höhe durchgehend', 'neu
 add('wand/linien', 'Linie lösen', 'entfernen', 'b55 b53', { act: true, when: () => (state.guides || []).length > 0, go: () => ((state.guides || []).length ? ofWall('linien', loose) : null) });
 const handy = () => !!window.WandMenue && WandMenue.on();
 const part = id => async () => {
-if (handy()) return design() && WandBlatt.show('wand') ? show(WandMenue.sel('wand', { '#toggle-images': 'Bilder', '#toggle-drills': 'Bohrpunkte', '#toggle-smart-spacing': 'Hilfen beim Schieben', '#toggle-guides': 'Linien' }[id])) : null;
+if (handy()) return design() && WandBlatt.show('wand') ? show(WandMenue.sel('wand', { '#toggle-images': 'Bilder', '#toggle-drills': 'Löcher', '#toggle-smart-spacing': 'Hilfen beim Schieben', '#toggle-guides': 'Linien' }[id]) || (id === '#toggle-drills' ? WandMenue.sel('wand', 'Bohrpunkte') : '')) : null;
 if (!WandFull.wide() || !design()) return null;
 return WandOrt.page('ansicht') ? show(`#ort-ansicht [data-ort="see-${id.slice(8)}"]`) : null;
 };
@@ -1173,8 +1178,6 @@ row('haengen/womit:Befestigung', 'dübel', ['h3', 'h6'], { locked: free('hang'),
 go: () => tool('womit', pictures, `fast-${(fastener() || { kind: 'nail' }).kind}`) });
 row('haengen/womit:Mass des Hakens', 'mulde', ['h4'], { locked: free('hang'), when: pictures, value: () => { const f = fastener(); return f && f.kind === 'hook' ? len(f.hookCm) : null; },
 go: () => hang(() => show(WandGuide.askHook), () => first('#hm-hook')) });
-row('haengen/womit:Tragkraft der Schiene', 'seil', ['h51'], { when: () => false, value: () => { const v = WandRail.get(state).railMaxKgPerM; return v == null ? null : `${v} kg`; },
-go: () => null });                                          // its two fields (#rail-cord-max, #rail-max-per-m) are in a panel that Zuhause never shows
 row('haengen/hoehe:Höhe mit', 'werkzeug', ['h5', 'h6'], { locked: free('hang'), when: can, value: () => ({ level: 'Wasserwaage', laser: 'Laser' }[WandGuide.leveling()] || null),
 go: () => tool('hoehe', can, `by-${WandGuide.leveling() === 'laser' ? 'laser' : 'level'}`) });
 const line = () => can() && WandGuide.leveling() === 'laser' && !!WandGuide.reference();      // without a first cross there is nothing to set it at
@@ -1200,10 +1203,10 @@ go: () => (state.frames.length ? points(leavable, '#warn-page [data-warn-ok]', '
 row('haengen/schritte:Anzeichnen', 'kreuz masse', ['h11', 'h12', 'h13', 'h14', 'h15', 'h16', 'h19'], { locked: free('hang'), when: can, value: () => { const n = count('open'); return n && `${n} offen`; }, ...part(0, '[data-hang="marked"]') });
 row('haengen/schritte:Kontrollieren', 'prüfen stimmt nicht', ['h21', 'h22'], { locked: free('hang'), when: can, value: () => { const n = count('marked'); return n && `${n} angezeichnet`; }, ...part(1, '.hm-row') });
 row('haengen/schritte:Bohren', 'hängt poster', ['h23', 'h26', 'h25'], { locked: free('hang'), when: () => can() && count('checked') > 0, value: () => { const n = count('checked'); return n && `${n} bereit`; }, ...part(2, '[data-hang="hung"]') });
-row('haengen/schritte:Hier nicht bohren', 'strom gefahr', ['h17'], { locked: free('hang'), when: () => can() && !!danger(), go: () => (WandPlan.isFree() || danger() ? hang(() => pick(danger), () => first(`${root} .hm-warn`) || ahead()) : null) });
+row('haengen/schritte:Hier nicht bohren', 'strom gefahr', ['h17'], { locked: free('hang'), when: () => can() && !!danger(), value: () => { const n = count('putOff'); return n && `${n} festgelegt`; }, go: () => (WandPlan.isFree() || danger() ? hang(() => pick(danger), () => first(`${root} .hm-warn`) || ahead()) : null) });
 row('haengen/schritte:Hängt schon', 'fertig', ['h18'], { locked: free('hang'), when: () => can() && !!openItem(), value: () => { const n = count('hung'); return n && `${n} hängen`; },
 go: () => (WandPlan.isFree() || openItem() ? hang(() => { if (WandHangMode._waits || !first(`${root} [data-hang="already"]`)) pick(openItem); }, () => first(`${root} [data-hang="already"]`) || ahead()) : null) });
 const later = [`${root} .hm-body [data-hang$="later"]`, `${root} .is-notes button`, `${root} [data-hang="all"]`];
-row('haengen/schritte:Später', 'zurückgestellt', ['h27', 'h28'], { locked: free('hang'), when: can, value: () => { const n = count('putOff'); return n && `${n} zurückgestellt`; },
+row('haengen/schritte:Später', 'zurückgestellt', ['h27', 'h28'], { locked: free('hang'), when: can,
 go: () => hang(() => { if (WandHangMode._waits || !first(...later)) pick(openItem); }, () => first(...later) || ahead()) });
 })();

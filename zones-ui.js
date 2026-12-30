@@ -90,7 +90,7 @@ box.innerHTML = `<div class="iez-title"><span class="iez-swatch" style="backgrou
     ${z.furniture ? `<div class="iez-furniture" data-furniture-zone="${escHtml(z.id)}">${home ? '' : `<div class="zone-grid">${_furnitureOptions(z)}</div>`}${WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex)}</div>` : ''}
     ${WandLedge.is(z) ? `<div class="iez-hint">${_ledgeText(z)}</div>` : ''}
     ${home ? `<button type="button" class="btn btn-secondary hc-delete" data-zone-delete="${escHtml(z.id)}">${WandIcons.svg('trash', 17)} Löschen</button>` : ''}
-    <div class="iez-hint">${home ? 'Werte eingeben oder auf der Wand ziehen.' : 'Werte genau eingeben: links unter „Sperrzonen“. Esc = zurück zu Bildern.'}</div>`;
+    <div class="iez-hint">${home ? 'Zieh es auf der Wand oder tipp die Masse ein.' : 'Werte genau eingeben: links unter „Sperrzonen“. Esc = zurück zu Bildern.'}</div>`;
 }
 function _syncEditModeUI() {
 const zones = getEditMode() === 'zones';
@@ -121,7 +121,7 @@ const inch = WandFurniture.tvInch(z);
 return select('Bildschirm', 'inch', [...(inch ? [] : [['', 'Eigene Masse']]), ...WandFurniture.TV_INCHES.map(i => [i, `${i} Zoll`])], inch || '');
 }
 if (model === 'bilderleiste' && P.screws) {
-const mode = select('Lochabstände', 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">(${WandUnits.fieldUnit()})</span>`;
+const mode = select(_wzSay(P.screws > 1 ? 'Lage der Löcher' : 'Lage des Lochs', 'Lochabstände'), 'screwMode', [['', P.screws > 1 ? 'Gleichmässig' : 'In der Mitte'], ['own', 'Einzeln']], P.screwAt ? 'own' : ''), unit = `<span class="zone-unit">(${WandUnits.fieldUnit()})</span>`;
 if (!P.screwAt && P.screws > 1) return numbers + mode;
 const [min, max] = WandFurniture.limits('screws'), num = (f, lbl, cm) => `<label><span>${lbl} ${unit}</span><input ${_zoneLength(cm)} data-f="${f}"></label>`;
 return `<label><span>Schrauben</span><input type="number" data-f="param:screws" min="${min}" max="${max}" step="1" value="${P.screws}"></label>${mode}${num('param:screwDownCm', 'Loch von oben', P.screwDownCm)}`
@@ -137,19 +137,24 @@ const select = (label, field, options, value) => `<label>${label} <select data-f
 `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 return select('Modell', 'look:design', o.designs, look.design)
 + select('Flügel', 'look:sashes', Array.from({ length: max - min + 1 }, (_, i) => [min + i, min + i]), look.sashes)
-+ (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', 'Milchglas']], look.glass) : '')
-+ (door && look.sashes === 1 ? select('Anschlag', 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
++ (WandFurniture.hasGlass(z.kind, look.design) ? select('Glas', 'look:glass', [['klar', 'Klar'], ['matt', _wzSay('Matt', 'Milchglas')]], look.glass) : '')
++ (door && look.sashes === 1 ? select(_wzSay('Scharnier', 'Anschlag'), 'look:hinge', [['left', 'Links'], ['right', 'Rechts']], look.hinge) : '');
 }
 function _ledgeSlope(z) {
 const out = WandLedge.is(z) ? WandShape.over(z, WandMounting.asMeasured(state).wall) : { cm: 0 };
 if (out.cm && WandExport.hangs(z, state)) return `<div class="nail-box" role="status"><p>${escHtml(WandChecks.hungSlopeText(z, out))}</p></div>`;
-return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die Leiste nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
+return !out.cm ? '' : `<div class="nail-box is-open hc-stairs-low hc-slope-out iez-slope" role="alert"><h2>Ragt über die Schräge</h2><p>${WandShape.overText(z, out)} So kann die ${_wzSay('Bilderleiste', 'Leiste')} nicht hängen.</p><button type="button" class="btn btn-primary" data-slope-under>Unter die Schräge schieben</button></div>`;
+}
+function _ledgeStand(n, go) {
+if (go === n) return n === 1 ? 'Ein Bild steht darauf und kommt beim Verschieben mit.' : `${n} Bilder stehen darauf und kommen beim Verschieben mit.`;
+if (n === 1) return 'Ein Bild steht darauf. Es ist gesperrt und bleibt beim Verschieben, wo es ist.';
+return go ? `${n} Bilder stehen darauf. Gesperrte bleiben beim Verschieben, wo sie sind.` : `${n} Bilder stehen darauf. Sie sind gesperrt und bleiben beim Verschieben, wo sie sind.`;
 }
 function _ledgeText(z) {
 const on = WandLedge.standing(z, state.frames), n = on.length, go = on.filter(f => !f.locked).length;
 const stand = `${n === 1 ? 'Ein Bild steht' : n + ' Bilder stehen'} darauf`, come = m => `${m === 1 ? 'kommt' : 'kommen'} beim Verschieben mit`;
 const up = WandExport.hangs(z, state), went = WandExport.hungElsewhere(z, state) ? ` ${WandExport.ELSEWHERE}.` : '';
-return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'}${went} ${up ? 'Hängt schon, kein Loch nötig.' : WandShape.noHoles(z) ? (window.WandHome && WandHome.on() && _ledgeSlope(z) ? '' : escHtml(WandShape.noHoles(z))) : WandLedge.screws(z).length ? 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.' : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.' : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
+return `${WandExport.noDrill(z, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b> ` : ''}${n ? (_WZ_HOME ? _ledgeStand(n, go) : go === n ? `${stand} und ${come(n)}.` : go ? `${stand}, ${go === 1 ? 'eines' : go} davon ${come(go)}. Gesperrte Bilder bleiben, wo sie sind.` : `${stand}. ${n === 1 ? 'Es ist' : 'Sie sind'} gesperrt und ${n === 1 ? 'bleibt' : 'bleiben'} beim Verschieben an der Wand.`) : 'Zieh ein Bild an die Oberkante, dann steht es darauf.'}${went} ${up ? 'Hängt schon, kein Loch nötig.' : WandShape.noHoles(z) ? (window.WandHome && WandHome.on() && _ledgeSlope(z) ? '' : escHtml(WandShape.noHoles(z))) : WandLedge.screws(z).length ? _wzSay('Die App prüft die Löcher mit.', 'Die Schraublöcher werden mitgeprüft und stehen im Montageplan.') : z.furniture.params.screws && z.furniture.params.screwDownCm != null && (z.furniture.params.screwAt ? !z.furniture.params.screwAt.includes(null) : z.furniture.params.screws === 1 || z.furniture.params.screwEndCm != null) ? _wzSay('Die Löcher passen nicht auf die Bilderleiste und sind nicht geprüft. Miss nach.', 'Die Löcher passen so nicht auf die Leiste und werden nicht geprüft.') : 'Trag alle Masse der Schrauben ein, dann prüft die App auch diese Löcher.'}`;
 }
 function setZoneBoards(z, n) {
 const b = WandFurniture.boardsOf(z.furniture.params, z.height), bottom = z.y + z.height;
@@ -491,7 +496,7 @@ renderZoneInspector();
 return true;
 }
 let _zoneSaid = null;      // the built-in thing the message on screen is about: it glows as long as the message stands, and so does "Raum"
-const _ZONE_ROOM_SAYS = { window: 'Das Fenster gehört zum Raum.', door: 'Die Tür gehört zum Raum.', outlet: 'Die Steckdose gehört zum Raum.', switch: 'Der Lichtschalter gehört zum Raum.', niche: 'Die Nische gehört zum Raum.',
+const _ZONE_ROOM_SAYS = { window: 'Das Fenster gehört zum Raum.', door: 'Die Tür gehört zum Raum.', outlet: 'Die Steckdose gehört zum Raum.', switch: _wzSay('Der Schalter gehört zum Raum.', 'Der Lichtschalter gehört zum Raum.'), niche: 'Die Nische gehört zum Raum.',
 lavabo: 'Das Lavabo gehört zum Raum.', heizkoerper: 'Der Heizkörper gehört zum Raum.', cheminee: 'Das Cheminée gehört zum Raum.', 'no-drill': 'Die Fläche „Nicht bohren“ gehört zum Raum.', custom: 'Die Fläche „Frei halten“ gehört zum Raum.' };
 function _builtInTap(z, keys = false) {
 if (getEditMode() === 'zones') setEditMode('frames');
@@ -619,7 +624,7 @@ return;
 if (del) {
 e.preventDefault(); e.stopImmediatePropagation();   // never deletes frames in this mode
 if (fresh) return;
-if (z && window.WandHome && WandHome.on()) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); }      // H5: back with one tap
+if (z && window.WandHome && WandHome.on()) { deleteZone(z.id); WandImagePool.showUndoToast(_wzSay(`„${z.label}“ gelöscht.`, `„${z.label}“ ist weg.`), () => undo(), 7000); }      // H5: back with one tap
 else if (z) WandDialogs.confirm(`„${z.label}“ löschen?`, { ok: 'Löschen', danger: true }, () => deleteZone(z.id));
 }
 }
@@ -661,7 +666,7 @@ const held = getEditMode() === 'zones' && zones.find(z => z.id === state.ui.sele
 if (_isFixed(held)) selectZone(held.id);                                  // put in or made part of the room in this list, or by a step back: the wall lets go of it, its row stays marked
 const selId = state.ui && state.ui.selectedZoneId;
 if (!zones.length) {
-list.innerHTML = '<li class="zone-empty">Keine Sperrzonen. Möbel, Fenster oder Steckdosen hier eintragen, damit Bilder und Bohrlöcher Abstand halten.</li>';
+list.innerHTML = `<li class="zone-empty">${_wzSay('Noch nichts da. Trag Möbel, Fenster oder Steckdosen ein, dann prüft die App den Abstand.', 'Keine Sperrzonen. Möbel, Fenster oder Steckdosen hier eintragen, damit Bilder und Bohrlöcher Abstand halten.')}</li>`;
 return;
 }
 if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
@@ -672,10 +677,10 @@ const k = WandZones.kindOf(z);
 const n = hits[z.id] || 0;
 const what = k.reach ? 'Konflikt' : k.blocks === 'drill' ? 'Bohrpunkt' : 'Rahmen';
 const soft = z.kind === 'furniture' && WandChecks.onlyWarns();             // Zuhause: it is only said
-const hit = n ? `<div class="zone-status zone-status-${soft ? 'warn' : 'fail'}">${WandIcons.svg(soft ? 'warning' : 'close', soft ? 13 : 12)} ${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}</div>` : '';
-const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}</div>` : '';
-const inside = hits.body[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${hits.body[z.id]} ${hits.body[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} in der Zone</div>` : '';
-const off = hits.off[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${hits.off[z.id]} ${hits.off[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ausserhalb, das Bild in der Zone</div>` : '';
+const hit = n ? `<div class="zone-status zone-status-${soft ? 'warn' : 'fail'}">${WandIcons.svg(soft ? 'warning' : 'close', soft ? 13 : 12)} ${_wzSay(k.blocks === 'drill' ? (n > 1 ? `${n} Löcher liegen hier` : '1 Loch liegt hier') : `${n > 1 ? `${n} Bilder liegen` : '1 Bild liegt'} ${k.blocks === 'edge' ? 'über dem Rand' : 'hier'}`, `${n} ${what}${n > 1 ? (k.blocks === 'drill' ? 'e' : '') : ''} ${k.blocks === 'edge' ? 'über dem Rand' : 'in der Zone'}`)}</div>` : '';
+const near = hits.cables[z.id] ? `<div class="zone-status zone-status-warn">${WandIcons.svg('warning', 13)} ${_wzSay(`${hits.cables[z.id] > 1 ? `${hits.cables[z.id]} Löcher liegen` : '1 Loch liegt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}`, `${hits.cables[z.id]} ${hits.cables[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ${WandZones.isFlue(z) ? 'vor dem Kaminzug' : 'bei der Leitung'}`)}</div>` : '';
+const inside = hits.body[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${_wzSay(hits.body[z.id] > 1 ? `${hits.body[z.id]} Löcher liegen hier` : '1 Loch liegt hier', `${hits.body[z.id]} ${hits.body[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} in der Zone`)}</div>` : '';
+const off = hits.off[z.id] ? `<div class="zone-status zone-status-fail">${WandIcons.svg('close', 12)} ${_wzSay(hits.off[z.id] > 1 ? `${hits.off[z.id]} Löcher liegen daneben, das Bild hier` : '1 Loch liegt daneben, das Bild hier', `${hits.off[z.id]} ${hits.off[z.id] > 1 ? 'Bohrpunkte' : 'Bohrpunkt'} ausserhalb, das Bild in der Zone`)}</div>` : '';
 const status = inside + off + hit + near || `<div class="zone-status zone-status-ok">${WandIcons.svg('check', 13)} frei</div>`;
 return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="${escHtml(z.id)}">
       <div class="zone-head">
@@ -701,7 +706,7 @@ return `<li class="zone-item${z.id === selId ? ' selected' : ''}" data-zone-id="
         ${_furnitureOptions(z)}
       </div>${z.furniture ? WandFurnitureUI.colourButtons(z.furniture.model, z.furniture.colorHex) : ''}${z.furniture && z.furniture.catalog && z.furniture.catalog.url
 ? `<div class="zone-hint">${escHtml(z.furniture.catalog.name || z.furniture.catalog.series)} · <a href="${escHtml(z.furniture.catalog.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a></div>` : ''}` : ''}
-      <div class="zone-hint">${k.reach ? 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.' : k.blocks === 'drill' ? 'Bohrpunkte müssen ausserhalb bleiben.' : WandLedge.is(z) ? _ledgeText(z) : 'Rahmen müssen ausserhalb bleiben.'}</div>
+      <div class="zone-hint">${k.reach ? _wzSay('Hier kommt kein Bild und kein Loch hin.', 'Kein Bild davor, Bohrpunkte müssen ausserhalb bleiben.') : k.blocks === 'drill' ? _wzSay('Hier kommt kein Loch hin.', 'Bohrpunkte müssen ausserhalb bleiben.') : WandLedge.is(z) ? _ledgeText(z) : _wzSay(z.kind !== 'furniture' ? 'Hier kommt kein Bild hin.' : ((WandFurniture.MODELS[(z.furniture || {}).model] || {}).free ? 'Dahinter haben auch Bilder Platz.' : 'Liegt ein Bild davor, meldet es die App.'), 'Rahmen müssen ausserhalb bleiben.')}</div>
       ${status}
     </li>`;
 }).join('');
@@ -732,8 +737,8 @@ const high = _tooHigh(state.frames.filter(f => {
 const m = on[f.id], z = m && WandLedge.under(f, state), w = was.get(f.id);
 return (z && z.id === m.ledge && (z.x !== m.zx || z.y !== m.zy || z.width !== m.zw)) || (w && Math.hypot(f.x - w.x, f.y - w.y) > 0.05 && window.WandShape && !WandShape.over({ ...f, x: w.x, y: w.y }, real).cm);
 })), off = _aboutRoom() || _pictureStay ? [] : rode.filter(([f, id]) => { const z = WandLedge.under(f, state); return !z || z.id !== id; }).map(([f]) => f);
-const said = [!off.length ? '' : `${_named(off.map(f => f.id))} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der Leiste.${high || !_tooHigh(off) ? '' : ` ${_tooHigh(off)}`}`, high, more()].filter(Boolean).join(' ');
-if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${left.length === 1 ? 'ist' : 'sind'} gesperrt und ${left.length === 1 ? 'bleibt' : 'bleiben'} an der Wand.${said && ` ${said}`}`);
+const said = [!off.length ? '' : `${_named(off.map(f => f.id))} ${off.length === 1 ? 'steht' : 'stehen'} nicht mehr auf der ${_wzSay('Bilderleiste', 'Leiste')}.${high || !_tooHigh(off) ? '' : ` ${_tooHigh(off)}`}`, high, more()].filter(Boolean).join(' ');
+if (left.length) sayAfter(`${_named(left.map(f => f.id))} ${_wzSay(left.length === 1 ? 'ist gesperrt und bleibt, wo es ist.' : 'sind gesperrt und bleiben, wo sie sind.', left.length === 1 ? 'ist gesperrt und bleibt an der Wand.' : 'sind gesperrt und bleiben an der Wand.')}${said && ` ${said}`}`);
 else if (said) _sayWith(said);
 }
 function _tooHigh(frames) {
@@ -760,7 +765,7 @@ return z;
 function placeFramesOnLedge(frames) {
 const back = _noteFrames(), { placed, full } = WandLedge.place(frames);
 if (!placed.length) {
-showRuleToast(full.length ? 'Auf der Leiste ist kein Platz mehr.' : 'Das Bild ist gesperrt.');
+showRuleToast(full.length ? _wzSay('Dort hat es keinen Platz.', 'Auf der Leiste ist kein Platz mehr.') : _wzSay('Entsperr zuerst, was gesperrt ist.', 'Das Bild ist gesperrt.'));
 return placed;
 }
 const ids = placed.map(f => f.id), asked = _askedNow(ids);
@@ -768,13 +773,13 @@ applyAndCommit(ids, undefined, undefined, ids);          // these are meant, whi
 if (placed.some(f => !WandLedge.under(f))) {
 const { said } = applyAndCommit;
 back();                                                // all of them: a rule may have brought others along
-sayHeld(_heldText(ids, asked) || said || { text: 'Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.' });
+sayHeld(_heldText(ids, asked) || said || { text: _wzSay('Eine Regel hält ein Bild an seiner Stelle. Lös sie zuerst.', 'Eine Regel hält das Bild an seiner Stelle. Löse sie zuerst.') });
 return [];
 }
 saveToHistory(); refreshUI();
 const high = _tooHigh(placed);
 if (high) _sayWith(high);
-if (full.length) showRuleToast(`${high && `${high} `}${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} auf der Leiste keinen Platz mehr.`);
+if (full.length) showRuleToast(`${high && `${high} `}${full.length === 1 ? 'Ein Bild hat' : full.length + ' Bilder haben'} ${_wzSay('auf der Bilderleiste keinen Platz', 'auf der Leiste keinen Platz mehr')}.`);
 return placed;
 }
 function deleteZone(id) {
@@ -980,7 +985,7 @@ document.addEventListener('click', e => {              // the card of Zuhause; u
 const b = e.target.closest('[data-zone-delete]'), z = b && WandZones.list(state).find(x => x.id === b.dataset.zoneDelete);
 if (!z) return;
 deleteZone(z.id);
-WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000);
+WandImagePool.showUndoToast(_wzSay(`„${z.label}“ gelöscht.`, `„${z.label}“ ist weg.`), () => undo(), 7000);
 });
 list.addEventListener('click', e => {
 const li = e.target.closest('.zone-item');

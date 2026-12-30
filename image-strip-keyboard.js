@@ -85,11 +85,11 @@ const result = WandImagePool.setRatingForAssets(targetIds, r);
 if (result.changed > 0) {
 if (r === 0) {
 WandImagePool._toast(targetIds.length > 1
-? `Bewertung auf ${targetIds.length} Bildern entfernt.`
-: 'Bewertung entfernt.');
+? WandWords.or(`${targetIds.length} Bilder haben keine Sterne mehr.`, `Bewertung auf ${targetIds.length} Bildern entfernt.`)
+: WandWords.or('Sterne gelöscht.', 'Bewertung entfernt.'));
 } else {
 WandImagePool._toast(targetIds.length > 1
-? `${r} ${r === 1 ? 'Stern' : 'Sterne'} auf ${targetIds.length} Bilder angewendet.`
+? WandWords.or(`${targetIds.length} Bilder haben ${r} ${r === 1 ? 'Stern' : 'Sterne'}.`, `${r} ${r === 1 ? 'Stern' : 'Sterne'} auf ${targetIds.length} Bilder angewendet.`)
 : `${r} ${r === 1 ? 'Stern' : 'Sterne'} vergeben.`);
 }
 }

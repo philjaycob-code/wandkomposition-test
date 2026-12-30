@@ -83,7 +83,7 @@ if (!WandShape.slope(wall)) return null;
 const { cm, measured } = WandShape.over(box, wall), up = w => holes.some(h => _wsAbove(w, h.x, h.y));
 return cm ? { cm, ...(measured ? { measured } : {}) } : up(wall) ? { hole: true, ..._wsWide(wall, w => !up(w)) } : null;
 };
-WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand.${WandShape.widthWhy(m)} Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.`
+WandShape.misfitText = (m, who, ledge = false) => (m.hole ? `Ein Loch für ${who} liegt über der Schräge. Dort ist keine Wand.${WandShape.widthWhy(m)} Verschieb ${ledge ? _wzSay('die Bilderleiste', 'die Leiste') : 'das Bild'}.`
 : `${who} ragt ${WandUnits.screenLength(Math.ceil(m.cm - 1e-6))} über die Schräge hinaus.${WandShape.widthWhy(m)} Schieb ${ledge ? 'sie' : 'es'} unter die Schräge.`);
 WandShape.onWall = (x, y, wall) => x > 0.05 && x < wall.width - 0.05 && y > 0.05 && y < wall.height - 0.05;
 WandShape.insteadOfHoles = function (item, holes) {
@@ -91,7 +91,7 @@ if (WandExport.hangs(item, state)) return '';
 const ledge = !!window.WandLedge && WandLedge.is(item), up = ledge ? 0 : WandMounting.hookCm(state), who = () => (ledge ? `„${item.label}“` : WandChecks.called(item)), W = WandMounting.asMeasured(state).wall;
 const at = holes.map(h => ({ x: h.x, y: h.y - up })), m = WandShape.misfit(item, W, at);
 return m ? WandShape.misfitText(m, who(), ledge)
-: at.some((h, i) => !WandShape.onWall(h.x, h.y, W) || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand${W.width < state.wall.width && at.some(h => !WandShape.onWall(h.x, h.y, W) && WandShape.onWall(h.x, h.y, state.wall)) ? `, sie ist nur ${WandUnits.formatLength(W.width)} breit` : ''}. Verschieb ${ledge ? 'die Leiste' : 'das Bild'}.` : '';
+: at.some((h, i) => !WandShape.onWall(h.x, h.y, W) || holes[i].y > W.height + 0.005) ? `Ein Loch für ${who()} liegt ausserhalb der Wand${W.width < state.wall.width && at.some(h => !WandShape.onWall(h.x, h.y, W) && WandShape.onWall(h.x, h.y, state.wall)) ? `, sie ist nur ${WandUnits.formatLength(W.width)} breit` : ''}. Verschieb ${ledge ? _wzSay('die Bilderleiste', 'die Leiste') : 'das Bild'}.` : '';
 };
 WandShape.noHoles = function (item) {
 const holes = window.WandLedge && WandLedge.is(item) ? WandLedge.screws(item) : getFrameDrillMounts(item).map(m => ({ x: item.x + m.x, y: item.y + m.y }));
@@ -305,10 +305,10 @@ sayHeld({ rules, text: instead ? `${instead} ${n === 1 ? 'Eine Regel verlangt' :
 }
 WandShape.tuck = function (f) {
 const who = WandChecks.called(f), x = f.x, y = f.y, W = _wsBoth(), tol = 0.05, above = q => WandShape.over(q, WandMounting.asMeasured(state).wall).cm;
-if (f.locked) { showRuleToast(`${who} ist gesperrt. Entsperre das Bild zuerst.`); return; }
+if (f.locked) { showRuleToast(`${who} ist gesperrt. Entsperr es zuerst.`); return; }
 if (WandExport.hangs(f, state)) { showRuleToast(`${who} hängt schon. Das Bild bleibt, wo es ist.`); return; }
 const ledge = _standsOn(f), stairs = !!f.staircaseLineLocked && isStaircaseWall();
-if (ledge && above(ledge) && !WandExport.hangs(ledge, state)) { showRuleToast(`„${ledge.label}“ ragt selbst über die Schräge. Schieb zuerst die Leiste darunter, das Bild kommt mit.`); return; }
+if (ledge && above(ledge) && !WandExport.hangs(ledge, state)) { showRuleToast(`„${ledge.label}“ ragt selbst über die Schräge. Schieb zuerst die Bilderleiste, das Bild kommt mit.`); return; }
 const zones = WandZones.list(state).filter(z => z !== ledge && WandZones.kindOf(z).blocks === 'frame').map(WandZones.expanded), rest = state.frames.filter(q => q !== f);
 const free = (p, all) => all.every(r => _overlapDepth({ ...f, ...p }, r) <= Math.max(0, _overlapDepth(f, r)) + tol), clear = p => free(p, zones) && (!ledge || free(p, [WandZones.expanded(ledge)]));
 const look = () => {
@@ -328,7 +328,7 @@ to = ways.find(p => free(p, rest) && over(p)) || ways.find(p => free(p, rest)) |
 return to;
 };
 let to = _wsOnBoth(look);
-if (!to) { showRuleToast(`${who} hat ${stairs ? 'an der Sicherheitslinie ' : ''}unter der Schräge keinen ${WandShape.nearest(f, 0, { wall: W }) ? 'freien ' : ''}Platz.`); return; }
+if (!to) { showRuleToast(stairs ? `${who} hat mit dem Abstand zur Treppe unter der Schräge keinen Platz.` : WandShape.nearest(f, 0, { wall: W }) ? `${who} hat unter der Schräge keinen freien Platz.` : `${who} hat unter der Schräge keinen Platz.`); return; }
 const block = _wsBlock(f);
 if (block.met.some(c => WandRules.referencesAny(c, [f.id]))) {
 if (!stairs) to = _wsTogether(f, block, ledge);                      // where only its height is held, sideways (SA-2, SB-2)
@@ -345,8 +345,8 @@ Object.assign(f, to);
 applyAndCommit([f.id]); saveToHistory(); refreshUI();
 const there = !above(f), dx = f.x - x, aside = `weiter ${dx < 0 ? 'links' : 'rechts'}`, said = [], stands = !!ledge && WandLedge.under(f, state) === ledge, off = mates.filter(q => WandLedge.under(q, state) !== ledge).map(q => q.id);
 if (stands) { if (there && Math.abs(dx) > tol) said.push(`${who} steht jetzt ${aside} auf „${ledge.label}“.`); }
-else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`Auf „${ledge.label}“ hat ${who} unter der Schräge keinen freien Platz. ${off.length ? `${_named([f.id, ...off])} stehen` : 'Das Bild steht'} nicht mehr darauf.`);
-else if (there && Math.abs(dx) > tol) said.push(`${who} hängt jetzt ${aside}, dort ist unter der Schräge Platz.`);
+else if (ledge && Math.hypot(dx, f.y - y) > tol) said.push(`${off.length ? `${_named([f.id, ...off])} stehen` : `${who} steht`} nicht mehr auf „${ledge.label}“: Unter der Schräge ist dort kein Platz.`);
+else if (there && Math.abs(dx) > tol) said.push(`${who} ist jetzt ${aside}: Dort ist unter der Schräge Platz.`);
 const nail = there && !ledge ? WandShape.noHoles(f) : '';
 if (nail) said.push(nail);                                              // no room for the nail: said at once, not only in "Hängen"
 if (!there && !applyAndCommit.said) said.push(_inTheWay(f, stands ? 'h' : ''));      // on a ledge it went sideways: what it stands on is not in its way

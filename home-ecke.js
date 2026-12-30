@@ -43,7 +43,7 @@ l.fromFloorCm = n2(cm); step(); return true;
 };
 E.linesHtml = () => all().filter(l => l.id !== 'eye').map(l => {
 const id = escHtml(l.id), sign = (d, word) => `<button type="button" class="ec-pm" data-line="all-${d < 0 ? 'less' : 'more'}" data-line-id="${id}" aria-label="Linie für alle Wände: ${word}">${WandIcons.svg(d < 0 ? 'minus' : 'plus', 18)}</button>`;
-return `<div class="ec-line-row"><span class="ec-word">Alle Wände</span><span class="ec-fig">${sign(-1, 'tiefer')}<label><input id="ec-line-${id}" data-ec-line="${id}" ${WandUnits.figureAttrs(l.fromFloorCm)} aria-label="Linie für alle Wände, ab Boden">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</label>${sign(1, 'höher')}</span><button type="button" class="ec-gone" data-line="all-drop" data-line-id="${id}" aria-label="Linie für alle Wände entfernen">${WandIcons.svg('trash', 20)}</button></div>`;
+return `<div class="ec-line-row"><span class="ec-word">Alle Wände</span><span class="ec-fig">${sign(-1, 'tiefer')}<label><input id="ec-line-${id}" data-ec-line="${id}" ${WandUnits.figureAttrs(l.fromFloorCm)} aria-label="Linie für alle Wände, ab Boden">${WandUnits.compact() && WandUnits.isImperial() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</label>${sign(1, 'höher')}</span><button type="button" class="ec-gone" data-line="all-drop" data-line-id="${id}" aria-label="Linie für alle Wände löschen">${WandIcons.svg('trash', 20)}</button></div>`;
 }).join('');
 document.addEventListener('change', e => {
 const id = e.target.dataset && e.target.dataset.ecLine;

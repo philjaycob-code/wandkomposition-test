@@ -150,7 +150,7 @@ else { WandInsight.stop(); WandInsight._set(WandInsight.STORE, null); }
 WandInsight.renderSwitch();
 };
 const _IN_ASK = `<h2>Hilfst du uns, besser zu werden?</h2>
-    <p>Wir würden gern zählen, welche Knöpfe du brauchst und wo etwas klemmt. Deine Bilder, Namen und Masse gehören nicht dazu. Alles bleibt auf deinem Gerät, bis du uns selbst einen Bericht schickst.</p>
+    <p>Dann zählen wir, welche Knöpfe du brauchst und wo etwas klemmt. Nie Bilder, Namen oder Masse. Alles bleibt auf deinem Gerät, bis du uns selbst einen Bericht schickst.</p>
     <div><button type="button" class="btn btn-secondary" data-insight-yes="1">Ja, gern</button><button type="button" class="btn btn-secondary" data-insight-yes="0">Nein</button></div>`;
 WandInsight.card = () => WandInsight._open ? `<section id="insight-ask" aria-label="Nutzung messen">${_IN_ASK}</section>` : '';
 WandInsight.calm = function () {
@@ -176,8 +176,8 @@ WandInsight.renderSwitch = function () {
 const box = document.getElementById('insight-switch');
 if (!box) return;
 const n = WandInsight.allowed() ? WandInsight.visits().length : 0;
-box.innerHTML = `<label class="toggle-label"><input type="checkbox" id="toggle-insight"${WandInsight.allowed() ? ' checked' : ''}> Nutzung messen</label>
-    <p class="text-muted">Gezählt werden Knöpfe und Stellen, an denen etwas klemmt. Nie Bilder, Namen oder Masse. Nichts wird gesendet; nach 30 Tagen wird es gelöscht. Ausschalten löscht alles sofort.</p>
+box.innerHTML = `<label class="toggle-label"><input type="checkbox" id="toggle-insight"${WandInsight.allowed() ? ' checked' : ''}>${WandWords.or(' Mitzählen', ' Nutzung messen')}</label>
+    <p class="text-muted">Gezählt werden Knöpfe und Stellen, an denen etwas klemmt. Nie Bilder, Namen oder Masse. Nichts wird gesendet. Nach 30 Tagen wird es gelöscht. Ausschalten löscht alles sofort.</p>
     ${WandInsight.allowed() ? `<div class="insight-acts"><button type="button" class="btn btn-small btn-secondary" id="btn-insight-view">Ansehen</button><button type="button" class="btn btn-small btn-secondary" id="btn-insight-save">Bericht speichern</button></div>` : ''}`;
 };
 WandInsight.view = function () {

@@ -36,13 +36,13 @@ if (document.getElementById('home-level')) return;
 if (typeof DeviceMotionEvent.requestPermission === 'function') {
 let r = 'denied';
 try { r = await DeviceMotionEvent.requestPermission(); } catch { /* refused or not from a tap */ }
-if (r !== 'granted') { WandImagePool._toast('Ohne Zugriff auf den Lagesensor geht die Wasserwaage nicht. Du kannst ihn in den Einstellungen des Browsers erlauben.'); return; }
+if (r !== 'granted') { WandImagePool._toast('Die Wasserwaage braucht den Bewegungssensor. Erlaub ihn im Browser.'); return; }
 }
 const ov = document.createElement('div');
 ov.id = 'home-level'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'level-title');
 ov.innerHTML = `<div class="level-box">
     <h2 id="level-title">Wasserwaage</h2>
-    <p class="level-hint">Halte das Handy an die Oberkante des Rahmens.</p>
+    <p class="level-hint">Halt das Handy oder Tablet an die Oberkante.</p>
     <div class="level-tube" aria-hidden="true"><span class="level-mark"></span><span class="level-bubble"></span></div>
     <p class="level-deg" aria-live="polite">…</p>
     <p class="level-say"></p>
@@ -58,7 +58,7 @@ WandLevel._wait = setTimeout(() => {
 if (WandLevel._got || !document.getElementById('home-level')) return;
 WandLevel._none = true;
 WandLevel.close();
-WandImagePool._toast('Dieses Gerät hat keinen Lagesensor. Die Wasserwaage geht hier nicht.');
+WandImagePool._toast('Der Bewegungssensor meldet nichts. Die Wasserwaage geht so nicht.');
 if (WandHangMode.on()) WandHangMode.render('.is-main');       // without the button
 }, WandLevel.WAIT_MS);
 };

@@ -53,7 +53,7 @@ treppe: [
 gone,
 ],
 schiene: [
-['Höhe', 'hoehe', 'einbau/groesse', { at: /^einbau mass/ }],
+['Höhe', 'hoehe', 'einbau/groesse', { at: /^einbau mass/, word: () => 'Angaben' }],
 ['Höher', 'align-top', () => WandRoomPage.railBy(-1), { when: () => WandRail.get(state).railYCm > 0 }],
 ['Tiefer', 'align-bottom', () => WandRoomPage.railBy(1)],
 ['Seile', 'print', 'haengen/drucken:Seile und Haken', { when: can('haengen/drucken:Seile und Haken'), lock: () => WandPlan.isFree() }],
@@ -74,7 +74,7 @@ messen: [
 [...more.slice(0, 3), { at: /^messen (zeilen|decke|einheit)/ }],
 ],
 haengen: [
-['Zu klären', 'warning', hangs('Zu klären')[2], { at: /^own haengen (Zu klären|Vor dem Bohren klären|Plan abschliessen)/, when: hangs('Zu klären')[3].when, dot: hangs('Zu klären')[3].dot }],
+['Zu klären', 'warning', hangs('Zu klären')[2], { at: /^own haengen (Zu klären|Zuerst klären|Plan abschliessen)/, when: hangs('Zu klären')[3].when, dot: hangs('Zu klären')[3].dot }],
 ['Womit', 'womit', hangs('Womit')[2], { at: /^own haengen Womit/, when: hangs('Womit')[3].when, lock: locked(hangs('Womit')) }],
 ['Drucken', 'print', 'haengen/drucken', { at: /^own haengen Drucken/, when: hangs('Drucken')[3].when, lock: locked(hangs('Drucken')) }],
 ['Loslegen', 'los', hangs('Loslegen')[2], { voll: true, lock: locked(hangs('Loslegen')) }],
@@ -115,12 +115,12 @@ return B.rooted() === 'haengen' || (B.own() && B.own().thing === 'haengen') ? 'h
 const second = thing => (thing === 'mehrere' && !isStaircaseWall() ? [sizes, ...M.ROW.mehrere.slice(1)] : M.ROW[thing] || null);
 const all = thing => [...(second(thing) || []), ...M.PLACES[thing]];
 const go = (key, word, sign, o) => [key, word, sign, null, o];
-const shows = (word, sign, id) => [null, word, sign, () => WandHome.see(id), { on: () => WandHome.sees(id) }];
+const shows = (word, sign, id, was) => [null, word, sign, () => WandHome.see(id), { on: () => WandHome.sees(id), was }];
 const lazy = k => ({ node: () => WandBild[k].node(), draw: () => WandBild[k].draw(), gone: () => WandBild[k].gone && WandBild[k].gone(), sel: w => (WandBild[k].sel ? WandBild[k].sel(w) : '') });
 M.REST = {
 wand: [
 ['Linien', 'align-middle', { node: () => WandOrt.lend('linien'), draw: () => WandOrt.lend('linien') }],
-['Ansicht', 'ansicht', [shows('Bilder', 'motif', 'images'), shows('Bohrpunkte', 'drill-card', 'drills'), shows('Hilfen beim Schieben', 'lage', 'smart-spacing'), shows('Linien', 'linie', 'guides')]],
+['Ansicht', 'ansicht', [shows('Bilder', 'motif', 'images'), shows('Löcher', 'drill-card', 'drills', 'Bohrpunkte'), shows('Hilfen beim Schieben', 'lage', 'smart-spacing'), shows('Linien', 'linie', 'guides')]],
 ['Wand', 'template', [
 [null, 'Auswählen', 'mehrere', () => { B.close(); WandHome.act('select'); }, { when: () => state.frames.length > 0 }],
 [null, 'Ganze Wand zeigen', 'fit', () => { B.close(); WandFull.look('ganz'); }, { was: 'Ganz' }],
@@ -135,7 +135,7 @@ bild: [
 [null, 'Aufhänger für andere', 'haken', () => WandBack.others(WandCard.frame(), false), { when: () => state.frames.length > 1 && WandBack.has(WandCard.frame()) }],
 [null, 'Tiefe für andere', 'leinwand', () => WandBack.others(WandCard.frame(), true), { when: () => { const f = WandCard.frame(); return !!f && state.frames.length > 1 && WandKind.of(f) !== 'poster'; } }],
 [null, 'Rückseite des nächsten', 'next', () => WandBack.go(WandBack.next(WandCard.frame()).id), { when: () => { const f = WandCard.frame(); return !!f && !!WandBack.next(f); } }],
-[null, 'Bohrdaten kopieren', 'copy', () => copyDrillDataForSelection(), { lock: () => WandPlan.isFree() }],
+[null, 'Masse kopieren', 'copy', () => copyDrillDataForSelection(), { lock: () => WandPlan.isFree(), was: 'Bohrdaten kopieren' }],
 ]],
 ],
 moebel: [['Möbel', 'furniture', { node: () => D.sheet('moebel'), draw: () => D.draw() }], ['Schrauben', 'womit', { node: () => D.sheet('loch'), draw: () => D.draw() }, { when: () => WandLedge.is(zone()) }]],
@@ -146,7 +146,7 @@ mehrere: [['Bilder', 'mehrere', [
 [null, 'Symmetrisch', 'mirror', () => WandBild.rule('mirror'), { on: () => WandBild.holds('mirror'), when: () => many(2)() && (chosen().length < 4 || WandBild.holds('mirror')) }],
 [null, 'Breite und Höhe', 'groesse', () => B.go('mehrere/groesse'), { when: () => isStaircaseWall() && many(2)() }],      // on every other wall column 1 has it
 [null, 'Zoom', 'zoom-in', () => WandFull.look(WandFull.nearOn() ? 'ganz' : 'fokus'), { on: () => WandFull.nearOn(), when: many(2) }],
-[null, 'Position und Rahmentyp', 'settings', () => B.go('mehrere/mehr'), { when: many(2) }],
+[null, 'Lage und Rahmentyp', 'settings', () => B.go('mehrere/mehr'), { when: many(2) }],
 go('mehrere/abstand:Regeln lösen', 'Regeln lösen', 'unlink')]]],
 messen: [['Raum', 'room', { page: 'messen/zeilen' }, { when: () => !!WandRoomUI.sheet() }], ['Decke', 'decke', { page: 'messen/decke' }], ['Einheit', 'ruler', { page: 'messen/einheit' }]],      // pages of the room with these tabs in their head (room-page.js, DUO)
 haengen: [
@@ -282,7 +282,7 @@ attr('aria-expanded', o.at ? open === word : null); attr('aria-pressed', o.on ? 
 }
 const points = f => (window.WandWarn && WandWarn._list ? WandWarn.open_().filter(p => p.ids.includes(f.id)) : []);
 function told() {
-if (thing === 'mehrere') { const n = chosen().length; return [WandFull.chosenGroup() ? B.TITLE.mehrere() : n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'Bilder antippen', WandSelect.on ? 'Fertig' : '', () => { if (WandSelect.on) WandSelect.stop(); else selectFrame(null); }]; }
+if (thing === 'mehrere') { const n = chosen().length; return [WandFull.chosenGroup() ? B.TITLE.mehrere() : n ? `${n} ${n === 1 ? 'Bild' : 'Bilder'}` : 'Bilder wählen', WandSelect.on ? 'Fertig' : '', () => { if (WandSelect.on) WandSelect.stop(); else selectFrame(null); }]; }
 const f = thing === 'bild' && WandCard.frame(), p = f ? points(f) : [];
 return p.length ? [p.length > 1 ? `${p.length} Punkte offen` : p[0].text.length < 41 ? p[0].text.replace(/\.$/, '') : '1 Punkt offen', 'Zu klären', () => WandWarn.open()] : null;      // the whole line leads there
 }

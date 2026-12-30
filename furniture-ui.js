@@ -74,6 +74,7 @@ _commitZones();
 growIn(z.id);
 return z;
 };
+const _fuSwiss = t => (_fuHome() ? t.replace(/ß/g, 'ss') : t);
 WandFurnitureUI._render = function () {
 const kind = document.getElementById('furniture-kind'), list = document.getElementById('furniture-list');
 if (!kind || !list) return;
@@ -106,7 +107,7 @@ const card = (title, sub, meta, drawing, attrs, link) => `<li class="ikea-item f
         ${sub ? `<div class="ikea-meta">${sub}</div>` : ''}
         <div class="ikea-meta ikea-art">${meta}${link}</div>
       </div>
-      <button type="button" class="btn btn-small btn-secondary" data-action="add">Auf die Wand</button>
+      <button type="button" class="btn btn-small btn-secondary" data-action="add">${_wzSay('Platzieren', 'Auf die Wand')}</button>
     </li>`;
 const screens = cat !== 'tv' ? '' : WandFurniture.TV_INCHES.map(i => {
 const s = WandFurniture.tvSize(i);
@@ -120,8 +121,8 @@ escHtml(name || def.label), '',
 document.getElementById('furniture-palette').innerHTML = view ? `<button type="button" class="dg-tone" data-furniture-view="farbe" aria-label="Farbe: ${escHtml(_fuTone(cat, own))}"><i style="--c:${own}"></i><span>${escHtml(_fuTone(cat, own))}</span></button>` : WandFurnitureUI.colourButtons(cat, own);
 if (view === 'farbe') { _fuColour(cat, own); return; }
 const products = () => items.map(it => card(
-`${escHtml(it.series)} <span class="ikea-colour">${escHtml(it.colour || '')}</span>`,
-`${escHtml(it.name)}`,
+`${escHtml(it.series)} <span class="ikea-colour">${escHtml(_fuSwiss(it.colour || ''))}</span>`,
+`${escHtml(_fuSwiss(it.name))}`,
 `Breite ${_fuNum(it.width)} · Tiefe ${_fuNum(it.depth)} · Höhe ${_fuNum(it.height)} cm · ${it.note ? escHtml(it.note) + ' · ' : ''}Art.-Nr. ${escHtml(it.article)} · `,
 pic(it.width, it.height, it.params, it.colourHex || def.color), `data-item-id="${escHtml(it.id)}"`,
 `<a href="${escHtml(it.url)}" target="_blank" rel="noopener noreferrer">IKEA-Produktseite ${WandIcons.svg('external', 12)}</a>`)).join('');
@@ -147,7 +148,20 @@ pflanze: 'Eine Pflanze steht vor der Wand und hält keine Bilder fern. ',
 treppe: 'Vier Angaben reichen: Richtung, Beginn, Länge und Höhe. Stufenhöhe und -tiefe rechnet die App. ',
 stehlampe: 'Eine Stehlampe steht vor der Wand und hält keine Bilder fern. ',
 };
+const _FU_HOME = {
+lavabo: 'Über und unter dem Lavabo können Wasserleitungen liegen. Der Streifen ist angenommen, nicht gemessen. Prüf vor jedem Loch mit einem Ortungsgerät. ',
+heizkoerper: 'Neben und unter dem Heizkörper können Heizungsleitungen liegen. Der Streifen ist angenommen, nicht gemessen. Prüf vor jedem Loch mit einem Ortungsgerät. ',
+wandlampe: 'Wo das Kabel der Wandlampe liegt, ist angenommen, nicht gemessen. Prüf vor jedem Loch mit einem Ortungsgerät. ',
+spiegel: 'Abstand zum Spiegel prüft die App. Seine Löcher plant sie nicht. ',
+garderobe: 'Abstand zur Garderobe prüft die App. Ihre Löcher plant sie nicht. ',
+pflanze: 'Hinter der Pflanze haben auch Bilder Platz. ',
+stehlampe: 'Hinter der Stehlampe haben auch Bilder Platz. ',
+treppe: _FU_NOTES.treppe,
+tv: 'Masse aus der Bilddiagonale berechnet, Mitte meist auf 105 cm (Augenhöhe im Sitzen). ',
+bilderleiste: 'Zieh ein Bild an die Bilderleiste: Es steht darauf, ohne eigenes Loch. Miss die Höhe ohne den Rand vorne. ',
+};
 function _fuNote(cat) {
+if (_fuHome()) { document.getElementById('furniture-note').textContent = `${_FU_HOME[cat] || ''}Grösse änderst du danach. Kein bestimmtes Produkt.`; return; }
 document.getElementById('furniture-note').textContent =
 `${_FU_NOTES[cat] || ''}${cat === 'tv' ? 'Masse aus der Bilddiagonale berechnet, die Mitte hängt auf 105 cm (Augenhöhe im Sitzen). ' : cat === 'bilderleiste' ? 'Bilder stehen auf der Oberkante, ein Rand davor zählt nicht mit. Zieh ein Bild an die Leiste, es rastet ein und braucht kein eigenes Bohrloch. ' : ''}Breite, Höhe, Tiefe und Farbe stellst du danach frei ein. Gezeigt wird ein Stellvertreter, kein bestimmtes Produkt.`;
 }
@@ -161,7 +175,7 @@ if (!btn) return;
 btn.addEventListener('click', () => WandFurnitureUI.open());
 document.getElementById('btn-furniture-close').addEventListener('click', () => WandFurnitureUI.close());
 const placed = z => {
-const at = `„${z.label}“ ${WandFurniture.MODELS[z.furniture.model].hang ? 'hängt' : 'steht'} an der Wand.`;
+const at = _wzSay(`„${z.label}“ ist platziert.`, `„${z.label}“ ${WandFurniture.MODELS[z.furniture.model].hang ? 'hängt' : 'steht'} an der Wand.`);
 WandFurnitureUI.close();
 if (_fuHome()) WandImagePool.showUndoToast(at, () => undo(), 6000); else showRuleToast(`${at} Grösse, Platz und Farbe sind links anpassbar.`);
 };

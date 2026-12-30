@@ -27,9 +27,9 @@ circle:    'Kreis',
 oval:      'Oval',
 };
 WandFrameTypes.SOURCE_LABELS = {
-system:  'System',
-user:    'Meine Library',
-project: 'Projekt',
+system:  _zh('Übliche Grössen', 'System'),
+user:    _zh('Alle deine Projekte', 'Meine Library'),
+project: _zh('Dieses Projekt', 'Projekt'),
 };
 WandFrameTypes.MOUNT_PRESETS = ['none', 'single-center', 'two-points', 'custom'];
 WandFrameTypes.MOUNT_PRESET_LABELS = {
@@ -41,7 +41,8 @@ WandFrameTypes.MOUNT_PRESET_LABELS = {
 const USER_LIB_LSKEY = (window.WandConstants && WandConstants.LS_KEYS && WandConstants.LS_KEYS.USER_FRAME_TYPES)
 || 'wandkomposition.userFrameTypes';
 const USER_LIB_VERSION = 1;
-const SYS_NOTE_VERIFY = 'Bitte echtes Aussenmass und Bohrpunkte am Rahmen nachmessen.';
+const SYS_NOTE_OLD = 'Bitte echtes Aussenmass und Bohrpunkte am Rahmen nachmessen.';      // as it is saved in older projects
+const SYS_NOTE_VERIFY = _zh('Miss Rahmen und Aufhänger zuerst selbst nach.', SYS_NOTE_OLD);
 WandFrameTypes.SYSTEM_PRESETS = [
 { id: 'sys-A4', name: 'A4',          outerWidthCm: 21,  outerHeightCm: 29.7,  imageWidthCm: 21,  imageHeightCm: 29.7 },
 { id: 'sys-A3', name: 'A3',          outerWidthCm: 29.7, outerHeightCm: 42,   imageWidthCm: 29.7, imageHeightCm: 42 },
@@ -115,7 +116,7 @@ if (ft.hardware && window.WandHardware) {
 hardware = WandHardware.normalize(ft.hardware);
 } else {
 const m0 = mounts[0];
-const untouchedPreset = ft.notes === SYS_NOTE_VERIFY && mounts.length === 1 && m0 &&
+const untouchedPreset = (ft.notes === SYS_NOTE_VERIFY || ft.notes === SYS_NOTE_OLD) && mounts.length === 1 && m0 &&
 Math.abs(m0.yCm - 10) < 1e-9 && Math.abs(m0.xCm - outerWidthCm / 2) < 1e-9;
 hardware = { type: 'custom-points', dropCm: null, insetCm: null,
 measured: !untouchedPreset, measuredUnderLoad: false };
@@ -178,15 +179,15 @@ return ft;
 WandFrameTypes.validate = function(ft) {
 const errors = [];
 if (!ft) { errors.push('Frame type missing'); return errors; }
-if (!(ft.outerWidthCm  > 0)) errors.push('Aussenbreite muss > 0 sein.');
-if (!(ft.outerHeightCm > 0)) errors.push('Aussenhöhe muss > 0 sein.');
+if (!(ft.outerWidthCm  > 0)) errors.push(_zh('Die Breite mit Rahmen fehlt.', 'Aussenbreite muss > 0 sein.'));
+if (!(ft.outerHeightCm > 0)) errors.push(_zh('Die Höhe mit Rahmen fehlt.', 'Aussenhöhe muss > 0 sein.'));
 if (ft.imageWidthCm  != null && ft.imageWidthCm  < 0) errors.push('Bildbreite ungültig.');
 if (ft.imageHeightCm != null && ft.imageHeightCm < 0) errors.push('Bildhöhe ungültig.');
 if (!WandFrameTypes.SHAPES.includes(ft.shape)) errors.push('Form ungültig.');
 if (Array.isArray(ft.mounts)) {
 for (const m of ft.mounts) {
-if (m.xCm < -1 || m.xCm > ft.outerWidthCm + 1) errors.push(`Halterung X (${m.xCm}) ausserhalb des Rahmens.`);
-if (m.yCm < -1 || m.yCm > ft.outerHeightCm + 1) errors.push(`Halterung Y (${m.yCm}) ausserhalb des Rahmens.`);
+if (m.xCm < -1 || m.xCm > ft.outerWidthCm + 1) errors.push(_zh('Ein Aufhänger liegt neben dem Rahmen.', `Halterung X (${m.xCm}) ausserhalb des Rahmens.`));
+if (m.yCm < -1 || m.yCm > ft.outerHeightCm + 1) errors.push(_zh('Ein Aufhänger liegt über oder unter dem Rahmen.', `Halterung Y (${m.yCm}) ausserhalb des Rahmens.`));
 }
 }
 return errors;

@@ -149,7 +149,7 @@ Auswählen: () => { const ids = [...state.selectedFrameIds]; WandSelect.start();
 Sperren: () => toggleSelectedFramesLocked(),
 Alle: () => { const all = state.frames.map(f => f.id); if (WandSelect.on) _wsSet(all); else for (const id of all) if (!state.selectedFrameIds.has(id)) toggleFrameSelection(id); },
 Löschen: k => {
-if (k === 'moebel') { const z = chosenZone(); deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); }
+if (k === 'moebel') { const z = chosenZone(); deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist gelöscht.`, () => undo(), 7000); }
 else if (k === 'einbau') B.TILES.einbau.find(t => t[0] === 'Löschen')[2]();
 else { deleteSelectedFrames(); if (WandSelect.on) _wsSet([]); }
 },

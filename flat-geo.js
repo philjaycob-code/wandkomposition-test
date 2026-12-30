@@ -441,12 +441,12 @@ case 'alone':  return 'Hinter dieser Wand liegt kein Raum.';
 case 'loose':  return 'Der Raum liegt an keiner Wand.';
 case 'edge':   return 'Weiter geht es nicht.';
 case 'thick':  return 'Zwischen 3 und 100 cm.';
-case 'nailed': return 'Hier ist schon gebohrt.';
+case 'nailed': return 'Hier hat das Aufhängen schon begonnen.';
 case 'told':   return 'Der Abstand ist gemessen.';
 case 'twin':   return 'Die Tür ist schon auf beiden Seiten.';
-case 'other':  return 'Zwei Türen widersprechen sich. Miss noch einmal.';
+case 'other':  return 'Zwei Türen widersprechen sich. Miss nochmals.';
 case 'nofit':  return room ? `In ${room} passt die Tür dort nicht hin.` : 'Die Tür passt hier nicht hin.';
-case 'thing':  return room ? (b.kind === 'picture' ? `In ${room} hängt dort ${b.name}.` : `In ${room} ${_THERE[b.kind] || `steht dort „${b.name}“`}.`) : b.kind === 'picture' ? `Hier hängt ${b.name}.` : b.kind === 'door' ? 'Hier ist schon eine Tür.' : `Hier steht „${b.name}“.`;
+case 'thing':  return room ? (b.kind === 'picture' ? `In ${room} ist dort ${b.name}.` : `In ${room} ${_THERE[b.kind] || `ist dort „${b.name}“`}.`) : b.kind === 'picture' ? `Hier ist schon ${b.name}.` : b.kind === 'door' ? 'Hier ist schon eine Tür.' : `Hier ist „${b.name}“.`;
 case 'stale':  return 'Der Raum hat sich inzwischen geändert.';
 default:       return 'So geht es nicht.';
 }
