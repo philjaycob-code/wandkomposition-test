@@ -2074,6 +2074,7 @@ if (blue) html += WandRoomPage.squares();
 html += renderCanvasGrid();
 if (window.WandShape) html += WandShape.svg();
 html += renderStaircaseLine();
+if (window.WandLinien) html += WandLinien.grips();                 // Zuhause: 24 px to take a line, under the furniture (home-linien.js)
 if (window.renderZonesSvg) html += renderZonesSvg();
 if (window.WandStuds) html += WandStuds.svg();
 if (window.renderDatumsSvg) html += renderDatumsSvg();
@@ -2096,6 +2097,7 @@ html += renderDragGhost();
 const focus = calm && window.WandFocus ? WandFocus.svg() : '';              // home-focus.js: the figures of the one chosen thing
 if (!focus && (!calm || WandHome.shows('gaps'))) html += renderGaps(calm ? state.selectedFrameIds : null);      // Zuhause: between several chosen ones with "Abstand"
 html += renderSnapGuides();
+if (window.WandLinien) html += WandLinien.front();                 // Zuhause: the line that is clicked onto, the names of the lines
 if (window.renderSmartSpacingSuggestions) html += renderSmartSpacingSuggestions();
 html += renderMarquee();
 html += renderGroupOverlays();
@@ -2508,7 +2510,8 @@ const one = (w, o) => `<${tag} class="mark-halo${lum < 0.22 ? '' : ' is-mid'}" $
 return one(10, 0.14) + one(4, 0.5);      // owner, 25.12.: "Weicher" (before: 8 at 0.22 and 4 at 0.7)
 }
 function renderSnapGuides() {
-const { x, y } = state.snapGuides;
+let { x, y } = state.snapGuides;
+if (window.WandLinien) { if (x !== null && WandLinien.lights('x', x)) x = null; if (y !== null && WandLinien.lights('y', y)) y = null; }      // a guide lights up itself
 if (x === null && y === null) return '';
 const o = toSvg(0, 0), end = toSvg(state.wall.width, state.wall.height);
 const drag = state.drag || state.zoneDrag;
@@ -2619,6 +2622,7 @@ startCanvasPan(e);
 return;
 }
 if (e.button === 2) return;
+if (window.WandLinien) WandLinien.rest(e);                         // Zuhause: a press beside a line lets go of it
 if (isEffectivePanMode()) {
 startCanvasPan(e);
 return;
@@ -6367,6 +6371,7 @@ selectGroup(grp.id);
 return;
 }
 }
+if (window.WandLinien) WandLinien.rest();
 if (state.selectedFrameIds.size > 0) { selectFrame(null); }
 return;
 }

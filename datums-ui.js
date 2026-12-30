@@ -1,18 +1,24 @@
-function renderDatumsSvg() {
+function datumWords(d) {
+const len = window.WandLinien && WandLinien.on() ? WandUnits.screenLength : WandUnits.formatLength;
+return d.orientation === 'vertical' ? `${d.label} · ${len(d.positionCm)} ab links` : `${d.label} · ${len(state.wall.height - d.positionCm)} über Boden`;
+}
+const datumWide = text => (window.WandLinien && WandLinien.on() ? Math.ceil(_wfoWide(text, 11) * 1.06) + 8 : text.length * 6.1 + 10);
+function renderDatumsSvg(only = false) {
 const datums = WandDatums.list(state);
 if (!datums.length) return '';
 const W = state.wall.width, H = state.wall.height;
+const quiet = !only && window.WandLinien && WandLinien.on() && !(window.WandHangMode && WandHangMode.on());      // planning in Zuhause: names only while "Linien" is open, drawn by home-linien.js
 let out = '<g class="wall-datums" pointer-events="none" font-family="system-ui" font-size="11">';
 for (const d of datums) {
 const c = WandDatums.kindOf(d).color;
 const vert = d.orientation === 'vertical';
 const a = vert ? toSvg(d.positionCm, 0) : toSvg(0, d.positionCm);
 const b = vert ? toSvg(d.positionCm, H) : toSvg(W, d.positionCm);
-out += `<line class="wall-datum" data-datum-id="${escHtml(d.id)}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ` +
+if (!only) out += `<line class="wall-datum" data-datum-id="${escHtml(d.id)}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ` +
 `stroke="${c}" stroke-width="1.4" stroke-dasharray="10 4 2 4"/>`;
-const text = vert ? `${d.label} · ${WandUnits.formatLength(d.positionCm)} ab links`
-: `${d.label} · ${WandUnits.formatLength(H - d.positionCm)} über Boden`;
-const tw = text.length * 6.1 + 10;
+if (quiet) continue;
+const text = datumWords(d);
+const tw = datumWide(text);
 const tx = vert ? a.x + 4 : a.x + 6, ty = vert ? a.y + 14 : a.y - 5;
 out += `<rect x="${tx - 3}" y="${ty - 11}" width="${tw}" height="15" rx="3" fill="#fff" opacity="0.85"/>` +
 `<text x="${tx}" y="${ty}" fill="${c}" font-weight="600">${escHtml(text)}</text>`;

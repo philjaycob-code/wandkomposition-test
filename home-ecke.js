@@ -55,11 +55,13 @@ if (l) WandUnits.setInputValue(e.target, l.fromFloorCm);
 E.lines = function () {
 if (!E.row() || !state.showGuides || !front()) return '';
 const flat = WandRoomUI.whole() ? WandRoomUI.flat() : [{ x: 0, y: 0, width: state.wall.width, height: state.wall.height, open: true, wallId: state.activeWallId }];
-return all().map(l => flat.filter(u => height(l) > 0 && height(l) < u.height).map(u => {
+return all().map((l, i) => flat.filter(u => height(l) > 0 && height(l) < u.height).map(u => {
 const a = toSvg(u.x, u.y + u.height - height(l)), b = toSvg(u.x + u.width, 0);
-return `<g class="ec-lines ${WandGlow.shade(WandHome.wallFill(u.open ? state : WandRoom.stateOf(state, u.wallId)))}" pointer-events="none"><line x1="${n2(a.x)}" y1="${n2(a.y)}" x2="${n2(b.x)}" y2="${n2(a.y)}"/></g>`;
+const s = u.open ? state : WandRoom.stateOf(state, u.wallId), cut = `ln-cut-${i}-${flat.indexOf(u)}`;
+return `<g class="ec-lines ${WandLinien.tone(WandHome.wallFill(s))}" pointer-events="none">${WandLinien.cut(cut, s.wall, u.x, u.y)}<line class="ln-line${WandLinien.named() ? ' is-named' : ''}" clip-path="url(#${cut})" x1="${n2(a.x)}" y1="${n2(a.y)}" x2="${n2(b.x)}" y2="${n2(a.y)}"/></g>`;
 }).join('')).join('');
 };
+E.named = () => (!E.row() || !state.showGuides || !front() ? [] : all().filter(l => height(l) > 0 && height(l) < state.wall.height).map(l => ({ y: toSvg(0, state.wall.height - height(l)).y, text: `${l.id === 'eye' ? 'Augenhöhe' : 'Alle Wände'} ${WandUnits.screen(height(l))}` })));
 E.heights = function () {
 const H = state.wall.height, out = [];
 if (!on()) return out;

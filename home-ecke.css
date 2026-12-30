@@ -1,11 +1,9 @@
 /* Lines and distances round the corner (home-ecke.js, job 68). Zuhause and Gratis. */
 
-/* On the wall: a line of the whole room is a little quieter than the one a picture clicks onto; the heights of the other wall are faint and thin */
-html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near) line { stroke: var(--blue); }
-html[data-app="home"] #wall-svg .ec-lines line { stroke-width: 1.2; opacity: 0.5; }
-html[data-app="home"] #wall-svg .ec-near line { stroke-width: 1; }
-html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near).on-mid line { stroke: var(--glow-mid); }
-html[data-app="home"] #wall-svg :is(.ec-lines, .ec-near).on-dark line { stroke: var(--glow-dark); }
+/* On the wall: the lines of the whole room look as the others do (home-linien.css); the heights of the other wall are faint and thin */
+html[data-app="home"] #wall-svg .ec-near line { stroke: var(--blue); stroke-width: 1; }
+html[data-app="home"] #wall-svg .ec-near.on-mid line { stroke: var(--glow-mid); }
+html[data-app="home"] #wall-svg .ec-near.on-dark line { stroke: var(--glow-dark); }
 @media screen { html[data-app="home"] #wall-svg[data-grows] :is(.ec-lines, .ec-near, .ec-tag) { visibility: hidden; } }      /* drawn at their size for the end of the glide, as the figures */
 
 html[data-app="home"] #wall-svg .ec-tag { user-select: none; -webkit-user-select: none; }

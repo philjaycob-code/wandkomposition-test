@@ -101,6 +101,8 @@ const size = state.wall[_alongOf(g)];
 if (g.type === 'wall-center' && Math.abs(g.position - size / 2) > 0.05) {
 g.type = 'custom'; g.color = GUIDE_COLORS.custom;
 g.name = g.orientation === 'vertical' ? _zh('Senkrechte Linie', `V-Linie ${WandUnits.formatLength(g.position, 0)}`) : _zh('Waagrechte Linie', `H-Linie ${WandUnits.formatLength(g.position, 0)}`);
+} else if (g.type === 'eye-level' && window.WandLinien && WandLinien.on() && Math.abs(state.wall.height - g.position - WandCentreLine.get(state)) > 0.05) {      // the page keeps saying the project's height: this is a line of one's own now
+g.type = 'custom'; g.color = GUIDE_COLORS.custom; g.name = 'Waagrechte Linie';
 } else if (g.type === 'safe-zone' && /\d/.test(g.name || '')) g.name = g.name.replace(/\d.*$/, WandUnits.formatLength(_farRim(g, size) ? size - g.position : g.position));
 }
 function addEyeLevelGuide(eyeLevelFromFloorCm = WandCentreLine.get(state)) {
@@ -331,6 +333,7 @@ snapY: bestSnapY,
 }
 function renderGuideSvg() {
 ensureGuideState();
+if (window.WandLinien && WandLinien.on()) return WandLinien.svg();        // Zuhause and Gratis: home-linien.js
 if (!state.showGuides) return '';
 const visibleGuides = state.guides.filter(g => g.visible);
 if (visibleGuides.length === 0) return '';
@@ -440,6 +443,7 @@ if (snapY) parts.push(`${SNAP_POINT_LABELS[snapY.snapPoint]}${_zh(':', ' →')} 
 return html;
 }
 const _rulerFont = () => (window.WandBrand && WandBrand.studio() ? _uiFont() : 'system-ui');
+const _markInk = g => (window.WandLinien && WandLinien.on() ? WandLinien.ink() : g.color || GUIDE_COLORS.custom);
 function renderRulers() {
 const topRuler = document.getElementById('ruler-top');
 const leftRuler = document.getElementById('ruler-left');
@@ -493,7 +497,7 @@ ctx.fillText(String(x), px, rulerH - tickH - 2);
 for (const g of (state.guides || []).filter(g => g.visible && g.orientation === 'vertical')) {
 const px = state.view.panX + g.position * s;
 if (px < 0 || px > rect.width) continue;
-ctx.fillStyle = g.color || GUIDE_COLORS.custom;
+ctx.fillStyle = _markInk(g);
 ctx.beginPath();
 ctx.moveTo(px - 4, rulerH);
 ctx.lineTo(px + 4, rulerH);
@@ -548,7 +552,7 @@ ctx.restore();
 for (const g of (state.guides || []).filter(g => g.visible && g.orientation === 'horizontal')) {
 const py = state.view.panY + g.position * s;
 if (py < 0 || py > rect.height) continue;
-ctx.fillStyle = g.color || GUIDE_COLORS.custom;
+ctx.fillStyle = _markInk(g);
 ctx.beginPath();
 ctx.moveTo(rulerW, py - 4);
 ctx.lineTo(rulerW, py + 4);
@@ -561,7 +565,8 @@ ctx.fill();
 function onGuideSvgMouseDown(e) {
 const guideEl = e.target.closest('[data-guide-id]');
 if (!guideEl) return false;
-const guideId = guideEl.dataset.guideId;
+const near = window.WandLinien && WandLinien.on() ? WandLinien.near(e) : null;      // several within a finger's width: the nearest
+const guideId = near ? near.id : guideEl.dataset.guideId;
 const guide = state.guides.find(g => g.id === guideId);
 if (!guide) return false;
 e.stopPropagation();
@@ -607,6 +612,7 @@ document.body.style.cursor = '';
 saveToHistory();
 updateFrameEditor();
 updateDrillTable();
+if (window.WandLinien && WandLinien.on()) refreshUI();             // the names come back, the list of the page has the new figure
 return true;
 }
 function initRulerDrag() {
@@ -626,6 +632,7 @@ visible: true,
 });
 state.guides.push(guide);
 rulerDrag = { guideId: guide.id, orientation: 'horizontal' };
+if (window.WandLinien) WandLinien.fromRuler(guide.id);
 document.body.style.cursor = 'ns-resize';
 });
 leftRuler.addEventListener('mousedown', (e) => {
@@ -639,6 +646,7 @@ visible: true,
 });
 state.guides.push(guide);
 rulerDrag = { guideId: guide.id, orientation: 'vertical' };
+if (window.WandLinien) WandLinien.fromRuler(guide.id);
 document.body.style.cursor = 'ew-resize';
 });
 document.addEventListener('mousemove', (e) => {
@@ -677,6 +685,7 @@ saveToHistory();
 }
 }
 rulerDrag = null;
+if (window.WandLinien) WandLinien.fromRuler(null);
 document.body.style.cursor = '';
 render();
 renderRulers();
@@ -759,20 +768,22 @@ tooltip.id = 'guide-snap-tooltip';
 tooltip.className = 'guide-snap-tooltip';
 document.body.appendChild(tooltip);
 }
-const parts = [];
-if (snapInfo.snapX) {
+const parts = [], home = window.WandLinien && WandLinien.on();
+if (home) for (const s of [snapInfo.snapX, snapInfo.snapY]) if (s) parts.push(WandLinien.said(s));
+if (!home && snapInfo.snapX) {
 parts.push(`${SNAP_POINT_LABELS[snapInfo.snapX.snapPoint]}${_zh(':', ' →')} ${snapInfo.snapX.guide.name || formatGuidePosition(snapInfo.snapX.guide)}`);
 }
-if (snapInfo.snapY) {
+if (!home && snapInfo.snapY) {
 parts.push(`${SNAP_POINT_LABELS[snapInfo.snapY.snapPoint]}${_zh(':', ' →')} ${snapInfo.snapY.guide.name || formatGuidePosition(snapInfo.snapY.guide)}`);
 }
 if (parts.length === 0) {
 tooltip.style.display = 'none';
 return;
 }
-tooltip.textContent = parts.join(' · ');
+tooltip.textContent = (home ? [...new Set(parts)] : parts).join(' · ');
 tooltip.style.display = 'block';
-tooltip.style.left = (clientX + 16) + 'px';
+if (home && parts.length > 1 && tooltip.offsetHeight > 34) tooltip.textContent = [...new Set(parts)].join('\n');      // a narrow phone: one under the other
+tooltip.style.left = (home ? Math.max(8, Math.min(innerWidth - tooltip.offsetWidth - 8, clientX + 16)) : clientX + 16) + 'px';
 tooltip.style.top = (clientY - 30) + 'px';
 }
 function hideGuideSnapTooltip() {
