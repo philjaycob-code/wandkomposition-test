@@ -206,7 +206,7 @@ else if (n.page) fade(n.all); else if (n.key === 'k' && was.key !== '') fade(bar
 W.soon = () => { if (!soon) { soon = true; queueMicrotask(() => { if (soon) check(); }); } };
 W.check = check;
 const TONES = [['--desk', '#fcfbf8'], ['--ink', '#141a16'], ['--blue', '#12472f'], ['--pick', '#d9e5dc'], ['--fill', '#12472f'], ['--on-fill', '#f3eee1'], ['--text-muted', '#565e58'], ['--hair', '#e4e1d9'], ['--quiet', '#f1efe9']];
-const OUT = 'cubic-bezier(.23, 1, .32, 1)', glides = () => WandFeel.gliding() && !WandMenue.calm() && WandMenue.on();
+const OUT = 'cubic-bezier(.23, 1, .32, 1)', glides = () => !blends && WandFeel.gliding() && !WandMenue.calm() && WandMenue.on();
 const shown = a => (a ? a.effect.getComputedTiming().progress ?? (a.playState === 'finished' ? 1 : 0) : 1);
 const moved = e => new DOMMatrixReadOnly(getComputedStyle(e).transform).m41;
 const still = e => { e.inert = true; e.setAttribute('aria-hidden', 'true'); return e; };
@@ -220,7 +220,7 @@ mode = { i, l: b.left - zero, w: b.width, s: list.map((q, k) => q.firstElementCh
 const went = told; told = 0;                                               // the way it went when the finger let go (`lead`)
 if (!was || (was.i === i && Math.abs(was.l - mode.l) + Math.abs(was.w - mode.w) < 0.5)) return went;
 if (modeRun) modeRun.end();
-if (was.i === i || resizedNow || !glides()) return Math.sign(i - was.i);
+if (was.i === i || resizedNow || !(blends === 'fade' || glides())) return Math.sign(i - was.i);
 const from = seen || was, mark = still(document.createElement('i')), o = getComputedStyle(list[i]), r = Math.min(20, from.w / 2, mode.w / 2), all = [];
 const go = (e, k, more) => { const a = e.animate(k, { ...WIDE, ...more }); all.push(hold(a)); return a; };
 mark.className = 'hs-mark'; mark.innerHTML = '<b></b><b></b><b></b>';
@@ -242,8 +242,9 @@ const numbers = () => { if (glides()) requestAnimationFrame(() => { for (const [
 let ahead = null;                                                            // { go }: a tap that goes on in a moment
 function lead(e) {
 if (ahead) ahead.go();
+if (blend(e)) return;
 if (passed.has(e) || !e.detail || !e.target.closest || !now || !now.h || now.hang || !glides() || WandHangMode.on() || body.dataset.typing !== undefined) return;
-const b = e.target.closest('#home-steps button:not([aria-current]), #mn [data-row="one"] button:is([aria-expanded], [data-mn="Loslegen"])'), work = b && b.dataset.mn === 'Loslegen';
+const b = e.target.closest('#home-steps button:not([aria-current]), #mn [data-row="one"] button:is([aria-expanded], [data-begins])'), work = b && b.hasAttribute('data-begins');
 if (!b || b.disabled || (work && b.querySelector('i'))) return;            // with a lock it only says why
 const box = b.parentElement, step = box.id === 'home-steps', name = step ? 'aria-current' : 'aria-expanded', was = [...box.children].filter(q => q.hasAttribute(name)).map(q => [q, q.getAttribute(name)]), shuts = !step && b.getAttribute(name) === 'true';
 e.stopImmediatePropagation(); e.preventDefault();
@@ -270,6 +271,68 @@ W.soon();
 requestAnimationFrame(() => setTimeout(mine.go, 0)); setTimeout(mine.go, 60);
 }
 const passed = new WeakSet();
+let blends = false, fading = null;                                           // blends: the new page is being made, nothing in it may run ('fade': only the header glides, 'once': not even that);  fading: { act, t }
+function blend(e) {
+const b = e.target.closest && e.target.closest('#home-steps button:not([aria-current])'), eye = window.visualViewport;
+if (!b || b.disabled || passed.has(e) || !now || !WandMenue.on() || !WandFeel.wanted()) return false;
+const once = WandFeel.reduced() || !e.detail || WandMenue.calm();           // with "Bewegung reduzieren" and after a key: the same change, all at its end, and nothing fades
+if (!once && (!document.startViewTransition || !glides() || body.dataset.typing !== undefined || (eye && eye.scale > 1.01))) return false;      // enlarged with two fingers, or with the keyboard on the screen, a phone may show the pictures somewhere else: then as without them
+e.stopImmediatePropagation(); e.preventDefault();
+if (once) arrive();                                                        // not beside one that is still on its way
+const mine = fading = { act() {
+if (mine.done) return;
+mine.done = true;
+const q = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, clientX: e.clientX, clientY: e.clientY });
+passed.add(q);
+root.dataset.blendet = 'neu';
+blends = once ? 'once' : 'fade'; WandFeel.still = true;
+try { WandFeel.finish(); b.dispatchEvent(q); check(); } finally { blends = WandFeel.still = false; }
+for (const a of document.getAnimations()) {                               // what was on its way, or thinks it has to be now
+const on = a.effect && a.effect.target;
+if (!on || header.contains(on) || on === tint || a.timeline !== document.timeline || a.effect.getComputedTiming().endTime === Infinity) continue;
+try { a.finish(); } catch { /* one without an end */ }
+}
+if (once) return;
+root.style.setProperty('--blende-grund', getComputedStyle(ground).backgroundColor);      // behind the two soft pictures lies the new colour: no light edge
+if (!b.hasAttribute('aria-current')) mine.t.skipTransition();             // refused: nothing changed, so nothing fades
+} };
+const end = () => { if (fading !== mine) return; fading = null; delete root.dataset.blendet; root.style.removeProperty('--blende-grund'); };
+if (once) { try { mine.act(); void getComputedStyle(header).color; } finally { end(); } return true; }      // what it wears now is asked for before the runs are allowed again, or they would start after all
+root.dataset.blendet = '';
+const t = mine.t = document.startViewTransition(mine.act);
+t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {}); t.finished.then(end, end);
+return true;
+}
+const arrive = W.arrive = () => { if (fading && fading.t) { fading.act(); fading.t.skipTransition(); } };      // a key comes from home-full.js: whoever answers Escape before this file keeps it for itself; the browser's step back from home-zurueck.js, which knows its own steps
+for (const t of ['wheel', 'resize']) addEventListener(t, arrive, { capture: true, passive: true });
+let lent = null, lends = false;                                              // lent: { e, press, x, y, up }: whose finger this is, until it is gone
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click']) addEventListener(t, e => {
+if (lends) return;
+if (t === 'pointerdown') {
+lent = null;
+if (!fading) return;
+arrive();
+const hit = e.target === root && document.elementFromPoint(e.clientX, e.clientY);
+if (hit && hit !== root) lent = { e: hit, press: hit.closest(PRESS), x: e.clientX, y: e.clientY };
+}
+if (lent && lent.up && performance.now() - lent.up > 700) lent = null;
+if (!lent) return;
+if (lent.up && lent.press && e.isTrusted && /^(mouse|click)/.test(t)) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); return; }      // a control had its click with the finger that went up; the browser's own may come late, or on an iPhone never
+if (e.target !== root) return;
+let q;
+try { q = new e.constructor(t, e); } catch { return; }                     // the event itself says what the same one needs
+e.stopImmediatePropagation();
+lends = true;
+try {
+if (!lent.e.dispatchEvent(q) && e.cancelable) e.preventDefault();
+if (t !== 'pointerup') return;
+lent.up = performance.now();
+const b = lent.press;
+if (!b || !b.isConnected || b.closest('[inert]') || Math.hypot(e.clientX - lent.x, e.clientY - lent.y) > 12) return;
+if (b.matches('input, select, textarea')) b.focus({ preventScroll: true });
+b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+} finally { lends = false; }
+}, { capture: true, passive: false });
 const header = document.querySelector('.app-header'), ground = document.querySelector('.app-body > .canvas-area'), SETS = {}, STATE = { room: ['plan'], design: [], hang: [undefined, 'haengen'] };
 let readAs = '', early = [];
 function sets() {
@@ -353,7 +416,7 @@ apart(g);
 b.dataset.neu = '';
 const opts = { ...LINE, delay: i * STEP, fill: 'backwards' }, all = b._comes = [b.animate([{ opacity: 0 }, {}], opts)];
 for (const e of b.children) if (PART[e.localName]) all.push(e.animate([{ transform: PART[e.localName], filter: 'blur(4px)' }, { transform: 'none', filter: 'blur(0)' }], opts));
-if (b.dataset.mn === 'Loslegen') all.push(b.animate([{ transform: 'scale(.8)' }, { transform: 'none' }], { ...opts, pseudoElement: '::before' }));
+if (b.hasAttribute('data-begins')) all.push(b.animate([{ transform: 'scale(.8)' }, { transform: 'none' }], { ...opts, pseudoElement: '::before' }));
 all.forEach(hold);
 all[0].addEventListener('finish', () => { if (b._comes === all) { b._comes = null; delete b.dataset.neu; } });
 };
@@ -606,11 +669,11 @@ const mine = asks = ask.animate([{ opacity: o }, { opacity: 0 }], { duration: 20
 const end = () => { if (asks !== mine) return; asks = null; mine.cancel(); delete ask.dataset.leaving; ask.inert = false; ask.removeAttribute('style'); };
 mine.onfinish = end; setTimeout(end, 400);
 }
-const LOOK = ['display', 'fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'opacity', 'filter'];
+const LOOK = ['display', 'visibility', 'fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'opacity', 'filter'];
 let wall = null, past = null;
 const spot = () => { const v = state.view; return [v.pxPerCm, v.zoom, v.panX, v.panY].map(x => Math.round(x * 10)).join(); };
 addEventListener('click', e => {
-if (!e.target.closest || !e.target.closest('#home-steps button:not([aria-current]), #mn [data-mn="Loslegen"]') || !WandMenue.on() || !WandFeel.wanted() || WandHangMode.on()) return;
+if (!e.target.closest || !e.target.closest('#home-steps button:not([aria-current]), #mn [data-begins]') || !WandMenue.on() || !WandFeel.wanted() || WandHangMode.on()) return;
 const s = byId('wall-svg');
 if (!s.checkVisibility() || s.getAnimations().length) return;
 const copy = s.cloneNode(true), old = s.querySelectorAll(':not(defs, defs *)'), fresh = copy.querySelectorAll(':not(defs, defs *)');

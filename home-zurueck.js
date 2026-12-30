@@ -76,7 +76,7 @@ function start() {
 addEventListener('popstate', e => {
 const own = ours !== null && here() === ours;
 if (ours !== null) { ours = null; clearTimeout(timer); }
-if (!own) follow(e);                     // forward to a level that is over: nothing to close, and sync goes back again
+if (!own) { WandWandel.arrive(); follow(e); }      // forward to a level that is over: nothing to close, and sync goes back again
 Z.sync();
 });
 for (const t of ['click', 'pointerup', 'keyup']) addEventListener(t, later, true);

@@ -77,7 +77,7 @@ haengen: [
 ['Zu klären', 'warning', hangs('Zu klären')[2], { at: /^own haengen (Zu klären|Zuerst klären|Plan abschliessen)/, when: hangs('Zu klären')[3].when, dot: hangs('Zu klären')[3].dot }],
 ['Womit', 'womit', hangs('Womit')[2], { at: /^own haengen Womit/, when: hangs('Womit')[3].when, lock: locked(hangs('Womit')) }],
 ['Drucken', 'print', 'haengen/drucken', { at: /^own haengen Drucken/, when: hangs('Drucken')[3].when, lock: locked(hangs('Drucken')) }],
-['Loslegen', 'los', hangs('Loslegen')[2], { voll: true, lock: locked(hangs('Loslegen')) }],
+['Loslegen', 'los', hangs('Loslegen')[2], { voll: true, begins: true, lock: locked(hangs('Loslegen')) }],
 more,
 ],
 };
@@ -276,7 +276,7 @@ b._key = key; b._word = name;
 b.innerHTML = `${ic(sign, 22)}<span>${escHtml(name)}</span>${lock ? `<i role="img" aria-label="Mit dem Pass">${ic('lock', 13)}</i>` : ''}${dot ? '<i class="mn-dot"></i>' : ''}`;
 if (other) comes();                                                       // only where the word changes, one after the other
 }
-b.dataset.mn = word;
+b.dataset.mn = word; b.toggleAttribute('data-begins', !!o.begins);
 if (b.classList.contains('is-voll') !== !!o.voll) { b.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => b.style.removeProperty('transition'))); }      // the green tile goes with its word, it does not fade out behind the next one
 b.className = `${o.voll ? 'is-voll' : ''}${o.bad ? ' is-bad' : ''}`;
 if (b.disabled !== dead) b.disabled = dead;

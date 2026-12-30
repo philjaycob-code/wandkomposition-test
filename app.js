@@ -1789,7 +1789,7 @@ if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex <= 0) return;
 if (_nextStep) _nextStep();
 if (window.WandInsight) WandInsight.note('undo');
-const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
+const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere(), size = _wallSize();
 if (window.WandFluss) WandFluss.next();
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex + 1]);
@@ -1797,14 +1797,14 @@ _tellRoom(1);
 if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();        // the figures of the chosen piece of furniture: refreshUI leaves them, somebody may be typing there
-if (state.activeWallId !== wall) _arriveWith(hung, wall);
+if (state.activeWallId !== wall) _arriveWith(hung, wall); else if (size !== _wallSize() && window.WandFull) WandFull.settle();      // seen whole before, it is whole again, or it runs off the screen until something else is opened
 _flyBack(was);
 }
 function redo() {
 if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex >= state.history.length - 1) return;
 if (_nextStep) _nextStep();
-const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
+const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere(), size = _wallSize();
 if (window.WandFluss) WandFluss.next();
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex - 1]);
@@ -1812,7 +1812,7 @@ _tellRoom(-1);
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();
-if (state.activeWallId !== wall) _arriveWith(hung, wall);
+if (state.activeWallId !== wall) _arriveWith(hung, wall); else if (size !== _wallSize() && window.WandFull) WandFull.settle();
 _flyBack(was);
 }
 const _hungWhere = () => (window.WandFull && WandFull.on() ? new Map(WandWalls.list(state).map(w => [w.id, new Set(WandRoom.stateOf(state, w.id).frames.map(f => f.id))])) : null);

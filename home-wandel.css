@@ -88,3 +88,16 @@
   html[data-app="home"][data-handy] body #blatt-stapel[data-leaving][data-kind="start"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; height: auto; padding: 0 calc(14px + var(--edge-r)) 14px calc(14px + var(--edge-l)); }
   html[data-app="home"][data-handy="quer"] body #blatt-stapel[data-leaving][data-leaving] { left: var(--mx); right: auto; width: var(--mw); padding-inline: 14px; }
 }
+/* Another area (home-wandel.js, `blend`): the old page gets soft and goes, the new one comes over it. The owner's figures; how long it takes stands here only. */
+html[data-app="home"][data-blendet] { --blende: 500ms; }
+html[data-app="home"][data-blendet] .app-header { view-transition-name: kopf; }      /* it does not fade: its ground glides on */
+html[data-app="home"][data-blendet]::view-transition { background: var(--blende-grund); }
+html[data-app="home"][data-blendet]::view-transition-group(*) { animation: none; }
+html[data-app="home"][data-blendet]:is([data-blendet])::view-transition-old(root) { animation: blende-geht var(--blende) cubic-bezier(.25, .46, .45, .94) both; mix-blend-mode: normal; }
+html[data-app="home"][data-blendet]:is([data-blendet])::view-transition-new(root) { animation: blende-kommt var(--blende) cubic-bezier(.25, .46, .45, .94) both; mix-blend-mode: normal; }
+html[data-app="home"][data-blendet]::view-transition-group(kopf) { z-index: 1; }
+html[data-app="home"][data-blendet]::view-transition-old(kopf) { display: none; }
+html[data-app="home"][data-blendet]::view-transition-new(kopf) { animation: none; mix-blend-mode: normal; }
+@keyframes blende-geht { to { opacity: 0; filter: blur(5px); } }
+@keyframes blende-kommt { from { opacity: 0; filter: blur(5px); } }
+html[data-app="home"][data-blendet="neu"] * { transition: none !important; }      /* the new page is at its end before its picture is taken; the header wears its new colours at once, as in the draft */

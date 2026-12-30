@@ -1,5 +1,6 @@
 window.WandFull = window.WandFull || {};
-window.WandWandel = window.WandWandel || { soon() {}, off: () => 0, pull: () => false, leave() {}, stay() {}, sign: () => () => {}, flat: () => () => {} };      // until home-wandel.js is there
+window.WandWandel = window.WandWandel || { soon() {}, off: () => 0, pull: () => false, leave() {}, stay() {}, sign: () => () => {}, flat: () => () => {}, arrive() {} };      // until home-wandel.js is there
+addEventListener('keydown', () => WandWandel.arrive(), true);                  // before anybody who keeps the key for itself: the fade between two areas ends first
 WandFull.SIDEWAYS = '(min-width: 1000px) and (orientation: landscape)';      // the column of a computer. Phone and tablet have one menu either way up (job 110, home-menue.js)
 WandFull.on = () => !!window.WandHome && WandHome.on();
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
