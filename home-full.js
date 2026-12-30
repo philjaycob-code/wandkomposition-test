@@ -1,10 +1,11 @@
 window.WandFull = window.WandFull || {};
+window.WandWandel = window.WandWandel || { soon() {}, off: () => 0, pull: () => false, leave() {}, stay() {} };      // until home-wandel.js is there
 WandFull.SIDEWAYS = '(min-width: 1000px) and (orientation: landscape)';      // the column of a computer. Phone and tablet have one menu either way up (job 110, home-menue.js)
 WandFull.on = () => !!window.WandHome && WandHome.on();
 WandFull.sideways = () => matchMedia(WandFull.SIDEWAYS).matches;
 WandFull.WIDE = '(min-width: 1000px) and (orientation: landscape) and (min-height: 501px)';
 WandFull.wide = () => WandFull.on() && matchMedia(WandFull.WIDE).matches;
-const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0), r.width, r.height); };
+const _wfPlace = e => { const r = e.getBoundingClientRect(), g = WandFeel.seen(e); return new DOMRect(r.x - (g.x ? g.x.p : 0), r.y - (g.y ? g.y.p : 0) - (window.WandWandel ? WandWandel.off(e) : 0), r.width, r.height); };
 const _wfSheets = all => [...document.querySelectorAll('#home-sheet, #blatt, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-ready, #room-page')]
 .filter(e => !('leaving' in e.dataset) && e.checkVisibility()).map(e => Object.assign(_wfPlace(e), { room: e.id === 'room-page' || (e.id === 'blatt' && 'room' in document.body.dataset) })).filter(r => r.height > 4 && r.left < document.getElementById('svg-wrapper').getBoundingClientRect().right - 1 && (all || r.room || WandFull.sideways() || r.top > innerHeight * 0.3));      // "Dein Raum" always counts: it never covers the wall
 const _wfRoomBeside = () => !!window.WandRoomPage && WandRoomPage.on && !WandFull.sideways() && WandRoomPage.column();
@@ -251,7 +252,7 @@ if (!WandCard.PLACES.includes(id)) return to;      // the size ends at 1 and 500
 const [lo, hi] = WandCard.range(id, f);                      // the last step ends at the edge of the wall
 return Math.max(lo, Math.min(hi, to));
 };
-WandFull.enter = function (el, from) { if (window.WandMenue && WandMenue.on()) { WandMenue.rise(el); return; } if (!WandFull._still && WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
+WandFull.enter = function (el, from) { if (window.WandMenue && WandMenue.on()) return; if (!WandFull._still && WandFull.on() && !WandFull.wide() && el && el.checkVisibility()) WandFeel.glide(el, { y: from == null ? el.offsetHeight + 24 : from }, { vel: { y: 0 } }); };
 WandFull.leave = function (el, vel) {
 if ((window.WandMenue && WandMenue.on()) || WandFull._still || !WandFull.on() || WandFull.wide() || !WandFeel.gliding() || !el || !el.checkVisibility()) return;
 const copy = el.cloneNode(true), at = WandFeel.seen(el).y, was = el.querySelectorAll('input, select, textarea'), r = el.getBoundingClientRect();
@@ -286,7 +287,7 @@ if (Math.abs(e.clientY - p.y) > 6) p.moved = true;
 if (!p.moved) return;
 if (document.activeElement?.id === 'hc-name') document.activeElement.blur();      // the finger pulls, it does not write a name
 p.dy = raw > 0 ? raw : Math.max(-14, raw * 0.2);             // up: a rubber band, at most 14 px
-WandFeel.hold(el, { y: p.dy });
+if (!WandWandel.pull(el, p.dy)) WandFeel.hold(el, { y: p.dy });      // phone and tablet: ground and page follow as one
 });
 const letGo = e => {
 if (!p || e.pointerId !== p.id) return;
@@ -294,7 +295,7 @@ const q = p, v = q.way.speed(); p = null;
 if (!q.moved) { if (q.from) WandFeel.glide(el); return; }
 el._swiped = true; setTimeout(() => { el._swiped = false; }, 0);    // the click after it is not a tap on the grabber
 if (e.type === 'pointerup' && v.y > -100 && q.dy + v.y * 0.12 > Math.min(120, el.offsetHeight * 0.34)) close({ y: Math.max(0, v.y) });
-else { if (more && e.type === 'pointerup' && e.clientY - q.y + v.y * 0.12 < -40) more(); WandFeel.glide(el, {}, { vel: { y: v.y } }); }
+else { if (more && e.type === 'pointerup' && e.clientY - q.y + v.y * 0.12 < -40) more(); if (!WandWandel.pull(null)) WandFeel.glide(el, {}, { vel: { y: v.y } }); }
 };
 addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
 el.addEventListener('click', e => { if (el._swiped) { e.stopPropagation(); e.preventDefault(); } }, true);

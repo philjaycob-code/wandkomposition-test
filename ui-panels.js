@@ -83,10 +83,10 @@ return;
 }
 switch (type) {
 case 'center-v':
-addGuide('vertical', state.wall.width / 2, { name: _zh('Mitte der Wand, senkrecht', 'Mitte V') });
+addGuide('vertical', state.wall.width / 2, { name: _zh('Mitte der Wand, senkrecht', 'Mitte V'), type: 'wall-center' });
 break;
 case 'center-h':
-addGuide('horizontal', state.wall.height / 2, { name: _zh('Mitte der Wand, waagrecht', 'Mitte H') });
+addGuide('horizontal', state.wall.height / 2, { name: _zh('Mitte der Wand, waagrecht', 'Mitte H'), type: 'wall-center' });
 break;
 case 'eye-level':
 addGuide('horizontal', state.wall.height - WandCentreLine.get(state), { name: `Augenhöhe ${WandUnits.formatLength(WandCentreLine.get(state), 0)}` });

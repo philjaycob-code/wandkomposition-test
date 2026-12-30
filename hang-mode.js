@@ -373,6 +373,7 @@ const now = svg.querySelector('.hm-wall').getBoundingClientRect(), o = svg.getBo
 if (Math.abs(z - 1) > 0.01 || Math.abs(from.top - now.top) > 1 || Math.abs(from.left - now.left) > 1) { svg.style.transformOrigin = '0 0'; svg.animate([{ transform: `translate(${from.left - o.left - z * (now.left - o.left)}px, ${from.top - o.top - z * (now.top - o.top)}px) scale(${z})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3, .7, .2, 1)' }); }
 }
 _hmNext(root, whose, edge);
+if (WandWandel.watch) { WandWandel.watch(root.querySelectorAll('.hm-top, .hm-body')); WandWandel.soon(); }      // its sheet is the menu, grown (job 117)
 const body = root.querySelector('.hm-body');
 body.scrollTop = top;
 const two = body.querySelector('.hm-two'), under = two && two.getBoundingClientRect().bottom + 8 - body.querySelector('.hm-low').getBoundingClientRect().top;
@@ -507,12 +508,15 @@ if (!WandFeel.gliding()) return;
 html.classList.add('is-hang-fade'); void document.getElementById('home-steps').offsetWidth;
 clearTimeout(_hmTint.t); _hmTint.t = setTimeout(() => html.classList.remove('is-hang-fade'), 400);
 }
+const _hmFades = (root, calm = WandFeel.reduced()) => (_hmHandy() && !calm && !root.hasAttribute('data-done') && root.querySelector('.hm-view')) || root;
 function _hmFade(root, come) {
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, end = () => { if (!come) root.remove(); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, end = () => { if (come) delete root.dataset.comes; else root.remove(); };
 if (!root.animate || !(WandFeel.gliding() || (calm && WandFeel.wanted()))) { end(); return; }
-const opts = { duration: calm ? 160 : come ? WandFeel.ms('spring-ms') : WandFeel.ms('normal'), easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' };
-const parts = [...root.querySelectorAll('.hm-top, .hm-body')], drawn = root.querySelector('.hm-svg'), seen = come ? [] : [root, ...parts, ...(drawn ? [drawn] : [])].map(e => { const c = getComputedStyle(e), at = { opacity: c.opacity, transform: c.transform }; e.getAnimations().forEach(a => a.cancel()); return at; });
-const a = root.animate(come ? [{ opacity: root._from || 0 }, { opacity: 1 }] : [{ opacity: seen[0].opacity }, { opacity: 0 }], opts);
+const handy = _hmHandy(), opts = handy && !calm ? { duration: 280, easing: 'ease', fill: 'both' } : { duration: calm ? 160 : come ? WandFeel.ms('spring-ms') : WandFeel.ms('normal'), easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'both' };      // phone and tablet: as long as the colours of header and menu run (home-wandel.js)
+const who = _hmFades(root, calm);
+if (come && who !== root) root.dataset.comes = '';                          // the ground is that of the page behind it until then
+const parts = [...root.querySelectorAll('.hm-top, .hm-body')], drawn = root.querySelector('.hm-svg'), seen = come ? [] : [who, ...parts, ...(drawn ? [drawn] : [])].map(e => { const c = getComputedStyle(e), at = { opacity: c.opacity, transform: c.transform }; e.getAnimations().forEach(a => a.cancel()); return at; });
+const a = who.animate(come ? [{ opacity: root._from || 0 }, { opacity: 1 }] : [{ opacity: seen[0].opacity }, { opacity: 0 }], opts);
 a.onfinish = () => { a.cancel(); end(); };
 setTimeout(end, opts.duration + 400);                                       // a page in the background finishes nothing
 if (calm) return;
@@ -523,7 +527,7 @@ svg.style.transformOrigin = '0 0';
 const plan = { transform: `translate(${p.left + v.panX - o.left - z * (here.left - o.left)}px, ${p.top + v.panY - o.top - z * (here.top - o.top)}px) scale(${z})` };
 svg.animate(come ? [plan, { transform: 'none' }] : [{ transform: seen[parts.length + 1].transform }, plan], { ...opts, fill: come ? 'none' : 'both' });
 }
-parts.forEach((e, i) => e.animate(come ? [{ transform: 'translateY(48px)' }, { transform: 'none' }] : [{ transform: seen[i + 1].transform }, { transform: 'translateY(48px)' }], { ...opts, fill: come ? 'none' : 'both' }));
+if (!handy) parts.forEach((e, i) => e.animate(come ? [{ transform: 'translateY(48px)' }, { transform: 'none' }] : [{ transform: seen[i + 1].transform }, { transform: 'translateY(48px)' }], { ...opts, fill: come ? 'none' : 'both' }));
 }
 function _hmNext(root, whose, was) {
 const g = whose && root.querySelector('.hm-pic.is-on'), edge = g && g.dataset.hangItem !== whose && g.querySelector('.hm-edge');
@@ -554,7 +558,7 @@ selectFrame(null);
 const root = document.createElement('main');
 root.id = 'hang-mode'; root.setAttribute('aria-label', 'Hängen');
 const gone = document.querySelector('#hang-mode[data-gone]');
-if (gone) { root._from = getComputedStyle(gone).opacity; gone.remove(); }      // still on its way out: it comes back from there
+if (gone) { root._from = getComputedStyle(_hmFades(gone)).opacity; gone.remove(); }      // still on its way out: it comes back from there
 const stay = ['home-steps', 'btn-find', 'find-overlay'].map(id => document.getElementById(id)).filter(Boolean), rest = el => [...el.children].flatMap(q => (stay.includes(q) ? [] : stay.some(k => q.contains(k)) ? rest(q) : [q]));
 WandHangMode._behind = rest(document.body).filter(el => !el.inert && !['SCRIPT', 'STYLE'].includes(el.tagName));
 for (const el of WandHangMode._behind) el.inert = true;
@@ -598,6 +602,7 @@ if (WandHangMode._lock) { WandHangMode._lock.release().catch(() => {}); WandHang
 WandHome.stepMark();
 refreshUI();
 _hmFade(root, false);
+WandWandel.soon();
 if (WandHangMode.conflict) { WandHangMode.conflict = false; openConflictDialog(); }      // another width left fixed rules that do not go together
 };
 for (const id of ['btn-hang-mode', 'btn-hang-menu']) document.getElementById(id)?.addEventListener('click', e => WandHangMode.enter(e.currentTarget));

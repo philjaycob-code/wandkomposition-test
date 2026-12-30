@@ -7,7 +7,7 @@ const gone = new Map(), goneRooms = new Map();                         // key â†
 let last = 0, busy = 0;
 const _put = text => { let n = numbers.get(text); if (!n) { n = ++last; numbers.set(text, n); texts.set(n, text); } return n; };
 const _light = f => { if (!f || !f.imageId || !('imageDataUrl' in f)) return f; const { imageDataUrl, ...rest } = f; return rest; };
-const _layout = d => { const out = {}; for (const k of WandWalls.LAYOUT_KEYS) out[k] = k === 'frames' ? (d[k] || []).map(_light) : d[k] || []; return J(out); };
+const _layout = d => { const out = {}; for (const k of WandWalls.LAYOUT_KEYS) out[k] = k === 'frames' ? (d[k] || []).map(f => WandThumbs.note(_light(f))) : d[k] || []; return J(out); };
 const _ideas = d => (d.variants || []).filter(v => v.layout && v.id !== d.activeVariantId).map(v => [v.id, _put(_layout(v.layout))]);
 U.extra = function () {
 if (!state.activeWallId || !WandWalls.active(state)) return {};
@@ -50,8 +50,9 @@ return A && B ? _diff(JSON.parse(from), A, JSON.parse(to), B) : { walls: [], roo
 };
 U.at = function (step) {
 const n = _allOf(step), B = _table(n); if (!B) return null;
-const b = JSON.parse(step);
-return { ...b, activeWallId: b.wallId, rooms: JSON.parse(J(B.rooms)), walls: B.walls.map(e => ({ id: e.id, roomId: e.in, place: e.place, letter: e.letter, data: e.w == null ? null : { wall: JSON.parse(texts.get(e.w)), ...JSON.parse(texts.get(e.l)) } })) };
+const b = JSON.parse(step), layout = n => { const l = JSON.parse(texts.get(n)); WandThumbs.back(l.frames); return l; };
+WandThumbs.back(b.frames); WandThumbs.back(b.imageAssets);
+return { ...b, activeWallId: b.wallId, rooms: JSON.parse(J(B.rooms)), walls: B.walls.map(e => ({ id: e.id, roomId: e.in, place: e.place, letter: e.letter, data: e.w == null ? null : { wall: JSON.parse(texts.get(e.w)), ...layout(e.l) } })) };
 };
 function _open(id) {
 if (id === state.activeWallId) return true;
@@ -83,6 +84,7 @@ return true;
 U.knows = () => !!(_go && _go.B);
 U.finish = function () {
 const { b, B, a, A, start, near } = _go; _go = null;
+const layout = text => { const l = JSON.parse(text); WandThumbs.back(l.frames); return l; };
 if (B) {
 const was = new Map(A ? A.walls.map(e => [e.k, e]) : []), then = new Map(A ? A.rooms.map(r => [r.id, r]) : []), differ = (x, y, k) => !x || J(x[k]) !== J(y[k]), set = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = JSON.parse(J(v)); };
 for (const e of B.walls) {
@@ -93,9 +95,9 @@ const open = w.id === state.activeWallId, d = open ? state : w.data, now = _read
 if (!open && (!old || old.wall !== now.wall)) d.wall = { ...JSON.parse(now.wall), mounting: d.wall.mounting || null };
 for (const [id, text] of Object.entries(now.ideas)) {
 if (old && old.ideas[id] === text) continue;
-if ((d.activeVariantId || '') === id) { if (!open) Object.assign(d, JSON.parse(text)); continue; }
+if ((d.activeVariantId || '') === id) { if (!open) Object.assign(d, layout(text)); continue; }
 const v = (d.variants || []).find(q => q.id === id && q.layout);      // an idea deleted since stays deleted
-if (v) v.layout = JSON.parse(text);
+if (v) v.layout = layout(text);
 }
 }
 for (const r of B.rooms) {

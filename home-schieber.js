@@ -57,7 +57,8 @@ if (box._sv !== key || !box.querySelector('.sv')) {
 if (!box.querySelector('.sv')) x = START;
 box._sv = key; hold = null;
 const side = v => (v.id === state.activeVariantId ? `<span class="sv-now">${WandIcons.svg('check', 16)}Auf der Wand</span>` : `<button type="button" class="btn btn-primary" data-variant-open="${escHtml(v.id)}" aria-label="${escHtml(_vcLabel(v))} öffnen">Öffnen</button>`);
-box.innerHTML = `<div class="sv" style="--r:${W / state.wall.height}"><div class="sv-under"></div><div class="sv-over"></div><span class="sv-id" aria-hidden="true">${escHtml(_vcLabel(a))}</span><span class="sv-id is-right" aria-hidden="true">${escHtml(_vcLabel(b))}</span>
+box.style.setProperty('--r', W / state.wall.height);      // the picture and the two buttons under it are equally wide
+box.innerHTML = `<div class="sv"><div class="sv-under"></div><div class="sv-over"></div><span class="sv-id" aria-hidden="true">${escHtml(_vcLabel(a))}</span><span class="sv-id is-right" aria-hidden="true">${escHtml(_vcLabel(b))}</span>
         <div class="sv-line" aria-hidden="true"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i></div>
         <input type="range" min="0" max="100" step="1" aria-label="${escHtml(`${_vcLabel(a)} und ${_vcLabel(b)} vergleichen`)}"></div><div class="sv-do">${side(a)}${side(b)}</div>`;
 bind(box);

@@ -77,6 +77,7 @@ for (const z of WandZones.list(state)) if (z.from && z.from.right !== undefined 
 for (const z of WandZones.list(state)) { const k = WandZones.kept(z, wall); if (k && !stay.has(z.id)) kept.push([z, k, z.x]); }
 const before = new Set(_out(was).map(o => `${o.idea}|${o.id}`));
 wall.width = width;
+for (const o of [state, ..._ideas(state).slice(1).map(i => i.v.layout)]) guidesToWidth(o, was, width);
 for (const [z, k, x] of kept) { WandZones.keep(z, k, wall); if (!same(z.x, x)) news.things.push({ wallId: id, id: z.id, name: z.label || '', from: x, to: z.x }); }
 const add = (r, idea) => { news.moved.push(...r.moved.map(m => ({ wallId: id, idea, ...m }))); news.rested.push(...r.rested.map(m => ({ wallId: id, idea, ...m }))); };
 add(_settle(was, stay), '');

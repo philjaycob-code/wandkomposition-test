@@ -8,7 +8,7 @@ AUTO:    _LSK.AUTOSAVE        || 'wandkomposition.autosave',
 };
 const APP_VERSION = '1.0';
 const DATA_VERSION = 1;   // legacy envelope field, still written for old readers
-const SCHEMA_VERSION = 30;
+const SCHEMA_VERSION = 31;
 WandProjects.SCHEMA_VERSION = SCHEMA_VERSION;
 WandProjects.ensureProjectState = function() {
 if (!window.state) return;
@@ -38,7 +38,7 @@ localStorage.setItem(_PK.INDEX, JSON.stringify(index));      // no room for it: 
 WandProjects.saveProject = function(project) {
 const fresh = localStorage.getItem(_PK.PREFIX + project.id) === null;
 try {
-localStorage.setItem(_PK.PREFIX + project.id, JSON.stringify(project));
+localStorage.setItem(_PK.PREFIX + project.id, JSON.stringify({ ...project, state: WandThumbs.slim(project.state) }));      // written over in one go: until then the old text stands, whole
 if (window.state && state.project && state.project.currentProjectId === project.id) WandProjects._stored = { id: project.id, at: String(project.updatedAt || '') };
 WandProjects.updateProjectIndexEntry(project);
 } catch(e) {
@@ -262,7 +262,7 @@ activeWallId:     (s.walls || []).length ? s.activeWallId : null,
 };
 const layouts = d => [d, ...(d.variants || []).map(v => v.layout)];
 for (const l of [...layouts(out), ...out.walls.flatMap(w => (w.data ? layouts(w.data) : []))]) for (const f of (l && l.frames) || []) delete f._top;
-return out;
+return WandThumbs.slim(out);
 };
 WandProjects.serializeCurrentProject = function() {
 WandProjects.ensureProjectState();
@@ -694,6 +694,11 @@ if (k && typeof k === 'object' && k.flatCm === undefined) k.flatCm = 0;
 }
 },
 });
+SCHEMA_MIGRATIONS.push({
+to: 31,
+name: 'thumbnail-once',
+up() {},
+});
 function _wallFields(wall) {
 if (!wall.type) wall.type = 'flat';
 if (!wall.staircase) wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -734,6 +739,7 @@ if (!Array.isArray(d.decisions))   d.decisions = [];
 if (!Array.isArray(d.variants))    d.variants = [];
 if (!Array.isArray(d.walls))       d.walls = [];
 if (!Array.isArray(d.rooms))       d.rooms = [];
+WandThumbs.join(d);                                        // every frame has its thumbnail again
 for (const a of d.imageAssets) {
 if (!a || typeof a !== 'object') continue;
 const n = Math.round(Number(a.rating));
@@ -980,6 +986,7 @@ if (!g.color || typeof g.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(g.color
 validGuideIds.add(g.id);
 return true;
 });
+if (window.mendWallGuides) mendWallGuides(d.guides, d.wall);
 if (d.groups !== undefined) d.groups = (Array.isArray(d.groups) ? d.groups : []).filter(g => {
 if (!g || typeof g !== 'object' || !g.id || !Array.isArray(g.frameIds)) return false;
 g.frameIds = [...new Set(g.frameIds)].filter(id => validFrameIds.has(id));
@@ -1120,7 +1127,7 @@ state.project.currentProjectId = id;
 state.project.currentProjectName = name;
 state.project.lastSavedAt = null;
 state.project._createdAt = new Date().toISOString();
-state.history = []; if (window.forgetVariantHistories) forgetVariantHistories();
+state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); WandThumbs.forget();
 state.historyIndex = -1;
 if (window.saveToHistory) saveToHistory();
 state.project.isDirty = false;
@@ -1235,7 +1242,7 @@ state.project.lastSavedAt = project.updatedAt || null;
 state.project._createdAt = project.createdAt;
 WandProjects._stored = { id: project.id, at: WandProjects._storedAt(projectId) || '' };
 WandProjects._newerId = project._newerSchema ? project.id : null;
-state.history = []; if (window.forgetVariantHistories) forgetVariantHistories();
+state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); WandThumbs.forget();
 state.historyIndex = -1;
 if (window.saveToHistory) saveToHistory();
 state.project.isDirty = false;
@@ -1510,7 +1517,7 @@ WandDialogs.confirm(what + '\n\nDas lässt sich nicht rückgängig machen.', { o
 WandProjects._pmDeleteNow = function(id) {
 WandProjects.ensureProjectState();
 const wasCurrent = state.project.currentProjectId === id;
-if (wasCurrent) { WandProjects._clearState(); state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); state.historyIndex = -1; }      // nothing of it stays on screen or in undo
+if (wasCurrent) { WandProjects._clearState(); state.history = []; if (window.forgetVariantHistories) forgetVariantHistories(); WandThumbs.forget(); state.historyIndex = -1; }      // nothing of it stays on screen or in undo
 WandProjects.deleteProject(id).then(n => {
 WandProjects.updateStorageInfo();
 if (n === null) WandProjects._showToast(WandWords.or('Projekt gelöscht. Seine Bilder folgen, sobald die App nur einmal offen ist.', 'Projekt gelöscht. Seine Bilder werden entfernt, sobald du die App das nächste Mal nur in einem Fenster öffnest.'));

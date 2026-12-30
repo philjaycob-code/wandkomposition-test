@@ -239,11 +239,11 @@ return false;
 }
 function _nameFileEverywhere(moved, old) {
 let any = false;
-const inFrames = s => {
+const inFrames = (s, thumb = moved.thumbnailDataUrl) => {
 let hit = false;
 for (const f of WandWalls.allFrames(s)) {
 if (!f || f.imageDataUrl !== old || f.imageId) continue;
-f.thumbnailDataUrl = moved.thumbnailDataUrl;
+f.thumbnailDataUrl = thumb;
 f.imageId          = moved.imageId;
 delete f.imageDataUrl;                                 // no such key beside an imageId, as in every step (app.js getSnapshot)
 hit = any = true;
@@ -254,7 +254,7 @@ const text = JSON.stringify(old);
 const inStep = step => {
 if (!step.includes(text)) return step;                 // most steps: not worth parsing
 const d = JSON.parse(step);
-return inFrames({ frames: d.frames }) ? JSON.stringify(d) : step;
+return inFrames({ frames: d.frames }, WandThumbs.note(moved).thumbnailDataUrl) ? JSON.stringify(d) : step;
 };
 inFrames(state);
 state.history = (state.history || []).map(inStep);

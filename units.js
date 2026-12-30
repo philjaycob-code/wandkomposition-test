@@ -56,7 +56,8 @@ const _WU_PLAIN = new RegExp(`^(-?)(${_WU_NUM}) ?(cm|mm)?$`);
 const _WU_FEET = new RegExp(`^(-?)(?:(${_WU_NUM}) ?'(?: ?-? ?(?=[\\d.]))?)?(?:(${_WU_NUM})|(?:(\\d+)[ -])?(\\d+) ?/ ?(\\d+))? ?("?)$`);
 function _wuTidy(raw) {
 return String(raw).toLowerCase().replace(/[‐‑‒–−]/g, '-').replace(/⁄/g, '/').replace(/,/g, '.')
-.replace(/\s*([½⅓⅔¼¾⅛⅜⅝⅞])/g, (_, c, at, all) => `${/\d/.test(all[at - 1] || '') ? ' ' : ''}${_WU_PART[c]} `)
+.replace(/\s+/g, ' ')                                                                                 // first: with thousands of spaces the next line would look at each of them from each of them
+.replace(/ ?([½⅓⅔¼¾⅛⅜⅝⅞])/g, (_, c, at, all) => `${/\d/.test(all[at - 1] || '') ? ' ' : ''}${_WU_PART[c]} `)
 .replace(/[’‘‚‹›′ʹ`´]/g, "'").replace(/''/g, '"').replace(/[”“„‟«»″ʺ]/g, '"').replace(/[cz]enti(?:meter|metre)(?![a-zäöüß])/g, 'cm').replace(/milli(?:meter|metre)(?![a-zäöüß])/g, 'mm')
 .replace(/(?:feet|foot|ft|fuss|fuß)(?![a-zäöüß])\.?/g, "'").replace(/(?:inches|inch|in|zoll)(?![a-zäöüß])\.?/g, '"')
 .replace(/\s+/g, ' ').trim();

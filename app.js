@@ -1673,9 +1673,9 @@ function getSnapshot() {
 const snapshotFrames = state.frames.map(f => {
 if (f.imageId && 'imageDataUrl' in f) {
 const { imageDataUrl, ...rest } = f;
-return rest; // thumbnailDataUrl (~2-5 KB) survives; heavy base64 stripped
+return WandThumbs.note(rest); // heavy base64 stripped
 }
-return f;
+return WandThumbs.note(f);
 });
 return JSON.stringify({
 ...(window.WandUndo ? WandUndo.extra() : {}),     // first: which wall this is, and the number of what the others look like (undo-all.js)
@@ -1693,7 +1693,7 @@ nextGuideLockId:  state.nextGuideLockId || 1,
 groups:           JSON.parse(JSON.stringify(state.groups || [])),
 nextGroupId:      state.nextGroupId || 1,
 projectSettings:  JSON.parse(JSON.stringify(state.projectSettings || { unitSystem: 'metric' })),
-imageAssets:      JSON.parse(JSON.stringify(state.imageAssets || [])),
+imageAssets:      (state.imageAssets || []).map(WandThumbs.note),
 });
 }
 function saveToHistory() {
@@ -1720,7 +1720,7 @@ const h = state.history, now = state.historyIndex;
 if (!h[now]) return null;
 const add = s => {
 const d = JSON.parse(s), has = new Set((d.imageAssets || []).map(a => a.id));
-d.imageAssets = [...(d.imageAssets || []), ...photos.map(p => JSON.parse(p)).filter(a => !has.has(a.id))];
+d.imageAssets = [...(d.imageAssets || []), ...photos.map(p => WandThumbs.note(JSON.parse(p))).filter(a => !has.has(a.id))];
 return JSON.stringify(d);
 };
 const at = step ? h.lastIndexOf(step, now) : -1;
@@ -1732,10 +1732,10 @@ return h[at];
 function restoreSnapshot(snap, from = getSnapshot()) {
 const d = JSON.parse(snap), wall = state.activeWallId, back = window.WandBack && WandBack.want && WandCard.frame() ? WandCard.frame().id : (WandCrop.openFor && WandCrop.openFor()) || null, kept = window.WandSchnell && WandSchnell.keep ? { ids: WandSchnell.keep(wall), one: state.selectedFrameId } : null;      // the menu of the chosen pictures, and an open page about them, stays
 if (window.WandUndo && !WandUndo.open(snap, from)) { WandUndo.settle(); return; }            // the rooms and walls of the step, and its wall open. Not there: nothing is written on another one
-state.frames      = d.frames;
+state.frames      = WandThumbs.back(d.frames);
 state.constraints = d.constraints;
 state.frameTypes  = d.frameTypes;
-if (!window.WandUndo || !WandUndo.knows()) parkedIdeasToHeight(state.wall.height, d.wall.height);
+if (!window.WandUndo || !WandUndo.knows()) { parkedIdeasToHeight(state.wall.height, d.wall.height); parkedLinesToWidth(state.wall.width, d.wall.width); }
 state.wall        = { ...d.wall, mounting: state.wall.mounting || null };        // undoing a plan takes no picture off the wall
 if (!state.wall.type) state.wall.type = 'flat';
 if (!state.wall.staircase) state.wall.staircase = { direction: 'ascending', slopePercent: 30 };
@@ -1762,7 +1762,7 @@ state.nextGuideLockId  = d.nextGuideLockId || 1;
 state.groups           = d.groups || [];
 state.nextGroupId      = d.nextGroupId || 1;
 state.projectSettings  = d.projectSettings || { unitSystem: 'metric' };
-state.imageAssets      = Array.isArray(d.imageAssets) ? d.imageAssets : [];
+state.imageAssets      = Array.isArray(d.imageAssets) ? WandThumbs.back(d.imageAssets) : [];
 state.selectedFrameId  = back && state.frames.some(f => f.id === back) ? back : null;      // its back (home-back.js) or "Ausschnitt" (home-crop.js) is open: a step back or forth stays with it
 state.selectedFrameIds = new Set(state.selectedFrameId ? [state.selectedFrameId] : []);
 if (!state.selectedFrameId && kept && kept.ids.length && state.activeWallId === wall) {
@@ -4690,10 +4690,14 @@ if (!dy || !o) return;
 const middle = new Set((o.guides || []).filter(g => g.type === 'wall-center' && g.orientation === 'horizontal').map(g => g.id));
 const onMiddle = new Set((o.guideLocks || []).filter(l => l.enabled && middle.has(l.guideId)).map(l => l.frameId));
 for (const f of o.frames || []) f.y += onMiddle.has(f.id) ? dy / 2 : dy;
-for (const g of o.guides || []) if (g.orientation === 'horizontal') g.position += middle.has(g.id) ? dy / 2 : dy;
+const top = g => g.type === 'safe-zone' && (/\boben\b/.test(g.name || '') || (!/\bunten\b/.test(g.name || '') && g.position < from / 2));
+for (const g of o.guides || []) if (g.orientation === 'horizontal' && !top(g)) g.position += middle.has(g.id) ? dy / 2 : dy;
 }
 function parkedIdeasToHeight(from, to) {
 for (const v of state.variants || []) if (v.layout) layoutToHeight(v.layout, from, to);
+}
+function parkedLinesToWidth(from, to) {
+for (const v of state.variants || []) if (v.layout) guidesToWidth(v.layout, from, to);
 }
 function wallThingsToHeight(from, to) {
 const wall = state.wall, dy = to - from, sc = wall.staircase;
@@ -4723,6 +4727,7 @@ const places = new Map(WandZones.list(state).map(z => [z.id, { x: z.x, y: z.y, w
 const apart = window.WandRoom ? WandRoom.closingGap(state, state.activeWallId) : 0;
 if (sure) state.wall.widthConfirmed = width;
 state.wall.width = width; state.wall.height = height;
+if (newWidth) { guidesToWidth(state, before, width); parkedLinesToWidth(before, width); }
 if (was !== height) {
 layoutToHeight(state, was, height); wallThingsToHeight(was, height); parkedIdeasToHeight(was, height);
 if (state.ui) state.ui._lastSolvedPos = state.ui._ledge = null;        // both remember heights of the old wall

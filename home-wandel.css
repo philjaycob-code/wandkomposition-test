@@ -1,0 +1,59 @@
+/* ==== Job 117: the menu of phone and tablet is one surface that changes its shape (home-wandel.js) ====
+   `.gr` is the ground of bar and page. Its pieces are moved and stretched, never laid out anew. Bar and pages lie on it in the same colour, without a shadow of their own. */
+.gr { display: none; }
+@media screen {
+  html[data-app="home"][data-handy] .gr[data-on] { display: block; position: fixed; z-index: 75; width: 0; height: 0; margin: 0; }
+  html[data-app="home"][data-handy] .gr :is(i, b, .gr-s) { display: block; position: absolute; }
+  html[data-app="home"][data-handy] .gr > :is(.gr-m, .gr-o, .gr-u) { left: 0; right: 0; bottom: 0; background: var(--desk); }
+  html[data-app="home"][data-handy] .gr > :is(.gr-o, .gr-u) { height: calc(var(--r-blatt) + 2px); }
+  html[data-app="home"][data-handy] .gr > .gr-o { border-radius: var(--r-blatt) var(--r-blatt) 0 0; }
+  html[data-app="home"][data-handy] .gr > .gr-u { border-radius: 0 0 var(--r-blatt) var(--r-blatt); }
+  html[data-app="home"][data-handy] .gr > .gr-m { bottom: var(--r-blatt); height: 100px; transform-origin: 50% 100%; }
+  html[data-app="home"][data-handy] .gr :is(.gr-m, .gr-o, .gr-so, .gr-ss) { will-change: transform; }
+  /* The shadow: the lower end stands, the upper end moves, between them only its sides, stretched. The upper two end where the lower one begins. */
+  html[data-app="home"][data-handy] .gr b { left: 40px; right: 40px; height: 300px; border-radius: var(--r-blatt); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.13), 0 14px 34px -10px rgba(0, 0, 0, 0.5); }
+  html[data-app="home"][data-handy] .gr :is(.gr-s, .gr-su) { left: -40px; right: -40px; overflow: hidden; pointer-events: none; }
+  html[data-app="home"][data-handy] .gr > .gr-su { bottom: -62px; height: 94px; }
+  html[data-app="home"][data-handy] .gr > .gr-su > b { bottom: 62px; }
+  html[data-app="home"][data-handy] .gr > .gr-s { bottom: 32px; height: 100vh; }
+  html[data-app="home"][data-handy] .gr .gr-so { left: 0; right: 0; top: calc(100% - 14px); height: 72px; overflow: hidden; }
+  html[data-app="home"][data-handy] .gr .gr-so > b { top: 14px; }
+  html[data-app="home"][data-handy] .gr .gr-ss { left: 0; right: 0; bottom: 0; height: 100px; overflow: hidden; transform-origin: 50% 100%; }
+  html[data-app="home"][data-handy] .gr .gr-ss { --side: rgb(0 0 0 / 19.5%) 0px, rgb(0 0 0 / 16.9%) 0.5px, rgb(0 0 0 / 14.7%) 1px, rgb(0 0 0 / 12.3%) 2px, rgb(0 0 0 / 10.3%) 4px, rgb(0 0 0 / 7.2%) 8px, rgb(0 0 0 / 4.9%) 12px, rgb(0 0 0 / 3.2%) 16px, rgb(0 0 0 / 1.9%) 20px, rgb(0 0 0 / 0.9%) 26px, rgb(0 0 0 / 0.3%) 33px, rgb(0 0 0 / 0%) 40px; background: linear-gradient(to left, var(--side)) 0 0 / 40px 100% no-repeat, linear-gradient(to right, var(--side)) 100% 0 / 40px 100% no-repeat; }      /* the same shadow as a gradient: a blur that is stretched gets darker */
+  html[data-app="home"] body[data-room] .gr { --desk: var(--room-desk); }
+  html[data-app="home"] body[data-blatt="haengen"] .gr, html[data-app="home"].is-hanging .gr { --desk: #0b1711; }
+  html[data-app="home"][data-handy].is-hanging #home-dock { --desk: #0b1711; --quiet: #1b3b2b; --fill: #f3eee1; --on-fill: #12472f; --hair: #23422f; }
+  html[data-app="home"] #hang-mode > .gr { position: absolute; z-index: 0; }
+  /* On the way in and out the page behind it gives ground, header and sheet; only its wall comes over that one */
+  html[data-app="home"].is-hanging .app-body > .canvas-area { background: #173526; }
+  html[data-app="home"][data-handy] #hang-mode:is([data-comes], [data-gone]):not([data-done]) { background: none; }
+  html[data-app="home"][data-handy] #hang-mode:is([data-comes], [data-gone]):not([data-done]) > .gr, html[data-app="home"][data-handy] #hang-mode[data-gone]:not([data-done]) > :is(.hm-top, .hm-body) { display: none; }
+
+  html[data-app="home"][data-handy] #home-dock:nth-child(n), html[data-app="home"][data-handy].is-hanging #home-dock { background: none; box-shadow: none; }
+  html[data-app="home"][data-handy] #mn { overflow: hidden; overflow: clip; border-radius: inherit; }
+  html[data-app="home"][data-handy] #mn > * { background: var(--desk); }
+  html[data-app="home"][data-handy] #mn > .mn-row[data-row="one"] { border-radius: 0 0 var(--r-blatt) var(--r-blatt); }
+  html[data-app="home"][data-handy] :is(#blatt, #home-sheet, .app-body > .panel, #home-list):nth-child(n), html[data-app="home"][data-handy] body[data-mn-page] #room-page:nth-child(n) { box-shadow: none; }
+
+  /* The colours of the three modes run over together */
+  html[data-app="home"][data-handy][data-weich] :is(.app-header, #blatt-kopf, .gr) { transition: background-color 280ms ease, --desk 280ms ease, --ink 280ms ease, --blue 280ms ease, --pick 280ms ease, --fill 280ms ease, --on-fill 280ms ease, --text-muted 280ms ease, --hair 280ms ease, --quiet 280ms ease; }
+  html[data-app="home"][data-handy][data-weich] .app-body > .canvas-area { transition: background-color 280ms ease; }
+  html[data-app="home"][data-handy][data-weich] :is(#home-steps, .header-actions, #mn .mn-row) button:nth-child(n), html[data-app="home"][data-handy][data-weich] #btn-ort { transition: none; }      /* what they wear runs already: a second run on top would come after it */
+
+  html[data-app="home"][data-handy][data-weich] #mn .mn-row button:nth-child(n):not(.is-voll) { transition: background-color 160ms ease; }
+  html[data-app="home"][data-handy][data-weich] body[data-mn-ends] #home-dock::before { animation: weich-da 180ms cubic-bezier(.23, 1, .32, 1) 60ms backwards; }      /* the soft end of a page comes with what is in it, not before the ground is there */
+  @keyframes weich-da { from { opacity: 0; } }
+  html[data-app="home"] .wall-was { position: absolute; pointer-events: none; }      /* the wall as it was, over the one that is */
+
+  /* Where the places have no use they go softly (the project's pages, the work itself) and come back so */
+  html[data-app="home"][data-handy].is-hanging body #home-dock:nth-child(n) { display: block !important; }
+  html[data-app="home"][data-handy].is-hanging body #home-dock, html[data-app="home"][data-handy] body[data-mn-bare] #home-dock { opacity: 0; visibility: hidden; }
+  html[data-app="home"][data-handy][data-weich] #home-dock { transition: opacity 140ms ease, visibility 140ms ease, --desk 280ms ease, --ink 280ms ease, --blue 280ms ease, --pick 280ms ease, --fill 280ms ease, --on-fill 280ms ease, --text-muted 280ms ease, --hair 280ms ease, --quiet 280ms ease; }
+
+  html[data-app="home"][data-handy].is-hanging body #home-ask:nth-child(n) { display: none !important; }      /* no question about the plan behind the work */
+
+  /* The pictures on the floor go softly (WandWandel.leave) */
+  html[data-app="home"][data-handy] body #blatt-stapel[data-leaving][data-leaving] { display: flex; align-items: flex-end; gap: 16px; position: fixed; z-index: 72; left: 0; right: 0; bottom: calc(var(--floor-low, 74px) + 22px + var(--floor-ask, 0px)); box-sizing: border-box; height: calc(var(--floor-high) + 14px); margin: 0; padding: 14px calc(16px + var(--edge-r)) 0 calc(16px + var(--edge-l)); overflow: hidden; pointer-events: none; }
+  html[data-app="home"][data-handy] body #blatt-stapel[data-leaving][data-kind="start"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; height: auto; padding: 0 calc(14px + var(--edge-r)) 14px calc(14px + var(--edge-l)); }
+  html[data-app="home"][data-handy="quer"] body #blatt-stapel[data-leaving][data-leaving] { left: var(--mx); right: auto; width: var(--mw); padding-inline: 14px; }
+}

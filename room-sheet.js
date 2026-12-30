@@ -897,7 +897,7 @@ const area = q => `<div class="rs-line" id="rs-z-flaeche"><span>Fläche</span><s
 let covering = 0;
 function cover() {
 const p = byId('room-page'), open = tab() === 'zeilen' && !pc() && p && p.checkVisibility(), r = open && p.getBoundingClientRect(), mh = open && parseFloat(document.documentElement.style.getPropertyValue('--mh'));
-V('free', open ? { left: r.left, top: r.bottom - (mh || r.height) } : null);
+V('free', open ? { left: r.left, top: r.bottom - WandWandel.off(p) - (mh || r.height) } : null);
 }
 R.heads = () => !R.wide && !(R.sel && R.sel.wall && astray(R.sel.wall));
 R.html = function (pane) {

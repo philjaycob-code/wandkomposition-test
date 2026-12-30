@@ -1287,6 +1287,7 @@ html[data-app="home"] .sv-id { position: absolute; z-index: 1; top: 12px; left: 
 html[data-app="home"] .sv-id.is-right { left: auto; right: 12px; }
 html[data-app="home"] .sv-id[data-off] { opacity: 0; }
 html[data-app="home"] .sv-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 760px; margin: 0 auto; }
+@media (min-width: 1000px) { html[data-app="home"] .sv-do { width: min(100%, max(380px, var(--sv-h) * var(--r))); max-width: none; } }      /* a computer: the edges of the picture above them; under a very narrow wall as wide as the words need */
 html[data-app="home"] .sv-do > * { display: grid; place-items: center; box-sizing: border-box; min-width: 0; min-height: 48px; margin: 0; padding: 0 12px; border-radius: var(--r-knopf); font-size: 16px; white-space: nowrap; }
 html[data-app="home"] .sv-now:nth-child(n) { grid-auto-flow: column; justify-content: center; gap: 8px; color: var(--text-muted); }
 html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-picks:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1 1 300px; max-width: 480px; }

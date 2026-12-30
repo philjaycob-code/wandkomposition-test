@@ -345,7 +345,7 @@ function closeVariantCompare() {
 const ov = document.getElementById('variant-compare-overlay');
 if (!ov || ov.style.display === 'none') return;
 ov.style.display = 'none';
-['hs-compare', 'btn-ort', 'btn-variant-compare'].map(id => document.getElementById(id)).find(e => e && e.checkVisibility())?.focus({ preventScroll: true });      // where it was opened
+[document.querySelector('[data-ort="idea-compare"]'), ...['hs-compare', 'btn-ort', 'btn-variant-compare'].map(id => document.getElementById(id))].find(e => e && e.checkVisibility())?.focus({ preventScroll: true });      // where it was opened
 }
 function initVariantsUI() {
 const list = document.getElementById('variant-list');

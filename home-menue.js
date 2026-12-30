@@ -224,7 +224,7 @@ return `<button type="button" class="hf-row${o.bad ? ' is-bad' : ''}" data-mn-ro
 }
 page.addEventListener('click', e => {
 const t = e.target.closest('[data-mn-tab]');
-if (t) { at = seen[of] = t.dataset.mnTab; fill(); return; }
+if (t) { const was = at; at = seen[of] = t.dataset.mnTab; fill(); if (at !== was && WandFeel.wanted()) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.23, 1, .32, 1)' }); return; }
 const b = e.target.closest('[data-mn-row], [data-mn-lead]');      // data-mn-lead: a button of a made tab that leads away, its own listener has done it
 if (!b) return;
 const lead = 'mnLead' in b.dataset, r = !lead && tabsOf(of).flatMap(q => rowsOf(q) || []).find(q => tag(q) === b.dataset.mnRow);
@@ -257,7 +257,7 @@ const nav = document.createElement('div');
 nav.id = 'mn'; nav.setAttribute('role', 'toolbar'); nav.setAttribute('aria-label', 'Menü');
 nav.innerHTML = `<div class="mn-line" hidden><span role="status"></span><i aria-hidden="true">${ic('warning', 14)}</i><button type="button"></button></div>${['two', 'one'].map(k => `<div class="mn-row" data-row="${k}">${'<button type="button"></button>'.repeat(5)}</div>`).join('')}`;
 const say = nav.children[0], rows = { two: nav.children[1], one: nav.children[2] };
-let last = null, came = null, thing = '', pressing = false;      // pressing: a page is on its way, the word is kept until it stands
+let last = null, came = null, thing = '', pressing = false, off = false;      // off: "Loslegen" is on its way;  pressing: a page is on its way, the word is kept until it stands
 M.now = () => {
 const where = B.at();
 if (!where) { if (!pressing) last = null; return ''; }
@@ -265,16 +265,17 @@ const list = all(thing), hit = list.filter(([, , , o = {}]) => o.at && (typeof o
 if (was && (hit.some(p => p[0] === was) || (!hit.length && last.where === where))) return was;
 return led ? 'Mehr' : ((hit.find(p => !p[3].soft) || hit[0] || [''])[0]);
 };
-function put(b, p, open) {
+function put(b, p, open, i = 0) {
 const [word, mark, , o = {}] = p, sign = typeof mark === 'function' ? mark() : mark, name = o.word ? o.word() : word, dead = o.when ? !o.when() : false, lock = !!(o.lock && o.lock()), dot = !!(o.dot && !dead && o.dot());
 const key = [name, sign, lock, dot].join('|');
 if (b._key !== key) {
 const other = b._word !== undefined && b._word !== name;
 b._key = key; b._word = name;
 b.innerHTML = `${ic(sign, 22)}<span>${escHtml(name)}</span>${lock ? `<i role="img" aria-label="Mit dem Pass">${ic('lock', 13)}</i>` : ''}${dot ? '<i class="mn-dot"></i>' : ''}`;
-if (other && WandFeel.gliding() && !calm()) b.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });      // only where the word changes
+if (other && WandFeel.wanted()) b.animate(WandFeel.reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.23, 1, .32, 1)' });      // only where the word changes, one after the other
 }
 b.dataset.mn = word;
+if (b.classList.contains('is-voll') !== !!o.voll) { b.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => b.style.removeProperty('transition'))); }      // the green tile goes with its word, it does not fade out behind the next one
 b.className = `${o.voll ? 'is-voll' : ''}${o.bad ? ' is-bad' : ''}`;
 if (b.disabled !== dead) b.disabled = dead;
 const attr = (n, v) => { if (v == null) b.removeAttribute(n); else if (b.getAttribute(n) !== String(v)) b.setAttribute(n, String(v)); };
@@ -286,30 +287,26 @@ if (thing === 'mehrere') { const n = chosen().length; return [WandFull.chosenGro
 const f = thing === 'bild' && WandCard.frame(), p = f ? points(f) : [];
 return p.length ? [p.length > 1 ? `${p.length} Punkte offen` : p[0].text.length < 41 ? p[0].text.replace(/\.$/, '') : '1 Punkt offen', 'Zu klären', () => WandWarn.open()] : null;      // the whole line leads there
 }
-let quiet = 0;
-const calm = () => performance.now() - quiet < 250;      // after a key or a step back nothing moves by itself
-addEventListener('keydown', () => { quiet = performance.now(); }, true);
-addEventListener('click', e => { if (e.target.closest?.('#btn-undo, #btn-redo, .wand-pool-toast-action')) quiet = performance.now(); }, true);
-M.calm = calm;
 const flag = (e, name, v) => { if (v == null || v === false) delete e.dataset[name]; else if (e.dataset[name] !== String(v === true ? '' : v)) e.dataset[name] = v === true ? '' : v; };
 M.draw = function () {
 seat();
 if (!M.on()) return;
 layout();
-const next = M.thing();
+const next = thing && (off || WandHangMode.on()) ? thing : M.thing();      // while one hangs the row lies behind it and fades: it keeps its words
 if (next !== thing) { last = null; if (led && led.thing !== next) led = null; thing = next; WandHome.stepMark(); }
 const list = body.dataset.homeList === 'on', open = !!B.level() || list || WandHome.view() === 'settings', full = open && !list && isFull();
 flag(body, 'mn', thing); flag(body, 'mnPage', open && !WandHangMode.on()); flag(body, 'mnFull', full); flag(body, 'mnBare', open && !full && /^(ort$|own ort )/.test(B.at()));      // the project is none of the five places: its pages have no row below them, and a cross
 const now = M.now(), two = second(thing), said = told();
 rows.two.hidden = !two;
-if (two) two.forEach((p, i) => put(rows.two.children[i], p, now));
-M.PLACES[thing].forEach((p, i) => put(rows.one.children[i], p, now));
+if (two) two.forEach((p, i) => put(rows.two.children[i], p, now, i));
+M.PLACES[thing].forEach((p, i) => put(rows.one.children[i], p, now, i));
 say.hidden = !said;
 if (said) { const [t, w, act] = said; if (say.firstChild.textContent !== t) say.firstChild.textContent = t; if (say.lastChild.textContent !== w) say.lastChild.textContent = w; say._act = act; say.classList.toggle('is-open', w === 'Zu klären'); }
 if (moreOpen()) { if (of !== thing) B.drop(true); else fill(); }
 snug();
 cut();
 ends();
+WandWandel.soon();
 };
 M.SNUG = /^(plus$|ort$|own (plus|ort|wand|haengen|messen|moebel|einbau|mehrere) |messen (material|size)|moebel |einbau |bild )/;
 const LOW = () => /^messen (wand|boden)/.test(B.at()) && !!WandRoomUI.sheet() && !WandRoomUI.page();
@@ -338,7 +335,7 @@ function cut() {
 if (!('mnPage' in body.dataset) || 'typing' in body.dataset) return;
 const e = [...document.querySelectorAll(SCROLLS)].find(q => q.checkVisibility() && /auto|scroll/.test(getComputedStyle(q).overflowY) && q.scrollHeight - q.clientHeight > 6), key = [laid, B.at(), at, e && e.scrollHeight, e && e.clientHeight].join();
 if (key === cutFor || (e && e.scrollTop > 0)) return;
-const air = n => root.style.setProperty('--air', `${n}px`);
+const air = n => { if ((root.style.getPropertyValue('--air') || '0px') !== `${n}px`) root.style.setProperty('--air', `${n}px`); };      // written only when it is another: a value of the whole page is reckoned through everything on it
 air(0);
 if (e && e.scrollHeight - e.clientHeight > 6 && (innerHeight < 640 || innerWidth > innerHeight)) {
 const lines = [...e.querySelectorAll('button, select, .bi-row, .hf-row, .hc-step, .dg-line, .way, .pl-row, .hc-line, .hc-look-sum > b')].filter(q => q.checkVisibility() && (q.offsetHeight >= 36 || q.localName === 'b') && q.offsetHeight < 110);
@@ -357,9 +354,9 @@ const b = e.target.closest('button');
 if (!b) return;
 if (b.parentElement === say) { say._act(); return; }
 const t = performance.now(), word = b.dataset.mn;
-if (e.detail && (t < dead || (lately && lately[0] === word && t - lately[1] < WandFull.TURN_MS))) return;      // the second half of a double tap: neither shuts the page again nor takes the next thing
-lately = [word, t];
-const p = all(thing).find(q => q[0] === word);
+const p = all(thing).find(q => q[0] === word), turns = p && p[3] && p[3].at && lately && lately[2] === thing;      // a page on its way turns round at once, as in the draft; it takes nothing and gives nothing
+if (e.detail && (t < dead || (!turns && lately && lately[0] === word && t - lately[1] < WandFull.TURN_MS))) return;      // the second half of a double tap does nothing twice and does not take the next thing
+lately = [word, t, thing];
 if (p) press(p, e.detail > 0);
 });
 function press([word, , target, o = {}], finger) {
@@ -379,7 +376,8 @@ return;
 }
 if (o.bad) dead = performance.now() + 400;
 if (B.level() && !o.on) B.close();
-B.go(target);
+off = word === 'Loslegen';
+try { B.go(target); } finally { off = false; }
 B.sync();
 }
 M.focus = () => { const b = came && came.thing === thing && [...nav.querySelectorAll('[data-mn]')].find(q => q.dataset.mn === came.word && !q.disabled); (b && b.checkVisibility() ? b : rows.one.querySelector('button:enabled') || $('#home-steps [aria-current]'))?.focus({ preventScroll: true }); };
@@ -433,7 +431,7 @@ return { pxPerCm: s, zoom: 1, panX: x - wrap.left - b.x * s, panY: y - wrap.top 
 M.insets = function (w, h, d, sheet) {
 measure();
 const top = Math.max(0, Math.round(h.bottom - w.top)) + 8, bar = d.checkVisibility() ? d.getBoundingClientRect() : null;
-const over = sheet ? [...document.querySelectorAll(PAGES + ', #home-ask, #home-ready, #blatt-stapel')].filter(e => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map(e => e.getBoundingClientRect()).filter(r => r.height > 4) : [];
+const over = sheet ? [...document.querySelectorAll(PAGES + ', #home-ask, #home-ready, #blatt-stapel')].filter(e => e.checkVisibility() && !('leaving' in e.dataset) && !e.closest('[aria-hidden="true"]')).map(e => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top - WandWandel.off(e), height: r.height }; }).filter(r => r.height > 4) : [];      // where a page stands in the end, not where it is seen on its way
 if (geo.quer) return { top, bottom: 14, left: 14, right: Math.round(w.right - Math.min(geo.mx, ...over.map(r => r.left))) + 14 };
 return { top, bottom: Math.round(w.bottom - Math.min(bar ? bar.top : w.bottom, ...over.map(r => r.top))) + 14, left: 14, right: 14 };
 };
@@ -470,10 +468,6 @@ if (moreOpen()) B.drop(true);
 }
 if (window.WandBild && WandBild.seat) WandBild.seat();
 }
-M.rise = function (el) {
-if (!el || !el.checkVisibility() || !WandFeel.gliding() || calm()) return;
-for (const e of new Set([el, byId('blatt-kopf')])) if (e.checkVisibility()) e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-};
 addEventListener('resize', () => { if (!M.on()) { B.sync(); return; } layout(); B.sync(); });
 matchMedia(B.PC).addEventListener('change', () => B.sync());
 document.addEventListener('blatt', () => requestAnimationFrame(ends));

@@ -73,6 +73,7 @@ function _waFinished(project) {
 const step = state.history[state.historyIndex], d = step && JSON.parse(step), s = project.state;
 if (!d || (d.wallId && d.wallId !== state.activeWallId)) return;
 for (const k of ['frames', 'constraints', 'frameTypes', 'guides', 'guideLocks', 'decisions', 'groups']) if (Array.isArray(d[k])) s[k] = d[k];
+WandThumbs.back(s.frames);
 for (const f of s.frames) delete f._top;                   // as in sanitizeStateForSave
 s.wall = { ...d.wall, mounting: s.wall.mounting || null };
 }

@@ -297,7 +297,7 @@ const plus = byId('btn-plus');
 if (plus) { const on = String(root === 'plus' || from === 'plus'); if (plus.getAttribute('aria-expanded') !== on) plus.setAttribute('aria-expanded', on); }
 const next = own ? `own ${own.thing} ${own.title}` : thing ? `tiles ${thing}` : level === 'page' ? `page ${B.route()}` : '';
 if (rose) WandFull.enter(sheet);
-else if (next !== was && open && WandFeel.gliding()) (own ? ownBox : panes).animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });
+else if (next !== was && open && WandFeel.gliding() && !B.handy()) (own ? ownBox : panes).animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });
 if (next !== was || thing !== shown) {
 was = next; shown = thing;
 if (document.querySelector('.wand-pool-toast.show')) requestAnimationFrame(() => WandImagePool._toastPlace());      // a message never lies on the tiles

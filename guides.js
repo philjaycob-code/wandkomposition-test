@@ -71,6 +71,38 @@ type: 'wall-center',
 });
 }
 }
+const _alongOf = g => (g.orientation === 'vertical' ? 'width' : 'height');
+const _farRim = (g, size) => (/\b(rechts|unten)\b/.test(g.name || '') ? true : /\b(links|oben)\b/.test(g.name || '') ? false : g.position > size / 2);
+function guidesToWidth(o, from, to) {
+if (!o || from === to) return;
+for (const g of o.guides || []) {
+if (g.orientation !== 'vertical') continue;
+if (g.type === 'wall-center') g.position = to / 2;
+else if (g.type === 'safe-zone' && _farRim(g, from)) g.position += to - from;
+}
+}
+const _rimSaid = g => { const m = /(\d+(?:[.,]\d+)?)\s*(cm|mm|in|"|″)/.exec(g.name || ''); return m ? Number(m[1].replace(',', '.')) * ({ cm: 1, mm: 0.1 }[m[2]] || 2.54) : null; };
+function mendWallGuides(guides, wall) {
+for (const g of guides || []) {
+const size = wall[_alongOf(g)];
+if (!(size > 0)) continue;
+if (g.type === 'wall-center') { if (Math.abs(g.position - size / 2) > 0.001) g.position = size / 2; continue; }
+if (g.type !== 'safe-zone') continue;
+const far = _farRim(g, size), dist = far ? size - g.position : g.position, said = _rimSaid(g);
+if (said !== null && Math.abs(dist - said) <= 0.5) continue;
+const twin = guides.find(q => q !== g && q.type === 'safe-zone' && q.orientation === g.orientation && _farRim(q, size) !== far), across = twin ? (far ? twin.position : size - twin.position) : null;
+const sure = said !== null && across !== null && Math.abs(across - said) <= 0.5 ? across : dist < 0 ? (said !== null ? said : across) : null;
+if (sure !== null && sure >= 0 && sure < size) g.position = far ? size - sure : sure;
+}
+}
+function guideWasMoved(g) {
+if (!g) return;
+const size = state.wall[_alongOf(g)];
+if (g.type === 'wall-center' && Math.abs(g.position - size / 2) > 0.05) {
+g.type = 'custom'; g.color = GUIDE_COLORS.custom;
+g.name = g.orientation === 'vertical' ? _zh('Senkrechte Linie', `V-Linie ${WandUnits.formatLength(g.position, 0)}`) : _zh('Waagrechte Linie', `H-Linie ${WandUnits.formatLength(g.position, 0)}`);
+} else if (g.type === 'safe-zone' && /\d/.test(g.name || '')) g.name = g.name.replace(/\d.*$/, WandUnits.formatLength(_farRim(g, size) ? size - g.position : g.position));
+}
 function addEyeLevelGuide(eyeLevelFromFloorCm = WandCentreLine.get(state)) {
 ensureGuideState();
 const existing = state.guides.find(g => g.type === 'eye-level');
@@ -568,6 +600,8 @@ return true;
 }
 function onGuideMouseUp() {
 if (!state._guideDrag) return false;
+const moved = state.guides.find(g => g.id === state._guideDrag.guideId);
+if (moved && moved.position !== state._guideDrag.startPosition) guideWasMoved(moved);
 state._guideDrag = null;
 document.body.style.cursor = '';
 saveToHistory();
@@ -909,6 +943,8 @@ window.addEyeLevelGuide      = addEyeLevelGuide;
 window.addCompositionCenterGuide = addCompositionCenterGuide;
 window.deleteGuide           = deleteGuide;
 window.updateGuidePosition   = updateGuidePosition;
+window.guidesToWidth = guidesToWidth;
+window.mendWallGuides = mendWallGuides;
 window.renameGuide           = renameGuide;
 window.toggleGuideVisibility = toggleGuideVisibility;
 window.toggleGuideLocked     = toggleGuideLocked;

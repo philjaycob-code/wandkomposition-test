@@ -195,7 +195,7 @@ const f = document.activeElement, field = f && !host.contains(f) && f.matches('i
 let next = null;
 if (field && kb >= 120) {
 const page = f.closest('#blatt, #room-page'), low = v.offsetTop + v.height, r = page && page.getBoundingClientRect(), beside = document.documentElement.dataset.handy === 'quer';
-next = { left: 0, top: beside ? low : Math.min(low - 110, r && r.height && r.top > 60 ? r.top : Infinity) };
+next = { left: 0, top: beside ? low : Math.min(low - 110, r && r.height && r.top - WandWandel.off(page) > 60 ? r.top - WandWandel.off(page) : Infinity) };
 }
 if (JSON.stringify(next) === JSON.stringify(keyboard)) return;
 const closing = !next; keyboard = next;

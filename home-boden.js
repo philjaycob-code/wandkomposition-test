@@ -32,7 +32,7 @@ if (handy()) css.setProperty('--floor-low', `${Math.round(innerHeight - end)}px`
 room = Math.floor(end - row - top - 8);
 css.setProperty('--floor-room', `${Math.max(0, room)}px`);
 delete document.body.dataset.floorLater;
-let asks = ask.checkVisibility() ? ask.offsetHeight : 0;
+let asks = ask.checkVisibility() && !('leaving' in ask.dataset) ? ask.offsetHeight : 0;
 if (asks && pile._kind === 'pics' && room - asks - 14 < B.LOW && room - 14 >= B.LOW) { document.body.dataset.floorLater = ''; asks = 0; }
 css.setProperty('--floor-ask', `${asks}px`);
 quiet = !asks;
@@ -49,6 +49,7 @@ if (over) at = 'view';
 if (at === 'view' && !wide) document.body.dataset.floorLater = '';      // the question waits until the wall is whole again: here it would lie on what one looks at
 }
 B.at = at;
+if (handy() && document.body.dataset.floor === 'rest' && at !== 'rest' && !pile.hidden) WandWandel.leave(pile); else if (at === 'rest') WandWandel.stay(pile);
 if (at) document.body.dataset.floor = at; else delete document.body.dataset.floor;
 document.body.toggleAttribute('data-floor-open', at === 'view' && wide && quiet);      // a computer in 3D with nothing in the column: the room reaches up to the bar (theme-home.css)
 B._key = [at, pile.hidden, high, room].join();
