@@ -930,6 +930,10 @@ value: safe(() => (ideaList().length > 1 ? `${ideaList().length} Ideen` : null))
 when: () => ideaList().length > 1,
 go: () => (ideaList().length > 1 ? page('ideen', '#ort-ideen [data-ort="idea-compare"]') : null),
 });
+row('ort/ideen', 'Zwei Ideen mit Schieber', 'vergleichen übereinander vorher nachher wischen', 'neu', {
+when: () => ideaList().length > 1,
+go: () => (ideaList().length > 1 ? page('ideen', '#ort-ideen [data-ort="idea-compare"]') : null),
+});
 row('ort/ideen', 'Umbenennen', 'name', 'b76', {
 value: ideaName,
 when: () => ideaList().length > 0,                          // before the first "Neue Idee" there is nothing that could hold a name

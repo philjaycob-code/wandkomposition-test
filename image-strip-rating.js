@@ -10,6 +10,7 @@ const r = WandImagePool.sanitizeRating(rating);
 const ids = new Set(Array.isArray(assetIds) ? assetIds : [assetIds].filter(Boolean));
 if (ids.size === 0) return { changed: 0 };
 let changed = 0;
+const before = new Map(state.imageAssets.filter(a => ids.has(a.id)).map(a => [a.id, WandImagePool.sanitizeRating(a.rating)]));
 const nowIso = new Date().toISOString();
 for (const a of state.imageAssets) {
 if (!ids.has(a.id)) continue;
@@ -21,6 +22,8 @@ changed++;
 }
 if (changed > 0 && typeof saveToHistory === 'function') saveToHistory();
 if (changed > 0) WandImagePool.renderStrip();
+if (changed > 0 && document.querySelector('.wand-quicklook')?.checkVisibility()) WandImagePool._quickLookRefresh();      // large and small stars move together
+if (changed > 0 && window.WandMoments && WandMoments.stars) WandMoments.stars(before, r);
 return { changed };
 };
 WandImagePool._ratingTargetIds = function(clickTargetId) {

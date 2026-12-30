@@ -429,7 +429,7 @@ else if (what === 'templates') WandIdeas.show('vorlagen');
 else if (what === 'templates-all') WandTemplatesUI.open();
 else if (what === 'furniture') WandFurnitureUI.open();
 else if (what === 'upload') WandImagePool.openFilePicker();
-else if (what === 'compare') { openVariantCompare(); setVariantCompareView('side'); }
+else if (what === 'compare') { openVariantCompare(); setVariantCompareView('slide'); }
 else if (what === 'idea') createVariant();
 else if (what === 'tour') WandTour.start();
 else if (what.startsWith('tone-')) { WandTone.set(what.slice(5)); WandHome.toneMark(); }      // the page stays open: the change is seen at once
@@ -577,7 +577,7 @@ document.getElementById('header-secondary').prepend(hang2);
 pick.addEventListener('change', () => {
 const v = pick.value;
 if (v === '+new') createVariant();
-else if (v === '+compare') { openVariantCompare(); setVariantCompareView('side'); }
+else if (v === '+compare') { openVariantCompare(); setVariantCompareView('slide'); }
 else if (v && v !== state.activeVariantId) switchVariant(v);
 pick._html = null; WandHome.update();
 });

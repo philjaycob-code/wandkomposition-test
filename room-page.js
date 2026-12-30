@@ -614,6 +614,7 @@ onBack: () => _rpPull(null),
 if (many) box._colour.set(shown, true);
 }
 function _rpPull(hex) {
+if (window.WandFluss) WandFluss.pull(hex);
 for (const id of _rpIds()) {
 const g = document.querySelector(id == null || id === state.activeWallId ? '#wall-svg .rp-tint.is-open' : `#wall-svg .rp-tint[data-tint-wall="${CSS.escape(id)}"]`);
 if (!g) continue;
@@ -624,6 +625,7 @@ g.firstElementChild.setAttribute('fill', WandHome.wallFill(d)); g.classList.togg
 function _rpPaint(hex) {
 const ids = _rpIds(), were = ids.map(_rpColour);
 if (were.every(c => c === hex)) return;                                     // the chosen one again changes nothing
+if (window.WandFluss) WandFluss.next();                                     // it flows from the field that was tapped (home-fluss.js)
 Wand3D.setWallColor(hex, ids.length > 1 ? ids : false); refreshUI();
 if (new Set(were).size > 1) WandImagePool.showUndoToast('Alle Wände haben jetzt diese Farbe.', () => undo(), 7000);
 }

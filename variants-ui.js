@@ -290,7 +290,7 @@ document.querySelector('.variant-compare-dialog').classList.toggle('is-large', l
 document.querySelectorAll('[data-vc-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vcView === _vc.view)));
 grid.hidden = large;
 box.hidden = !large;
-document.getElementById('vc-picks').hidden = !large;
+document.getElementById('vc-picks').hidden = !large || (_vc.view === 'slide' && list.length < 3);      // two ideas are both there already
 document.getElementById('btn-vc-flip').hidden = _vc.view !== 'flip';
 grid.innerHTML = large ? '' : list.map(_variantCompareCard).join('');
 if (!large) { box.innerHTML = ''; return; }
@@ -304,7 +304,8 @@ const flip = document.getElementById('btn-vc-flip');
 if (!flip.dataset.home) { flip.dataset.home = '1'; flip.innerHTML = `${WandIcons.svg('swap', 15)} Andere zeigen`; }
 document.getElementById('vc-pick-a').setAttribute('aria-label', 'Erste Idee'); document.getElementById('vc-pick-b').setAttribute('aria-label', 'Zweite Idee');
 }
-box.classList.toggle('is-flip', _vc.view === 'flip');
+box.classList.toggle('is-flip', _vc.view === 'flip'); box.classList.toggle('is-slide', _vc.view === 'slide');
+if (_vc.view === 'slide') { WandSchieber.show(box, a, b); return; }          // Zuhause: both over each other (home-schieber.js)
 box.innerHTML = _vc.view === 'flip' ? _vcPane(_vc.showB ? b : a, _vc.showB ? 'B' : 'A') : _vcPane(a, 'A') + _vcPane(b, 'B');
 }
 function setVariantCompareView(view) {
@@ -335,6 +336,7 @@ const list = WandVariants.list(state);
 if (!ov || list.length < 2) return;
 _vc.a = state.activeVariantId;
 _vc.b = list.find(v => v.id !== _vc.a).id;
+if (_vcHome() && list.findIndex(v => v.id === _vc.a) > list.findIndex(v => v.id === _vc.b)) [_vc.a, _vc.b] = [_vc.b, _vc.a];      // "Idee A" on the left, "Idee B" on the right
 setVariantCompareView('grid');
 ov.style.display = 'flex';
 ov.querySelector('[data-variant-open]')?.focus({ preventScroll: true });

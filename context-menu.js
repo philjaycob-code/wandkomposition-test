@@ -340,9 +340,11 @@ function toggleSelectedFramesLocked() {
 const frames = getSelectedFrames();
 if (!frames.length) return;
 const allLocked = frames.every(f => f.locked);
+const snap = window.WandMoments && WandMoments.locks ? WandMoments.locks(frames) : () => {};      // Zuhause: the lock snaps (home-moments.js)
 for (const f of frames) f.locked = !allLocked;
 saveToHistory();
 refreshUI();
+snap();
 showRuleToast(allLocked ? 'Entsperrt' : 'Gesperrt');
 }
 function copyDrillDataForSelection() {

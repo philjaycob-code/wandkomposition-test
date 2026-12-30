@@ -21,7 +21,7 @@ return blatt().show('ort');
 const isOpen = () => blatt().route() === 'ort';
 let hanging = false;                                             // opened out of "Hängen": each letter says how many pictures hang there
 btn.addEventListener('click', () => { if (isOpen()) { blatt().close(); btn.focus({ preventScroll: true }); } else O.open(); });
-const row = (act, word, now = '', { bad, lock, icon } = {}) => `<button type="button" class="hf-row" data-ort="${act}"${bad ? ' data-danger' : ''}>${icon && blatt().handy() ? WandIcons.svg(icon, 20) : ''}<span>${word}</span>${now ? `<small>${escHtml(now)}</small>` : ''}${lock ? `<i role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 16)}</i>` : ''}</button>`;
+const row = (act, word, now = '', { bad, lock, icon, hold } = {}) => `<button type="button" class="hf-row" data-ort="${act}"${bad ? ' data-danger' : ''}>${icon && blatt().handy() ? WandIcons.svg(icon, 20) : ''}<span>${word}</span>${now ? `<small>${escHtml(now)}</small>` : ''}${hold ? '<small aria-hidden="true">Halten</small>' : ''}${lock ? `<i role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 16)}</i>` : ''}</button>`;
 const eyeStep = d => `<button type="button" class="hc-pm" data-ort="${d < 0 ? 'eye-less' : 'eye-more'}" aria-label="Augenhöhe ${d < 0 ? 'kleiner' : 'grösser'}">${WandIcons.svg(d < 0 ? 'minus' : 'plus', 18)}</button>`;
 const turn = (act, word, on) => `<button type="button" class="hf-row" role="switch" aria-checked="${!!on}" data-ort="${act}"><span>${word}</span><i class="hf-switch" aria-hidden="true"></i></button>`;
 const picks = (name, list) => `<h3 class="or-h">${name}</h3><div class="studs-seg or-picks" role="group" aria-label="${name}">${list.map(([act, word, on]) => `<button type="button" class="studs-opt" data-ort="${act}" aria-pressed="${!!on}">${word}</button>`).join('')}</div>`;
@@ -80,7 +80,7 @@ const name = WandHome.ideaName(v, i);
 return _wiCard({ key: `idea-${v.id}`, now: !v.id || v.id === state.activeVariantId, name, look: variantLookSvg(WandVariants.layoutOf(state, v), `or-idea-${i}`, 124), attrs: `data-ort-idea="${escHtml(v.id)}" data-insight="idea-card" title="${escHtml(name)}"` });
 }).concat(fresh('idea-new', 'Neue Idee', free()));
 },
-html: () => { const n = WandVariants.list(state).length; return rows([n > 1 && row('idea-compare', 'Vergleichen', `${n} Ideen`), n && row('idea-rename', 'Umbenennen', ideaNow()), n > 1 && row('idea-delete', 'Idee löschen', '', { bad: true })]); },
+html: () => { const n = WandVariants.list(state).length; return rows([n > 1 && row('idea-compare', 'Vergleichen', `${n} Ideen`), n && row('idea-rename', 'Umbenennen', ideaNow()), n > 1 && row('idea-delete', 'Idee löschen', '', { bad: true, hold: true })]); },
 after: loadPictures,
 }],
 projekte: ['ort', 'Projekte', true, {
@@ -94,7 +94,7 @@ return _wiCard({ key: `project-${p.id}`, now: p.id === now, name, look: p.id ===
 return [...(all.some(p => p.id === now) ? [] : [card({ id: now, name: projectName() })]), ...all.map(card), fresh('project-new', 'Neues Projekt', full())];
 },
 html: () => rows([projectId() && row('project-rename', 'Umbenennen', projectName()), projectId() && row('project-copy', 'Kopie daneben', '', { lock: full() }), row('project-save-as', 'Als Kopie weiter', '', { lock: !!projectId() && full() }),
-row('project-list', 'Alle Projekte'), projectId() && row('project-delete', 'Projekt löschen', '', { bad: true })]),
+row('project-list', 'Alle Projekte'), projectId() && row('project-delete', 'Projekt löschen', '', { bad: true, hold: true })]),
 after: loadPictures,
 }],
 alle: ['ort', 'Alle Projekte', true, {
@@ -171,6 +171,7 @@ const toneAll = O.toneAll = () => all && _rpRow().length > 1;
 function paint(hex) {
 const ids = toneAll() ? _rpRow() : [state.activeWallId], were = ids.map(_rpColour);
 if (were.every(c => c === hex)) return;
+if (window.WandFluss) WandFluss.next();                       // it flows from the field that was tapped (home-fluss.js)
 Wand3D.setWallColor(hex, ids.length > 1 ? ids : false); refreshUI();
 if (new Set(were).size > 1) WandImagePool.showUndoToast('Alle Wände haben jetzt diese Farbe.', () => undo(), 7000);
 }
@@ -182,7 +183,7 @@ if (w && w._floor !== floor) { w.remove(); w = null; }
 if (!w) { w = document.createElement('div'); w.className = 'or-colour'; w._floor = floor; n.append(w); }
 if (w._now === now) return;
 w._now = now;
-const pull = floor ? WandFloorPage.tint : hex => document.querySelector('#wall-svg .wall-board')?.setAttribute('fill', hex || WandHome.wallFill());      // while the finger is on it: only seen
+const pull = floor ? WandFloorPage.tint : hex => { if (window.WandFluss) WandFluss.pull(hex); document.querySelector('#wall-svg .wall-board')?.setAttribute('fill', hex || WandHome.wallFill()); };      // while the finger is on it: only seen
 if (w._colour) w._colour.set(now); else WandColour.mount(w, { value: now, label: floor ? 'Farbe des Bodens' : 'Farbe der Wand', onInput: pull, onDone: hex => { pull(null); w._now = hex; (floor ? WandFloorPage.paint : paint)(hex); }, onBack: () => pull(null) });
 }
 const nodes = {};

@@ -332,6 +332,7 @@ root.toggleAttribute('data-tape', WandUnits.isImperial());      // feet and inch
 const done = _hmAll(s);
 root.toggleAttribute('data-arrive', done && !same);      // the end comes in softly once, not again when the same screen is drawn anew (the spirit level closing)
 root.toggleAttribute('data-done', done);
+root.removeAttribute('data-swing');
 root.style.setProperty('--hm-wall', WandHome.wallFill());      // the wall in its own colour, all the way (job 112)
 root.toggleAttribute('data-wall-dark', WandHome.wallLum() < WandHome.WALL_DARK);      // a dark wall: light edges, or the pictures' edges and the focus mark are lost on it
 const fastener = WandMounting.get(state).fastener, step = WandGuide.step();
@@ -440,7 +441,7 @@ hung: s => WandGuide.hung(s.item.id), unhang: s => { WandGuide.cancel(); WandGui
 level: () => WandLevel.open(), close: _hmLeave,
 };
 function _hmAct(act, note) {
-const s = WandHangMode._screen, waited = WandHangMode._waits;
+const s = WandHangMode._screen, waited = WandHangMode._waits, hung = new Set(WandGuide.items().all.filter(p => WandGuide.stateOf(p) === 'hung').map(p => p.id));
 WandHangMode._waits = false;
 if (act === 'leave' || act === 'tiles') { _hmLeave(); if (act === 'tiles') WandBlatt.show('haengen'); else if (!_hmHandy()) WandBlatt.close(); return; }
 if (act === 'tab') { if (Number(note) === WandGuide.step()) { if (waited) WandHangMode.render('.hm-steps [aria-current]'); return; } WandGuide.toTab(Number(note)); }      // where one is already nothing begins anew
@@ -450,6 +451,8 @@ if (act !== 'checked') WandGuide.session().put = [];                      // sai
 if (!WandHangMode.on() || act === 'level') return;
 WandHangMode.save();
 WandHangMode.render(act.startsWith('row-') ? '.hm-rows button' : act === 'tab' ? '.hm-steps [aria-current]' : '.is-main');
+const root = _hmRoot(), last = root && root.hasAttribute('data-done') && WandGuide.wall().frames.length === state.frames.length && WandGuide.items().all.find(p => !hung.has(p.id));
+if (last && window.WandMoments && WandMoments.finale) root.toggleAttribute('data-swing', WandMoments.finale(root, last.id));
 }
 function _hmSubmit(form) {
 const s = WandHangMode._screen, val = {}, wrong = (input, text) => { form.querySelector('.hm-error').textContent = text; input.setAttribute('aria-invalid', 'true'); input.focus(); _hmSeen(input); return false; };

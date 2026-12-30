@@ -80,7 +80,7 @@ if (!WandWarn._hangs() || WandWarn._away()) return '';
 const no = WandMounting.numbers(), num = v => +v.toFixed(2);
 return order.map(f => {
 const q = WandGlow.shapeOf(f), k = Math.min(1, Math.min(q.w, q.h) * 0.8 / 24);
-return `<g class="hang-no" pointer-events="none" transform="translate(${num(q.x + q.w / 2)} ${num(q.y + Math.min(q.h / 2, scale(7)))}) scale(${k.toFixed(4)})"><circle r="12"/><text text-anchor="middle" dominant-baseline="central">${no.get(f.id)}</text></g>`;
+return `<g class="hang-no" data-hang-no-for="${escHtml(f.id)}" pointer-events="none" transform="translate(${num(q.x + q.w / 2)} ${num(q.y + Math.min(q.h / 2, scale(7)))}) scale(${k.toFixed(4)})"><circle r="12"/><text text-anchor="middle" dominant-baseline="central">${no.get(f.id)}</text></g>`;
 }).join('');
 };
 WandWarn._page = () => document.getElementById('warn-page');

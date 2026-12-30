@@ -1788,6 +1788,7 @@ if (state.historyIndex <= 0) return;
 if (_nextStep) _nextStep();
 if (window.WandInsight) WandInsight.note('undo');
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
+if (window.WandFluss) WandFluss.next();
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex + 1]);
 _tellRoom(1);
@@ -1802,6 +1803,7 @@ if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex >= state.history.length - 1) return;
 if (_nextStep) _nextStep();
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
+if (window.WandFluss) WandFluss.next();
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex - 1]);
 _tellRoom(-1);
@@ -1949,6 +1951,7 @@ const had = svg.contains(document.activeElement) ? document.activeElement.datase
 _holeScan();
 _renderWall();
 _declutterLabels();
+if (window.WandFluss) WandFluss.drawn();                      // Zuhause: the colour of the wall is on its way (home-fluss.js)
 if (_air.size) _glideOn();
 if (had) svg.querySelector(`:is(.frame-key, .zone-key)[data-key-for="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
 }
@@ -2692,7 +2695,7 @@ const others = [...selectedOthers, ...clusterOthers];
 state.drag = { frameId: fid, startSvgX: pt.x, startSvgY: pt.y, startFrameX: f.x, startFrameY: f.y, others };
 }
 }
-}
+} else if (!e.shiftKey && window.WandMoments && WandMoments.tug) WandMoments.tug(fid, e);      // Zuhause: it gives way a little and goes back, only its look (home-moments.js)
 } else {
 const wallPt = toWall(pt.x, pt.y);
 state.marquee = {

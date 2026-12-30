@@ -1254,6 +1254,51 @@ html[data-app="home"] .vc-picks label select { width: 100%; max-width: 220px; mi
   html[data-app="home"] .variant-compare-dialog :is(.vc-switch button, .vc-picks select, #btn-vc-flip, .vc-pane-foot .btn, .vc-card .btn, .btn-close) { min-height: 44px; min-width: 44px; }
 }
 
+/* Job 113: two ideas under one slider (home-schieber.js). The line moves by a transform, the left idea by its clip-path. */
+html[data-app="home"] .variant-compare-dialog .vc-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+html[data-app="home"] .variant-compare-dialog .vc-switch .furniture-tab { min-width: 0; min-height: 44px; margin: 0; padding: 0 12px; white-space: nowrap; }
+@media (max-width: 480px) { html[data-app="home"] .variant-compare-dialog .vc-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } }
+html[data-app="home"] .vc-large.is-slide { --sv-h: max(190px, calc(100dvh - 340px)); grid-template-columns: minmax(0, 1fr); gap: 12px; }
+html[data-app="home"] .sv { position: relative; box-sizing: border-box; container-type: inline-size; width: min(100%, var(--sv-h) * var(--r)); aspect-ratio: var(--r); margin: 0 auto; overflow: hidden; border-radius: calc(16px * var(--ecke, 1)); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; isolation: isolate; }
+html[data-app="home"] .sv > div:not(.sv-line) { position: absolute; inset: 0; pointer-events: none; }
+html[data-app="home"] .sv-look { display: block; width: 100%; height: 100%; }
+html[data-app="home"] .sv-over { clip-path: inset(0 calc(100% - var(--x) * 1%) 0 0); }
+html[data-app="home"] .sv-line { position: absolute; inset: 0 auto 0 -1px; width: 2px; background: #fff; box-shadow: 0 0 10px rgba(0, 0, 0, 0.27); color: var(--blue); pointer-events: none; transform: translateX(calc(var(--x) * 1cqw)); }
+html[data-app="home"] .sv-line i { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 46px; height: 46px; margin: -23px; border-radius: 50%; corner-shape: round; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.27); transition: scale 160ms cubic-bezier(.23, 1, .32, 1); }
+html[data-app="home"] .sv[data-pull] .sv-line i { scale: 0.92; }
+html[data-app="home"] .sv > input:nth-child(n) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; pointer-events: none; }
+html[data-app="home"] .sv:not([data-finger]):has(> input:focus-visible) .sv-line i { outline: 3px solid var(--blue); outline-offset: 2px; }
+html[data-app="home"] .sv-id { position: absolute; z-index: 1; top: 12px; left: 12px; box-sizing: border-box; max-width: calc(44% - 16px); padding: 0 12px; border-radius: calc(11px * var(--ecke, 1)); background: var(--raised); color: var(--ink); font: 500 14px/32px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transition: opacity 160ms ease; }
+html[data-app="home"] .sv-id.is-right { left: auto; right: 12px; }
+html[data-app="home"] .sv-id[data-off] { opacity: 0; }
+html[data-app="home"] .sv-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 760px; margin: 0 auto; }
+html[data-app="home"] .sv-do > * { display: grid; place-items: center; box-sizing: border-box; min-width: 0; min-height: 48px; margin: 0; padding: 0 12px; border-radius: calc(14px * var(--ecke, 1)); font-size: 16px; white-space: nowrap; }
+html[data-app="home"] .sv-now:nth-child(n) { grid-auto-flow: column; justify-content: center; gap: 8px; color: var(--text-muted); }
+html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-picks:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1 1 300px; max-width: 480px; }
+html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-picks select { max-width: none; }
+/* A phone on its side: every idea has its button beside the wall, so all of it is seen without rolling */
+@media (max-height: 500px) and (min-width: 560px) {
+  html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .print-header { margin-bottom: 8px; padding-bottom: 0; }
+  html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-bar { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+  html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-switch .furniture-tab { padding: 0 8px; }
+  html[data-app="home"] .variant-compare-dialog:has(.is-slide:not([hidden])) .vc-picks:not([hidden]) { flex-basis: 0; }
+  html[data-app="home"] .vc-large.is-slide { --sv-h: max(180px, calc(100dvh - 176px)); grid-template-columns: minmax(118px, 1fr) minmax(0, auto) minmax(118px, 1fr); align-items: end; }
+  html[data-app="home"] .vc-large.is-slide .sv { grid-area: 1 / 2; width: min(calc(100vw - 300px), var(--sv-h) * var(--r)); }
+  html[data-app="home"] .vc-large.is-slide .sv-do { display: contents; }
+  html[data-app="home"] .vc-large.is-slide .sv-do > :first-child { grid-area: 1 / 1; }
+  html[data-app="home"] .vc-large.is-slide .sv-do > :last-child { grid-area: 1 / 3; }
+}
+html[data-app="home"][data-tone="dark"] .sv { --raised: #fff; --ink: #141a16; --blue: #12472f; }      /* what lies on the wall is light in both tones, as the wall is no surface of the app */
+/* The pictures as on the wall (#wall-svg, below) */
+html[data-app="home"] .sv-look g[data-was-frame] { filter: drop-shadow(0 calc(var(--dm) * 0.08) calc(var(--dm) * 0.08) rgba(0, 0, 0, 0.27)) drop-shadow(0 calc(var(--dm) * 0.22) calc(var(--dm) * 0.2) rgba(0, 0, 0, 0.25)); }
+html[data-app="home"] .sv-look g[data-was-frame]:not(:has(> image)) > :is(rect, ellipse):first-child { fill: #fbfaf6; stroke: var(--moulding, #26262a); stroke-width: var(--moulding-w, 2); }
+html[data-app="home"] .sv-look g[data-was-frame]:not(:has(> image)) > line { stroke: #8b8e99; opacity: 0.5; }
+/* Job 113: the colour under the finger, above it (home-fluss.js). The box lies with its point at the finger and turns round it. */
+html[data-app="home"] .wc-drop { position: fixed; z-index: 10001; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+html[data-app="home"] .wc-drop i { position: absolute; left: -34px; top: -106px; box-sizing: border-box; width: 68px; height: 68px; border-radius: 50% 50% 50% 6px; corner-shape: round; rotate: -45deg; background: var(--c); box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(0, 0, 0, 0.33); opacity: 0; scale: 0.9; translate: 0 22px; transition: opacity 120ms ease, scale 200ms cubic-bezier(.23, 1, .32, 1), translate 200ms cubic-bezier(.23, 1, .32, 1); }
+html[data-app="home"] .wc-drop[data-on] i { opacity: 1; scale: 1; translate: 0 0; }
+@media (prefers-reduced-motion: reduce) { html[data-app="home"] .wc-drop i:nth-child(n) { scale: 1; translate: 0 0; transition: opacity 160ms ease !important; } html[data-app="home"] .sv[data-pull] .sv-line i { scale: 1; } }
+
 /* ---------------------------------------------------------------------------
    The mode "Aufhängen" (hang-mode.js): dark green in both tones, large figures, one main button;
    the end "Alles hängt" shows the wall in its real colour above a fir-green sheet
@@ -1595,6 +1640,12 @@ html[data-app="home"] #hang-mode[data-done][data-wall-dark] :is(.hm-pic:focus-vi
 @media (prefers-reduced-motion: no-preference) {
   html[data-app="home"] #hang-mode[data-done][data-arrive] :is(.hm-sign, h1.hm-all, .hm-body > p:not([class])) { animation: hm-in 220ms ease-out backwards; }
   html[data-app="home"] #hang-mode[data-done][data-arrive] :is(h1.hm-all, .hm-body > p:not([class])) { animation-delay: 80ms; }
+  html[data-app="home"] #hang-mode[data-done][data-arrive][data-swing] :is(.hm-sign, h1.hm-all, .hm-body > p:not([class])) { animation: hm-in-late 260ms cubic-bezier(.23, 1, .32, 1) 420ms backwards; }      /* the last picture swings first (job 113) */
+}
+@keyframes hm-in-late { from { opacity: 0; transform: translateY(10px); } }
+@keyframes hm-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-app="home"] #hang-mode[data-done][data-arrive] :is(.hm-sign, h1.hm-all, .hm-body > p:not([class])) { animation: hm-fade 160ms ease backwards; }
 }
 
 /* ---- Job 37: the card of the chosen picture (home-card.js). Tiles in one grid; on an upright phone every page has the same
@@ -4428,3 +4479,15 @@ html[data-app="home"] #home-sheet .hs-acts > .btn-primary { background: var(--qu
 
 /* One colour for the ring of the keyboard, wherever it stands in a sheet */
 html[data-app="home"] :is(#home-sheet, #blatt, #room-page) button:focus-visible { outline-color: var(--blue); }
+
+/* ---------- Job 113: small moments (home-moments.js) ---------- */
+/* Hold to delete: the button fills. No menu of iOS, no chosen text under a resting finger. */
+html[data-app="home"] :is(.pm-item .btn-danger, [data-ort="project-delete"], [data-ort="idea-delete"], #hs-idea-delete) { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html[data-app="home"] .is-held { background-color: var(--bad-bg) !important; box-shadow: calc(-1 * var(--mo-air, 0px)) 0 0 var(--bad-bg), var(--mo-air, 0px) 0 0 var(--bad-bg) !important; }
+html[data-app="home"] .mo-fill { position: absolute; inset: 0 calc(-1 * var(--mo-air, 0px)); z-index: 1; box-sizing: border-box; display: flex; align-items: center; border-radius: inherit; background: var(--bad); color: var(--raised); pointer-events: none; }
+html[data-app="home"] .mo-fill :is(span, small, svg) { color: inherit; }
+html[data-app="home"] :is(.hf-row.is-held, .hf-row > .mo-fill) > span:not(.mo-fill) { flex: none; }
+html[data-app="home"] :is(.hf-row.is-held, .hf-row > .mo-fill) > small { flex: 1; min-width: 0; max-width: none; text-align: right; }
+/* The lock on the wall grows about its own middle; on "Sperren" it is open while the picture is free. */
+html[data-app="home"] #wall-svg .lock-sign { transform-box: fill-box; transform-origin: center; }
+html[data-app="home"] :is([aria-checked="false"], [aria-pressed="false"]) > svg path[d^="M8 10.5V7a4 4 0 0 1 8 0"] { translate: 0 -3px; }

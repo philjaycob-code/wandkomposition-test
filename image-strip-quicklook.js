@@ -78,8 +78,7 @@ if (!star) return;
 const r = parseInt(star.dataset.rating, 10);
 const assetId = WandImagePool._quickLookAssetId;
 if (!assetId || !Number.isFinite(r)) return;
-WandImagePool.setRatingForAssets([assetId], r);
-WandImagePool._quickLookRefresh();
+WandImagePool.setRatingForAssets([assetId], r);      // draws the row here, too
 });
 overlay.addEventListener('keydown', (e) => {
 if (e.key === 'Escape') {
@@ -93,7 +92,6 @@ const assetId = WandImagePool._quickLookAssetId;
 if (!assetId) return;
 e.preventDefault(); e.stopPropagation();
 WandImagePool.setRatingForAssets([assetId], parseInt(e.key, 10));
-WandImagePool._quickLookRefresh();
 }
 });
 return overlay;
