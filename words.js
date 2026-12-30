@@ -123,7 +123,7 @@ WandWords.AT = [
 ['label:has(> #furniture-kind) > span', '', 'Art'],
 ];
 WandWords.home = document.documentElement.dataset.app === 'home';
-WandWords.say = text => (WandWords.home ? WandWords.HOME.reduce((s, [a, b]) => s.split(a).join(b), text) : text);
+WandWords.say = text => (WandWords.home && ['de', 'zz'].includes(WandI18n.lang) ? WandWords.HOME.reduce((s, [a, b]) => s.split(a).join(b), text) : text);
 WandWords.or = (home, trade) => (WandWords.home ? home : trade);
 (function applyWords() {
 if (!WandWords.home) return;
@@ -140,3 +140,4 @@ const said = page(el.getAttribute(a));
 if (said !== el.getAttribute(a)) el.setAttribute(a, said);
 }
 })();
+if (WandI18n.page) WandI18n.page();      // another language: the page is translated now, before anything reads it (lang/page.js)

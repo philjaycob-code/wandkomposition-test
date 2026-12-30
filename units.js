@@ -27,10 +27,10 @@ WandUnits.mmToCm = function(mm) { return mm / 10; };
 WandUnits.formatLength = function(cm, decimals) {
 if (WandUnits.isImperial()) {
 const d = decimals !== undefined ? decimals : 2;
-return (cm * UNIT_INCH_PER_CM).toFixed(d) + ' in';
+return WandI18n.figure((cm * UNIT_INCH_PER_CM).toFixed(d)) + ' in';
 }
 const d = decimals !== undefined ? decimals : 1;
-return cm.toFixed(d) + ' cm';
+return WandI18n.figure(cm.toFixed(d)) + ' cm';
 };
 WandUnits.formatValue = function(cm, decimals) {
 if (WandUnits.isImperial()) {
@@ -40,15 +40,15 @@ return (cm * UNIT_INCH_PER_CM).toFixed(d);
 const d = decimals !== undefined ? decimals : 1;
 return cm.toFixed(d);
 };
-WandUnits.num = (v, digits = 1, always = false) => (always ? (Math.round(v * 10 ** digits) / 10 ** digits).toFixed(digits) : String(Math.round(v * 10 ** digits) / 10 ** digits));
+WandUnits.num = (v, digits = 1, always = false) => WandI18n.figure(always ? (Math.round(v * 10 ** digits) / 10 ** digits).toFixed(digits) : Math.round(v * 10 ** digits) / 10 ** digits);
 WandUnits.formatDimensions = function(wCm, hCm, decimals) {
 if (decimals === undefined && WandUnits.compact() && WandUnits.isImperial()) return `${WandUnits.feetInches(wCm)} × ${WandUnits.feetInches(hCm)}`;
 if (WandUnits.isImperial()) {
 const d = decimals !== undefined ? decimals : 2;
-return `${(wCm * UNIT_INCH_PER_CM).toFixed(d)}×${(hCm * UNIT_INCH_PER_CM).toFixed(d)} in`;
+return WandI18n.figure(`${(wCm * UNIT_INCH_PER_CM).toFixed(d)}×${(hCm * UNIT_INCH_PER_CM).toFixed(d)} in`);
 }
 const d = decimals !== undefined ? decimals : 0;
-return `${wCm.toFixed(d)}×${hCm.toFixed(d)} cm`;
+return WandI18n.figure(`${wCm.toFixed(d)}×${hCm.toFixed(d)} cm`);
 };
 const _WU_PART = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
 const _WU_NUM = '\\d+(?:\\.\\d*)?|\\.\\d+';
@@ -97,7 +97,7 @@ WandUnits.unitLabelParen = function() {
 return '(' + WandUnits.unitLabel() + ')';
 };
 WandUnits.unitNameLong = function() {
-return WandUnits.isImperial() ? 'Zoll' : 'Zentimeter';
+return WandT(WandUnits.isImperial() ? 'common.unit.inch' : 'common.unit.cm');
 };
 WandUnits.inputStep = function() {
 return WandUnits.isImperial() ? '0.01' : '0.1';
@@ -126,7 +126,7 @@ return Number.isInteger(r) ? String(r) : r.toFixed(1);
 };
 WandUnits.tape = () => WandUnits.compact() && WandUnits.isImperial();
 WandUnits.fieldUnit = () => (WandUnits.compact() && WandUnits.isImperial() ? '″' : WandUnits.unitLabel());
-WandUnits.screenLength = cm => (WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandUnits.screen(cm)} ${WandUnits.unitLabel()}`);
+WandUnits.screenLength = cm => (WandUnits.compact() && WandUnits.isImperial() ? WandUnits.feetInches(cm) : `${WandI18n.figure(WandUnits.screen(cm))} ${WandUnits.unitLabel()}`);
 WandUnits.formatInputValue = function(cm) {
 if (WandUnits.compact()) return WandUnits.screen(cm);                     // Zuhause, Gratis: 151 or 4′ 11 1/2″
 const imperial = WandUnits.isImperial();
@@ -160,8 +160,7 @@ if (!el || !(el.type === 'number' || (el.dataset && 'figure' in el.dataset))) re
 if (el.validity && el.validity.badInput) return true;
 return el.value.trim() !== '' && !Number.isFinite(WandUnits.parseInput(el.value));
 };
-WandUnits.unreadText = () => (WandUnits.tape() ? 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 4′ 9 3/8″.'
-: WandUnits.isImperial() ? 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 57.5.' : 'Dieses Mass ist nicht klar. Schreib es zum Beispiel so: 60.5.');
+WandUnits.unreadText = () => WandT('common.figure.unclear', { example: WandUnits.tape() ? '4′ 9 3/8″' : WandI18n.figure(WandUnits.isImperial() ? '57.5' : '60.5') });
 WandUnits.sayUnread = function (el) {
 if (!WandUnits.unread(el)) return false;
 showRuleToast(WandUnits.unreadText());
@@ -180,18 +179,18 @@ WandUnits.readFigure = el => (el.dataset.cm && el.value === el.defaultValue ? Nu
 WandUnits.formatExportMm = function(mm, precision) {
 if (WandUnits.isImperial()) {
 const inches = mm / 25.4;
-return inches.toFixed(2) + '"';
+return WandI18n.figure(inches.toFixed(2)) + '"';
 }
 if (precision === 'cm') {
-return (mm / 10).toFixed(1) + ' cm';
+return WandI18n.figure((mm / 10).toFixed(1)) + ' cm';
 }
-return mm.toFixed(1) + ' mm';
+return WandI18n.figure(mm.toFixed(1)) + ' mm';
 };
 WandUnits.formatExportCm = function(mm) {
 if (WandUnits.isImperial()) {
-return (mm / 25.4).toFixed(2) + '"';
+return WandI18n.figure((mm / 25.4).toFixed(2)) + '"';
 }
-return (mm / 10).toFixed(1) + ' cm';
+return WandI18n.figure((mm / 10).toFixed(1)) + ' cm';
 };
 WandUnits.ensureProjectSettings = function() {
 if (!window.state) return;

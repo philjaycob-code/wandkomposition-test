@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="home-wandel.css">
   <link rel="stylesheet" href="home-edges.css">
   <!-- From the start page without a cut, where the browser can. -->
+  <!-- the language, before anything is read (docs/LANGUAGES.md) -->
+  <script src="i18n.js"></script>
   <script src="home-arrive.js"></script>
   <!-- pdf-lib (vendored locally for privacy) is lazy-loaded on first PDF export
        via WandExport.ensurePdfLib() in export-model.js — not loaded here. -->
@@ -1318,8 +1320,18 @@
   </div>
 </div>
 
-<script src="i18n.js"></script>
-<script src="lang/de.js"></script>
+<script src="lang/de/hang.js"></script>
+<script src="lang/de/common.js"></script>
+<script src="lang/de/plan.js"></script>
+<script src="lang/de/export.js"></script>
+<script src="lang/de/room.js"></script>
+<script src="lang/de/things.js"></script>
+<script src="lang/de/menu.js"></script>
+<script src="lang/de/card.js"></script>
+<script src="lang/de/store.js"></script>
+<script src="lang/de/find.js"></script>
+<script src="lang/de/data.js"></script>
+<script>WandI18n.load()</script>
 <script src="tenant.js"></script>
 <script src="brand.js"></script>
 <script src="words.js"></script>

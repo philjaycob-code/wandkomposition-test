@@ -14,9 +14,9 @@ WandGuide._back = null;
 };
 const _wgCut = s => !!WandShape.slope(s.wall) && [...s.frames, ...WandLedge.list(s)].some(q => { const y = q.y - (WandHardware.above(q) ? WandHardware.CORD_CM : 0) - (WandMounting.get(s).fastener?.hookCm || 0); return [0, s.wall.width].some(x => WandShape.ceilingY(s.wall, x) > Math.max(0, y) + 0.05); });      // CORD_CM: how far a nail lies above a picture at most
 WandGuide.blocked = function (s = state) {
-if (!s.frames.length && !WandLedge.list(s).length) return 'An dieser Wand ist noch kein Bild. Platzier zuerst eines.';
-if (!WandRail.toScrew(s)) return 'Diese Wand hat eine Schiene. Bilder daran brauchen keine Löcher. Die Schiene änderst du unter „Messen“.';
-if (s.wall.type === 'staircase' && _wgCut(s)) return 'An einer Treppe mit Dachschräge geht die Anleitung noch nicht. Nimm dafür die Masse aus dem Plan.';      // neither the floor nor the wall's end can be reached
+if (!s.frames.length && !WandLedge.list(s).length) return WandT('hang.blocked.empty');
+if (!WandRail.toScrew(s)) return WandT('hang.blocked.rail');
+if (s.wall.type === 'staircase' && _wgCut(s)) return WandT('hang.blocked.stairs');      // neither the floor nor the wall's end can be reached
 return null;
 };
 WandGuide.slopeInWay = (height, side) => WandShape.ceilingY(state.wall, side === 'left' ? 0 : state.wall.width) > state.wall.height - height + 0.05;
@@ -31,8 +31,8 @@ WandGuide.wall = () => WandRail.toScrew(state) || state;
 WandGuide.items = function () {
 const wall = WandGuide.wall();
 const hook = (_wgM.get(state).fastener || {}).hookCm || 0;
-const no = WandMounting.numbers(), pics = WandList.order().map(f => ({ id: f.id, f, no: no.get(f.id), name: `Bild ${no.get(f.id)}` })).filter(p => wall.frames.includes(p.f)).map(p => ({ ...p, holes: WandHoles.of(p.f, wall, hook, WandGuide.width()) }));
-const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? 'Bilderleiste' : `Bilderleiste ${i + 1}`, holes: WandHoles.ofLedge(z, state, WandGuide.width()) }));
+const no = WandMounting.numbers(), pics = WandList.order().map(f => ({ id: f.id, f, no: no.get(f.id), name: WandT('hang.name.picture', { no: no.get(f.id) }) })).filter(p => wall.frames.includes(p.f)).map(p => ({ ...p, holes: WandHoles.of(p.f, wall, hook, WandGuide.width()) }));
+const ledges = WandLedge.list(state).sort((a, b) => a.y - b.y || a.x - b.x).map((z, i, all) => ({ id: z.id, z, alone: all.length === 1, name: all.length === 1 ? WandT('hang.name.ledge.only') : WandT('hang.name.ledge', { no: i + 1 }), holes: WandHoles.ofLedge(z, state, WandGuide.width()) }));
 return { pics: [...ledges, ...pics].filter(_wgCross), plain: pics.filter(p => p.holes.none), ledges: ledges.filter(p => !_wgCross(p)), all: [...ledges, ...pics] };
 };
 const _wgItem = id => WandGuide.items().all.find(p => p.id === id) || null;

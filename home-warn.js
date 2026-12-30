@@ -18,7 +18,7 @@ const { ids, boxes } = WandWarn._who(s, i), text = i.message.replace(/"?(Nummer|
 const key = [i.type, s.activeVariantId || '', ids.join(','), (i.at || '').match(/[^;:,]+(?=:)/g)?.join(',') || (text.match(/„[^“]*“/g) || []).join(','), text.replace(/[\d.,½¼¾⅛⅜⅝⅞/]+/g, '')].join('|').slice(0, 600);
 return { key, now: `${i.at || `${text}@${boxes}`}${i.place ? `§${i.place}` : ''}`.slice(0, 2000) };
 };
-WandWarn._figures = t => (t.replace(/^"[^"]*"(?=[: ])|„[^“]*“|(Nummer|Bild|Rahmen|Poster|Leinwand|Band) \d+/g, '').match(/\d+(?:[.,]\d+)?|[½¼¾⅛⅜⅝⅞]/g) || []).join(' ');
+WandWarn._figures = t => (t.replace(/^"[^"]*"(?=[: ])|„[^“]*“|(Nummer|Bild|Rahmen|Poster|Leinwand|Band) \d+/g, '').match(/\d+(?:[.,]\d+)?|[½¼¾⅛⅜⅝⅞]/g) || []).join(' ').replace(/,/g, '.');      // French and Italian write a comma
 WandWarn._SORT = {
 'frame-near-furniture': t => (/hinter „/.test(t) ? (/zum Teil hinter „/.test(t) ? 'part' : 'all') : 'near') + (/vielleicht /.test(t) ? '-maybe' : ''),
 'frame-hung-over-zone': t => (/zu nah an „/.test(t) ? 'near' : /über dem Rand von „/.test(t) ? 'edge' : 'over') + (/vielleicht /.test(t) ? '-maybe' : ''),

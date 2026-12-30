@@ -284,7 +284,7 @@ if (!WandZones.kindOf(z).cables || WandZones.isFlue(z) || z.cables === 'none' ||
 for (const q of WandZones.places(z)) {
 const h = Math.max(WandZones.CABLE_LANE_CM, z.height), mid = d.wall.height - (q.y + z.height / 2);
 const r = WandZones.clipToWall({ x: 0, y: me.height - mid - h / 2, width: me.width, height: h }, me);
-if (r && r.height > 0) out.push({ reason: 'cable', zoneId: z.id, dir: 'waagrecht', why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
+if (r && r.height > 0) out.push({ reason: 'cable', zoneId: z.id, dir: 'waagrecht', thing: z.label, why: `waagrecht bei „${z.label}“ an Wand ${letter}, um die Ecke`, wallId: n.wallId, ...r });
 }
 }
 }

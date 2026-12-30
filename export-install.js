@@ -206,7 +206,7 @@ y += 14;
 kit.box(page, S.m, y, cw, 250, S.pale, 16);
 const studs = home && WandExport.studsOf(model).length > 0;
 const ph = WandExport.drawWallPlan(kit, page, model, S.m + 26, y + 26, cw - 46, 206, { rows, units, studs, lanes: rows.some(r => r.cable || r.flue) && window.WandSafety && opts.country
-? WandExport.safetyLanes(model, opts.country).filter(l => rows.some(r => l.reason === 'flue' ? r.flue && l.why.endsWith(` über „${r.flue}“`) : (r.cables || []).some(c => c === l.why || l.why.includes(` bei „${c}“`)))) : [] });
+? WandExport.safetyLanes(model, opts.country).filter(l => rows.some(r => l.reason === 'flue' ? r.flue === l.thing : (r.cables || []).some(c => c === l.why || (l.reason === 'cable' && l.thing === c)))) : [] });
 kit.text(page, `${_ioLen(model.wall.widthMm, units)} × ${_ioWith(model.wall.heightMm, units)}`, S.m + cw / 2, y + 18, { size: 8.5, font: 'bold', align: 'center' });
 y += Math.max(250, ph) + 20;
 const rowH = 17;                                                       // also of the table of datum lines below
