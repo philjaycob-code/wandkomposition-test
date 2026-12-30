@@ -142,6 +142,12 @@ const r = WandFlat.follow(now, _before()), any = r.rooms.length || r.doors.lengt
 if (!any) { _see(now); return null; }
 const w = _write(r);
 _see(_read());
+if (w && r.apart.length) setTimeout(() => _madeRoom(r.apart), 0);      // when the step is saved and whatever it says itself is said
 return w ? { rooms: r.rooms, doors: r.doors } : null;
 };
+function _madeRoom(ids) {
+const n = ids.map(id => (roomOf(id) || {}).name).filter(Boolean), text = n.length === 1 ? `${n[0]} hat Platz gemacht.` : `${n.length} Räume haben Platz gemacht.`;
+if (!n.length) return;
+if (window.WandRoomSheet && WandRoomSheet.say) WandRoomSheet.say('done', { text, step: true }); else if (typeof showRuleToast === 'function') showRuleToast(text);
+}
 })();

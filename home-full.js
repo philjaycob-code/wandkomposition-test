@@ -28,7 +28,11 @@ const el = document.getElementById('svg-wrapper'), w = el.getBoundingClientRect(
 const px = (name, or) => { const v = parseFloat(root.getPropertyValue(name)); return v >= 0 ? v : or; };
 const top = Math.max(0, Math.round(document.querySelector('.app-header').getBoundingClientRect().bottom - w.top)) + 8, left = 14, bar = px('--bar-h', 62) + px('--edge-b', 0), low = dock.checkVisibility() && !WandFull.sideways() ? w.bottom - dock.getBoundingClientRect().top : WandFull.sideways() ? 0 : bar;
 const side = WandFull.sideways() || (window.WandRoomPage && WandRoomPage.column());
-const right = !side ? 14 : WandFull.wide() ? 14 : 14 + Math.min(320, innerWidth * 0.46) + (WandFull.sideways() ? px('--bar-w', 80) : 0) + px('--edge-r', 0);
+if (WandFull.wide()) {                                       // a computer: as in the owner's draft (job 112), a little nearer to the header than to the floor
+const a = top - 8, free = el.clientHeight - a, k = Math.max(0.1, Math.min((el.clientWidth - 32) / box.width, Math.max(60, free - 66) / box.height));
+return { pxPerCm: k, zoom: 1, panX: (el.clientWidth - box.width * k) / 2 - box.x * k, panY: a + Math.max(10, (free - 50 - box.height * k) / 2) - box.y * k, userAdjusted: false };
+}
+const right = !side ? 14 : 14 + Math.min(320, innerWidth * 0.46) + (WandFull.sideways() ? px('--bar-w', 80) : 0) + px('--edge-r', 0);
 const end = side ? el.clientHeight - low - 14 : el.clientHeight - low - WandFull.SHEET - 10, W = el.clientWidth - left - right, H = Math.max(60, end - top);
 let s = Math.min(W / box.width, H / box.height);
 if (!(s > 0)) s = state.view.pxPerCm > 0 ? state.view.pxPerCm : 0.1;
@@ -47,7 +51,7 @@ WandFull._far = null;
 WandFull._beyond = function (way, far = false, grows = false) {
 const svg = document.getElementById('wall-svg'), w = document.getElementById('svg-wrapper'), W = w.clientWidth, H = w.clientHeight;
 if (!way) {
-if (WandFull._out) { WandFull._out = null; WandFull._far = null; delete svg.dataset.beyond; delete svg.dataset.grows; svg.querySelector('.rp-far')?.remove(); if (window.WandWallPhoto) WandWallPhoto.pass(null); }
+if (WandFull._out) { WandFull._out = null; WandFull._far = null; delete svg.dataset.beyond; delete svg.dataset.grows; if (window.WandWallPhoto) WandWallPhoto.pass(null); }
 return null;
 }
 const at = (edge, k) => way.map(o => (edge - o[k]) / (1 + o.s)), x = Math.min(0, ...at(0, 'x')), y = Math.min(0, ...at(0, 'y'));
@@ -309,6 +313,7 @@ if (window.WandDinge && WandDinge.on()) { zoneFigureNow(); document.body.dataset
 document.body.dataset.homeZoneTab = id;
 WandFull.settings(true);
 WandFull.bar();
+if (window.WandBlatt && WandBlatt.named) WandBlatt.named();
 };
 WandFull._zoneAt = '';
 WandFull._zoneTop = function (open) {
@@ -373,7 +378,6 @@ g._t = setTimeout(() => WandFull._guard(null), ms);
 WandFull.task = function (ask) {
 if (ask !== true) {
 WandFull._groupEnds();
-if (window.WandWarn) requestAnimationFrame(WandWarn.place);
 }
 return null;
 };
@@ -399,9 +403,6 @@ d3.title = flat ? 'Zurück zur flachen Wand' : 'In 3D ansehen'; d3.setAttribute(
 }
 if (had) sw._had = true;
 }
-const many = document.getElementById('many-focus'), none = !_wfMany() || (!!window.WandBlatt && WandBlatt.level() !== 'tiles'), near = String(WandFull.nearOn());
-if (many && many.hidden !== none) many.hidden = none;
-if (many && many.getAttribute('aria-pressed') !== near) many.setAttribute('aria-pressed', near);
 const back = document.getElementById('btn-view-back'), look = document.getElementById('btn-look');
 if (back.hidden !== !(in3d && where === 'free')) back.hidden = !(in3d && where === 'free');
 if (look && look.hidden === in3d) look.hidden = !in3d;
@@ -431,28 +432,11 @@ const i = WandFull.insets(true), r = document.getElementById('svg-wrapper').getB
 const x = r.left + i.left + (r.width - i.left - i.right) / 2, up = Math.max(r.top + i.top, WandFull.headEnd() + 8), low = r.bottom - i.bottom + 14 - 8 - h, box = room ? WandRoomPage.chosenBox() : null;
 const on = y => !!box && box.left < x + w / 2 + 4 && box.right > x - w / 2 - 4 && box.top < y + h + 2 && box.bottom > y - 2;
 const corner = room && WandFocus.on && !WandRoomPage.walkRoom();
-const down = !WandFocus.on && low > up && (on(up) || (WandFull._aside && !on(low)));
+const down = !WandFocus.on && low > up && on(up);
 const at = corner ? `${Math.round(r.left + i.left + w / 2)}px ${Math.round(low)}px` : `${Math.round(x)}px ${Math.round(down ? low : up)}px`;
 if (more._at === at) return;
 more._at = at; [more.style.left, more.style.top] = at.split(' ');
 if (!state.zoneDrag && document.querySelector('.wand-pool-toast.show')) WandImagePool._toastPlace();      // a message makes room for it
-};
-WandFull.stepAside = function (down) {
-const f = document.getElementById('rp-focus'), more = document.querySelector('.view-more');
-if (!!WandFull._aside === down || !f || !more) return false;
-if (!down && WandFull._pressed) { WandFull._backLater = true; return false; }
-if (down && (f.hidden || state.zoneDrag || !document.querySelector('.wand-pool-toast.show'))) return false;
-const was = more._at;
-WandFull._aside = down;
-WandFull._float();
-return down && more._at !== was;
-};
-WandFull._pressEnds = function () {
-clearTimeout(WandFull._pressTimer);
-WandFull._pressed = false;
-if (!WandFull._backLater) return;
-WandFull._backLater = false;
-if (!document.querySelector('.wand-pool-toast.show')) WandFull.stepAside(false);
 };
 (function initFull() {
 if (!window.WandHome || !WandHome.on()) return;
@@ -468,10 +452,6 @@ float.id = 'view-float';
 float.innerHTML = `<div class="view-more"><button type="button" id="btn-view-back" hidden>${ic('fit', 18)}<span>Von vorn</span></button><button type="button" id="rp-focus" title="Das Gewählte gross zeigen" hidden>${ic('focus', 18)}<span>Zoom</span></button></div>`;
 document.querySelector('.app-body').after(float);
 let floatAt = null;
-const lift = ms => { clearTimeout(WandFull._pressTimer); if (WandFull._pressed) WandFull._pressTimer = setTimeout(WandFull._pressEnds, ms); };
-window.addEventListener('pointerdown', () => { clearTimeout(WandFull._pressTimer); WandFull._pressed = true; }, true);
-for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => lift(350), true);
-window.addEventListener('click', () => lift(0), true);
 float.addEventListener('click', e => {
 const b = e.target.closest('#rp-focus, .view-seg button');
 floatAt = b && e.detail ? b.getBoundingClientRect() : null;
@@ -523,16 +503,12 @@ if (window.ResizeObserver) addEventListener('load', () => {
 const ask = document.getElementById('home-ask');
 let high = 0;
 const room = () => { const h = ask.offsetHeight; if (h !== high) { high = h; document.body.style.setProperty('--ask-h', `${h}px`); } };
-const ro = new ResizeObserver(() => { requestAnimationFrame(room); WandFull.settle(); WandFull.task(); if (window.WandFocus && !WandFull._down && WandFocus.stale()) render(); });      // the small bar keeps its place above whatever opened, also when the wall is not drawn again      // in the column the questions stand under the pictures
+const follow = () => { WandFull.settle(); WandFull.task(); if (window.WandFocus && !WandFull._down && WandFocus.stale()) render(); };
+const ro = new ResizeObserver(() => { requestAnimationFrame(room); if (window.WandMenue && WandMenue.on()) requestAnimationFrame(follow); else follow(); });      // the small bar keeps its place above whatever opened, also when the wall is not drawn again      // in the column the questions stand under the pictures
 for (const e of document.querySelectorAll('#home-sheet, #blatt, .app-body > .panel, #home-ask, #home-list, #home-select-bar, #home-dock, #room-page')) ro.observe(e);
 addEventListener('resize', WandFull.task);
 });
 document.getElementById('inspector-empty-zone').addEventListener('scroll', WandFull._zoneMore, { passive: true }); addEventListener('resize', WandFull._zoneMore);
-const near = document.createElement('button');
-near.type = 'button'; near.id = 'many-focus'; near.hidden = true; near.title = 'Zoom'; near.setAttribute('aria-label', 'Zoom'); near.setAttribute('aria-pressed', 'false');
-near.innerHTML = ic('focus', 22);
-near.addEventListener('click', () => WandFull.look(WandFull.nearOn() ? 'ganz' : 'fokus'));      // pressed: a second tap leads back
-document.getElementById('home-dock').after(near);                         // home-blatt.js takes it into the head of the tiles
 WandFull.pull(document.querySelector('.app-body > .panel-right'), '.hc-head, .hc-subs, .iez-title, #frame-editor > .inspector-header', () => WandBlatt.back());
 const sheet = document.getElementById('home-sheet');
 WandFull.pull(sheet, '.home-sheet-grab, .home-sheet-head', v => { WandFull._vel = v; WandHome.tool(null); WandFull._vel = null; });

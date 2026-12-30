@@ -4469,7 +4469,6 @@ html[data-app="home"] .not-home, html:not([data-app="home"]) .only-home { displa
 
 /* ---- "Dein Raum" (room-ui.js): strips beside the wall, the size as a button, the room from above ---- */
 .room-strip { cursor: pointer; }
-.room-strip-hit { fill: transparent; }
 .room-strip-bar { fill: none; stroke: #b9bcc6; stroke-width: 1.5; stroke-dasharray: 4 4; }
 .room-strip.is-there .room-strip-bar { fill: #c9ccd4; stroke: none; }
 .room-strip:hover .room-strip-bar { stroke: var(--blue, #2b2bff); }
@@ -4563,10 +4562,10 @@ body[data-home-select="on"] :is(#home-dock, .panel-right, #home-sheet) { display
 #home-select-bar .hs-acts button { justify-content: flex-start; padding-top: 10px; }      /* icons and words on one line (alignment) */
 
 /* Corners as on an iPhone: the curve grows out of the straight line instead of starting with a jump (owner, 2026-12-28).
-   --ecke: 1.25 times the radius, so the corner looks as round as before. Without support everything stays as it was.
+   --ecke: what a radius is multiplied by. 1 with superellipse(1.6): the corners of the draft (job 112). Without support they are plain arcs.
    No weight (:where), so a circle says "corner-shape: round" in its own rule. The Galerie keeps its corners. */
-@supports (corner-shape: superellipse(1.4)) {
-  html[data-app="home"] { --ecke: 1.25; }
-  :where(html[data-app="home"]) *, :where(html[data-app="home"]) *::before, :where(html[data-app="home"]) *::after { corner-shape: superellipse(1.4); }
+@supports (corner-shape: superellipse(1.6)) {
+  html[data-app="home"] { --ecke: 1; }
+  :where(html[data-app="home"]) *, :where(html[data-app="home"]) *::before, :where(html[data-app="home"]) *::after { corner-shape: superellipse(1.6); }
   :where(html[data-app="home"]) [style*="border-radius:50%"], :where(html[data-app="home"]) #load-sign :is(b, i) { corner-shape: round; }      /* circles set by a script (app.js, view3d-ui.js) */
 }

@@ -7,7 +7,7 @@ const plan = document.getElementById('wall-svg');
 if (!plan) return;
 const OBJECT = '[data-frame-id], [data-corner], [data-zone-handle], [data-zone-id], .gap-label-click, [data-guide-id], [data-rail], [data-stairs], [data-room-add], [data-room-seam], [data-room-strip]';
 const ROOM = '[data-room-add], [data-room-seam], [data-room-strip]', inRoom = () => !!window.WandRoomPage && WandRoomPage.on;      // "Dein Raum": pictures and furniture do not react, the chosen built-in thing does
-const inPlan = ROOM + ', [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
+const inPlan = ROOM + ', [data-wall-size], [data-zone-handle], [data-zone-id], [data-rail], [data-stairs], [data-stud-seek]';
 let mode = null;          // 'mouse' | 'wait' | 'pan' | 'pinch'
 let start = null, last = null, moved = false, lastTap = 0, pinchFrom = null;
 const local = t => { const r = plan.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
@@ -80,7 +80,7 @@ last = local(t); moved = false;
 way = { from: { ...state.view }, x: t.clientX, y: t.clientY, track: WandFeel.track() };
 way.track.add(t.clientX, t.clientY);
 if (window.WandSelect && WandSelect.on) { mode = 'select'; return; }          // home-select.js: a tap ticks, a drawn finger makes a rectangle
-const seam = phone() && !!target.closest && !!target.closest('[data-room-seam]');      // the line at a corner lies on the wall: a tap opens it, a finger that moves pushes the wall
+const seam = phone() && !!target.closest && !!target.closest('[data-room-seam], [data-wall-size]');      // the line at a corner and the wall's own figures lie on the wall: a tap opens it, a finger that moves pushes the wall
 start.seam = seam;
 mode = !seam && target.closest && target.closest(inRoom() ? inPlan : OBJECT) ? 'mouse' : 'wait';
 before = mode === 'mouse' && phone() && !inRoom() ? chosen() : null;

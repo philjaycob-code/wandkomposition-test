@@ -6,6 +6,7 @@ WandReady._visit = new Set();     // shown in this visit, for projects without a
 WandReady._asked = new Set();     // asked for the width in this visit
 WandReady._waiting = false;       // the plan's scripts are on their way
 WandReady.widthSure = s => Math.abs((s.wall.widthConfirmed || 0) - s.wall.width) < 0.01 && WandMounting.otherWidth(s) == null;
+WandReady.heightSure = s => Math.abs(s.wall.height - 242) > 0.01 || !!(window.WandFirst && WandFirst.typedHeight && WandFirst.typedHeight());
 WandReady.status = function () {
 const frames = state.frames;
 if (!frames.length || (window.WandRail && WandRail.isRail(state))) return { ready: false };

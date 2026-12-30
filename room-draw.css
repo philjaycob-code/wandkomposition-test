@@ -1,5 +1,15 @@
 /* The room from above (room-draw.js, job 41). After theme-home.css. Colours only by the roles of "Messen" (--room-*). */
 
+/* The ground is flat, as in the draft: the squares belong to the wall from the front. */
+html[data-app="home"] body[data-room="plan"][data-above] #room-above { background-image: none; }
+/* A message from above is dark and stands at the top. */
+html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast { box-sizing: border-box; min-height: 46px; padding: 0 16px; border-radius: calc(14px * var(--ecke, 1)); background: #141a16; color: #f3eee1; font-size: 15px; box-shadow: 0 6px 20px #06123a66; }
+html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast:not(.has-action) { padding-block: 12px; }
+html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast.has-action { gap: 8px; padding-right: 6px; }
+html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast-action { min-height: 44px; margin: 0; padding: 0 12px; color: #f08bb4; font: 600 15px/1 var(--font-ui); text-decoration: none; }
+
+@media (max-width: 420px) { html[data-app="home"] body[data-room="plan"][data-above] :is(.wand-pool-toast, .wand-pool-toast-action) { font-size: 14px; } html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast.has-action { gap: 4px; padding-left: 14px; padding-right: 4px; } html[data-app="home"] body[data-room="plan"][data-above] .wand-pool-toast-action { padding: 0 10px; } }
+
 html[data-app="home"] body[data-above] #room-above { touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; }
 html[data-app="home"] #room-above[data-pull="view"] { cursor: grabbing !important; }
 html[data-app="home"] #room-above[data-pull="corner"], html[data-app="home"] #room-above[data-pull="plus"] { cursor: grabbing !important; }
@@ -10,12 +20,12 @@ html[data-app="home"] .rd-away { position: absolute; z-index: 2; pointer-events:
 html[data-app="home"] .rd-away svg { display: block; width: 100%; height: 100%; }
 html[data-app="home"] #room-above .rd-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-html[data-app="home"] :is(#room-above, .rd-away) .rd-floor { fill: var(--room-wall); fill-opacity: 0.8; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-thing { fill: none; stroke: var(--room-soft); stroke-width: 1px; stroke-dasharray: 4 4; opacity: 0.6; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-floor { fill: var(--room-word); fill-opacity: 0.07; }
 
-/* Two kinds of walls: whole is measured, dashed is assumed. What is chosen changes neither, it only has a light behind it. */
+/* Two kinds of walls: whole is measured, dashed is assumed. What is chosen is yellow and has a light behind it. */
 html[data-app="home"] :is(#room-above, .rd-away) .rd-line { stroke: var(--room-word); stroke-width: 5px; stroke-linecap: round; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-line.is-guess { stroke-linecap: butt; stroke-dasharray: 9 5; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-line.is-chosen { stroke: var(--room-pick); }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-thin { stroke: var(--room-word); stroke-width: 1.5px; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-jamb { stroke: var(--room-word); stroke-width: 2.5px; stroke-linecap: round; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-bar { stroke: var(--room-soft); stroke-width: 4px; }
@@ -23,13 +33,12 @@ html[data-app="home"] :is(#room-above, .rd-away) .rd-bar.is-out { stroke: var(--
 
 html[data-app="home"] :is(#room-above, .rd-away) .rd-case { stroke: var(--room-ground); stroke-width: 9px; }
 
-/* A soft light, never a ring: three strokes on each other. */
-html[data-app="home"] :is(#room-above, .rd-away) .rd-glow { filter: blur(3px); }      /* their edges melt into each other */
+/* A soft light, never a ring: two strokes on each other. */
+html[data-app="home"] :is(#room-above, .rd-away) .rd-glow { filter: blur(1.5px); }      /* their edges melt into each other */
 html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > * { fill: none; stroke: var(--room-pick); stroke-linecap: round; stroke-linejoin: round; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-glow.is-dot > * { fill: var(--room-pick); stroke: none; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > .is-0 { opacity: 0.08; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > .is-1 { opacity: 0.13; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > .is-2 { opacity: 0.24; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > .is-0 { opacity: 0.14; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-glow > .is-1 { opacity: 0.32; }
 
 html[data-app="home"] :is(#room-above, .rd-away) .rd-dot { fill: var(--room-word); stroke: var(--room-ground); stroke-width: 2.5px; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-dot.is-ring { fill: var(--room-ground); stroke: var(--room-word); }
@@ -41,7 +50,7 @@ html[data-app="home"] :is(#room-above, .rd-away) .rd-plus > .rd-key { stroke: va
 html[data-app="home"] :is(#room-above, .rd-away) .rd-draw text { fill: var(--room-word); font: 500 14.5px var(--font-ui); font-variant-numeric: tabular-nums; text-anchor: middle; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-letter { fill: var(--room-soft); font-size: 13px; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-letter.is-cased { fill: var(--room-word); paint-order: stroke; stroke: var(--room-ground); stroke-width: 5px; stroke-linejoin: round; }
-html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-big { font-size: 22px; font-weight: 600; paint-order: stroke; stroke: var(--room-ground); stroke-width: 5px; stroke-linejoin: round; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-big { font-size: 22px; font-weight: 500; paint-order: stroke; stroke: var(--room-ground); stroke-width: 5px; stroke-linejoin: round; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-pill > rect { fill: var(--room-desk); }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-pill.is-guess > rect { fill: var(--room-ground); stroke: var(--room-soft); stroke-width: 1.5px; stroke-dasharray: 4 3; }
 html[data-app="home"] :is(#room-above, .rd-away) .rd-pill.is-chosen:not(.is-guess) > rect, html[data-app="home"] :is(#room-above, .rd-away) .rd-pill.is-gap > rect { fill: var(--room-pick); }
@@ -60,3 +69,20 @@ html[data-app="home"] .rd-small { display: block; }
 html[data-app="home"] .rd-small line { stroke: currentColor; stroke-width: 2.5px; stroke-linecap: round; }
 html[data-app="home"] .rd-small line.is-guess { stroke-width: 2px; stroke-linecap: butt; stroke-dasharray: 4 3; opacity: 0.8; }
 html[data-app="home"] .rd-small .rd-small-floor { fill: currentColor; opacity: 0.09; }
+
+/* The other rooms and the flat (room-flat.js, job 69). */
+html[data-app="home"] :is(#room-above, .rd-away) .rd-between { fill: var(--room-soft); fill-opacity: 0.45; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-tint { fill: var(--room-word); fill-opacity: 0.2; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-room > path:not(.rd-floor, .rd-tint) { fill: none; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-name { font-size: 15px; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-name.is-small { font-size: 12px; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-gap { font-size: 13px; fill: var(--room-word); paint-order: stroke; stroke: var(--room-ground); stroke-width: 5px; stroke-linejoin: round; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-grip > circle { fill: var(--room-pick); }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-grip > path { fill: none; stroke: var(--room-desk); stroke-width: 1.8px; stroke-linecap: round; stroke-linejoin: round; }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-flat > rect { fill: var(--room-desk); rx: calc(14px * var(--ecke, 1)); }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-flat.is-over > rect { fill: var(--room-wall); }
+html[data-app="home"] :is(#room-above, .rd-away) .rd-draw .rd-flat > text { font-weight: 600; }
+html[data-app="home"] #room-above[data-pull="room"], html[data-app="home"] #room-above[data-pull="loose"], html[data-app="home"] #room-above[data-pull="end"] { cursor: grabbing !important; }
+html[data-app="home"] #room-above .rd-focus.is-area { stroke-width: 10px; stroke-linejoin: round; }
+html[data-app="home"] #room-above .rd-focus.is-box { stroke-width: 8px; stroke-linejoin: round; }
+html[data-app="home"] .rd-small .is-pale { opacity: 0.55; }

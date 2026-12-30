@@ -30,7 +30,7 @@ return things();
 B.level = () => (due() ? 'tiles' : own || B.today() ? 'page' : null);
 B.today = () => !root && !WandHangMode.on() && !WandSelect.on && (WandRoomPage.live() ? rm === 'page' : toolOpen() || (settingsOpen() && !!things()));
 B.deep = () => (due() ? 0 : B.handy() ? pile().reduce((n, p) => n + (p.back ? 2 : 1), 0) - (own ? 1 : 0) + (inner() ? 1 : 0) + (root === 'plus' || root === 'ort' || (toolOpen() && !own) || WandMenue.led() ? 1 : 0) : pile().reduce((n, p) => n + (p.back ? 2 : 1), 0) + (B.today() ? 1 : 0) + (inner() ? 1 : 0));
-const inner = () => !own && B.today() && (WandRoomPage.live() ? WandRoomPage.own : things() === 'bild' ? !!WandCard._own : things() === 'moebel' && B.handy() && WandDinge.own);
+const inner = () => !own && B.today() && (WandRoomPage.live() ? WandRoomPage.own : things() === 'bild' ? !!WandCard._own : things() === 'moebel' && WandDinge.own);
 const leaf = t => () => {
 WandCard.showSub(t[0], t[1] === 'leiste' && WandKind.bare(WandCard.frame()) ? 'form' : t[1]); WandCard.tapTab(t[0]);
 if (!WandFull.sideways() || B.pc()) return;                                         // the column shows all topics below each other: the one that was asked for comes under the head
@@ -70,10 +70,11 @@ B.SUB = {
 };
 B.PAGES = {
 'bild/tauschen': () => WandCard.tapTab('bild'), 'bild/rahmen': leaf(['rahmen', 'leiste']), 'bild/groesse': leaf(['rahmen', 'groesse']), 'bild/lage': () => WandCard.tapTab('lage'), 'bild/rueckseite': leaf(['haengen', 'haken']),
-'mehrere/ausrichten': sub('mehrere/ausrichten', 'Ausrichten'), 'mehrere/verteilen': sub('mehrere/verteilen', 'Verteilen'), 'mehrere/abstand': sub('mehrere/abstand', 'Abstand halten'), 'mehrere/gruppe': sub('mehrere/gruppe', 'Gruppe'), 'mehrere/groesse': many('m-groesse'), 'mehrere/mehr': many('m-mehr'),
-'moebel/groesse': () => WandFull.zoneTab('size'), 'moebel/lage': () => WandFull.zoneTab('place'), 'moebel/modell': () => WandFull.zoneTab('model'), 'moebel/farbe': () => { if (B.handy()) { WandDinge.own = false; WandFull.zoneTab('look'); return; } WandFull.zoneTab('size'); const e = $('#inspector-empty-zone .furniture-colours'); if (e) e.scrollIntoView({ block: 'nearest' }); },
+'bild/ausschnitt': () => { WandCrop.open(); },
+'mehrere/ausrichten': sub('mehrere/ausrichten', 'Ausrichten'), 'mehrere/verteilen': sub('mehrere/verteilen', 'Verteilen'), 'mehrere/abstand': sub('mehrere/abstand', 'Abstand'), 'mehrere/gruppe': sub('mehrere/gruppe', 'Gruppe'), 'mehrere/groesse': many('m-groesse'), 'mehrere/mehr': many('m-mehr'),
+'moebel/groesse': () => WandFull.zoneTab('size'), 'moebel/lage': () => WandFull.zoneTab('place'), 'moebel/modell': () => WandFull.zoneTab('model'), 'moebel/farbe': () => { WandDinge.own = false; WandFull.zoneTab('look'); },
 'einbau/groesse': part('mass'), 'einbau/lage': part('lage'), 'einbau/form': part('form'), 'einbau/farbe': part('farbe'), 'einbau/leitung': part('lane'), 'einbau/name': part('name'), 'einbau/richtung': part('way'), 'einbau/podest': part('landing'), 'einbau/regel': part('rule'),
-'messen/groesse': goRoom('masse', 'size'), 'messen/material': goRoom('masse', 'material'), 'messen/einheit': () => goRoom(B.handy() ? 'einheit' : 'masse')(), 'messen/einbauen': goRoom('ein'), 'messen/decke': goRoom('decke'), 'messen/waende': above(goRoom('wand')),
+'messen/groesse': goRoom('masse', 'size'), 'messen/material': goRoom('masse', 'material'), 'messen/einheit': () => goRoom('einheit')(), 'messen/einbauen': goRoom('ein'), 'messen/decke': goRoom('decke'), 'messen/waende': above(goRoom('wand')),
 'messen/boden': goRoom('boden'), 'messen/farbe': goRoom('farbe'), 'messen/zeilen': () => (B.handy() ? WandRoomPage.lines('zeilen') : goRoom('wand')()),      // on a computer the lines stand under the row
 'plus/einbauen': () => WandRoomPage.enter('ein'), 'plus/leinwand': () => { WandHome._bare = 'canvas'; WandHome.tool('poster'); }, 'plus/museum': () => WandMotifs.open(),
 'haengen/drucken': () => WandExport.openExportModal(), 'haengen/offen': () => WandWarn.tile(),
@@ -88,6 +89,7 @@ bild: [
 ['Kopie', 'copy', () => duplicateSelectedFrames(), { id: 'hc-copy' }],
 ['Sperren', 'lock', () => toggleSelectedFramesLocked(), { on: () => chosen().length > 0 && chosen().every(f => f.locked) }],
 ['Löschen', 'trash', () => deleteSelectedFrames(), { id: 'hc-delete', bad: true }],
+['Ausschnitt', 'fit', 'bild/ausschnitt', { when: () => { const f = WandCard.frame(); return !B.handy() && !!f && frameHasImage(f); } }],      // a phone has it in "Mehr"
 ],
 mehrere: [
 ['Ausrichten', 'align-top', 'mehrere/ausrichten'],
@@ -97,18 +99,20 @@ mehrere: [
 ['Kopie', 'copy', () => duplicateSelectedFrames()],
 ['Sperren', 'lock', () => toggleSelectedFramesLocked(), { on: () => chosen().length > 0 && chosen().every(f => f.locked) }],
 ['Alle', 'for-all', () => { for (const f of state.frames) if (!state.selectedFrameIds.has(f.id)) toggleFrameSelection(f.id); }, { when: () => state.selectedFrameIds.size < state.frames.length }],
+['Zoom', 'focus', () => WandFull.look(WandFull.nearOn() ? 'ganz' : 'fokus'), { on: () => WandFull.nearOn(), when: () => !B.handy() }],
 ['Löschen', 'trash', () => deleteSelectedFrames(), { bad: true }],
 ],
 moebel: [
 ['Grösse', 'ruler', 'moebel/groesse', { attrs: 'data-zone-tab="size"' }],
-['Modell', 'furniture', 'moebel/modell:Modell'],
-['Farbe', 'roller', 'moebel/farbe', { when: () => { const z = zone(); return !!z && !!z.furniture && WandFurniture.coloursFor(z.furniture.model).length > 0; } }],
+['Modell', 'furniture', 'moebel/modell', { when: () => !!window.WandDinge && WandDinge.has(zone(), 'model') }],
+['Farbe', 'roller', 'moebel/farbe', { when: () => !!window.WandDinge && WandDinge.has(zone(), 'look') }],
 ['Lage', 'spacing', 'moebel/lage', { attrs: 'data-zone-tab="place"' }],
 ['Zoom', 'focus', focus, { id: 'btn-focus', on: focused }],
 ['Löschen', 'trash', null, { attrs: () => `data-zone-delete="${escHtml(state.ui.selectedZoneId || '')}"`, bad: true }],
 ],
 einbau: [
-['Masse', 'ruler', 'einbau/groesse'],
+['Grösse', 'ruler', 'einbau/groesse'],
+['Lage', 'spacing', 'einbau/lage', { when: hasPart('lage') }],
 ['Form', 'window', 'einbau/form', { when: hasPart('form') }],
 ['Farbe', 'roller', 'einbau/farbe', { when: hasPart('farbe') }],
 ['Leitung', 'outlet', 'einbau/leitung', { when: hasPart('lane'), word: () => { const z = WandRoomPage.thing(); return z && WandZones.isFlue(z) ? 'Kaminzug' : 'Leitung'; } }],
@@ -120,7 +124,7 @@ einbau: [
 ['Löschen', 'trash', () => { const z = WandRoomPage.thing(); if (z) { deleteZone(z.id); WandImagePool.showUndoToast(`„${z.label}“ ist weg.`, () => undo(), 7000); } else if (WandRoomPage.railOn()) WandRoomPage.dropRail(); else WandRoomPage.dropStairs(); }, { bad: true }],
 ],
 wand: [
-['Aussehen', 'aussehen', 'wand/farbe'], ['Linien', 'align-middle', 'wand/linien'],
+...(B.handy() ? [['Aussehen', 'aussehen', 'wand/farbe']] : [['Farbe', 'roller', () => WandFloorPage.show(false)], ['Boden', 'grid', () => WandFloorPage.show(true)]]), ['Linien', 'align-middle', 'wand/linien'],
 ['Ansicht', 'layers', () => WandOrt.page('ansicht'), { when: () => WandFull.wide() }],
 ['Masse', 'tape', () => { B.close(); WandHome.act('figures'); }, { on: () => !!WandHome._figures }],
 ['Auswählen', 'cursor', () => { B.close(); WandHome.act('select'); }, { when: () => state.frames.length > 0 }],
@@ -129,20 +133,26 @@ wand: [
 ],
 plus: [
 ['Bilder', 'photo', null, home('tool:pictures')], ['Rahmen', 'frame-add', null, home('tool:frames')], ['Möbel', 'furniture', null, home('tool:furniture')], ['Einbauen', 'door', 'plus/einbauen'],
-['Vorlagen', 'template', null, home('tool:templates')], ['Poster', 'poster', null, home('tool:poster')], ['Leinwand', 'flat', 'plus/leinwand'], ['Museum', 'motif', 'plus/museum'],
+['Vorlagen', 'template', null, home('tool:templates')], ['Poster', 'poster', null, home('tool:poster')], ['Leinwand', 'leinwand', 'plus/leinwand'], ['Museum', 'museum', 'plus/museum'],
 ],
 messen: [
 ['Grösse', 'ruler', 'messen/groesse', room('masse')], ['Einbauen', 'door', 'messen/einbauen', room('ein')], ['Decke', 'ceiling', 'messen/decke', room('decke')], ['Wände', 'walls', 'messen/waende', room('wand')],
 ['Material', 'layers', 'messen/material:Woraus ist die Wand'], ['Einheit', 'tape', 'messen/einheit:Einheit'], ['Ständer', 'spacing', () => (WandStuds.cardsHtml() ? WandOrt.page('staender') : F.go('messen/material:Ständer suchen')), { when: () => can('messen/material:Ständer suchen') || !!WandStuds.cardsHtml() }], ['Ecke', 'room', 'messen/waende:Ecke'],
 ],
 haengen: [
-['Drucken', 'print', 'haengen/drucken', { when: () => can('haengen/drucken:Plan mit allen Massen') || can('haengen/drucken:Seile und Haken'), lock: () => WandPlan.isFree() }], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', tool('womit'), { when: () => can('haengen/womit:Befestigung'), lock: () => !WandPlan.canHang() }], ['Höhe', 'align-middle', tool('hoehe'), { when: () => can('haengen/hoehe:Höhe mit'), lock: () => !WandPlan.canHang() }],
-['Prüfen', 'check', 'haengen/vorher:Breite der Wand'], ['Zu klären', 'warning', () => (WandConflicts.current(state).length ? openConflictDialog() : B.go('haengen/offen')), { when: () => state.frames.length > 0, dot: () => WandConflicts.current(state).length > 0 }], ['Gerade?', 'minus', 'haengen:Gerade?'],
+['Drucken', 'print', 'haengen/drucken', { lock: () => WandPlan.isFree() }], ['Masse', 'table', 'haengen/masse:Alle Masse'], ['Womit', 'switch', tool('womit'), { when: () => can('haengen/womit:Befestigung'), lock: () => !WandPlan.canHang() }], ['Höhe', 'align-middle', tool('hoehe'), { when: () => can('haengen/hoehe:Höhe mit'), lock: () => !WandPlan.canHang() }],
+['Prüfen', 'check', 'haengen/vorher:Breite der Wand'], ['Zu klären', 'warning', () => (WandConflicts.current(state).length ? openConflictDialog() : B.go('haengen/offen')), { when: () => state.frames.length > 0, dot: () => WandConflicts.current(state).length > 0, word: () => (B.handy() ? 'Zu klären' : 'Offen') }], ['Gerade?', 'minus', 'haengen:Gerade?'],
 ['Loslegen', 'drill-card', () => (WandPlan.canHang() ? WandHome.step('hang') : WandPlan.refuse('hang')), { wide: true, lock: () => !WandPlan.canHang() }],
 ],
 };
 const groupName = () => { const g = getGroupMatchingSelection(); return g && !/^Gruppe \d+$/.test(g.name) ? g.name : ''; };
-const TITLE = { mehrere: () => groupName() || `${state.selectedFrameIds.size} Bilder`, moebel: () => (zone() || {}).label || 'Möbel', einbau: () => (WandRoomPage.thing() || {}).label || (WandRoomPage.railOn() ? 'Schiene' : 'Treppe'), wand: () => 'Diese Wand', messen: () => 'Diese Wand', plus: () => (B.handy() ? 'Was kommt dazu?' : 'Neu an die Wand'), ort: () => 'Projekt', haengen: () => 'Hängen' };
+const wallName = () => `Wand ${WandRoom.letter(state, state.activeWallId) || 'A'}`;
+function holes() {
+const f = state.frames, known = !WandRail.isRail(state) && f.every(q => ['measured', 'standing'].includes(WandHardware.frameStatus(q))), n = known ? f.reduce((k, q) => k + (WandHardware.frameStatus(q) === 'measured' ? getFrameDrillMounts(q).length : 0), 0) : 0;
+return n ? (n === 1 ? '1 Loch' : `${n} Löcher`) : !f.length ? 'Hängen' : f.length === 1 ? '1 Bild' : `${f.length} Bilder`;
+}
+const ofPlace = () => !!own && B.handy() && !(window.WandFirst && WandFirst.on) && !own.shown && !B.deeper() && ['wand', 'messen', 'haengen'].includes(own.thing);
+const TITLE = { mehrere: () => groupName() || `${state.selectedFrameIds.size} Bilder`, moebel: () => (zone() || {}).label || 'Möbel', einbau: () => (WandRoomPage.thing() || {}).label || (WandRoomPage.railOn() ? 'Schiene' : 'Treppe'), wand: () => (B.handy() ? wallName() : 'Diese Wand'), messen: () => (B.handy() ? wallName() : 'Diese Wand'), plus: () => (B.handy() ? 'Was kommt dazu?' : 'Neu an die Wand'), ort: () => (B.handy() ? state.project && state.project.currentProjectName : $('#project-name-display')?.textContent) || 'Projekt', haengen: () => { if (B.handy()) return holes(); const n = !WandRail.isRail(state) && state.frames.length ? WandSafety.check(state).holes : 0; return !n ? 'Hängen' : n === 1 ? '1 Loch' : `${n} Löcher`; } };
 B.TITLE = TITLE;
 const line = d => `<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const backSign = () => `<button type="button" class="bl-back" aria-label="Zurück" title="Zurück">${line('M15 4.5 7.5 12l7.500 7.500')}</button>`;
@@ -157,7 +167,6 @@ sheet.innerHTML = `<div class="bl-top">${backSign()}<h2 id="blatt-title" tabinde
     <div class="bl-panes"></div><div class="bl-own" hidden></div>`;
 $('.app-body').append(sheet);
 const top = sheet.querySelector('.bl-top'), title = sheet.querySelector('h2'), panes = sheet.querySelector('.bl-panes'), ownBox = sheet.querySelector('.bl-own'), nameBox = sheet.querySelector('.bl-name');
-if (byId('many-focus')) { const m = byId('many-focus'); m.className = 'bl-sign'; m.dataset.of = 'mehrere'; byId('btn-blatt-all').before(m); }
 const atThing = (thing, word) => !!window.WandSchnell && !!WandSchnell.has && WandSchnell.has(thing, word);
 const isRow = t => typeof t === 'string' && t.includes(':');
 function tile(thing, [word, sign, target, o = {}], i) {
@@ -184,14 +193,13 @@ const hide = (e, off) => { if (e && e.hidden !== off) e.hidden = off; }, press =
 const flag = (name, v) => { if (v == null) delete body.dataset[name]; else if (body.dataset[name] !== v) body.dataset[name] = v; };
 const head = document.createElement('div');
 head.id = 'blatt-kopf'; head.hidden = true;
-head.innerHTML = `${backSign()}<div><h2 tabindex="-1"></h2><small></small></div>${[[-1, 'Vorige Wand', 'M15 4.5 7.500 12l7.500 7.500'], [1, 'Nächste Wand', 'M9 4.500 16.500 12 9 19.500']].map(([n, word, d]) => `<button type="button" class="bl-next" data-wall-next="${n}" aria-label="${word}" title="${word}" hidden>${line(d)}</button>`).join('')}<button type="button" class="home-link bl-more" aria-haspopup="dialog">Alles</button>
-    <button type="button" class="bl-sign" aria-label="Schliessen" title="Schliessen">${B.cross()}</button><p class="visually-hidden" id="blatt-said" role="status"></p>`;
+head.innerHTML = `${backSign()}<div><h2 tabindex="-1"></h2><small></small></div>${[[-1, 'Vorige Wand', 'M15 4.5 7.500 12l7.500 7.500'], [1, 'Nächste Wand', 'M9 4.500 16.500 12 9 19.500']].map(([n, word, d]) => `<button type="button" class="bl-next" data-wall-next="${n}" aria-label="${word}" title="${word}" hidden>${line(d)}</button>`).join('')}<button type="button" class="home-link bl-more" hidden>Alles</button><button type="button" class="bl-sign" aria-label="Schliessen" title="Schliessen">${B.cross()}</button><p class="visually-hidden" id="blatt-said" role="status"></p>`;
 $('.app-body').prepend(head);
-head.querySelector('.bl-more').addEventListener('click', () => B.all());
+head.querySelector('.bl-more').addEventListener('click', () => { if (WandRoomUI.sheet()?.all()) B.toPage(); });      // from above on a phone: what is chosen, line by line, as "Mehr"
 const parts = () => WandHome.view() === 'settings' && !things() && !WandRoomPage.live();      // what is counted
 const sheetR = () => (WandRoomPage.fromAbove() && !own && !WandRoomUI.page() && WandRoomUI.sheet()) || null;      // the low page from above, room-sheet.js
 head.querySelector('.bl-sign').addEventListener('click', () => { const R = sheetR(); if (R && R.done()) return; if (parts()) WandHome.act('start'); else B.close(); });
-const beside = n => { const R = sheetR(), w = R && R.sel && R.sel.wall; if (!w) return null; const s = WandForm.read(), i = s.walls.findIndex(q => q.id === w), k = i < 0 ? -1 : WandGeo.beside(s, i, n); return k < 0 || k === i ? null : s.walls[k].id; };
+const beside = n => { const R = sheetR(), w = R && R.sel && R.sel.wall; return w ? R.beside(n) : null; };
 for (const b of head.querySelectorAll('.bl-next')) b.addEventListener('click', () => {
 const R = sheetR(), id = beside(+b.dataset.wallNext);
 if (!id) return;
@@ -199,7 +207,7 @@ if (R.mode === 'zahl') { if (R.take() !== false) R.figure(id); } else R.choose({
 if (b.disabled) head.querySelector('.bl-next:not(:disabled)')?.focus({ preventScroll: true });
 });
 const word = (thing, target) => { const t = B.TILES[thing].find(q => q[2] === target); return t ? (t[3] && t[3].word ? t[3].word() : t[0]) : ''; };
-const PART = { mass: 'groesse', form: 'form', farbe: 'farbe', lane: 'leitung', name: 'name', way: 'richtung', landing: 'podest', rule: 'regel' };
+const PART = { mass: 'groesse', lage: 'lage', form: 'form', farbe: 'farbe', lane: 'leitung', name: 'name', way: 'richtung', landing: 'podest', rule: 'regel' };
 function called() {
 if (parts()) return ['Nutzung messen', ''];
 if (B.handy() && WandRoomPage.live() && WandRoomPage.picked()) return [WandRoomPage.own ? 'Eigene Farbe' : TITLE.einbau(), ''];      // as with a picture: the word of the page is lit in the row below
@@ -207,12 +215,13 @@ if (B.handy() && things() === 'moebel') return [WandDinge.own ? 'Eigene Farbe' :
 if (WandRoomPage.live()) {
 if (WandRoomPage.picked()) return [WandRoomPage.own ? 'Eigene Farbe' : word('einbau', `einbau/${PART[WandRoomPage.part] || 'groesse'}`), TITLE.einbau()];
 const h = $('#room-page .rp-pane[data-on] h2');
+if (B.handy() && !B.deeper() && !WandRoomPage.fromAbove() && /^(material|size|decke|einheit)/.test(WandRoomPage.where())) return [wallName(), ''];
 return [(h && h.textContent) || '', ''];
 }
 const t = things(), sub = WandCard.sub[WandCard.tab], f = WandCard.frame();
 if (t === 'bild' && B.handy() && !WandCard._own && f) return [WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name, ''];
 if (t === 'bild') return [WandCard._own ? WandCard.OWN[WandCard._own] : WandCard.tab === 'rahmen' ? (sub === 'groesse' ? 'Grösse' : word(t, 'bild/rahmen')) : word(t, { bild: 'bild/tauschen', haengen: 'bild/rueckseite', lage: 'bild/lage' }[WandCard.tab]), f ? (WandChecks.autoName(f.name) ? WandChecks.title(f) : f.name) : ''];
-if (t === 'moebel') return [body.dataset.homeZoneTab === 'place' ? 'Lage' : 'Grösse', TITLE.moebel()];
+if (t === 'moebel') return [WandDinge.own ? 'Eigene Farbe' : { look: 'Farbe', place: 'Lage', model: 'Modell' }[WandDinge.tab()] || 'Grösse', TITLE.moebel()];
 if (t === 'mehrere' && B.handy()) return [TITLE.mehrere(), ''];
 if (t === 'mehrere') return [body.dataset.manyPart === 'm-groesse' ? 'Grösse' : 'Bearbeiten', TITLE.mehrere()];
 return [WandHome._sheet === 'ideas' && WandIdeas.alone ? 'Vorlagen' : WandHome._sheet === 'poster' && WandHome._bare === 'canvas' ? 'Leinwand' : $('#home-sheet .home-sheet-title').textContent, ''];
@@ -225,10 +234,11 @@ if (!on) return;
 const [name, who] = called(), h = head.querySelector('h2'), s = head.querySelector('small');
 if (h.textContent !== name) h.textContent = name;
 if (s.textContent !== who) s.textContent = who;
-hide(s, !who || B.handy()); hide(head.querySelector('.bl-back'), B.handy() && !B.deeper()); hide(head.querySelector('.bl-more'), B.handy() || parts() || !F.PLACES[B.route()]);
-const R = sheetR(), two = !!R && !!R.sel && !!R.sel.wall && ['raum', 'zahl'].includes(R.mode) && WandForm.read().walls.length > 1 && WandRoomPage.tab === 'wand';      // from above, a wall chosen: the one before and the next
+hide(s, !who || B.handy()); hide(head.querySelector('.bl-back'), B.handy() && !B.deeper()); const R = sheetR(), tight = innerWidth < 360 || (document.documentElement.dataset.handy === 'quer' && innerWidth < 640);      // the smallest phone, upright or on its side
+hide(head.querySelector('.bl-more'), !B.handy() || !R || !R.hasLines() || (document.documentElement.dataset.handy === 'quer' && !tight && !!R.sel && !!R.sel.wall && R.many()));      // only the low page from above, on phone and tablet; on a computer its lines stand in the column anyway
+const two = !!R && !!R.sel && !!R.sel.wall && ['raum', 'zahl'].includes(R.mode) && R.many() && WandRoomPage.tab === (B.handy() && tight ? 'zeilen' : 'wand');      // from above, a wall chosen: the one before and the next; on the smallest phone they stand over the lines, where "Alles" is not
 for (const b of head.querySelectorAll('.bl-next')) { hide(b, !two); const off = two && !beside(+b.dataset.wallNext); if (b.disabled !== off) b.disabled = off; }
-hide(head.querySelector('.bl-sign'), !!R && B.handy() && WandRoomPage.tab === 'wand' && ['zahl', 'winkel'].includes(R.mode));      // there "Weiter" or "Fertig" stands in the row
+hide(head.querySelector('.bl-sign'), !!R && B.handy() && WandRoomPage.tab === 'wand' && ['zahl', 'winkel', 'dicke'].includes(R.mode));      // there "Weiter" or "Fertig" stands in the row
 if (fresh && (!a || a === body || !a.checkVisibility())) h.focus({ preventScroll: true });      // the tile that was pressed is gone
 }
 B.named = () => { if (!busy) headed(); };
@@ -267,15 +277,14 @@ if (at) (ownBox.querySelector(`[data-tile="${at}"]:not([hidden])`) || title).foc
 for (const p of panes.children) hide(p, p !== pane);
 hide(panes, !thing); hide(ownBox, !own);
 hide(top.querySelector('.bl-back'), !own || (B.handy() && !B.deeper()));
-const name = byId('hc-name'), named = key === 'bild' && !own, text = own ? (own.shown ? own.shown() : own.title) : named ? 'Bild' : (TITLE[key] || (() => ''))();
+const name = byId('hc-name'), named = key === 'bild' && !own, text = own ? (own.shown ? own.shown() : ofPlace() ? TITLE[own.thing]() : own.title) : named ? 'Bild' : (TITLE[key] || (() => ''))();
 if (title.textContent !== text) title.textContent = text;
 title.classList.toggle('is-heard', named); hide(nameBox, !named);
 if (named && name && !nameBox.contains(name)) nameBox.append(name);
 const f = WandCard.frame();
-for (const e of top.querySelectorAll('[data-of]')) if (e.id !== 'many-focus') hide(e, e.dataset.of !== key || !!own || (e.id === 'ht-focus' && atThing('bild', 'Zoom')));
+for (const e of top.querySelectorAll('[data-of]')) hide(e, e.dataset.of !== key || !!own || (e.id === 'ht-focus' && atThing('bild', 'Zoom')));
 if (key === 'bild') { hide(byId('ht-group'), !f || !getGroupForFrame(f.id)); press(byId('ht-group'), false); press(byId('ht-focus'), WandFocus.on); }
 if (key === 'mehrere' && WandFull.chosenGroup()) { hide(byId('ht-group'), false); press(byId('ht-group'), true); }
-hide(byId('many-focus'), key !== 'mehrere' || !!own);
 hide(byId('btn-blatt-all'), B.handy() || !!own || !F.PLACES[key]);
 byId('btn-blatt-all').dataset.blatt = key;
 } else if (level === 'page' && things() === 'bild') {
@@ -290,12 +299,12 @@ if (rose) WandFull.enter(sheet);
 else if (next !== was && open && WandFeel.gliding()) (own ? ownBox : panes).animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: WandFeel.ms('fast') });
 if (next !== was || thing !== shown) {
 was = next; shown = thing;
-if (window.WandWarn) requestAnimationFrame(WandWarn.place);
 if (document.querySelector('.wand-pool-toast.show')) requestAnimationFrame(() => WandImagePool._toastPlace());      // a message never lies on the tiles
 document.dispatchEvent(new CustomEvent('blatt', { detail: { route: B.route(), level } }));
 }
 } finally { busy = false; }
 parted();
+if (window.WandWarn) WandHome.follow();
 if (window.WandMenue && WandMenue.draw) WandMenue.draw();
 };
 B.up = () => was !== '';
@@ -443,7 +452,11 @@ B.paged = () => { if (!entering && WandRoomPage.live() && (rm !== 'page' || root
 B.chose = (on, had) => { if (on ? !(had && rm === 'page') : rm !== 'none') rm = 'tiles'; if (on) root = own = null; };
 B.tooled = kind => { from = root === 'ort' || root === 'plus' ? root : from && WandHome._sheet ? from : toolOf(kind); root = own = null; };
 B.rest = () => { if (root || own) { root = own = null; B.sync(); } };
-B.go = t => (typeof t === 'function' ? t() : isRow(t) ? F.go(t) : B.PAGES[t] ? B.PAGES[t]() : B.show(String(t).split('/')[0]));
+B.go = t => {
+const went = typeof t === 'function' ? t() : isRow(t) ? F.go(t) : B.PAGES[t] ? B.PAGES[t]() : B.show(String(t).split('/')[0]);
+if (window.WandMenue && WandMenue.draw) WandMenue.draw();      // a page that changes only its part tells nobody: the row of places lights the right one
+return went;
+};
 sheet.addEventListener('click', e => {
 const b = e.target.closest('[data-tile]');
 if (b) {
@@ -491,7 +504,7 @@ B.all = (thing = B.route()) => {
 if (B.handy()) return false;                                                // there the complete list is the search, and "Mehr" has what is in no row (job 110)
 const rows = B.rows(thing);
 if (!rows.length) return false;
-page.querySelector('h2').textContent = F.PLACES[thing][0];
+page.querySelector('h2').textContent = (thing === 'bild' && (WandCard.frame() || {}).name) || (TITLE[thing] || (() => ''))() || F.PLACES[thing][0];
 let html = '', at = null;
 for (const r of rows) {
 const p = placeOf(r);

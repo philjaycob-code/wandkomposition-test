@@ -70,8 +70,11 @@ const _line = l => (l.closed ? l.walls.map(w => [w.x1, w.y1]) : [...l.walls.map(
 const _less = (p, k) => { const m = [0, 1].map(i => p.reduce((s, q) => s + q[i] / p.length, 0)); return p.map(q => [q[0] + (m[0] - q[0]) * k, q[1] + (m[1] - q[1]) * k]); };
 const _inside = (p, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const _cut = (a, b, c, d) => { const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0; };
-function _over(a, b) {
-const p = _less(_line(a), 0.03), q = _less(_line(b), 0.028), edges = (l, closed) => l.slice(0, closed ? l.length : -1).map((v, i) => [v, l[(i + 1) % l.length]]);
+const _over = (a, b) => _apart(_range(_line(a)), _range(_line(b))) ? false : _cross(_less(_line(a), 0.03), a, _less(_line(b), 0.028), b);
+const _range = p => [Math.min(...p.map(v => v[0])), Math.min(...p.map(v => v[1])), Math.max(...p.map(v => v[0])), Math.max(...p.map(v => v[1]))];
+const _apart = (a, b, x = 0, y = 0) => a[2] + x <= b[0] || b[2] <= a[0] + x || a[3] + y <= b[1] || b[3] <= a[1] + y;
+function _cross(p, a, q, b) {
+const edges = (l, closed) => l.slice(0, closed ? l.length : -1).map((v, i) => [v, l[(i + 1) % l.length]]);
 return edges(p, a.closed).some(e => edges(q, b.closed).some(g => _cut(...e, ...g))) || (b.closed && p.some(v => _inside(v, q))) || (a.closed && q.some(v => _inside(v, p)));
 }
 const _pairsOver = (laid, ids) => laid.flatMap((a, i) => laid.slice(i + 1).filter(b => (!ids || ids.has(a.roomId) !== ids.has(b.roomId)) && _over(a, b)).map(b => `${a.roomId}|${b.roomId}`));
@@ -81,6 +84,12 @@ const set = new Set(ids), old = new Set(_pairsOver(F.lay(was), set)), hit = _pai
 if (!hit) return null;
 const id = hit.split('|').find(q => !set.has(q));
 return { why: 'space', room: id, name: (_room(now, id) || {}).name || '' };
+}
+function _glide(s, roomId, l, ids) {
+const mine = new Set(ids), old = new Set(_pairsOver(F.lay(s), mine)), laid = F.lay(_placed(s, roomId, _spot(l))), pairs = [];
+const of = laid.map(o => { const p = _line(o); return { o, p: _less(p, 0.03), q: _less(p, 0.028), box: _range(p) }; });
+of.forEach((a, i) => of.slice(i + 1).forEach(b => { if (mine.has(a.o.roomId) !== mine.has(b.o.roomId) && !old.has(`${a.o.roomId}|${b.o.roomId}`)) pairs.push([a, b, mine.has(a.o.roomId) ? 1 : -1]); }));      // the first one is moved, or the second the other way
+return (x, y) => pairs.some(([a, b, d]) => !_apart(a.box, b.box, x * d, y * d) && _cross(a.p.map(v => [v[0] + x * d, v[1] + y * d]), a.o, b.q, b.o));
 }
 F.gaps = function (f, upTo = 60) {
 const laid = F.lay(f), links = _links(f), out1 = [];
@@ -188,10 +197,11 @@ return _done(f, s);
 function _catches(s, roomId, spot, limit, zero, start) {
 const t = _copy(s), r = _room(t, roomId); r.place = _spot(spot);
 const links = _links(s), mine = new Set(_group(s, roomId)), taken = new Set([...links.values()].filter(l => l.room.id !== roomId).flatMap(l => [l.place.wallId, l.place.toWallId])), laid = F.lay(t), me = laid.find(l => l.roomId === roomId), old = start && start.toWallId != null ? start : null, list = [];
-for (const w of me.walls) if (!taken.has(w.wallId)) for (const h of laid) if (!mine.has(h.roomId) && h.closed) for (const v of h.walls) {
-if (taken.has(v.wallId)) continue;
+for (const w of me.walls) if (!taken.has(w.wallId)) for (const h of laid) if (!mine.has(h.roomId)) for (const v of h.walls) {
+const same = !!old && old.toWallId === v.wallId && old.wallId === w.wallId;
+if (taken.has(v.wallId) || (!h.closed && !same)) continue;      // an open room holds the one that lies there, it catches no other
 const c = _face(v, w); if (!c) continue;
-const same = !!old && old.toWallId === v.wallId && old.wallId === w.wallId, thick = old && old.toWallId === v.wallId ? old.thick : F.THICK_CM, e = Math.abs(c.away - thick);
+const thick = old && old.toWallId === v.wallId ? old.thick : F.THICK_CM, e = Math.abs(c.away - thick);
 if (e > limit(v.wallId, w.wallId) + 1e-6) continue;
 const by = same ? Math.round((c.offset - old.offset) / 5) * 5 : 0;
 let offset = same ? r2(old.offset + by) : Math.round(c.offset / 5) * 5;
@@ -214,8 +224,8 @@ const p = F.magnet(f, roomId, dx, dy, k, was);
 if (p) return _done(f, _placed(s, roomId, p), [], { place: p, at: p.toWallId });
 const l = _at(s, roomId), ids = _group(s, roomId), to = (x, y) => _placed(s, roomId, _spot({ x: l.x + x, y: l.y + y, turn: l.turn })), hit = _hits(s, to(dx, dy), ids);
 if (!hit) { const t = to(dx, dy); return _done(f, t, [], { place: _room(t, roomId).place, at: null }); }
-const free = (x0, y0, x1, y1) => { const n = Math.min(80, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5))); let best = [x0, y0]; for (let i = n - 1; i >= 1; i--) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (!_hits(s, to(x, y), ids)) { best = [x, y]; break; } } return best; };
-const stop = free(0, 0, dx, dy), full = (x, y) => (!_hits(s, to(x, y), ids) ? [x, y] : free(...stop, x, y)), a = full(dx, stop[1]), b = full(stop[0], dy), left = q => Math.hypot(q[0] - dx, q[1] - dy), end = left(a) < left(b) ? a : b, t = to(...end);
+const over = _glide(s, roomId, l, ids), free = (x0, y0, x1, y1) => { const n = Math.min(80, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5))); let best = [x0, y0]; for (let i = n - 1; i >= 1; i--) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (!over(x, y)) { best = [x, y]; break; } } return best; };
+const stop = free(0, 0, dx, dy), full = (x, y) => (!over(x, y) ? [x, y] : free(...stop, x, y)), a = full(dx, stop[1]), b = full(stop[0], dy), left = q => Math.hypot(q[0] - dx, q[1] - dy), end = left(a) < left(b) ? a : b, t = to(...end);
 if (r.place.toWallId != null && !end[0] && !end[1]) return _done(f, s, [hit], { place: r.place, at: r.place.toWallId });      // it did not get away from its wall
 return _done(f, t, [hit], { place: _room(t, roomId).place, at: null });
 };
@@ -242,10 +252,19 @@ if (link) return _no(f, { why: 'docked', room: link.host.id, name: link.host.nam
 const p = { ...r.place, turn: deg((r.place.turn || 0) + 90) }, t = _placed(s, roomId, p);
 return _hits(s, t, _group(s, roomId)) ? _done(f, _besides(s, roomId, p), [], { placed: true }) : _done(f, t);
 };
+function _beside(s, roomId) {
+const taken = new Set([..._links(s).values()].flatMap(l => [l.place.wallId, l.place.toWallId])), mine = new Set(_group(s, roomId)), laid = F.lay(s), me = laid.find(l => l.roomId === roomId), list = [];
+for (const w of me.walls) if (!taken.has(w.wallId)) for (const h of laid) if (!mine.has(h.roomId) && h.closed) for (const v of h.walls) {
+const c = !taken.has(v.wallId) && _face(v, w); if (!c) continue;
+const L = _len(s, v.wallId), l = _len(s, w.wallId), offset = r2(Math.min(Math.max(c.offset, Math.min(0, L - l)), Math.max(0, L - l)));
+if (Math.min(L, l) >= F.COMMON_CM) list.push({ far: Math.hypot(c.away - F.THICK_CM, offset - c.offset), place: { wallId: w.wallId, toWallId: v.wallId, offset: offset + 0, thick: F.THICK_CM, thickSure: false } });
+}
+return list.sort((a, b) => a.far - b.far).map(q => q.place);
+}
 F.nearer = function (f, roomId) {
 const s = _start(f), r = _room(s, roomId); if (!r) return _no(f, { why: 'stale' });
 if (_links(s).has(roomId)) return _no(f, { why: 'docked' });
-const list = _catches(s, roomId, _at(s, roomId), () => 1600, 8, null), p = list.find(q => !_hits(s, _placed(s, roomId, q), _group(s, roomId)));
+const list = [..._catches(s, roomId, _at(s, roomId), () => 1600, 8, null), ..._beside(s, roomId)], p = list.find(q => !_hits(s, _placed(s, roomId, q), _group(s, roomId)));
 return p ? _done(f, _placed(s, roomId, p), [], { place: p, at: p.toWallId }) : _no(f, { why: list.length ? 'space' : 'none' });
 };
 F.thickness = function (f, roomId, cm, sure = true) {
@@ -351,8 +370,24 @@ if (_blocked(s, to.wallId, box, [a.zoneId, b.zoneId])) continue;
 const free = !F.doorSure(to); Object.assign(to, box); if (free) to.twinX = to.x;
 }
 }
-return _done(f, s, [], { offsets });
+const apart = before ? _clear(s, before) : [];
+return _done(f, s, [], { offsets, apart });
 };
+function _clear(s, before) {
+const old = new Set(_pairsOver(F.lay(before))), fresh = (t, ids) => _pairsOver(F.lay(t), ids).filter(p => !old.has(p)), moved = [];
+const changed = id => { const a = _room(before, id), b = _room(s, id); return !a || JSON.stringify(a.shape) !== JSON.stringify(b.shape); };
+for (let n = 0; n < s.rooms.length * 2; n++) {
+const hit = fresh(s)[0]; if (!hit) break;
+const pair = hit.split('|'), may = pair.filter((id, i) => !_group(s, id).includes(pair[1 - i])), id = may.find(q => !changed(q) && !moved.includes(q)) || may.find(q => !changed(q)) || may[1] || may[0];
+if (!id) break;
+const ids = new Set(_group(s, id)), l = _at(s, id), to = (d, cm) => _placed(s, id, _spot({ x: l.x + d[0] * cm, y: l.y + d[1] * cm, turn: l.turn })), free = (d, cm) => !fresh(to(d, cm), ids).length;
+let best = null;
+for (let cm = 10; cm <= 800 && !best; cm += 10) { const d = [[1, 0], [0, 1], [-1, 0], [0, -1]].find(q => free(q, cm)); if (d) best = to(d, free(d, cm + F.THICK_CM) ? cm + F.THICK_CM : cm); }
+s.rooms = (best || _besides(s, id, l)).rooms;
+if (!moved.includes(id)) moved.push(id);
+}
+return moved;
+}
 const _THERE = { door: 'ist dort schon eine Tür', window: 'ist dort das Fenster', outlet: 'ist dort die Steckdose', switch: 'ist dort der Schalter', niche: 'ist dort die Nische' };
 F.say = function (h, room) {
 if (!h) return '';

@@ -110,6 +110,11 @@ return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}
 lay.frames.map(f => `<rect x="${(ox + f.x * s).toFixed(1)}" y="${(oy + f.y * s).toFixed(1)}" width="${(f.w * s).toFixed(1)}" height="${(f.h * s).toFixed(1)}"/>`).join('') +
 `</svg>`;
 }
+WandTemplates.form = function (frames) {
+const W = 168, H = 104, pad = 14, x = Math.min(...frames.map(f => f.x)), y = Math.min(...frames.map(f => f.y)), w = Math.max(...frames.map(f => f.x + f.width)) - x, h = Math.max(...frames.map(f => f.y + f.height)) - y;
+const s = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h), n = v => v.toFixed(1);
+return `<svg class="tpl-thumb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${frames.map(f => `<rect x="${n((W - w * s) / 2 + (f.x - x) * s)}" y="${n((H - h * s) / 2 + (f.y - y) * s)}" width="${n(f.width * s)}" height="${n(f.height * s)}"/>`).join('')}</svg>`;
+};
 function _wtAroundThumb(p) {
 const { x, y, w, h, frames } = p.placed, z = p.around, W = 168, H = 104, pad = 6, s = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h);
 const X = v => (W - w * s) / 2 + (v - x) * s, Y = v => (H - h * s) / 2 + (v - y) * s;

@@ -197,14 +197,14 @@ const finger = editing && _zoneFinger();
 const A = finger ? { x: p.x + Math.min(0, (w - _ZONE_FINGER_PX) / 2), y: p.y + Math.min(0, (h - _ZONE_FINGER_PX) / 2), w: Math.max(w, _ZONE_FINGER_PX), h: Math.max(h, _ZONE_FINGER_PX) } : { x: p.x, y: p.y, w, h };
 if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-hit" data-zone-id="${escHtml(z.id)}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="transparent"/>`;
 if (editing && sel && !(_aboutRoom() && Math.min(w, h) < _ZONE_GRIP_FROM_PX)) {
-const hs = finger ? 14 : 9;
-if (finger && (A.w > w || A.h > h)) out += `<rect class="zone-box" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
+const hs = finger ? 14 : 9, unseen = !!(window.WandHome && WandHome.on());      // Zuhause: a soft glow marks what is chosen, the corners are only felt (job 112)
+if (!unseen && finger && (A.w > w || A.h > h)) out += `<rect class="zone-box" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
 for (const [hid, hx, hy] of [['nw', A.x, A.y], ['ne', A.x + A.w, A.y], ['sw', A.x, A.y + A.h], ['se', A.x + A.w, A.y + A.h]]) {
-if (finger) {
-const G = _ZONE_FINGER_PX, inn = 8, gx = hid.includes('e') ? hx - inn : hx - G + inn, gy = hid.includes('s') ? hy - inn : hy - G + inn;
-out += `<rect class="zone-grip" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" x="${gx}" y="${gy}" width="${G}" height="${G}" fill="transparent"/>`;
+if (finger || unseen) {
+const G = finger ? _ZONE_FINGER_PX : 16, inn = 8, gx = hid.includes('e') ? hx - inn : hx - G + inn, gy = hid.includes('s') ? hy - inn : hy - G + inn;
+out += `<rect class="zone-grip${unseen ? ` zone-handle-${hid}` : ''}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" x="${gx}" y="${gy}" width="${G}" height="${G}" fill="transparent"/>`;
 }
-out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" ` +
+if (!unseen) out += `<rect class="zone-handle zone-handle-${hid}" data-zone-handle="${hid}" data-zone-id="${escHtml(z.id)}" ` +
 `x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" rx="${finger ? 3 : 0}" fill="#fff" stroke="${k.color}" stroke-width="1.5"${finger ? ' pointer-events="none"' : ''}/>`;
 }
 }
@@ -225,14 +225,13 @@ const sel = WandRoomPage.thing(), coloured = WandRoomPage.coloured(), body = !co
 let out = `<g class="wall-zones"><g pointer-events="none">${zones.map(_cableLanesSvg).join('')}</g>`, glow = '', top = '';
 for (const z of WandRoomPage.order(zones)) {
 const p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), rect = `x="${p.x}" y="${p.y}" width="${w}" height="${h}"`;
+const shine = z === sel ? _zoneGlow(z, p, w, h, 'thing') : null;
+if (shine && shine.behind) out += shine.svg; else if (shine) glow = shine.svg;
 out += `<g pointer-events="none">${WandRoomPage.thingSvg(z, p.x, p.y, w, h)}</g>`;
 if (!WandZones.builtIn(z)) continue;
 if (z !== sel) { out += `<rect class="zone-tap" data-zone-tap="${escHtml(z.id)}" ${rect} fill="transparent"/>`; top += _zoneKeySvg(z, p, w, h, false); continue; }
 const r = z.clearanceCm > 0 ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
-const shine = coloured ? _zoneGlow(z, p, w, h, 'thing') : { svg: window.WandGlow ? WandGlow.thing({ x: p.x, y: p.y, w, h }) : '', behind: false };
-if (shine.behind) out += shine.svg; else glow = shine.svg;
-if (zoneColourOf(z)) out += `<g class="rp-look zone-look" pointer-events="none">${WandFurniture.frontSvg(z, p.x, p.y, w, h)}</g>`;
-if (r && !coloured) { const q = toSvg(r.x, r.y); top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke-width="1" stroke-dasharray="4 3"/>`; }
+if (r && !coloured && WandHome.shows('keep')) { const q = toSvg(r.x, r.y); top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke-width="1" stroke-dasharray="4 3"/>`; }
 top += (body ? `<rect class="wall-zone" data-zone-id="${escHtml(z.id)}" ${rect} fill="transparent"/>` : '') + _zoneKeySvg(z, p, w, h, true) + (body ? _zoneGripsSvg(z, p, w, h, !WandRoomPage.held(z.id, 'size') && !coloured, true) : '');      // measured: a body for the finger, no corners
 }
 return out + glow + top + '</g>';
@@ -249,7 +248,7 @@ const shown = zones.filter(z => seen(z) || !calm || z.id === selId).sort((a, b) 
 let top = '', glow = '';
 for (const z of shown) {
 const k = WandZones.kindOf(z), p = toSvg(z.x, z.y), w = scale(z.width), h = scale(z.height), sel = z.id === selId;
-const r = z.clearanceCm > 0 && (sel || !seen(z)) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
+const r = z.clearanceCm > 0 && (!seen(z) || (sel && (!calm || WandHome.shows('keep')))) ? WandZones.clipToWall(WandZones.expanded(z), state.wall) : null;
 if (r) {
 const q = toSvg(r.x, r.y);
 top += `<rect class="zone-clear" pointer-events="none" x="${q.x}" y="${q.y}" width="${scale(r.width)}" height="${scale(r.height)}" fill="none" stroke="${k.color}" stroke-width="1" stroke-dasharray="4 3" opacity="0.75"/>`;
@@ -401,6 +400,7 @@ return (tiny || near.sort((a, b) => a.area - b.area || a.d - b.d)[0] || {}).z ||
 }
 function _homeZonePress(e) {
 if (e.button !== 0 || (window.WandSelect && WandSelect.on)) return false;
+if (e.target.closest('[data-wall-size]')) return false;                       // the wall's own figure lies over whatever is there (room-page.js)
 if (_inRoom()) { if (WandRoomPage.tinted()) return false; WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }      // a figure half typed in the sheet counts first; then the arrow keys are for the wall, whatever had the focus before
 else if (_aboutRoom()) { WandRoomPage.take(); const a = document.activeElement; if (a && a !== document.body) a.blur(); }
 if (_inRoom() && WandRoomPage.seeking() && WandRoomPage.seekPress(e)) return true;      // a stud is looked for: the whole wall is for its line
@@ -509,14 +509,7 @@ if (keys && document.activeElement === button) back();
 _zoneSaid = null; if (step) step.classList.remove('is-meant'); document.querySelector('#wall-svg [data-glow="said"]')?.remove();      // no new drawing: a finger may be on the wall
 };
 render();
-WandImagePool._toastPlace();                                                    // it was placed before it was known what it is about
 if (keys) button.focus({ preventScroll: true });
-}
-function zoneSaidBox() {
-const z = _zoneSaid && WandZones.list(state).find(x => x.id === _zoneSaid);
-if (!z) return null;
-const o = document.getElementById('wall-svg').getBoundingClientRect(), a = toSvg(z.x, z.y), b = toSvg(z.x + z.width, z.y + z.height);
-return { left: o.left + a.x, top: o.top + a.y, right: o.left + b.x, bottom: o.top + b.y };
 }
 function zoneSaidCheck() {
 if (_zoneSaid && !WandZones.list(state).some(z => z.id === _zoneSaid)) WandImagePool._toastDismiss();
@@ -785,6 +778,7 @@ if (full.length) showRuleToast(`${high && `${high} `}${full.length === 1 ? 'Ein 
 return placed;
 }
 function deleteZone(id) {
+if (window.WandDoors && WandDoors.twin(id) && WandDoors.gone(id)) return;        // a door between two rooms goes on both sides, in one step
 _pictureStay = _aboutRoom();
 state.wall.zones = WandZones.list(state).filter(z => z.id !== id);
 if (state.ui && state.ui.selectedZoneId === id) {
@@ -970,7 +964,8 @@ const lost = WandUnits.sayUnread(e.target);            // no figure: never "empt
 zoneFigureNow();                                       // one before it that is still on its way
 _zoneLate = () => {
 const at = box.contains(document.activeElement) ? document.activeElement.dataset.f : null;
-if (!lost && updateZoneField(own.dataset.zoneCard || own.dataset.furnitureZone, field, value)) _commitZones(); else renderZoneInspector();
+const id = own.dataset.zoneCard || own.dataset.furnitureZone, both = !lost && window.WandDoors ? WandDoors.change(id, field, value) : null;
+if (!lost && both === null && updateZoneField(id, field, value)) _commitZones(); else renderZoneInspector();
 const next = at && box.querySelector(`[data-f="${at}"]`);
 if (next) { next.focus(); if (next.select) next.select(); }
 return !lost;
@@ -1007,7 +1002,7 @@ list.addEventListener('change', e => {
 const li = e.target.closest('.zone-item');
 const field = e.target.dataset.f;
 if (!li || !field) return;
-const lost = WandUnits.sayUnread(e.target), ok = !lost && updateZoneField(li.dataset.zoneId, field, e.target.value);
+const lost = WandUnits.sayUnread(e.target), both = !lost && window.WandDoors ? WandDoors.change(li.dataset.zoneId, field, e.target.value) : null, ok = !lost && both === null && updateZoneField(li.dataset.zoneId, field, e.target.value);
 if (lost) { _zoneLate = () => false; setTimeout(zoneFigureNow, 0); }      // saving right then stops, its message would cover this one
 e.target.blur();   // let the panel rebuild with the stored value
 if (ok) _commitZones(); else renderZonesPanel();

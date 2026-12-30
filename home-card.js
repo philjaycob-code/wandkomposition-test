@@ -3,7 +3,6 @@ WandCard.COLORS = [['#26262a', 'Schwarz'], ['#c79a5b', 'Eiche'], ['#f4f1ea', 'We
 WandCard.MAT_COLORS = [['#fbfaf6', 'Weiss'], ['#efe6d2', 'Creme'], ['#2a2a2c', 'Schwarz']];
 WandCard.MAT_BEFORE = '#f6f3ec';      // the off-white drawn while no colour is saved: a project from before looks as it did
 WandCard.SEEN_KEY = 'wandkomposition.ui.measureSeen';
-WandCard._exact = false;
 WandCard.frame = () => (state.selectedFrameIds.size === 1 && getFrame([...state.selectedFrameIds][0])) || null;
 WandCard.moulding = function (f) {
 if (WandKind.bare(f)) return '#cfc9bd';                    // no moulding: the quiet edge of paper or canvas
@@ -145,8 +144,6 @@ if (id && list.some(([s]) => s === id)) { WandCard.sub[tab] = id; WandCard.close
 const bare = tab === 'rahmen' && WandKind.bare(WandCard.frame()), gone = s => bare && (s === 'leiste' || s === 'mat');      // no moulding, no passepartout
 if (tab === 'haengen' && WandKind.of(WandCard.frame()) === 'poster') WandCard.sub.haengen = 'haken';      // paper has no depth to set
 const now = gone(WandCard.sub[tab]) ? 'groesse' : WandCard.sub[tab];
-if (tab === 'rahmen') for (const b of pane.querySelectorAll('[data-sub]')) b.hidden = gone(b.dataset.sub);
-for (const b of pane.querySelectorAll('[data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === now));
 if (id) for (const i of pane.querySelectorAll('[aria-invalid]')) WandHome.fieldError(i, null, '.hc-figures');
 for (const s of pane.querySelectorAll('[data-sec]')) s.classList.toggle('hc-off', s.dataset.sec !== now);
 if (id === 'museum') WandCard._bringPic();
@@ -164,26 +161,7 @@ const _hcInch = () => (_hcTape() ? '' : ` in ${WandUnits.unitLabel()}`);
 const _hcTile = (key, attrs, on, inner, cls = '') => `<button type="button" class="hc-tile${cls}" data-key="${key}" ${attrs} aria-pressed="${!!on}">${inner}</button>`;
 const _hcOwn = (kind, name, on, inner) => _hcTile(`own-${kind}`, `data-own="${kind}" aria-label="${name}"`, on, inner);
 const _hcEmpty = '<i class="hc-prev is-empty" aria-hidden="true"></i>';
-WandCard._lookHtml = function (f) {
-if (window.WandBild && WandBild.look && WandBild.on()) return WandBild.look(f);      // phone and tablet have their own order
-const l = WandCard.look(f), colour = (WandCard.moulding(f) || '#26262a').toLowerCase(), paper = f.matHex ? WandCard.mat(f) : WandCard.MAT_COLORS[0][0], len = WandUnits.screenLength;
-const known = (list, c) => list.some(([x]) => x === c);
-const row = (part, name, list, now, word) => {
-const own = !list.includes(now), long = own && _hcTape() && WandUnits.formatInputValue(now).length > 6;      // 10 3/4″: its tile needs more room than the others
-return `<div class="hc-field" role="group" aria-label="${name}"><span>Breite${_hcInch()}</span><div class="hc-tiles is-5${long ? ' is-long' : ''}">${list.map(v => _hcTile(`${part}-${v}`, `data-look="${part}" data-value="${v}" aria-label="${word(v)}"`, !own && v === now, v || part === 'bar' ? escHtml(WandUnits.formatInputValue(v)) : 'Ohne', v || part === 'bar' ? ' is-number' : '')).join('')}`
-+ `${_hcOwn(part, own ? `${name}: ${escHtml(len(now))}, eigene` : `${name}: Eigene`, own, own ? `<span class="hc-number">${escHtml(WandUnits.formatInputValue(now))}</span>` : 'Eigene')}</div></div>`;
-};
-const head = (id, title, part, what) => `<h2><span>${title}</span>${WandCard._forAll(id, part, what)}</h2>`;
-const shut = WandCard._matShut(f), matTile = html => (shut ? html.replace('<button ', '<button disabled ') : html);
-const matPrev = c => WandCard._preview(colour, l.bar, Math.max(l.mat, 5), c);      // without a passepartout its colours still show
-return `<section class="hc-sec" data-sec="leiste">${head('id="hc-all"', 'Leiste', 'bar', 'diese Leiste')}<div class="hc-grid">
-      <div id="hc-colors" class="hc-tiles is-4" role="group" aria-label="Rahmenfarbe">${WandCard.COLORS.map(([c, n]) => _hcTile(`c-${c}`, `data-color="${c}" aria-label="Rahmen ${n}"`, c === colour, `${WandCard._preview(c, l.bar, l.mat, paper)}<span>${n}</span>`, ' hc-color')).join('')}${_hcOwn('c', 'Rahmen: Eigene Farbe', !known(WandCard.COLORS, colour), `${known(WandCard.COLORS, colour) ? _hcEmpty : WandCard._preview(colour, l.bar, l.mat, paper)}<span>Eigene</span>`)}</div>
-      ${row('bar', 'Breite der Leiste', WandCard.BARS, l.bar, v => `Leiste ${escHtml(len(v))}`)}</div></section>
-    <section class="hc-sec" data-sec="mat">${head('id="hc-all-mat"', 'Passepartout', 'mat', 'dieses Passepartout')}<div class="hc-grid">
-      <div id="hc-mat-colors" class="hc-tiles is-4" role="group" aria-label="Farbe des Passepartouts">${WandCard.MAT_COLORS.map(([c, n]) => matTile(_hcTile(`pc-${c}`, `data-mat-color="${c}" aria-label="Passepartout ${n}"`, l.mat > 0 && c === paper, `${matPrev(c)}<span>${n}</span>`, ' hc-color'))).join('')}${matTile(_hcOwn('pc', 'Passepartout: Eigene Farbe', l.mat > 0 && !known(WandCard.MAT_COLORS, paper), `${known(WandCard.MAT_COLORS, paper) ? _hcEmpty : matPrev(paper)}<span>Eigene</span>`))}</div>
-      ${row('mat', 'Breite des Passepartouts', WandCard.MATS, l.mat, v => (v ? `Passepartout ${escHtml(len(v))}` : 'Ohne Passepartout'))}</div></section>`;
-};
-WandCard._forAll = (id, part, what) => `<button type="button" class="hc-forall" ${id} data-key="all-${part}" data-all="${part}" aria-description="Alle Bilder bekommen ${what}">${WandIcons.svg('for-all', 20)}<span>Für alle</span></button>`;
+WandCard._lookHtml = f => (window.WandBild && WandBild.look ? WandBild.look(f) : '');
 WandCard._sum = function (f) {
 const p = WandCard.picture(f), dim = (w, h) => WandUnits.formatDimensions(w, h).replace(/ /g, '\u00a0');
 if (WandKind.bare(f)) return `<b>${WandKind.WORD[WandKind.of(f)]} ${dim(f.width, f.height)}</b><span>Das Bild geht bis zum Rand.</span>`;
@@ -196,7 +174,7 @@ const p = WandCard.picture(f), land = f.width > f.height, inch = _hcTape();
 return (inch ? WandCard.FORMATS_INCH : WandCard.FORMATS).map(([a, b]) => {
 const k = inch ? 2.54 : 1, [w, h] = land ? [b, a] : [a, b], l = WandCard.look(f), m = 2 * (l.bar + l.mat);
 const fits = !f.locked && w * k + m <= Math.min(500, state.wall.width) && h * k + m <= Math.min(500, state.wall.height);
-return _hcTile(`f-${a}`, `data-format="${a * k}x${b * k}"${fits ? '' : ' disabled'}`, Math.abs(p.width - w * k) < 0.2 && Math.abs(p.height - h * k) < 0.2, `${w} × ${h}`, ' is-number');
+return _hcTile(`f-${a}`, `data-format="${a * k}x${b * k}"${fits ? '' : ' disabled'}`, Math.abs(p.width - w * k) < 0.2 && Math.abs(p.height - h * k) < 0.2, `${w}×${h}`, ' is-number');
 }).join('');
 };
 WandCard.setFormat = function (a, b) {
@@ -327,22 +305,18 @@ const a = box.getBoundingClientRect(), r = b && b.getBoundingClientRect();
 box.scrollLeft = r ? box.scrollLeft + r.left - a.left - 60 : 0; box.scrollTop = r ? box.scrollTop + r.top - a.top - 20 : 0;
 });
 WandCard.tapTab = function (id) {
-if (id === 'haengen' && window.WandBild && WandBild.toBack && WandBild.on()) { WandCard._fold(); WandBild.toBack(); return; }      // phone and tablet: a tab of "Mehr"
+if (id === 'haengen' && window.WandBild && WandBild.toBack && WandBild.away()) { WandBild.toBack(); return; }      // phone and tablet: a tab of "Mehr"
 WandCard.showTab(id);
-WandCard.closeOwn(); WandCard._fold();
+WandCard.closeOwn();
 if (window.WandFull && WandFull.on()) WandFull.settings(true);
 if (window.WandBild && WandBild.on && WandBild.on()) document.querySelector('.app-body > .panel-right').scrollTop = 0;      // one box scrolls for all pages there: a new page begins at its top
 if (window.WandBack) { WandBack.want = id === 'haengen'; WandBack.sync(); }
 };
 WandCard._upright = () => !!window.WandFull && WandFull.on() && !WandFull.sideways();
-WandCard._fold = function () {
-if (!WandCard._exact || !WandCard._upright()) return;
-WandCard._exact = false; WandCard.update();
-};
 WandCard.reveal = function (el) {
 const p = el && el.closest && el.closest('.hc-pane');
-if (p && p.id === 'hc-pane-haengen' && window.WandBild && WandBild.toBack && WandBild.on()) { WandCard._fold(); WandBild.toBack(); return el; }
-if (p) { WandCard.showTab(p.id.replace('hc-pane-', '')); WandCard._fold(); }
+if (p && p.id === 'hc-pane-haengen' && window.WandBild && WandBild.toBack && WandBild.away()) { WandBild.toBack(); return el; }
+if (p) { WandCard.showTab(p.id.replace('hc-pane-', '')); }
 const sec = el && el.closest && el.closest('[data-sec]');
 const own = el && el.closest && el.closest('.bi[data-bi]');
 if (p && own && p.id === 'hc-pane-rahmen') WandCard.showSub('rahmen', own.dataset.bi === 'groesse' ? 'groesse' : 'leiste');
@@ -496,6 +470,7 @@ if (gone.has(state.selectedGuideId)) state.selectedGuideId = null;
 WandCard._line = function (what, id) {
 const known = WandCard.LINES.find(l => l[0] === what), before = state.historyIndex;
 if (known) { if ((state.guides || []).some(known[2])) WandCard._dropLines(known[2]); else known[3](); }
+else if (what === 'none') { if (!(state.guides || []).some(g => WandCard.LINES.some(l => l[2](g)))) return; WandCard._dropLines(g => WandCard.LINES.some(l => l[2](g))); }
 else if (what === 'own-h') addGuide('horizontal', state.wall.height / 2, { name: 'Waagrechte Linie' });
 else if (what === 'own-v') addGuide('vertical', state.wall.width / 2, { name: 'Senkrechte Linie' });
 else if (what === 'drop') WandCard._dropLines(g => g.id === id);
@@ -512,8 +487,9 @@ WandCard._lined = function (anew) {
 const box = document.getElementById('hc-lines'), list = state.guides || [];
 if (!box) return;
 const own = list.filter(g => !WandCard.LINES.some(l => l[2](g))), rim = list.some(g => g.type === 'safe-zone'), cm = WandCard._rimCm();
-const tile = (key, word, on) => `<button type="button" class="btn btn-secondary" data-line="${key}"${on == null ? '' : ` aria-pressed="${on}"`}>${word}</button>`;
-const html = `<div class="hc-places">${WandCard.LINES.map(l => tile(l[0], l[1], list.some(l[2]))).join('')}${tile('own-h', '+ Waagrecht')}${tile('own-v', '+ Senkrecht')}</div>
+const pick = (key, word, on) => `<button type="button" class="dg-pick" data-line="${key}"${on == null ? '' : ` aria-pressed="${on}"`}><span>${word}</span></button>`, known = key => { const l = WandCard.LINES.find(q => q[0] === key); return pick(key, l[1], list.some(l[2])); };
+const group = (word, mark, rows) => `<div class="dg-group"><h3 aria-hidden="true">${WandBlatt.handy() ? WandIcons.svg(mark, 20) : ''}${word}</h3>${rows.map(r => `<div class="dg-picks" role="group" aria-label="${word}" style="--n:${r.length}">${r.join('')}</div>`).join('')}</div>`;
+const html = `<div class="dg">${group('Linie zeigen', 'linie', [[known('eye'), known('rim'), pick('none', 'Keine', !list.some(g => WandCard.LINES.some(l => l[2](g))))], [known('mid-v'), known('mid-h')]])}${group('Neue Linie', 'plus', [[pick('own-h', 'Waagrecht'), pick('own-v', 'Senkrecht')]])}</div>
     ${rim ? `<div class="hc-line"><label for="hc-rim-cm">Abstand zum Rand</label><span class="hc-value"><input id="hc-rim-cm" ${WandUnits.figureAttrs(cm)}>${_hcTape() ? '' : `<span>${WandUnits.unitLabel()}</span>`}</span></div>` : ''}
     ${own.length ? `<ul class="hc-ties">${own.map(g => { const v = g.orientation === 'vertical', text = `${v ? 'Senkrecht' : 'Waagrecht'}, ${WandUnits.formatLength(v ? g.position : state.wall.height - g.position)} ${v ? 'von links' : 'vom Boden'}`; return `<li><span>${escHtml(text)}</span><button type="button" class="btn btn-secondary" data-line="drop" data-line-id="${escHtml(g.id)}" aria-label="${escHtml(`Linie entfernen: ${text}`)}">Entfernen</button></li>`; }).join('')}</ul>` : ''}`;
 if (box._html === html && !anew) return;
@@ -591,11 +567,8 @@ if (!card) return;
 const f = WandCard.frame();
 if (!f) WandCard.closeOwn();                               // while its field is still there: a figure half typed is taken over
 const other = !!f && WandCard._for !== f.id;
-if (((other || !f) && WandCard._upright()) || (window.WandMenue && WandMenue.on())) WandCard._exact = false;      // phone and tablet have no "Details": all of it stands in "Mehr" (home-bild.js)
 card.hidden = !f;
 editor.classList.toggle('has-card', !!f);
-editor.classList.toggle('is-exact', WandCard._exact);
-document.getElementById('hc-exact').setAttribute('aria-expanded', String(WandCard._exact));
 if (!f) return;
 if (other) { WandCard._for = f.id; WandCard.closeOwn(); WandCard._bringPic(); for (const id of Object.keys(WandCard.FIELDS)) WandHome.fieldError(document.getElementById(id), null, '.hc-figures'); }      // another picture: its own errors
 const name = document.getElementById('hc-name');
@@ -643,7 +616,7 @@ const kind = WandKind.of(f), bare = kind !== 'frame';
 card.dataset.kind = kind;
 look.hidden = bare;
 for (const b of card.querySelectorAll('[data-kind]')) { b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); b.disabled = !!f.locked; }
-for (const b of card.querySelectorAll('#hc-pane-rahmen button[data-look="round"], #hc-all-form')) b.hidden = bare;
+for (const b of card.querySelectorAll('#hc-pane-rahmen button[data-look="round"]')) b.hidden = bare;
 for (const id of ['hc-width', 'hc-height']) document.getElementById(id).closest('label').querySelector('span').textContent = bare || (window.WandBild && WandBild.on && WandBild.on()) ? WandCard.FIELDS[id].label : WandCard.FIELDS[id].say;      // phone and tablet: the heading above says "mit Rahmen"
 document.getElementById('hc-pane-rahmen').setAttribute('aria-label', WandKind.WORD[kind]);
 document.getElementById('hc-pane-haengen').setAttribute('aria-label', kind === 'poster' ? 'Befestigen' : 'Rückseite');
@@ -672,7 +645,6 @@ const slope = !out.cm ? '' : WandExport.hangs(f, state) ? `<div class="nail-box"
 const st = document.getElementById('hc-stairs');
 if (st && st._html !== slope + stairs) st.innerHTML = st._html = slope + stairs;
 if (window.WandNail && WandNail.update) WandNail.update(f);
-if (window.WandBack && WandBack.update) WandBack.update(f);
 if (other && document.querySelector('#hc-size .nail-box') && !(window.WandBack && WandBack.want)) { WandCard.showTab('rahmen'); WandCard.sub.rahmen = 'groesse'; }
 for (const tab of Object.keys(WandCard.SUBS)) WandCard.showSub(tab);
 if (window.WandBild && WandBild.draw) WandBild.draw(f);
@@ -687,7 +659,6 @@ card.id = 'home-card'; card.hidden = true;
 let seen = null;
 try { seen = localStorage.getItem(WandCard.SEEN_KEY); } catch { /* private mode */ }
 const step = (id, d, dir) => `<button type="button" class="hc-pm" data-step="${dir}" data-for="${id}" aria-label="${d.label}: ${dir > 0 ? 'mehr' : 'weniger'}">${dir > 0 ? '+' : '−'}</button>`;
-const subs = tab => `<div class="hc-subs" role="group" aria-label="Thema">${WandCard.SUBS[tab].map(([id, t]) => `<button type="button" data-sub="${id}" data-sub-of="${tab}">${t}</button>`).join('')}</div>`;
 const fields = ids => `<div class="hc-figures">${ids.map(id => [id, WandCard.FIELDS[id]]).map(([id, d]) =>
 `<div class="hc-step">${step(id, d, -1)}<label><span>${d.say || d.label}</span><span class="hc-value"><input type="number" step="0.1" id="${id}"><span data-unit></span></span></label>${step(id, d, 1)}</div>`).join('')}</div>`;
 const sec = (id, title, inner, all = '') => `<section class="hc-sec" data-sec="${id}"><h2><span>${title}</span>${all}</h2>${inner}</section>`;
@@ -697,27 +668,22 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
     <div id="hc-notes"></div>
     <div class="hc-body">
     <div class="hc-pane" id="hc-pane-bild" role="group" aria-label="Bild tauschen">
-      ${subs('bild')}
       <div class="hc-stage"><img id="hc-img" alt=""></div>
       ${sec('museum', 'Museum', `<div class="hc-strip" id="hc-museum"><button type="button" class="hc-pic is-all" id="hc-swap" aria-label="Alle Museumsbilder nach Themen">${WandIcons.svg('motif', 22)}<span>Alle</span></button></div>`)}
       ${sec('fotos', 'Deine Fotos', `<div class="hc-tiles is-2" id="hc-photos"><button type="button" class="hc-tile" id="hc-own">${WandIcons.svg('photo', 22)}<span>Eigenes Foto</span>${WandPlan.isFree() ? `<i class="hc-lock" role="img" aria-label="Mit dem Pass">${WandIcons.svg('lock', 13)}</i>` : ''}</button><button type="button" class="hc-tile" id="hc-pool" hidden>${WandIcons.svg('pool', 22)}<span>Aus deinen Bildern</span></button><button type="button" class="hc-tile" id="hc-crop" hidden>${WandIcons.svg('zoom-in', 22)}<span>Ausschnitt</span></button><button type="button" class="hc-tile" id="hc-out" hidden>${WandIcons.svg('niche', 22)}<span>Herausnehmen</span></button></div>`)}
     </div>
     <div class="hc-pane" id="hc-pane-rahmen" role="group" aria-label="Rahmen">
-      ${subs('rahmen')}
       <div id="hc-look"></div>
       ${sec('groesse', 'Grösse', `<div class="hc-grid">${fields(['hc-width', 'hc-height']).replace('hc-figures', 'hc-figures is-pair')}<div id="hc-size"></div><div class="hc-field hc-formats" role="group" aria-label="Übliche Grössen des Bildes"><span>Bild</span><div class="hc-tiles is-4" id="hc-formats"></div></div></div>`)}
-      ${sec('form', 'Art', `<div class="hc-grid"><div class="hc-tiles is-3" id="hc-kind" role="group" aria-label="Art">${WandKind.ALL.map(k => _hcTile(`kind-${k}`, `data-kind="${k}"`, false, `<i class="hc-kind-${k}" aria-hidden="true"></i><span>${WandKind.WORD[k]}</span>`)).join('')}</div><div class="hc-tiles is-3" role="group" aria-label="Ecken und Richtung">${[[false, 'Eckig', ''], [true, 'Rund', ' is-round']].map(([v, t, c]) => `<button type="button" class="hc-tile" data-look="round" data-value="${v}" aria-pressed="false"><i class="hc-shape${c}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}<button type="button" class="hc-tile" id="hc-turn"><i class="hc-shape" aria-hidden="true"></i><span>Drehen</span></button></div><p class="hc-look-sum"></p></div>`, WandCard._forAll('id="hc-all-form"', 'round', 'diese Form'))}
+      ${sec('form', 'Art', `<div class="hc-grid"><div class="hc-tiles is-3" id="hc-kind" role="group" aria-label="Art">${WandKind.ALL.map(k => _hcTile(`kind-${k}`, `data-kind="${k}"`, false, `<i class="hc-kind-${k}" aria-hidden="true"></i><span>${WandKind.WORD[k]}</span>`)).join('')}</div><div class="hc-tiles is-3" role="group" aria-label="Ecken und Richtung">${[[false, 'Eckig', ''], [true, 'Rund', ' is-round']].map(([v, t, c]) => `<button type="button" class="hc-tile" data-look="round" data-value="${v}" aria-pressed="false"><i class="hc-shape${c}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}<button type="button" class="hc-tile" id="hc-turn"><i class="hc-shape" aria-hidden="true"></i><span>Drehen</span></button></div><p class="hc-look-sum"></p></div>`)}
       <section class="hc-sec" id="hc-own-page" hidden></section>
     </div>
     <div class="hc-pane" id="hc-pane-haengen" role="group" aria-label="Rückseite">
-      ${subs('haengen').replace('</div>', `<button type="button" class="hc-forall hb-others" data-back="others" aria-label="Für andere übernehmen">${WandIcons.svg('copy', 20)}<span>Für andere</span></button></div>`)}
       <section class="hc-sec" data-sec="haken"><h2><span>Aufhänger</span></h2>
         <div id="hc-hang"></div>
         <div class="hc-ledge" id="hc-ledge" hidden><span></span><button type="button" class="btn btn-secondary" id="hc-stand">Auf die Leiste stellen</button></div></section>
-      ${sec('tiefe', 'Tiefe', '<div id="hc-depth"></div>')}
     </div>
     <div class="hc-pane" id="hc-pane-lage" role="group" aria-label="Lage">
-      ${subs('lage')}
       ${sec('abstand', 'Abstände', fields(WandCard.SIDES).replace('hc-figures', 'hc-figures is-pair'))}
       ${sec('mitte', 'Mitte', `${fields(['hc-centre'])}<div class="hc-eye"><label><span>Augenhöhe</span><span class="hc-value"><input id="hc-eye-cm" aria-label="Augenhöhe ab Boden, für alle Wände"><span data-unit></span></span></label><button type="button" class="btn btn-secondary" id="hc-eye" aria-description="Die Mitte des Bildes kommt auf Augenhöhe">Auf Augenhöhe</button></div>`)}
       ${sec('ausrichten', 'Ausrichten', `<div class="hc-places"><button type="button" class="btn btn-secondary" id="hc-middle">Auf Wandmitte</button><div id="hc-across" hidden></div></div>
@@ -726,7 +692,6 @@ card.innerHTML = `<div class="hc-head"><div class="hc-title"><input type="text" 
       ${sec('linien', 'Linien', '<div id="hc-lines"></div>')}
       ${sec('fest', 'Fest', '<ul class="hc-ties" id="hc-ties"></ul>')}
     </div>
-    <button type="button" id="hc-exact" aria-expanded="false" aria-controls="fe-single-content" aria-description="Rahmentyp, Format, Aufhängung, Gewicht">${WandIcons.svg('settings', 20)}<span>Details</span></button>
     </div>
 `;
 editor.insertBefore(card, single);
@@ -781,16 +746,15 @@ applyAndCommit([f.id]); saveToHistory(); refreshUI();
 on('hc-size', 'click', e => {
 const b = e.target.closest('[data-size]'); if (!b) return;
 WandHang.confirm(b.dataset.size === 'all' ? WandHang.open() : [WandCard.frame()]);
-if (document.querySelector('#hc-nail .nail-box.is-open')) { if (window.WandBild && WandBild.on && WandBild.on()) WandBild.toBack(); else WandCard.showTab('haengen'); }      // the next question: the nail
+if (document.querySelector('#hc-nail .nail-box.is-open')) { if (window.WandBild && WandBild.away && WandBild.away()) WandBild.toBack(); else WandCard.showTab('haengen'); }      // the next question: the nail
 });
 on('hc-swap', 'click', () => WandMotifs.open());
 on('hc-pool', 'click', () => WandCard.fromPool());
 on('hc-out', 'click', () => { const kept = document.activeElement === document.getElementById('hc-out'); document.getElementById('fe-image-remove').click(); if (kept) document.getElementById('hc-own').focus({ preventScroll: true }); });
 on('hc-crop', 'click', () => WandCrop.open());
 card.addEventListener('click', e => {
-const b = e.target.closest('[data-step]'), s = e.target.closest('[data-sub]');
+const b = e.target.closest('[data-step]');
 if (b) { noWrong(); WandHome.fieldError(document.getElementById(b.dataset.for), null, '.hc-figures'); WandFull.step(b.dataset.for, Number(b.dataset.step)); }
-if (s) { WandCard.showSub(s.dataset.subOf, s.dataset.sub); WandCard._fold(); }
 const own = e.target.closest('[data-own]'), dir = e.target.closest('[data-own-step]'), all = e.target.closest('[data-all]'), format = e.target.closest('[data-format]'), look = e.target.closest('[data-look]'), colour = e.target.closest('[data-color]'), paper = e.target.closest('[data-mat-color]'), motif = e.target.closest('[data-hc-motif]');
 if (own) { WandCard.openOwn(own.dataset.own); document.querySelector('#hc-own-page .hc-back')?.focus(); }
 if (e.target.closest('[data-own-back]')) WandCard.closeOwn(true);
@@ -837,11 +801,6 @@ i._typing = false;
 const ok = WandCard.setLook(part, cm, false, f);
 if (i.isConnected) i.value = i.defaultValue;      // not redrawn (refused, locked, too small, same value): the value in force again, or empty
 if (!ok) showRuleToast(part === 'bar' ? 'Eine Leiste ist 0,5 bis 20 cm breit.' : 'Ein Passepartout ist 0 bis 30 cm breit.');
-});
-on('hc-exact', 'click', () => {
-WandCard._exact = !WandCard._exact;
-WandCard.update();
-if (WandCard._exact) document.getElementById('hc-exact').scrollIntoView({ block: 'start' });
 });
 WandCard.showTab(WandCard.tab);
 for (const tab of Object.keys(WandCard.SUBS)) WandCard.showSub(tab);

@@ -119,6 +119,7 @@ if (!home && s.walls.length > 1 && ((room0 && room0.row) || WandLooseForm.kind(n
 if (Math.max(1, WandWalls.list(state).length) - gone.length + fresh.length > WandWalls.MAX_WALLS) return _refuse({ why: 'walls' });
 const wallChanges = s.walls.filter(w => { const b = was.get(w.id); return b && (!same(b.len, w.len) || (b.sure !== !!w.sure && (s.walls.indexOf(w) === said || !w.sure)) || (s.walls.indexOf(w) === said && w.sure && !b.sure)); });
 const news = { ok: true, held: r.held || [], step: false, walls: [], added: [], removed: gone.map(w => w.id), moved: [], out: [], things: [], rested: [], gap: WandGeo.gap(s), gave: r.gave || 0 };
+const dock = o.from && now.walls[0].id !== HERE ? WandForm.read(now.walls[0].id, o.from) : null;      // as it lay before
 const single = s.walls.length === 1;
 if (!(single && !wallChanges.length && !gone.length)) WandRoomUI._ensure();      // a project without walls gets its first room and wall
 if (s.walls.length > 1 || gone.length || fresh.length || wallChanges.length) {
@@ -162,6 +163,7 @@ if (state.view && state.view.userAdjusted === false && !o.quiet) Object.assign(s
 }
 }
 if (o.from && WandWalls.active(state)) WandLooseForm.carry(WandWalls.rooms(state).find(q => q.id === wallOf(s.walls.find(w => w.id != null && w.id !== HERE)?.id ?? state.activeWallId).roomId), o.from, s.pose);
+if (dock) _along(dock, s);
 const step = state.history[state.historyIndex];
 if (o.step !== false) saveToHistory();
 news.step = state.history[state.historyIndex] !== step;
@@ -169,6 +171,16 @@ news.text = WandForm.news(news);
 if (news.step && !o.quiet) refreshUI();
 return news;
 };
+function _along(before, s) {
+const me = wallOf(before.walls[0].id), room = me && WandWalls.rooms(state).find(q => q.id === me.roomId), at = room && room.place;
+if (!at || !at.toWallId) return;
+const start = q => { const i = q.walls.findIndex(w => w.id === at.wallId); return i < 0 ? null : WandGeo.points(q)[i]; }, a = start(before), b = start(s);
+if (!a || !b || Math.abs(Math.sin((a.turn - b.turn) * Math.PI / 180)) > 0.01) return;
+const t = a.turn * Math.PI / 180, by = Math.round(((b.x1 - a.x1) * Math.cos(t) + (b.y1 - a.y1) * Math.sin(t)) * 100) / 100; if (Math.abs(by) < 0.005) return;
+const f = WandFlatForm.read(); if (WandFlat.pairs(f, room.id).some(p => !p.offered && p.measuredA && p.measuredB)) return;
+const to = Math.min(f.walls[at.toWallId].len - WandFlat.COMMON_CM, Math.max(WandFlat.COMMON_CM - f.walls[at.wallId].len, (at.offset || 0) + by));
+room.place = { ...at, offset: Math.round(to * 100) / 100 };
+}
 const fixedWall = w => w.sure || !!w.hold;
 const _room = () => { const me = WandWalls.active(state); return me && WandWalls.rooms(state).find(q => q.id === me.roomId); };
 function _row(s, ids, A) {

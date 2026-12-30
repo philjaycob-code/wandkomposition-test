@@ -29,57 +29,24 @@ WandImagePool._toastTimer = setTimeout(() => WandImagePool._toastDismiss(), dura
 };
 WandImagePool._toastPlace = function() {
 const el = WandImagePool._toastEnsureNode();
-const wall = document.documentElement.dataset.app === 'home' && document.querySelector('.canvas-area');
-if (wall) {
-const r = wall.getBoundingClientRect(), bar = wall.querySelector('.canvas-toolbar');
-const room = window.WandFull && WandFull.on() ? WandFull.insets(true) : null;                 // between the header and the bar or the sheet, and left of a column or a bar on the right
-const end = r.right - (room ? room.right - 14 : 0), wide = end - r.left;                       // a message belongs over the wall, never on the column beside it
-el.style.setProperty('--toast-w', `${Math.round(Math.min(Math.max(280, wide - 32), wide - 16))}px`);      // not wider than the wall it is centred on
+if (document.documentElement.dataset.app !== 'home') return;
+const wall = document.querySelector('.canvas-area'), full = window.WandFull && WandFull.on() ? WandFull : null;
+el.style.setProperty('--toast-w', `${innerWidth - 32}px`);
 el.classList.remove('is-tall');
-el.removeAttribute('data-narrow');
-const above = window.WandRoomPage && WandRoomPage.fromAbove() && document.getElementById('room-above');
-const V = above && window.WandRoomUI && WandRoomUI.drawing();
-if (V) {                                                                    // room-draw.js keeps a strip free for it
-const spot = V.noteSpot(el.offsetWidth || 280, el.offsetHeight || 48);
-if (spot) { el.style.setProperty('--toast-x', `${spot.x}px`); el.style.setProperty('--toast-y', `${spot.y}px`); return; }
-} else if (above && above.childElementCount) {                                     // the room from above: the walls stay in sight, the new one first of all
-const most = parseFloat(el.style.getPropertyValue('--toast-w')), top = Math.max(r.top + room.top - 8, WandFull.headEnd()) + 8;
-const spot = WandRoomUI.noteSpot(above, { left: r.left + 8, top, right: end - 8, bottom: r.bottom - room.bottom + 14 - 8 }, w => {
-el.style.setProperty('--toast-w', `${Math.min(most, w)}px`); el.toggleAttribute('data-narrow', w < 240);
-return [el.offsetWidth, el.offsetHeight];
-});
-if (spot) { el.style.setProperty('--toast-x', `${spot.x}px`); el.style.setProperty('--toast-y', `${spot.y}px`); return; }
-}
-const h = el.offsetHeight || 56, w = el.offsetWidth || 340;
-const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off]), #home-task-guard')].filter(e => e.checkVisibility && e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
-const floor = Math.min(r.bottom - (room ? room.bottom - 14 : 0), ...row.map(q => q.top).filter(y => y > r.top + r.height / 2));
-const phone = room ? Math.max(r.top + room.top - 8, WandFull.headEnd()) : 0;
-const top = Math.max(r.top, phone, bar ? bar.getBoundingClientRect().bottom : 0) + 8, bottom = floor - 8 - h;
-const x = Math.max(r.left + w / 2 + 8, Math.min(end - w / 2 - 8, r.left + wide / 2));          // whole over the wall's area, whatever the width
-const in3d = !!(window.Wand3D && Wand3D.active);
-const frames = (in3d ? [] : [...document.querySelectorAll('#wall-svg :is([data-frame-id], .rp-pale)')]).filter(g => !g.closest('.rp-next')).map(g => g.getBoundingClientRect()).concat(row);
-const on = (f, y, at = x) => f.left < at + w / 2 && at - w / 2 < f.right && f.top < y + h && y < f.bottom;
-const free = y => !frames.some(f => on(f, y));
-const spots = [top, ...(in3d ? row.map(q => q.bottom + 8) : []), bottom, ...row.flatMap(q => [q.bottom + 8, q.top - 8 - h])].filter(y => y >= top && y + h <= floor + 8);      // under the header, and at most up to the sheet's edge
-let y = spots.find(free) ?? spots.find(v => !row.some(f => on(f, v))) ?? top, left = x;
-const thing = (window.zoneSaidBox && zoneSaidBox()) || (window.WandRoomPage && WandRoomPage.chosenBox()) || null;
-if (thing) {
-const ys = [...spots, thing.bottom + 8, thing.top - 8 - h].filter(v => v >= top && v + h <= floor);
-const xs = [x, thing.right + 8 + w / 2, thing.left - 8 - w / 2].filter(v => v === x || (v - w / 2 >= r.left + 8 && v + w / 2 <= end - 8));
-const places = xs.flatMap(a => ys.map(b => ({ x: a, y: b }))).filter(p => !on(thing, p.y, p.x));
-const best = places.find(p => !frames.some(f => on(f, p.y, p.x))) || places.find(p => !row.some(f => on(f, p.y, p.x)));
-if (!best && room && WandFull.stepAside(true)) return;                     // "Fokus" went down to the edge and had the message placed again
-if (best) { y = best.y; left = best.x; }
-}
-if (y < 4 || y + h > innerHeight - 4 || h > floor - top) {
-el.style.setProperty('--toast-w', `${innerWidth - 16}px`); left = innerWidth / 2;
+const h = el.offsetHeight || 46, w = el.offsetWidth || 340, menu = document.getElementById('schnell');
+const row = [...document.querySelectorAll('.view-more button, #rp-walk button:not([data-off])')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect()).filter(q => q.height);
+let y = Math.max(60, full ? full.headEnd() + 4 : 0), x = innerWidth / 2;
+const end = wall ? wall.getBoundingClientRect().right - (full ? full.insets(true).right - 14 : 0) : innerWidth;
+if (x + w / 2 > end - 8) x = Math.max(w / 2 + 16, end - 8 - w / 2);
+if (menu && !menu.inert && menu.checkVisibility()) y = 3;
+else for (const q of row.sort((a, b) => a.top - b.top)) if (q.left < x + w / 2 && q.right > x - w / 2 && q.top < y + h && q.bottom > y) y = q.bottom + 8;
+if (y + h > innerHeight - 4) {
+el.style.setProperty('--toast-w', `${innerWidth - 16}px`); x = innerWidth / 2;
 el.classList.toggle('is-tall', innerWidth < 480);
-const tall = el.offsetHeight, most = innerHeight - 4 - tall;
-y = top >= 4 && top <= most ? top : Math.max(4, Math.min(y, most));
+y = Math.max(4, Math.min(y, innerHeight - 4 - el.offsetHeight));
 }
-el.style.setProperty('--toast-x', `${left}px`);
+el.style.setProperty('--toast-x', `${x}px`);
 el.style.setProperty('--toast-y', `${y}px`);
-}
 };
 WandImagePool._toastPause = function() {
 if (WandImagePool._toastPaused) return;
@@ -115,7 +82,6 @@ if (el) {
 el.classList.remove('show');
 el.classList.remove('has-action');
 }
-if (window.WandFull && WandFull.stepAside) WandFull.stepAside(false);
 };
 WandImagePool._toast = function(msg, ms = 0) {
 const el = WandImagePool._toastEnsureNode();

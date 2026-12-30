@@ -85,7 +85,13 @@ WandFocus.on = false; WandFocus._key = '';
 render();
 };
 const _wfoPen = document.createElement('canvas').getContext('2d');
-function _wfoWide(text, size) { _wfoPen.font = `600 ${size}px ${getComputedStyle(document.getElementById('wall-svg')).fontFamily}`; return _wfoPen.measureText(text).width; }
+function _wfoWide(text, size) { _wfoPen.font = `400 ${size}px ${getComputedStyle(document.getElementById('wall-svg')).fontFamily}`; return _wfoPen.measureText(text).width; }
+WandFocus.TAG = { size: 13, air: 8, h: 23 };
+WandFocus.tagWide = text => Math.ceil(_wfoWide(text, WandFocus.TAG.size)) + 2 * WandFocus.TAG.air;
+WandFocus.tag = function (x, y, rows, attrs, more = '') {
+const { size, h } = WandFocus.TAG, step = size + 2, w = Math.max(...rows.map(WandFocus.tagWide)), hh = h + (rows.length - 1) * step;
+return `<g ${attrs}>${more}<rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="7.5"/><text x="${x}" y="${y - (rows.length - 1) * step / 2}" text-anchor="middle" dominant-baseline="central" font-size="${size}" pointer-events="none">${rows.map((t, i) => (i ? ` <tspan x="${x}" dy="${step}">${escHtml(t)}</tspan>` : escHtml(t))).join('')}</text></g>`;
+};
 WandFocus.insets = function () {
 const i = (window.WandFull && WandFull.insets(true)) || { top: 4, bottom: WandHome.small() ? 60 : 72, left: 0, right: 0 };
 return WandFocus.on && window.WandRoomPage ? { ...i, top: i.top + WandRoomPage.walkRoom() } : i;
@@ -103,16 +109,16 @@ const t = WandFocus.thing(), wrap = document.getElementById('svg-wrapper'), near
 WandFocus._fresh = near !== WandFocus.near; WandFocus.near = near;
 if (!t || !WandHome.calm() || (window.WandRoomPage && WandRoomPage.on && (WandRoomPage.tinted() || WandRoomPage.coloured())) || (t.dirs && !WandFocus.on)) return '';      // at a colour: no lines
 const p = t.box, large = WandFocus.on || near, VW = wrap.clientWidth, VH = wrap.clientHeight, H = state.wall.height, X = v => toSvg(v, 0).x, Y = v => toSvg(0, v).y;
-const ink = 'var(--ink, #111)', gap = 5, size = large ? 15 : 13, room = WandFocus.insets(), low = large ? VH - room.bottom : Math.min(VH, Math.max(Y(H) + 4, VH - room.bottom)), used = _wfoTaken(wrap);      // outside Fokus: above the small bar's strip, or inside the wall where it reaches further down (LAY-6)
+const { size, h } = WandFocus.TAG, gap = 0, room = WandFocus.insets(), low = large ? VH - room.bottom : Math.min(VH, Math.max(Y(H) + 4, VH - room.bottom)), used = _wfoTaken(wrap);      // outside Fokus: above the small bar's strip, or inside the wall where it reaches further down (LAY-6)
 WandFocus._drawn = JSON.stringify(room);
 const hung = window.WandRoomPage && WandRoomPage.on ? [] : state.frames.filter(f => f.id !== t.id);      // in "Dein Raum" the pictures are faint outlines: they hide no line and are in no figure's way
 const boxes = hung.concat([p]).map(q => ({ l: X(q.x), t: Y(q.y), r: X(q.x + q.width), b: Y(q.y + q.height) }));
 let lines = '', plates = '';
-const seg = (x0, y0, x1, y1) => { const a = `x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"`; lines += `<line ${a} stroke="#fff" stroke-width="4" opacity="0.7"/><line ${a} stroke="${ink}" stroke-width="1.5"/>`; };
-const wide = text => Math.ceil(_wfoWide(text, size)) + 16, h = size + 9, tall = text => h + (text.split('\n').length - 1) * (size + 2);      // a line break: the word over its figure
+const seg = (x0, y0, x1, y1) => { const a = `x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"`; lines += `<line ${a}/>`; };
+const wide = WandFocus.tagWide, tall = text => h + (text.split('\n').length - 1) * (size + 2);      // a line break: the word over its figure
 const plate = (dir, texts, spots, pair, as = 'data-focus-figure', strict = false) => {
 let w = 0, hh = h, best = null;
-const keep = ([x, y]) => [Math.max(room.left + w / 2 + 4, Math.min(VW - room.right - w / 2 - 4, x)), Math.max(room.top + hh / 2, Math.min(low - hh / 2 - 4, y))];
+const keep = ([x, y]) => [Math.max(room.left + w / 2 - 4, Math.min(VW - room.right - w / 2 + 4, x)), Math.max(room.top + hh / 2, Math.min(low - hh / 2 - 4, y))];
 const over = ([x, y], q, m) => Math.max(0, Math.min(x + w / 2, q.r + m) - Math.max(x - w / 2, q.l - m)) * Math.max(0, Math.min(y + hh / 2, q.b + m) - Math.max(y - hh / 2, q.t - m));
 const cost = (c, own) => used.reduce((n, q) => n + 100 * over(c, q, 2), 0) + things().reduce((n, q) => n + (own && ['l', 't', 'r', 'b'].every(k => Math.abs(q[k] - own[k]) < 0.01) ? 0 : over(c, q, 0)), 0);
 const all = [].concat(texts), tries = [];
@@ -128,11 +134,11 @@ if (strict && best.n >= 0.5) return false;
 const [x, y] = best.c, rows = best.text.split('\n'); w = best.w; hh = tall(best.text);
 used.push({ l: x - w / 2, r: x + w / 2, t: y - hh / 2, b: y + hh / 2 });
 const edit = pair ? ` gap-label-click" data-gap-dir="${pair.dir}" data-gap-a="${escHtml(pair.a)}" data-gap-b="${escHtml(pair.b)}" data-gap-val="${pair.cm.toFixed(1)}" style="cursor:pointer` : '" pointer-events="none';
-plates += `<g ${as}="${dir}" class="focus-figure${edit}"><rect x="${x - w / 2}" y="${y - hh / 2}" width="${w}" height="${hh}" rx="6" fill="#fff"/><text x="${x}" y="${y - (rows.length - 1) * (size + 2) / 2}" text-anchor="middle" dominant-baseline="central" font-size="${size}" font-weight="600" fill="${ink}" pointer-events="none">${rows.map((t, i) => (i ? ` <tspan x="${x}" dy="${size + 2}">${escHtml(t)}</tspan>` : escHtml(t))).join('')}</text></g>`;
+plates += WandFocus.tag(x, y, rows, `${as}="${dir}" class="focus-figure${edit}"`);
 return true;
 };
 const things = () => boxes.concat(WandZones.list(state).filter(z => z.id !== t.id && z.kind !== 'niche' && WandFocus.word(z)).map(z => ({ l: X(z.x), t: Y(z.y), r: X(z.x + z.width), b: Y(z.y + z.height) })));
-const free = (hz, at, a, b, w, solid, h = size + 9) => {
+const free = (hz, at, a, b, w, solid, h = WandFocus.TAG.h) => {
 const half = (hz ? w : h) / 2 + 4, side = (hz ? h : w) / 2 + 4, over = hz ? [room.top, low] : [room.left, VW - room.right];
 if (at - side < over[0] - 4 || at + side > over[1] + 4) return null;
 const end = Math.min(Math.max(a, b), hz ? VW - room.right : low) - half;
@@ -145,25 +151,22 @@ from = Math.max(from, d);
 }
 return best && (best[0] + best[1]) / 2;
 };
-if (!WandFocus.on && window.WandRoomPage && WandRoomPage.on) {      // the figures stand in the sheet; on the wall only while it is dragged, and only where one has room
-const drag = !!state.zoneDrag && state.zoneDrag.moved, seen = (v, hz) => Math.max(hz ? room.left : room.top, Math.min(hz ? VW - room.right : VH - room.bottom, v));
-for (const d of WandFocus.four(t)) {
-const hz = d.dir === 'l' || d.dir === 'r', s = d.dir === 'l' || d.dir === 'o' ? -1 : 1, P = hz ? X : Y, at = hz ? Y(d.at) : X(d.at), a = P(d.from) + s * gap, b = P(d.to), long = s * (b - a);
-if (long <= 2) continue;
-if (hz) seg(a, at, b, at); else seg(at, a, at, b);
-const text = d.cm === null ? '' : WandUnits.screenLength(d.cm);
-const a1 = seen(a, hz), b1 = seen(b, hz), m = (a1 + b1) / 2;                // only the part on screen counts: on an enlarged wall the figure would be pushed back onto the thing
-if (drag && text && seen(at, !hz) === at && s * (b1 - a1) >= (hz ? wide(text) : h) + 4) plate(d.dir, text, [hz ? [m, at] : [at, m]]);
-}
-} else if (!large) {
-const spot = window.WandFull && WandFull.on() ? WandFull.task(true) : null, wr = wrap.getBoundingClientRect(), solid = things();
+if (!large) {
+const spot = window.WandFull && WandFull.on() ? WandFull.task(true) : null, wr = wrap.getBoundingClientRect(), solid = boxes.slice(0, -1);
 if (spot) solid.push({ l: spot.left - wr.left, r: spot.right - wr.left, t: spot.top - wr.top, b: spot.bottom - wr.top });
-for (const d of WandFocus.four(t)) {
-const hz = d.dir === 'l' || d.dir === 'r', s = d.dir === 'l' || d.dir === 'o' ? -1 : 1, P = hz ? X : Y, at = hz ? Y(d.at) : X(d.at), a = P(d.from) + s * gap, b = P(d.to);
+const seen = (v, hz) => Math.max(hz ? room.left : room.top, Math.min(hz ? VW - room.right : low, v)), all = WandFocus.four(t), left = all.find(d => d.dir === 'l'), right = all.find(d => d.dir === 'r');
+const way = d => (d ? Math.abs(d.to - d.from) : 0), side = left && !(right && way(right) < way(left)) ? left : right;
+const still = t.zone && !WandZones.builtIn(t.box) && !(state.zoneDrag && state.zoneDrag.moved);
+for (const d of still ? [] : [side, all.find(q => q.dir === 'u')]) {
+if (!d) continue;
+const hz = d.dir !== 'u', s = d.dir === 'l' ? -1 : 1, P = hz ? X : Y, at = hz ? Y(d.at) : X(d.at), a = P(d.from), b = P(d.to);
 if (s * (b - a) <= 2) continue;
 if (hz) seg(a, at, b, at); else seg(at, a, at, b);
-const text = d.cm === null ? '' : WandUnits.screenLength(d.cm), m = text ? free(hz, at, a, b, wide(text), solid) : null;
-if (m !== null) plate(d.dir, text, [hz ? [m, at] : [at, m]]);
+const text = d.cm === null ? '' : WandUnits.screen(d.cm), a1 = seen(a, hz), b1 = seen(b, hz);      // only the part on screen counts
+if (!text || seen(at, !hz) !== at || Math.abs(b1 - a1) < 2) continue;
+const w = wide(text), m = (a1 + b1) / 2, half = (hz ? w : h) / 2, on = q => (hz ? q.l < m + half && q.r > m - half && q.t < at + h / 2 && q.b > at - h / 2 : q.t < m + half && q.b > m - half && q.l < at + w / 2 && q.r > at - w / 2);
+const f = solid.some(on) ? free(hz, at, a, b, w, solid) : null;            // in the middle of its line, unless another picture hangs there
+plate(d.dir, text, [hz ? [f === null ? m : f, at] : [at, f === null ? m : f]]);
 }
 } else {
 const later = [];                                                          // who has no place on its own line: after all others, so that nobody is pushed off a line for it
@@ -175,7 +178,7 @@ if (near && (Math.min(max, Math.max(a, b)) - Math.max(hz ? room.left : room.top,
 if (WandFocus._said(t, d)) continue;                                       // the line, but not the same figure twice
 const first = d.dir === 'l' || d.dir === 'o';
 const pair = d.other && !t.zone ? { dir: hz ? 'h' : 'v', a: first ? d.other : t.id, b: first ? t.id : d.other, cm: d.cm } : null;
-const cm = WandUnits.screenLength(d.cm), q = d.other && getFrame(d.other), n = d.box ? { l: X(d.box.x), r: X(d.box.x + d.box.width), t: Y(d.box.y), b: Y(d.box.y + d.box.height) } : null;
+const cm = WandUnits.screen(d.cm), q = d.other && getFrame(d.other), n = d.box ? { l: X(d.box.x), r: X(d.box.x + d.box.width), t: Y(d.box.y), b: Y(d.box.y + d.box.height) } : null;
 const opening = !!n && !q && WandZones.list(state).some(z => z.kind !== 'furniture' && z.x === d.box.x && z.y === d.box.y && z.width === d.box.width);
 const spots = (w, tall) => { const f = free(hz, at, a, b, w, things(), tall), on = [hz ? [m, at] : [at, m]], places = [];
 if (q && hz) { const x = a + s * w / 2, y0 = Y(q.y), y1 = Y(q.y + q.height); places.push([x, y1 + h / 2 + 5], [x, y0 - h / 2 - 5], [x + s * 14, y1 + h / 2 + 5], [x + s * 14, y0 - h / 2 - 5], [x, Math.max(y1, Y(p.y + p.height)) + h / 2 + 8], [x, Math.min(y0, Y(p.y)) - h / 2 - 8]); }
@@ -218,7 +221,7 @@ const hz = d.dir === 'l' || d.dir === 'r', s = d.dir === 'l' || d.dir === 'o' ? 
 const at = Math.abs(own - theirs) < 14 && ['Wand', 'Boden', 'Decke'].includes(d.word) ? theirs : own;      // two lines side by side would look like a mistake: one
 const a = P(d.from) + s * gap, b = P(d.to), on = P(n.far) + s * gap;
 if (s * (b - on) <= 2) continue;
-const cm = WandUnits.screenLength(d.cm), text = `${d.word} ${cm}`, m = free(hz, at, on, b, wide(text), solid), way = m === null ? past(d, n, [text, cm], solid) : null;
+const cm = WandUnits.screen(d.cm), text = `${d.word} ${cm}`, m = free(hz, at, on, b, wide(text), solid), way = m === null ? past(d, n, [text, cm], solid) : null;
 if (way) {                                                                 // from the corner of the picture: a short stroke, and the line at its end
 const e = P(d.from), c = way.at, k = way.side;
 if (hz) { seg(e, k + Math.sign(c - k) * 3, e, c + Math.sign(c - k) * 5); seg(e, c, b, c); } else { seg(k + Math.sign(c - k) * 3, e, c + Math.sign(c - k) * 5, e); seg(c, e, c, b); }
@@ -229,7 +232,7 @@ if (m !== null) plate(d.dir, text, [hz ? [m, at] : [at, m]], null, 'data-focus-w
 }
 }
 const hang = hung.map(f => `<rect x="${X(f.x)}" y="${Y(f.y)}" width="${X(f.x + f.width) - X(f.x)}" height="${Y(f.y + f.height) - Y(f.y)}" fill="black"/>`).join('');
-return `<g class="focus-figures" font-family="system-ui" style="user-select:none"><mask id="focus-behind" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><rect width="${VW}" height="${VH}" fill="white"/>${hang}</mask><g pointer-events="none" mask="url(#focus-behind)">${lines}</g>${plates}</g>`;
+return `<g class="focus-figures ${window.WandRoomPage && WandRoomPage.on ? '' : WandGlow.shade(WandHome.wallFill())}" style="user-select:none"><mask id="focus-behind" maskUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}"><rect width="${VW}" height="${VH}" fill="white"/>${hang}</mask><g pointer-events="none" mask="url(#focus-behind)">${lines}</g>${plates}</g>`;
 };
 WandFocus._said = (t, d) => !!window.WandRoomPage && WandRoomPage.on && !(state.zoneDrag && state.zoneDrag.moved)
 && (['Wand', 'Decke', 'Boden'].includes(d.word) || (d.word === 'Schräge' && d.dir === 'o')) && (!t.dirs || d.dir === 'l');

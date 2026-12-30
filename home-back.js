@@ -57,11 +57,11 @@ const { pts, wire } = WandBack.read(f), mid = _wbMid(f, pts);
 WandBack.sel = 0;
 _wbWrite(f, pts, pts.map(() => ({ x: wire || mid })), wire);
 };
-var _wbHandy = () => !!window.WandBild && !!WandBild.on && WandBild.on();
+var _wbHandy = () => !!window.WandBild && !!WandBild.away && WandBild.away();
 const _wbBtn = (act, text, sign, cls = '', more = '') => `<button type="button" class="hb-btn${cls}" data-back="${act}"${more}>${sign ? _wbL(_WB_SIGN[sign]) : ''}${text}</button>`;
 const _wbNext = f => (WandBack.next(f) ? _wbBtn('next', 'Nächstes Bild', '', ' is-main') : '');
 WandBack.nextButton = _wbNext;
-const _wbField = (axis, label) => `<div class="hb-f" data-axis="${axis}"><button type="button" data-back="less" data-axis="${axis}" aria-label="${label}: weniger">−</button><label><span>${label}</span><input id="hb-${axis}" ${WandUnits.figureAttrs(NaN)} placeholder="messen" aria-label="${label}, in ${WandUnits.unitLabel()}"></label><button type="button" data-back="more" data-axis="${axis}" aria-label="${label}: mehr">+</button></div>`;
+const _wbField = (axis, label) => `<div class="hb-f" data-axis="${axis}"><button type="button" data-back="less" data-axis="${axis}" aria-label="${label}: weniger">−</button><label><span>${label}</span><input id="hb-${axis}" ${WandUnits.figureAttrs(NaN)} placeholder="messen" aria-label="${label}, in ${WandUnits.unitLabel()}"><small aria-hidden="true"></small></label><button type="button" data-back="more" data-axis="${axis}" aria-label="${label}: mehr">+</button></div>`;
 WandBack.asks = f => WandBack.has(f) && !WandNail.later(f) && (WandBack._at(f) != null || (!WandExport.hangs(f, state) && ['ask', 'wire', 'two', 'outside'].includes(WandNail.kind(f))));
 WandBack._at = function (f) {
 const { pts, known } = WandBack.read(f);
@@ -73,10 +73,7 @@ WandBack.page = function (box, f) {
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), went = WandExport.hungElsewhere(f, state) ? `<p class="nail-went"><b>${WandExport.ELSEWHERE}.</b></p>` : WandNail.kind(f) === 'outside' ? '<p class="nail-went"><b>Der Aufhänger liegt jetzt ausserhalb des Bildes. Miss neu.</b></p>' : '';
 const mid = _wbMid(f, pts), one = pts.length === 1, done = at != null && _wbOpen(known) < 0;
 let html;
-if (_wbHandy()) html = _wbPhone(f, at, { pts, known, wire, one, mid, done, went });
-else if (at == null) html = `${went}<div class="hc-tiles is-4">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="hc-tile" data-nail="kind" data-back="${k}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div><p class="hb-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
-else if (wire) html = `${went}<div class="hb-two">${_wbField('y', 'Von oben')}<p class="hb-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p></div><div class="hb-acts">${_wbBtn('again', 'Andere Art')}${done ? _wbNext(f) : ''}</div>`;
-else html = `${went}<div class="hb-two">${_wbField('y', 'Von oben')}${_wbField('x', 'Von links')}</div><div class="hb-acts">${_wbBtn('middle', 'Mitte', 'middle')}${one && !mid ? _wbBtn('mirror', 'Spiegeln', 'mirror') : _wbBtn('add', 'Noch einer', 'add', '', pts.length >= WandBack.MAX ? ' disabled' : '')}<button type="button" class="hb-btn is-sign" data-back="delete" aria-label="Aufhänger löschen">${WandIcons.svg('trash', 20)}</button></div>`;
+html = _wbLines(f, at, { pts, known, wire, one, mid, done, went });
 html = `<div class="nail-box is-open hb">${html}</div>`;
 const key = f.id + at + html;
 if (box._key !== key) { box._key = key; box.innerHTML = html; }
@@ -85,21 +82,21 @@ for (const a of ['y', 'x']) {                                // filled in place:
 const i = document.getElementById(`hb-${a}`); if (!i) continue;
 const is = known[at][a], word = a === 'x' && Math.abs(pts[at].x - f.width / 2) < 0.05, cm = a === 'x' ? WandBack.seen(f, pts[at].x) : pts[at].y, fig = i.closest('.hb-f');
 fig.toggleAttribute('data-known', !!is); fig.toggleAttribute('data-word', !!is && word);
-i.placeholder = is && word ? 'Mitte' : 'messen';
+i.placeholder = is && word ? 'Mitte' : 'messen'; i.nextElementSibling.textContent = is && !word && !(WandUnits.compact() && WandUnits.isImperial()) ? WandUnits.unitLabel() : '';
 for (const b of fig.querySelectorAll('button')) b.hidden = !is || word;
 if (i === document.activeElement && i.value !== i.defaultValue) continue;
 i.defaultValue = i.value = is && !word ? WandUnits.formatInputValue(cm) : '';
 }
 box.querySelector('[data-back="middle"]')?.setAttribute('aria-pressed', String(!!known[at].x && Math.abs(pts[at].x - f.width / 2) < 0.05));
 };
-function _wbPhone(f, at, { pts, wire, one, mid, done, went }) {
-const how = WandBack.chosen(f), now = !how ? null : how === 'points' ? (one ? 'one' : pts.length === 2 ? 'two' : null) : how;
-const kinds = `<div class="bi-wahl" style="--n:4" role="group" aria-label="Aufhänger">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="bi-chip" data-nail="kind" data-back="${k}" aria-pressed="${k === now}">${_wbL(_WB_SIGN[k])}<span>${t}</span></button>`).join('')}</div>`;
+function _wbLines(f, at, { pts, wire, one, mid, done, went }) {
+const pc = !_wbHandy(), top = pc ? 'Von oben' : 'Ab Oberkante', how = WandBack.chosen(f), now = !how ? null : how === 'points' ? (one ? 'one' : pts.length === 2 ? 'two' : null) : how;
+const kinds = `${pc ? '' : `<h3>${WandIcons.svg('haken', 20)}<span>Aufhänger</span></h3>`}<div class="bi-wahl" style="--n:4" role="group" aria-label="Aufhänger">${[['one', 'Einer'], ['two', 'Zwei'], ['wire', 'Draht'], ['none', 'Nichts']].map(([k, t]) => `<button type="button" class="bi-chip" data-nail="kind" data-back="${k}" aria-pressed="${k === now}">${pc ? _wbL(_WB_SIGN[k]) : ''}<span>${t}</span></button>`).join('')}</div>`;
 if (at == null) return `${went}${kinds}<p class="bi-note">Oder tipp auf die Rückseite, wo einer sitzt.</p>`;
 const last = done && _wbNext(f) ? `<div class="bi-wahl" style="--n:1">${_wbNext(f)}</div>` : '';
-if (wire) return `${went}${kinds}${_wbField('y', 'Ab Oberkante')}<p class="bi-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p>${last}`;
+if (wire) return `${went}${kinds}${_wbField('y', top)}<p class="bi-note">Zieh den Draht hoch, so wie er hängt. Miss bis dort.</p>${last}`;
 const which = pts.length > 1 ? `<h3><span>Aufhänger ${at + 1} von ${pts.length}</span></h3>` : '';
-return `${went}${kinds}${which}${_wbField('y', 'Ab Oberkante')}${_wbField('x', 'Ab linker Kante')}<div class="bi-wahl" style="--n:2">${_wbBtn('middle', 'In die Mitte', 'middle')}${_wbBtn('mirror', 'Spiegeln', 'mirror', '', one && !mid ? '' : ' disabled')}${_wbBtn('add', 'Noch einer', 'add', '', pts.length >= WandBack.MAX ? ' disabled' : '')}${_wbBtn('delete', 'Löschen', '', ' is-bad')}</div>${last}`;
+return `${went}${kinds}${which}${_wbField('y', top)}${_wbField('x', pc ? 'Von der linken Kante' : 'Ab linker Kante')}<div class="bi-wahl is-rows" style="--n:2">${_wbBtn('middle', 'In die Mitte', 'middle')}${_wbBtn('mirror', 'Spiegeln', 'mirror', '', one && !mid ? '' : ' disabled')}${_wbBtn('add', pc ? 'Noch ein Aufhänger' : 'Noch einer', 'add', '', pts.length >= WandBack.MAX ? ' disabled' : '')}${_wbBtn('delete', pc ? 'Aufhänger löschen' : 'Löschen', '', ' is-bad')}</div>${last}`;
 }
 function _wbFigure(f, axis, cm) {
 const at = WandBack._at(f), { pts, known, wire } = WandBack.read(f), max = axis === 'x' ? f.width : f.height;
@@ -175,18 +172,12 @@ selectFrame(id);
 if (_wbHandy()) { WandBild.toBack(); return; }
 WandCard.showTab('haengen');
 };
-WandBack.DEPTHS = () => (WandUnits.isImperial() ? [0.5, 0.75, 1, 1.5].map(v => v * 2.54) : [1, 2, 3, 5]);
 WandBack.MAX_DEPTH = 20;
 WandBack.setDepth = function (f, cm) {
 if (!(cm > 0 && cm <= WandBack.MAX_DEPTH)) { showRuleToast(`Das muss zwischen 0 und ${WandUnits.formatLength(WandBack.MAX_DEPTH)} liegen.`); return false; }
 if (f.depthCm === cm) return true;
 f.depthCm = cm; saveToHistory(); refreshUI();
 return true;
-};
-WandBack.depthPage = function (box, f) {
-const now = WandKind.depth(f), list = WandBack.DEPTHS(), is = v => WandUnits.formatInputValue(v) === WandUnits.formatInputValue(now), own = !list.some(is);      // 2 cm and 3/4 inch read the same
-const html = `<div class="hc-tiles is-5">${list.map(v => `<button type="button" class="hc-tile is-number" data-back="depth" data-cm="${v}" aria-pressed="${is(v)}" aria-label="${WandUnits.screenLength(v)}">${escHtml(WandUnits.formatInputValue(v))}</button>`).join('')}<label class="hb-own"${own ? ' data-on' : ''}><input id="hb-depth" ${WandUnits.figureAttrs(own ? now : NaN)} placeholder="Eigene" aria-label="Eigene Tiefe, in ${WandUnits.unitLabel()}"></label></div><p class="hb-note">So weit steht das Bild von der Wand ab, in ${WandUnits.isImperial() ? 'Zoll' : 'Zentimetern'}.</p>`;
-if (box._html !== html) box.innerHTML = box._html = html;
 };
 const _wbTiny = function (f) {
 const k = 46 / Math.max(f.width, f.height), { pts, known, wire } = WandBack.read(f), b = Math.max(2 / k, WandCard.look(f).bar), r = 3.4 / k;
@@ -403,25 +394,23 @@ return { x: Math.round(cut(x, f.width) * 100) / 100, y: Math.round(cut(y, f.heig
 }
 (function initBack() {
 if (!window.WandHome || !WandHome.on() || !document.getElementById('home-card')) return;
-const pane = document.getElementById('hc-pane-haengen'), deep = document.getElementById('hc-depth');
-WandBack.update = f => WandBack.depthPage(deep, f);
+const pane = document.getElementById('hc-pane-haengen');
 pane.addEventListener('click', e => { const b = e.target.closest('[data-back]'); if (b) _wbAct(b.dataset.back, b); });
 document.addEventListener('click', e => {
 const b = e.target.closest && e.target.closest('.hb-view [data-back]'); if (b) _wbAct(b.dataset.back, b);
 });
-pane.addEventListener('focusin', e => { if (!e.target.closest('.hb-f, .hb-own')) return; if (e.target.matches('input')) { if (e.target.value) e.target.select(); if (_wb) _wbPaint(); } });
+pane.addEventListener('focusin', e => { if (!e.target.closest('.hb-f')) return; if (e.target.matches('input')) { if (e.target.value) e.target.select(); if (_wb) _wbPaint(); } });
 pane.addEventListener('focusout', e => { if (e.target.matches('.hb-f input')) requestAnimationFrame(() => { const f = WandCard.frame(); if (_wb) _wbPaint(); if (f && WandBack.sel != null && WandBack._of === f.id) { const k = WandBack.read(f).known[WandBack.sel]; if (k && k.x && k.y && pane._fresh) { pane._fresh = false; _wbOn(f, WandBack.sel); } } }); });
 pane.addEventListener('change', e => {
-const i = e.target, f = WandCard.frame(); if (!f || !i.matches('#hb-x, #hb-y, #hb-depth')) return;
+const i = e.target, f = WandCard.frame(); if (!f || !i.matches('#hb-x, #hb-y')) return;
 const back = () => { i.value = i.defaultValue; };
 if (i.value.trim() === '' && !WandUnits.unread(i)) return back();
 const cm = WandUnits.getInputValueOr(i, NaN);
-if (i.id === 'hb-depth') { if (!WandBack.setDepth(f, cm)) back(); return; }
 pane._fresh = true;
 if (Number.isFinite(cm)) { if (!_wbFigure(f, i.id.slice(3), cm)) back(); } else { showRuleToast(WandUnits.unreadText()); back(); }
 });
 pane.addEventListener('keydown', e => {
-if (e.key !== 'Enter' || !e.target.matches('.hb-f input, .hb-own input')) return;
+if (e.key !== 'Enter' || !e.target.matches('.hb-f input')) return;
 e.preventDefault();
 const y = e.target.id === 'hb-y'; e.target.blur();
 if (y) { const x = document.getElementById('hb-x'); if (x && !x.closest('.hb-f').hasAttribute('data-known')) x.focus({ preventScroll: true }); }

@@ -27,7 +27,6 @@ return !WandDialogs.top();
 function choose(f) {
 if (WandCard.frame() !== f || getEditMode() === 'zones') selectFrame(f.id);
 WandCard.closeOwn(false, true);                            // half typed there: not taken over, a search saves nothing
-if (WandCard._exact) { WandCard._exact = false; WandCard.update(); }
 }
 const inner = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
 const free = e => { const { x, y, r } = inner(e), top = document.elementFromPoint(x, y); return !!top && r.top >= 0 && r.bottom <= innerHeight && (e === top || e.contains(top) || top.contains(e)); };
@@ -68,13 +67,8 @@ const GAPS = ['GAP_H', 'GAP_V'], holds = f => rules(f, ['CENTER_AT_FLOOR']).conc
 const spot = f => { const r = byId('svg-wrapper').getBoundingClientRect(), p = toSvg(f.x + f.width / 2, f.y + f.height / 2); return { x: r.left + p.x, y: r.top + p.y }; };
 const hooks = f => (back(f) ? WandBack.read(f) : { pts: [], known: [] });
 const beside = f => (WandRoomPage.on ? { other: (state.frames.find(q => q !== f && ((q.x < f.x + f.width && q.x + q.width > f.x) || (q.y < f.y + f.height && q.y + q.height > f.y))) || {}).id, cm: null } : WandFocus.around({ id: f.id, box: f, zone: false }).filter(q => q.other && q.cm != null).sort((a, b) => a.cm - b.cm)[0] || {});
-const details = q => () => {
-WandCard.reveal(byId('hc-formats'));
-WandCard._exact = true; WandCard.update();
-const shut = $(q).closest('.inspector-section').querySelector('.inspector-section-toggle[aria-expanded="false"]');
-if (shut) shut.click();
-};
 const handy = () => !!window.WandMenue && WandMenue.on(), rest = word => () => $(WandMenue.sel('bild', word) || '#none');
+const onPage = of => () => (handy() ? wallOnly() : !!WandCard.reveal(byId(of)));
 const field = (id, word) => { const e = byId(id); return e && e.checkVisibility() ? e : rest(word)(); };
 const wallOnly = () => { WandFull.settings(false); WandBack.want = false; WandBack.sync(); };
 const menu = pair => f => {
@@ -129,8 +123,8 @@ say: f => { const p = WandCard.picture(f); return WandUnits.formatDimensions(p.w
 });
 row('bild/groesse:Breite', 'bildbreite', 'b34 b35 b36', { at: one('#hc-width'), say: f => len(f.width) });
 row('bild/groesse:Höhe', 'bildhöhe', 'b34 b35 b36', { at: one('#hc-height'), say: f => len(f.height) });
-row('bild/groesse:Hoch oder quer', 'drehen querformat hochformat', 'b38 b42', { ok: f => f.width !== f.height, at: () => (handy() ? $('.bi [data-bi-turn][aria-pressed="false"]') : byId('hc-turn')), act: true, say: f => (f.width > f.height ? 'Quer' : 'Hoch') });
-row('bild/groesse:Rahmentyp', 'ikea typ', 'b41', { ok: f => handy() || !poster(f), open: () => (handy() ? wallOnly() : details('#fe-type')()), at: () => (handy() ? field('bi-type', 'Rahmentyp') : byId('fe-type')), say: f => (f.frameTypeId && (getFrameType(f.frameTypeId) || {}).name) || 'Keiner' });
+row('bild/groesse:Hoch oder quer', 'drehen querformat hochformat', 'b38 b42', { ok: f => f.width !== f.height, at: () => $('.bi [data-bi-turn][aria-pressed="false"]'), act: true, say: f => (f.width > f.height ? 'Quer' : 'Hoch') });
+row('bild/groesse:Rahmentyp', 'ikea typ', 'b41', { open: onPage('hc-width'), at: () => (handy() ? field('bi-type', 'Rahmentyp') : $('.bi [data-bi-type][aria-pressed="true"]')), say: f => (f.frameTypeId && (getFrameType(f.frameTypeId) || {}).name) || 'Keiner' });
 row('bild/groesse:Grösse stimmt', 'gemessen bestätigen', 'w40', { ok: f => WandHang.assumed(f), at: one('#hc-size [data-size="one"]'), act: true, say: () => 'Angenommen' });
 for (const [name, id, also] of [['Von links', 'hc-left', 'abstand wand'], ['Bis zum Boden', 'hc-bottom', 'höhe'], ['Bis zur Decke', 'hc-top', 'abstand decke'], ['Von rechts', 'hc-right', 'abstand wand']])
 row(`bild/lage:${name}`, also, 'b48 b49', { at: () => byId(id), say: f => { const v = WandCard.FIELDS[id].get(f); return v < 0 ? null : len(v); } });      // below 0: it reaches into the slope, and the warning says that
@@ -158,7 +152,7 @@ act: true,
 open: f => { const b = tie(of(f)[0]); if (!b) return begin(f); WandCard.reveal(b); return true; },
 at: f => ($('.ctx-menu') ? item(word)() : tie(of(f)[0])),
 });
-const ruled = (q, o) => ({ ...o, open: f => (handy() ? !!WandCard.reveal(byId('hc-left')) : o.open(f)), at: f => (handy() ? $(`#bi-hold ${q}`) : o.at(f)) });
+const ruled = (q, o) => ({ ...o, open: () => !!WandCard.reveal(byId('hc-left')), at: () => $(`#bi-hold ${q}`) });
 const gaps = f => rules(f, GAPS);
 row('bild/lage:Abstand halten', 'fixieren fest binden', 'b56', { ...ruled('[data-bi-gap]', kept(gaps, menu(partner), 'Abstand fixieren')), ok: f => gaps(f).length > 0 || !!partner(f), say: f => (gaps(f).length ? 'Ein' : 'Aus') });
 row('bild/lage:Höhe halten', 'regel fix deckenabstand', 'b57 b50', { ...ruled('[data-bi-hold="eye"]', kept(holds, menu(), 'Mitte auf Augenhöhe halten')), say: f => { const c = holds(f)[0]; return !c ? 'Frei' : c.type === 'CENTER_AT_FLOOR' ? 'Augenhöhe' : 'Decke'; } });
@@ -191,11 +185,11 @@ b('Von der linken Kante', 'aufhänger messen ab linker kante', 'b44', { ok: f =>
 b('In die Mitte', 'aufhänger zentrieren', 'b44', { ok: f => back(f) && !hooks(f).wire, at: hook('[data-back="middle"]'), act: true });
 b('Spiegeln', 'aufhänger andere seite', 'b44', { ok: f => back(f) && (!hooked(f) || aside(f)), best: aside, at: hook('[data-back="mirror"]'), act: true });
 b('Noch ein Aufhänger', 'dazu', 'b44', { ok: f => back(f) && !hooks(f).wire && !aside(f), at: hook('[data-back="add"]'), act: true });
-b('Tiefe', 'dicke wie dick', 'b47', { ok: f => !poster(f), best: null, open: () => { if (handy()) wallOnly(); else WandCard.reveal(byId('hc-depth')); }, at: () => (handy() ? field('bi-depth', 'Tiefe') : $('#hc-depth .hc-tiles')), say: f => len(WandKind.depth(f)) });
-b('Gewicht', 'schwer kilo', 'b42 h51', { ok: f => handy() || !poster(f), best: null, open: () => (handy() ? wallOnly() : details('#fe-weight')()), at: () => (handy() ? field('bi-weight', 'Gewicht') : byId('fe-weight')), say: f => (f.weightKg != null ? `${f.weightKg} kg` : null) });
+b('Tiefe', 'dicke wie dick', 'b47', { ok: f => !poster(f), best: null, open: onPage('hc-hang'), at: () => field('bi-depth', 'Tiefe'), say: f => len(WandKind.depth(f)) });
+b('Gewicht', 'schwer kilo', 'b42 h51', { ok: null, best: null, open: onPage('hc-hang'), at: () => field('bi-weight', 'Gewicht'), say: f => (f.weightKg != null ? `${f.weightKg} kg` : null) });
 b('Für andere Bilder', 'aufhänger übernehmen gleich', 'b46 b39', { ok: f => !poster(f), when: () => state.frames.length > 1, open: () => { if (handy()) wallOnly(); else WandCard.reveal(byId('hc-nail')); }, at: () => (handy() ? [$('#mn-box [data-mn-row^="Aufhänger"]')].find(e => e && e.checkVisibility()) || rest('Aufhänger für andere')() || rest('Tiefe für andere')() : $('#hc-pane-haengen [data-back="others"]')) });
-b('Nagel an der Wand', 'nagel von links ab boden bohrpunkt', 'b43', { ok: null, best: null, open: () => (handy() ? wallOnly() : details('#fe-drill-info')()), at: () => (handy() ? rest('Nagel')() : byId('fe-drill-info')) });
-b('Verbundene auswählen', 'abstand verbund', 'b51', { ok: f => handy() && frameHasDistanceRule(f.id), best: null, open: () => wallOnly(), at: rest('Verbundene auswählen') });
+b('Nagel an der Wand', 'nagel von links ab boden bohrpunkt', 'b43', { ok: null, best: null, open: onPage('hc-hang'), at: () => (handy() ? rest('Nagel')() : $('#hc-pane-haengen .is-nail')) });
+b('Verbundene auswählen', 'abstand verbund', 'b51', { ok: f => frameHasDistanceRule(f.id), best: null, open: onPage('hc-left'), at: () => (handy() ? rest('Verbundene auswählen')() : $('#hc-pane-lage [data-bi-tied]')) });
 b('Nächstes Bild', 'weiter', 'b45', { when: () => state.frames.length > 1, best: null, open: () => { WandCard.reveal(byId('hc-nail')); }, at: () => $('#hc-nail [data-back="next"]') || $('.hb-view:not([data-gone]) .hb-name'), wall: true });
 b('Bohrdaten kopieren', 'zwischenablage', 'b58', { ok: null, best: null, act: true, open: menu(), at: item('Bohrdaten kopieren') });
 })();
@@ -291,7 +285,6 @@ async function tie(id, sel) {
 if (!id || !await toWall()) return null;
 if (WandSelect.on) WandSelect.stop();
 if (getEditMode() === 'zones' || state.selectedFrameIds.size !== 1 || !state.selectedFrameIds.has(id)) selectFrameInsideGroup(id);
-if (WandCard._exact) { WandCard._exact = false; WandCard.update(); }
 WandCard.showTab('lage'); WandCard.showSub('lage', 'fest');
 if (window.WandBack) { WandBack.want = false; WandBack.sync(); }
 WandFull.settings(true);
@@ -322,7 +315,7 @@ if (!z || !await toWall()) return null;
 if (WandSelect.on) WandSelect.stop();
 selectZone(z.id);
 const f = tab !== 'tiles' && window.WandDinge && WandDinge.on() && (typeof sel === 'function' ? 'colour' : (/data-f="([^"]+)"/.exec(sel) || [])[1]);
-if (f) return shown(WandDinge.open(z, f));                               // phone and tablet: its page there (home-dinge.js)
+if (f) return shown(WandDinge.open(z, f));                               // its page there (home-dinge.js)
 if (tab === 'tiles') { WandBlatt.show('moebel'); return shown(sel); }
 const open = document.body.dataset.homeSettings === 'open' && (document.body.dataset.homeZoneTab || 'size') === tab;
 if (tab && !open) WandFull.zoneTab(tab);
@@ -347,10 +340,10 @@ if (!(WandRoomPage.guest() && (up ? WandRoomPage.stairsOn() : !!inRoom() && inRo
 if (up) { if (!WandRoomPage.stairsOn()) WandRoomPage.chooseStairs(); } else if (!inRoom() || inRoom().id !== z.id) selectZone(z.id);
 if (WandRoomPage.own) WandRoomPage.showOwn(false);
 if (!part) { WandBlatt.show('einbau'); return shown(sel); }              // its tiles
-if (!up && window.WandDinge && WandDinge.on()) {                         // phone and tablet: "Lage" is a page of its own, the rest is under "Mehr"
-const f = (/data-built-(?:f|set)="([^"]+)"/.exec(sel) || [])[1], more = WandDinge.openBuilt(f);
+if (!up && window.WandDinge && WandDinge.on()) {                         // "Lage" is a page of its own, on phone and tablet the rest is under "Mehr"
+const f = (/data-(?:built-(?:f|set)|dg-turn)="([^"]+)"/.exec(sel) || [])[1], more = WandDinge.openBuilt(f);
 if (more) return shown(more);
-if (['left', 'right', 'top', 'bottom'].includes(f)) part = 'lage';
+if (['left', 'right', 'top', 'bottom', 'clearance', 'pictures'].includes(f)) part = 'lage';
 if (part === 'farbe') sel = '.dg-tones [aria-pressed="true"]';
 }
 WandRoomPage.showPart(up ? stairs[0] : part);
@@ -371,6 +364,7 @@ const two = () => state.frames.length > 1, three = () => state.frames.length > 2
 row('mehrere', 'Kopie', 'duplizieren', ['b59'], 'pictures', () => tiles(some(2), 'Kopie'), { act: true, when: two });
 row('mehrere', 'Sperren', 'fest schloss', ['b59'], 'pictures', () => tiles(some(2), 'Sperren'),
 { act: true, when: two, value: () => { const l = chosen(); return l.length < 2 ? null : l.every(f => f.locked) ? 'Ein' : 'Aus'; } });
+row('mehrere', 'Zoom', 'fokus gross zeigen', ['b59'], 'pictures', () => tiles(some(2), 'Zoom'), { act: true, when: two });
 row('mehrere', 'Löschen', 'entfernen', ['b59'], 'pictures', () => tiles(some(2), 'Löschen'), { act: true, when: two });
 row('mehrere/ausrichten', 'In der Höhe', 'linie bündig', ['b66', 'b71'], 'pictures', () => tiles(some(2), 'Oben', 'ausrichten'), { when: two });
 row('mehrere/ausrichten', 'Seitlich', 'bündig', ['b66', 'b71'], 'pictures', () => tiles(some(2), 'Links', 'ausrichten'), { when: two });
@@ -380,13 +374,13 @@ row('mehrere/verteilen', 'Gleich gross', 'angleichen', ['b67', 'b71'], 'pictures
 row('mehrere/verteilen', 'Auf eine Treppe legen', 'stufen', ['b59'], 'pictures', () => (!isStaircaseWall() ? null : handy() ? tiles(some(2), 'Treppe') : tiles(some(2), 'Treppe', 'ausrichten')), { when: () => two() && isStaircaseWall() });
 row('mehrere/abstand', 'Abstand halten', 'fixieren fest zwei', ['b56'], 'pictures', () => {
 const ids = fixable(), g = ids && gapOf(ids);
-return handy() ? tiles(ids, null, 'abstand', '#blatt [data-bi-rule="gap"]') : g ? tie(ids[0], `[data-tie-id="${CSS.escape(g.id)}"]`) : tiles(ids, 'Fest', 'abstand');      // fixed already: where it is loosened
+return handy() || !g ? tiles(ids, null, 'abstand', '#blatt [data-bi-rule="gap"]') : tie(ids[0], `[data-tie-id="${CSS.escape(g.id)}"]`);      // fixed already: where it is loosened
 }, { when: two, value: () => { const p = pair(), g = p && gapOf(p); return !p ? null : g ? len(g.value) : 'Aus'; } });
-row('mehrere/abstand', 'Gleiche Abstände', 'regel', ['b57'], 'pictures', () => (handy() ? tiles(some(3), null, 'abstand', '#blatt [data-bi-rule="h"]') : tiles(some(3), 'Quer', 'abstand')), { when: three, value: () => {
+row('mehrere/abstand', 'Gleiche Abstände', 'regel', ['b57'], 'pictures', () => tiles(some(3), null, 'abstand', '#blatt [data-bi-rule="h"]'), { when: three, value: () => {
 const l = chosen().map(f => f.id), r = rules().find(c => /^EQUAL_GAPS_/.test(c.type) && about(c, l));
 return l.length < 3 ? null : !r ? 'Aus' : r.type.endsWith('H') ? 'Quer' : 'Hoch';
 } });
-row('mehrere/abstand', 'Symmetrisch', 'spiegeln mitte regel', ['b57'], 'pictures', () => (handy() ? tiles(some(2, 3), 'Symmetrisch') : tiles(some(2, 3), 'Spiegeln', 'abstand')), { when: two, value: () => {
+row('mehrere/abstand', 'Symmetrisch', 'spiegeln mitte regel', ['b57'], 'pictures', () => (handy() ? tiles(some(2, 3), 'Symmetrisch') : tiles(some(2, 3), null, 'abstand', '#blatt [data-bi-rule="mirror"]')), { when: two, value: () => {
 const l = chosen().map(f => f.id);
 return l.length < 2 || l.length > 3 ? null : rules().some(c => c.type === 'SYMMETRIC_H' && l.includes(c.frameA) && l.includes(c.frameB)) ? 'Ein' : 'Aus';
 } });
@@ -447,7 +441,7 @@ row('einbau/lage', 'Luft bis zum Bild', 'bildabstand', ['r12'], 'opening', () =>
 row('einbau/lage', 'Name', 'fläche beschriften', ['r22', 'r23'], 'opening', () => build(thing(area), 'name', fig('label')), { when: () => built().some(area), value: room(area, z => z.label) });
 row('einbau/form', 'Form', 'flügel füllung glas', ['r12', 'r13'], 'opening', () => build(thing(look), 'form', on('look:design')), { when: () => built().some(look), value: room(look, z => { const l = look(z); return (_RP_FORMS[z.kind][l.design] || [l.design])[0]; }) });
 row('einbau/form', 'Richtung der Treppe', 'handlauf podest stufen', ['r15'], 'opening', () => { if (WandRoomPage.on && inRoom()) WandRoomPage.unpick(); return build(null, '', '', ['way', on('stairs:right')]); }, { when: () => WandStairs.on(), value: () => (WandStairs.on() ? (WandStairs.figures().right ? 'Rechts' : 'Links') : null) });
-row('einbau/form', 'Bilder darin', 'nische', ['r14'], 'opening', () => build(thing(niche), 'mass', `:is(.rp-fig-in, label):has(> ${fig('pictures')})`), { when: () => built().some(niche), value: room(niche, z => (z.niche.pictures ? 'Ja' : 'Nein')) });
+row('einbau/form', 'Bilder darin', 'nische', ['r14'], 'opening', () => build(thing(niche), 'mass', '[data-dg-turn="pictures"]'), { when: () => built().some(niche), value: room(niche, z => (z.niche.pictures ? 'Ja' : 'Nein')) });
 row('einbau/farbe', 'Farbe', 'fensterfarbe türfarbe', ['r24'], 'opening', () => build(thing(toned), 'farbe', '.rp-tones [aria-pressed="true"]'), { when: () => built().some(toned), value: room(toned, z => colourWord('window', zoneColourOf(z))) });
 row('einbau/leitung', 'Leitung', 'strom kabel rohr', ['r16', 'r17', 'r18', 'r19'], 'opening', () => build(thing(lane), 'lane', on('cables')), { when: () => built().some(lane), value: room(lane, z => LANES[z.cables || 'vertical']) });
 row('einbau/leitung', 'Kaminzug', 'cheminée', ['r20'], 'opening', () => build(thing(flue), 'lane', on('cables')), { when: () => built().some(flue), value: room(flue, z => (z.cables === 'none' ? 'Keiner hier' : 'Bis zur Decke')) });
@@ -728,8 +722,8 @@ go: () => wall('Ganz') });
 add('wand', 'Wand leeren', 'alles löschen neu', 'w31', { act: true, when: () => state.frames.length > 0 || state.guides.length > 0, go: () => wall('Leeren') });
 const ofWall = async (name, q) => (design() && WandOrt.page(name) ? show(q) : null);
 add('wand/farbe', 'Wandfarbe', 'streichen anstrich', 'r40 r41', { value: () => _rpToneName(state.wall.color || null), go: () => ofWall('farbe', () => $('#ort-farbe .or-dot[aria-pressed="true"]') || $('#ort-farbe .or-dot')) });
-add('wand/farbe', 'Farbcode', 'hex rgb hsl hlc eigene', 'r41', { value: () => (state.wall.color ? WandColour.code(state.wall.color) : null), go: async () => (window.WandMenue && WandMenue.on() ? (design() && WandOrt.page('farbe') && WandOrt.page('eigen') ? show('#ort-eigen .wc-code input') : null) : ofWall('farbe', '#ort-farbe .wc-code input')) });
-add('wand/farbe', 'Für', 'überall', 'r40', { when: () => _rpRow().length > 1, value: () => (WandOrt.toneAll() ? 'Alle Wände' : 'Diese Wand'), go: () => (_rpRow().length > 1 ? ofWall('farbe', '#ort-farbe [data-ort="tone-all"]') : null) });
+add('wand/farbe', 'Farbcode', 'hex rgb hsl hlc eigene', 'r41', { value: () => (state.wall.color ? WandColour.code(state.wall.color) : null), go: async () => (design() && WandOrt.page('farbe') && WandOrt.page('eigen') ? show('#ort-eigen .wc-code input') : null) });
+add('wand/farbe', 'Für', 'überall', 'r40', { when: () => _rpRow().length > 1, value: () => (WandOrt.toneAll() ? 'Alle Wände' : 'Diese Wand'), go: () => (_rpRow().length > 1 ? ofWall('farbe', '#ort-farbe :is([data-ort="tone-all"], [data-ort="tone-row"])') : null) });
 add('wand/boden', 'Boden', 'holz fussboden parkett dielen fischgrat fliesen platten teppich beton laminat', 'neu', { value: () => WandFloorPage.say(), go: async () => (design() && WandFloorPage.show(true) ? show('#ort-farbe .fb-kind[aria-pressed="true"]') : null) });
 const loose = () => $('#hc-lines [data-line="drop"]') || $('#hc-lines [data-line][aria-pressed="true"]');
 add('wand/linien', 'Augenhöhe', 'bildmitte höhe', 'b50 b53', { value: () => len(WandCentreLine.get(state)), go: () => ofWall('linien', '#or-eye') });
@@ -740,11 +734,9 @@ const handy = () => !!window.WandMenue && WandMenue.on();
 const part = id => async () => {
 if (handy()) return design() && WandBlatt.show('wand') ? show(WandMenue.sel('wand', { '#toggle-images': 'Bilder', '#toggle-drills': 'Bohrpunkte', '#toggle-smart-spacing': 'Hilfen beim Schieben', '#toggle-guides': 'Linien' }[id])) : null;
 if (!WandFull.wide() || !design()) return null;
-if (!WandHome._figures) WandHome.act('figures');
-if (!WandOrt.page('ansicht')) return null;
-return show(() => $(id).closest('label'));
+return WandOrt.page('ansicht') ? show(`#ort-ansicht [data-ort="see-${id.slice(8)}"]`) : null;
 };
-const parts = (name, also, id) => add('wand/ansicht', name, also, 'b81 w28', { value: () => onOff($(id).checked), when: () => WandFull.wide() || handy(), go: part(id) });
+const parts = (name, also, id) => add('wand/ansicht', name, also, 'b81 w28', { value: () => onOff(WandHome.sees(id.slice(8))), when: () => WandFull.wide() || handy(), go: part(id) });
 parts('Bilder', 'ausblenden', '#toggle-images');
 parts('Bohrpunkte', 'löcher', '#toggle-drills');
 parts('Hilfen beim Schieben', 'layout smart abstände magnet', '#toggle-smart-spacing');
@@ -764,13 +756,13 @@ const uneven = () => corners().find(id => { const g = WandRoomUI.cornerGaps(id);
 const ends = () => { const own = corners().find(id => _ruCorner(id).off.includes(state.activeWallId)); return own || corners().find(id => _ruCorner(id).off.length); };
 const corner = async (id, q) => { if (!id || !room('wand') || WandRoomUI.openSheet({ mode: 'corner', wallId: id }) === false) return null; return show(q); };
 const canOpen = () => { const r = WandRoom.row(state, state.activeWallId); return !!r && r.closed && r.wallIds.length < WandRoom.MAX_WALLS && WandRoom.closingGap(state, state.activeWallId) > WandRoom.MEET_CM; };
-const R = () => WandRoomUI.sheet(), plan = () => WandForm.read(), named = (...w) => show(() => WandRoomPage.named(...w));
+const R = () => WandRoomUI.sheet(), plan = () => (R() && R().plan ? R().plan() : WandForm.read()), named = (...w) => show(() => WandRoomPage.named(...w));
 const up = (sel, lines) => {
 if (!room('wand') || R().choose(sel) === false) return false;
 if (lines && handy()) WandRoomPage.lines('zeilen');
 return true;
 };
-const openWall = () => ({ wall: (plan().walls.find(w => w.id === state.activeWallId) || plan().walls[0]).id });
+const openWall = () => ({ wall: (plan().walls.find(w => w.id === state.activeWallId) || plan().walls[0]).id }), rooms = () => WandWalls.rooms(state), here = () => (WandWalls.active(state) || {}).roomId;
 const old = () => !R(), canShape = () => !!R() && plan().walls.length === 1 && WandGeo.onlyA(plan()) === null, assumed = () => plan().walls.filter(w => !w.sure).length, gap = () => WandGeo.gap(plan());
 const shaped = (name, also) => add('messen/waende', name, also, 'neu', { act: true, when: canShape, go: () => (canShape() && up(null) ? named(name) : null) });
 add('messen/waende', 'Von oben', 'plan grundriss zeichnen ganzer raum zimmer', 'r29', { value: () => { const n = Math.max(1, WandWalls.list(state).length); return n === 1 ? '1 Wand' : `${n} Wände`; }, go: () => (!old() ? (up(null) ? show(() => $('#room-pane-wand .rp-scroll button')) : null) : room('wand') ? show('#room-pane-wand .rp-walls .rp-wall[aria-pressed="true"]') : null) });
@@ -793,14 +785,27 @@ if ((!open && !WandRoomUI.canClose()) || !room('wand')) return null;
 if (open) return show('#btn-room-open');
 return WandRoomUI.openSheet({ mode: 'add', side: 'right' }) === false ? null : show('#room-pane-wand [data-room-take="close"]');
 } });
-add('messen/waende', 'Wand abtrennen', 'einzeln lösen', 'r33', { act: true, when: ends, go: () => !old() ? (ends() && up({ wall: state.activeWallId }, true) ? named('Wand abtrennen', /abtrennen$/) : null) : corner(ends(), () => $(`#room-pane-wand [data-room-separate="${CSS.escape(state.activeWallId)}"]`) || $('#room-pane-wand [data-room-separate]')) });
+const tied = () => { const id = state.activeWallId, k = id && R().how(id); return k === 'part' || (k === 'row' && plan().walls.length > 1) ? id : plan().walls.length > 1 ? plan().walls[0].id : null; };
+const lying = (...how) => { if (old() || rooms().length < 2) return null; const l = rooms().map(r => r.id).filter(id => how.includes(R().lies(id))); return l.includes(here()) ? here() : l[0] || null; };
+const flat = (id, q) => (room('wand') && R().flat(id) !== false ? (typeof q === 'string' ? named(q) : show(q)) : null), strayed = () => (old() ? null : R().stray());
+const more = () => (!room('wand') ? null : !WandPlan.isFree() && R().canBehind() ? (R().behind() === false ? null : show(() => $('#room-pane-wand .rp-scroll button'))) : up(null) && WandRoomPage.named('Raum dazu') ? named('Raum dazu') : up(null, true) ? named('Raum dazu') : null);
+const moreRooms = () => !old() && rooms().length < WandWalls.MAX_ROOMS;
+add('messen/waende', 'Wand verbinden', 'lose ecke zusammen', 'neu', { act: true, when: () => !!strayed(), go: () => (strayed() && up({ wall: strayed() }) ? named('Verbinden') : null) });
+add('messen/waende', 'Wand drehen', 'lose schräg', 'neu', { act: true, when: () => !!strayed(), go: () => (strayed() && up({ wall: strayed() }, true) ? named(/^15° rechts/) : null) });
+add('messen/waende', 'Wohnung', 'alle räume grundriss übersicht', 'neu', { when: () => !old() && rooms().length > 1, value: () => `${rooms().length} Räume`, go: () => (rooms().length > 1 ? flat(undefined, () => $('#room-pane-wand .rp-scroll button')) : null) });
+add('messen/waende', 'Raum dazu', 'neuer raum anbauen zimmer dahinter', 'neu', { act: true, when: moreRooms, go: more });
+add('messen/waende', 'Dicke der Wand', 'wandstärke zwischen räumen', 'neu', { when: () => !!here() && ['at', 'off'].includes(!old() && rooms().length > 1 && R().lies(here())), value: () => { const p = rooms().find(r => r.id === here()).place; return p ? len(p.thick) : null; }, go: () => (room('wand') && up(null) && R().thick(here()) ? show('#rs-thick') : null) });
+add('messen/waende', 'Räume trennen', 'lösen abstand', 'neu', { act: true, when: () => !!lying('at', 'off'), go: () => { const id = lying('at', 'off'); if (!id) return null; if (!room('wand') || R().flat(id) === false) return null; if (!WandRoomPage.named('Trennen') && handy()) WandRoomPage.lines('zeilen'); return named('Trennen'); } });
+add('messen/waende', 'Raum drehen', '90 grad quer', 'neu', { act: true, when: () => !!lying('free'), go: () => (lying('free') ? flat(lying('free'), 'Drehen') : null) });
+add('messen/waende', 'Türen ausrichten', 'passen nicht zusammen', 'neu', { act: true, when: () => !!lying('off'), go: () => (lying('off') ? flat(lying('off'), 'Ausrichten') : null) });
+add('messen/waende', 'Wand abtrennen', 'einzeln lösen', 'r33', { act: true, when: () => (old() ? ends() : !!tied()), go: () => !old() ? (tied() && up({ wall: tied() }) ? named('Abtrennen') : null) : corner(ends(), () => $(`#room-pane-wand [data-room-separate="${CSS.escape(state.activeWallId)}"]`) || $('#room-pane-wand [data-room-separate]')) });
 add('messen/waende', 'Abstand zur Ecke', 'angleichen beide seiten', 'r35', { act: true, when: uneven, value: () => { const id = uneven(), g = id && WandRoomUI.cornerGaps(id); return g ? `${len(g.left.gap)} und ${len(g.right.gap)}` : null; }, go: () => (old() ? corner(uneven(), '#room-pane-wand [data-room-equal]') : uneven() && up({ corner: uneven() }, true) ? named('Abstand zur Ecke') : null) });
 add('messen/waende', 'Fläche', 'quadratmeter m2 grösse', 'neu', { when: () => !old() && plan().closed && WandGeo.area(plan()) > 0, value: () => { const m2 = WandGeo.area(plan()); return assumed() ? `etwa ${Math.round(m2)} m²` : `${m2.toFixed(1)} m²`; }, go: () => (up(null, true) ? named('Fläche', /^Fläche/) : null) });
 add('messen/boden', 'Boden', 'parkett dielen fischgrat fliesen teppich beton', 'neu', { when: () => !old() && plan().closed, value: () => WandFloor.name(WandFloor.of(state)) || null, go: () => (up(null) && WandRoomPage.show('boden') !== false ? show(() => $('#room-pane-boden .rp-scroll [aria-pressed="true"]') || $('#room-pane-boden .rp-scroll button')) : null) });
 const made = () => WandStuds.of() || WandStuds.blank(), board = () => made().material === 'drywall';
 const answer = () => $('#room-pane-masse [data-studs="material:drywall"]');
-const material = key => (handy() ? $(`.rp-face[data-of="material"] [data-studs^="${key}"][aria-pressed="true"]`) || $(`.rp-face[data-of="material"] [data-studs^="${key}"]`) : null);
-const made_ = () => { if (!room('masse')) return false; if (handy()) WandBlatt.PAGES['messen/material'](); return true; };
+const material = key => ($(`.rp-face[data-of="material"] [data-studs^="${key}"][aria-pressed="true"]`) || $(`.rp-face[data-of="material"] [data-studs^="${key}"]`));
+const made_ = () => { if (!room('masse')) return false; WandBlatt.PAGES['messen/material'](); return true; };
 const studs = async (page, q) => { if (made().material === 'solid' || !made_()) return null; if (!board()) return show(answer); WandRoomPage.showPage(page); return show(q); };
 const word = m => (m ? WandStuds.MATERIALS.find(q => q[0] === m)[1] : null), soft = () => made().material !== 'solid';
 add('messen/material', 'Woraus ist die Wand', 'beton ziegel klopfprobe trockenbau', 'r6 r4 w5', { value: () => { const m = word(made().material); return m && made().guess ? `${m}, wahrscheinlich` : m; }, go: () => (made_() ? show(() => $('#room-pane-masse [data-studs^="material:"][aria-pressed="true"]') || $('#room-pane-masse [data-studs^="material:"]')) : null) });
@@ -808,7 +813,7 @@ add('messen/material', 'Ständer suchen', 'dübel hohl', 'r7 r8', { when: soft, 
 add('messen/material', 'Abstand der Ständer', 'raster', 'r9', { when: soft, value: () => { const v = board() && WandStuds.spacing(made()); return v ? WandStuds.short(v) : made().spacing === 0 ? 'Unklar' : null; }, go: () => studs('abstand', () => material('spacing:') || material('snap:') || $('#room-stud-abstand-box [data-studs][aria-pressed="true"]') || $('#room-stud-abstand-box [data-studs]') || $(':is(#room-stud-abstand-box, .rp-face[data-of="material"]) .rp-fixed')) });
 add('messen/material', 'Art der Ständer', 'profil', 'r10', { when: soft, value: () => (board() ? { wood: 'Holz', metal: 'Metall', unknown: 'Unklar' }[made().kind] : null), go: () => studs('wand', () => material('kind:') || $('#room-stud-wand-box [data-studs^="kind:"][aria-pressed="true"]') || $('#room-stud-wand-box [data-studs^="kind:"]')) });
 add('messen/material', 'Bilder auf Ständer rücken', 'halt tragfähig', 'r11', { act: true, when: board, go: () => (board() && WandStuds.suggest() ? page('staender', '#ort-staender [data-studs^="shift:"]') : null) });
-add('messen/einheit', 'Einheit', 'inch fuss', 'r5 w6', { value: () => (WandUnits.isImperial() ? 'Zoll' : 'cm'), go: () => (room(handy() ? 'einheit' : 'masse') ? show(`#room-pane-${handy() ? 'einheit' : 'masse'} .room-unit[aria-pressed="true"]`) : null) });
+add('messen/einheit', 'Einheit', 'inch fuss', 'r5 w6', { value: () => (WandUnits.isImperial() ? 'Zoll' : 'cm'), go: () => (room('einheit') ? show('#room-pane-einheit .room-unit[aria-pressed="true"]') : null) });
 const space = async () => {
 closeOver();
 if (WandHangMode.on()) WandHangMode.close();
@@ -902,7 +907,7 @@ row('ort/waende', 'Neuer Raum', 'zimmer', 'r37', {
 act: true,
 value: safe(() => { const w = WandWalls.active(state), r = w && WandWalls.rooms(state).find(q => q.id === w.roomId); return r ? r.name : null; }),
 when: () => WandWalls.rooms(state).length < WandWalls.MAX_ROOMS && wallList().length < WandWalls.MAX_WALLS,
-go: () => page('waende', '#ort-waende [data-ort="room-new"]'),
+go: () => { const q = WandFindRows.find(r => r.key === 'messen/waende:Raum dazu'); return WandRoomUI.sheet() && q ? q.go() : page('waende', '#ort-waende [data-ort="room-new"]'); },
 });
 row('ort/waende', 'Raum umbenennen', 'zimmer name', 'neu', { when: () => !!roomNow(), value: safe(() => (roomNow() ? roomNow().name : null)), go: () => (roomNow() ? page('waende', '#ort-waende [data-ort="room-rename"]') : null) });
 row('ort/waende', 'Raum löschen', 'zimmer entfernen', 'neu', { act: true, when: () => WandWalls.rooms(state).length > 1, go: () => (WandWalls.rooms(state).length > 1 ? page('waende', '#ort-waende [data-ort="room-delete"]') : null) });
@@ -957,7 +962,7 @@ row('ort/sichern', 'Datei öffnen', 'importieren zurückholen wiederherstellen',
 row('ort/sichern', 'Platz für Bilder', 'speicher voll bereinigen', 'w22', {
 act: true,
 value: safe(() => $('#pm-storage-text').textContent.trim() || null),      // the browser tells the space only later: null until "Sichern" or "Alle Projekte" was open once
-go: () => page('sichern', '#ort-sichern [data-ort="save-tidy"]'),
+go: async () => { await WandProjects.updateStorageInfo(); return page('sichern', '#ort-sichern [data-ort="save-tidy"]'); },      // told first, else the page is drawn anew under the row
 });
 row('ort/einstellungen', 'Aussehen', 'dunkel nacht', 'w32', {
 value: safe(() => ({ light: 'Hell', dark: 'Dunkel' }[WandTone.get()] || 'Wie das Gerät')),
@@ -1086,8 +1091,8 @@ WandExport.openExportModal();
 if (view === 'more') WandWays.show('more', 'printshop');
 return true;
 }
-const inPlan = (view, may, find) => async () => (WandPlan.isFree() ? refused('export') : may() && await plan(view) ? still(find) : null);
-const way = id => inPlan('ways', ['rail', 'railcsv'].includes(id) ? cords : holes, () => first(`#export-ways [data-way="${id}"]:enabled`, '#export-ways .ways-state'));      // locked: what locks it, with the way there
+const inPlan = (view, may, find) => async () => (WandPlan.isFree() ? refused('export') : (!may || may()) && await plan(view) ? still(find) : null);
+const way = id => inPlan('ways', id === 'plan' ? null : ['rail', 'railcsv'].includes(id) ? cords : holes, () => first(`#export-ways [data-way="${id}"]:enabled`, '#export-ways .ways-state'));      // locked: what locks it, with the way there
 const format = may => inPlan('more', may, () => first('#btn-export-go:enabled', '#export-warning', '#btn-export-go'));
 const warnOpen = () => WandWarn.open_().length, len = cm => WandUnits.formatLength(cm);
 async function points(any, ...find) {
@@ -1103,7 +1108,7 @@ value: () => { const n = count('hung'); return n ? `${n} von ${state.frames.leng
 row('haengen:Gerade?', 'wasserwaage', ['h24'], { locked: free('hang'), when: () => WandLevel.available() && can(),
 go: () => (WandPlan.isFree() ? refused('hang') : !WandLevel.available() ? null
 : hang(() => { if (!first(`${root} [data-hang="level"]`)) WandLevel.open(); }, () => first('#home-level .level-done', `${root} [data-hang="level"]`))) });      // no wait before it: an iPhone gives the sensor only right after a tap
-row('haengen/drucken:Plan mit allen Massen', 'pdf laden exportieren drucker', ['h36', 'h38', 'w23'], { locked: free('export'), act: true, when: holes, go: way('plan') });
+row('haengen/drucken:Plan mit allen Massen', 'pdf laden exportieren drucker', ['h36', 'h38', 'w23'], { locked: free('export'), act: true, go: way('plan') });      // always: without a picture the page says what is missing, as the button in the header did before job 112
 row('haengen/drucken:Bohrkarten', 'schablone', ['h41', 'w24'], { locked: free('export'), act: true, when: holes, go: way('cards') });
 row('haengen/drucken:Schablone 1:1', 'druckerei plot gross', ['h42', 'w24'], { locked: free('export'), act: true, when: holes, go: format(holes) });
 row('haengen/drucken:Messanleitung', 'pdf', ['h43', 'w24'], { locked: free('export'), act: true, when: holes, go: way('noprintpdf') });
@@ -1117,14 +1122,13 @@ go: () => {
 if (!WandPlan.isFree() && state.frames.length && !state.selectedFrameIds.size) { if (!toWall()) return null; selectFrame(state.frames[0].id); }
 return inPlan('ways', () => state.frames.length > 0, () => { const c = $('#export-sel-only').closest('label'); return seen(c) ? c : null; })();
 } });
-row('haengen/drucken:Land', 'sicherheit regeln', ['h46'], { locked: free('export'), when: holes,
-value: () => WandSafety.COUNTRIES[WandSafety.country(state)].label, go: inPlan('ways', holes, () => first('#export-safety .safety-picks [aria-pressed="true"]', '#safety-country')) });
+row('haengen/drucken:Land', 'sicherheit regeln', ['h46'], { locked: free('export'),
+value: () => WandSafety.COUNTRIES[WandSafety.country(state)].label, go: inPlan('ways', null, () => first('#export-safety .safety-picks [aria-pressed="true"]', '#safety-country')) });
 row('haengen/masse:Alle Masse', 'ohne drucker bildschirm liste', ['h39', 'h40'], { when: () => state.frames.length > 0,
 go: () => {
 if (!state.frames.length || !toWall()) return null;
 if (window.WandMenue && WandMenue.on()) return WandBlatt.show('haengen') && WandMenue.more('haengen', 'Tabelle') ? still(() => first('#mn-box .list-item')) : null;      // phone and tablet: a tab of "Mehr"
-if (!WandHome._figures) WandHome.act('figures');
-return still(() => first('#home-list .list-item') || $('#wall-svg'));      // on a wide screen the figures stand on the wall itself
+return WandBlatt.show('haengen') && WandBlatt.page('haengen', 'Masse', WandList.lend()) ? still(() => first('#blatt .list-item')) : null;      // on a wide screen the figures on the wall itself are "Masse" of the wall
 } });
 const pictures = () => can() && WandGuide.wall().frames.length > 0, fastener = () => WandMounting.get(state).fastener;
 function tool(page, may, act) {

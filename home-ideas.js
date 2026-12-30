@@ -137,7 +137,7 @@ function _wiArranged() {
 const last = WandArrange.fresh() && WandArrange._last.id;
 return WandArrange.cards().map((c, i) => {
 const at = c.boxes && new Map(c.boxes.map(b => [b.id, b])), layout = at && { frames: state.frames.map(f => (at.has(f.id) ? { ...f, x: at.get(f.id).x, y: at.get(f.id).y } : f)) };
-return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? variantLookSvg(layout, `hs-own-${i}`, 124) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
+return _wiCard({ key: `own-${c.id}`, name: c.name, now: last === c.id, cls: at ? '' : ' is-off', look: at ? WandTemplates.form(layout.frames.filter(f => at.has(f.id))) : WandIcons.svg('template', 24), more: at ? '' : '<small>Zu wenig Platz</small>',
 attrs: `data-arrange="${c.id}" data-insight="arrange-card" aria-label="${escHtml(`${c.name}${at ? '' : ', zu wenig Platz'}`)}"${at ? '' : ' aria-disabled="true"'}` });
 });
 }

@@ -12,6 +12,8 @@ if (!model) skipped.push({ wallId: id, letter, why: 'ohne Bilder' });
 else if (WandRail.isRail(src) !== rail) skipped.push({ wallId: id, letter, why: rail ? 'wird gebohrt' : 'hängt an der Schiene' });
 else walls.push({ wallId: id, letter, name, src, model });
 }
+const at = WandWalls.list(s).find(w => w.id === row.wallIds[0]);
+for (const w of WandWalls.wallsOf(s, at.roomId)) if (WandRoom.lies(s, w.id) && WandRoom.stateOf(s, w.id).frames.length) skipped.push({ wallId: w.id, letter: WandRoom.letter(s, w.id), why: 'steht lose' });      // it has sheets of its own, from its own page: said, so that nobody takes the file for all of the room
 return { walls, skipped };
 };
 WandExport.holeWalls = s => WandExport.roomWalls(s, WandExport.screwWall(s || window.state) ? 'plan' : undefined);

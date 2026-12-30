@@ -1779,6 +1779,9 @@ if (window.WandImagePool) WandImagePool.renderStrip();
 const zone = state.ui && state.ui.selectedZoneId;
 if (window.letGoOfZone && (state.activeWallId !== wall || (zone && !state.wall.zones.some(z => z.id === zone)))) letGoOfZone();      // of another wall, or gone with the step
 }
+function _tellRoom(n) {
+if (window.WandRoomSheet && WandRoomSheet.undone && window.WandUndo) WandRoomSheet.undone(WandUndo.changed(state.history[state.historyIndex + n], state.history[state.historyIndex]));
+}
 function undo() {
 if (window.WandImagePool && WandImagePool.readStep) WandImagePool.readStep();
 if (state.historyIndex <= 0) return;
@@ -1787,6 +1790,7 @@ if (window.WandInsight) WandInsight.note('undo');
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
 state.historyIndex--;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex + 1]);
+_tellRoom(1);
 if (window.WandProjects) WandProjects.markProjectDirty();      // what is stored is the state before this step
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();        // the figures of the chosen piece of furniture: refreshUI leaves them, somebody may be typing there
@@ -1800,6 +1804,7 @@ if (_nextStep) _nextStep();
 const was = _framePlaces(), wall = state.activeWallId, hung = _hungWhere();
 state.historyIndex++;
 restoreSnapshot(state.history[state.historyIndex], state.history[state.historyIndex - 1]);
+_tellRoom(-1);
 if (window.WandProjects) WandProjects.markProjectDirty();
 refreshUI();
 if (window.renderZoneInspector) renderZoneInspector();
@@ -1869,7 +1874,7 @@ if (_air.size) _airEnd = setTimeout(_glideEnd, Math.max(...[..._air.values()].ma
 }
 function _glideEnd() {
 _air.clear(); svg.removeAttribute('data-moves');
-for (const e of svg.querySelectorAll('.focus-figures, .wall-glow, .warn-sign, .size-corner')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WandFeel.ms('fast'), easing: 'ease-out' });
+for (const e of svg.querySelectorAll('.focus-figures, .wall-glow, .warn-sign')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: WandFeel.ms('fast'), easing: 'ease-out' });
 }
 function refreshAll() {
 applyAndCommit();
@@ -1957,10 +1962,10 @@ for (const g of gapEls) {
 let r = box(g);
 if (frames.some(f => hits(r, f.r))) {
 const pair = [g.dataset.gapA, g.dataset.gapB].map(id => svg.querySelector(`[data-frame-id="${CSS.escape(id)}"]`)).filter(Boolean).map(box);      // with the selection ring
-const dx = g.dataset.gapDir === 'v' ? Math.max(...pair.map(q => q.right)) + 6 - r.left : 0, dy = g.dataset.gapDir === 'v' ? 0 : Math.max(...pair.map(q => q.bottom)) + 6 - r.top;
-g.setAttribute('transform', `translate(${dx / k} ${dy / k})`);
+const v = g.dataset.gapDir === 'v', from = r, to = (dx, dy) => { g.setAttribute('transform', `translate(${dx / k} ${dy / k})`); r = box(g); return !frames.some(f => hits(r, f.r)) && !placed.some(q => hits(r, q)); };
+const free = to(v ? Math.max(...pair.map(q => q.right)) + 6 - from.left : 0, v ? 0 : Math.max(...pair.map(q => q.bottom)) + 6 - from.top);
+if (!free && window.WandHome && WandHome.on()) to(v ? Math.min(...pair.map(q => q.left)) - 6 - from.right : 0, v ? 0 : Math.min(...pair.map(q => q.top)) - 6 - from.bottom);      // the plate of Zuhause is larger: the other side, too
 g.classList.add('gap-label-moved');
-r = box(g);
 }
 if (frames.some(f => hits(r, f.r)) || placed.some(q => hits(r, q))) { g.setAttribute('visibility', 'hidden'); continue; }
 placed.push(r);
@@ -2047,6 +2052,8 @@ return `<marker id="arr-${p}" markerWidth="6" markerHeight="6" refX="3" refY="3"
 if (window.WandRoomUI) html += WandRoomUI.behind();
 html += `<rect x="${origin.x+4}" y="${origin.y+4}" width="${wPx}" height="${hPx}" fill="rgba(0,0,0,0.12)" rx="2" class="wall-shade"/>`;
 html += `<rect x="${origin.x}" y="${origin.y}" width="${wPx}" height="${hPx}" fill="${window.WandHome ? WandHome.wallFill() : '#fdfbf5'}" stroke="#444" stroke-width="2" rx="2" class="wall-board"/>`;
+const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum": squares on the wall, what hangs and stands there faint
+if (blue) html += WandRoomPage.squares();
 html += renderCanvasGrid();
 if (window.WandShape) html += WandShape.svg();
 html += renderStaircaseLine();
@@ -2061,18 +2068,15 @@ if (state.showConstraintLines && !calm) html += renderConstraintLines();
 const dragIds = (state.drag && state.drag.active)
 ? new Set([state.drag.frameId, ...state.drag.others.map(o => o.id)]) : null;
 const order = drawOrder(), drawn = dragIds ? [...order.filter(f => !dragIds.has(f.id)), ...order.filter(f => dragIds.has(f.id))] : order;
-if (window.WandWarn) html += WandWarn.glow();            // Zuhause: what something speaks against, softly in orange (home-warn.js)
 if (window.WandGlow) html += WandGlow.chosen();          // Zuhause: the soft glow around what is chosen, on the wall and under every picture
-const blue = !!window.WandRoomPage && WandRoomPage.plan();         // "Dein Raum": pictures are pale outlines
-for (const f of drawn) html += blue ? WandRoomPage.frameSvg(f, toSvg(f.x, f.y).x, toSvg(f.x, f.y).y, scale(f.width), scale(f.height)) : renderFrame(f);
-if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: no picture is there to be drilled for
-if (window.WandWarn && !blue) html += WandWarn.signs(drawn);
+for (const f of drawn) html += renderFrame(f, blue);
+if (!blue) html += noDrillFramesSvg(_drawnHoles());                // not on the blueprint: nothing is drilled there
+if (window.WandWarn && !blue) html += WandWarn.signs(drawn);        // Zuhause: what is open at a picture, that it is locked, and in "Hängen" its number (home-warn.js)
 if (window.WandCorners && !blue) html += WandCorners.svg();        // the chosen picture's four corners, to pull (home-corners.js)
-if (window.WandSelect) html += WandSelect.ticks(drawn);  // several chosen: a tick on each, over all pictures (home-select.js)
 if (window.WandStuds) html += WandStuds.nailSvg();       // what each nail goes into
 html += renderDragGhost();
 const focus = calm && window.WandFocus ? WandFocus.svg() : '';              // home-focus.js: the figures of the one chosen thing
-if (!focus) html += renderGaps(calm ? state.selectedFrameIds : null);
+if (!focus && (!calm || WandHome.shows('gaps'))) html += renderGaps(calm ? state.selectedFrameIds : null);      // Zuhause: between several chosen ones with "Abstand"
 html += renderSnapGuides();
 if (window.renderSmartSpacingSuggestions) html += renderSmartSpacingSuggestions();
 html += renderMarquee();
@@ -2081,12 +2085,14 @@ if (window.renderDistanceClusterOverlay) html += renderDistanceClusterOverlay();
 if (window.renderZoneDimsSvg) html += renderZoneDimsSvg();
 const wallTypeLabel = isStaircaseWall() ? ` · Treppe ${w.staircase?.risePercent?.toFixed(0) || w.staircase?.slopePercent || 30}%` : '';
 if (document.documentElement.dataset.app !== 'home') html += `<text x="${origin.x + wPx/2}" y="${origin.y + hPx + 20}" text-anchor="middle" font-size="12" fill="#666">${WandUnits.formatLength(w.width)} × ${WandUnits.formatLength(w.height)}${wallTypeLabel}</text>`;
+if (blue) html += WandRoomPage.sizes();
 if (window.WandRoomPage) html += WandRoomPage.tint();            // "Dein Raum": the wall's own colour, over all of it
 if (window.WandRoomPage) html += WandRoomPage.seekSvg();         // "Dein Raum": the line that looks for a stud
 if (window.WandRoomUI) html += WandRoomUI.front();
 if (window.WandList && WandList.on()) html += WandList.marks();
 html += focus;
 _redraw(html);
+if (window.WandHome && WandHome.on()) svg.style.setProperty('--dm', `${(10 * s).toFixed(2)}px`);      // 10 cm: the shadow of a picture grows with it
 svg.toggleAttribute('data-hand', !!(state.drag && state.drag.active));      // while a picture is pulled only that one keeps its shadow (theme-home.css)
 svg.onmousedown = onSvgMouseDown;
 for (const g of svg.querySelectorAll('[data-frame-id]')) g.onmousedown = _frameAnswers;
@@ -2105,7 +2111,8 @@ const _noHoles = q => (WandHardware.above(q) && WandHardware.frameStatus(q) !== 
 function _drawnHoles() {
 if (!state.showDrillPoints || (window.WandList && WandList.on())) return [];      // the list draws its own (WandList.marks)
 const arm = Math.max(3, scale(0.8)) * 1.5, at = (x, y) => { const p = toSvg(x, y); return [p.x, p.y]; };
-return [...state.frames.filter(f => !(window.WandHome && WandHome.calm(f))).map(f => ({ off: WandExport.noDrill(f, state), holes: _noHoles(f) ? [] : getFrameHoles(f).map(m => at(f.x + m.x, f.y + m.y)), half: arm + 3, arm })),
+const home = !!window.WandHome && WandHome.on() && !WandHome._figures && !WandHome.shows('back');
+return [...state.frames.filter(f => !home && !(window.WandHome && WandHome.calm(f))).map(f => ({ off: WandExport.noDrill(f, state), holes: _noHoles(f) ? [] : getFrameHoles(f).map(m => at(f.x + m.x, f.y + m.y)), half: arm + 3, arm })),
 ...(window.WandLedge && window.screwsShown ? WandLedge.list(state).filter(screwsShown) : []).map(z => ({ off: WandExport.noDrill(z, state), holes: _noHoles(z) ? [] : WandLedge.screws(z).map(q => at(q.x, q.y)), half: 7, arm: 4 }))];
 }
 var _holeSeen = new Map(), _holeAt = new Map(), _holeCtx = null, _HOLE_POP_MS = 320, _HOLE_MANY = 8;      // var: render() may run before this line
@@ -2134,7 +2141,7 @@ const t0 = performance.now(), out = {};
 getFrameDrillMounts(f).forEach((m, i) => { const t = _holeAt.get(`${f.id}:${i}`); if (t !== undefined && t0 - t < _HOLE_POP_MS) out[i] = t0 - t; });
 return out;
 }
-function renderFrame(f) {
+function renderFrame(f, faint) {
 const { x, y } = toSvg(f.x, f.y);
 const w = scale(f.width), h = scale(f.height);
 const isSel = state.selectedFrameIds.has(f.id);
@@ -2142,7 +2149,8 @@ const marked = isSel && !(window.WandGlow && WandGlow.on());
 const asSeen = !!window.WandHome && WandHome.calm() && frameHasImage(f);
 const bare = WandKind.bare(f);                              // a poster, a canvas: it ends where the picture ends
 const stroke = bare && !marked ? (asSeen ? '#b9b4aa' : '#8d887e') : asSeen ? ((window.WandCard && WandCard.moulding(f)) || '#26262a') : marked ? '#4361ee' : escHtml(f.color);
-const sw = !asSeen && marked ? 2.5 : bare ? (WandKind.of(f) === 'canvas' ? 1.5 : 1) : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
+const inside = asSeen && !marked && !bare;                  // Zuhause: the moulding lies inside the outer size, as wide as it is
+const sw = inside ? Math.min(w / 2, h / 2, Math.max(1.5, scale(f.look && window.WandCard ? WandCard.look(f).bar : 1.4))) : !asSeen && marked ? 2.5 : bare ? (WandKind.of(f) === 'canvas' ? 1.5 : 1) : asSeen ? Math.max(1.5, scale(1.4)) : 1.5;
 const fontSize = Math.min(14, Math.max(8, scale(3)));
 const lifted = !!(window.WandHome && WandHome.on() && state.drag && state.drag.active && (state.drag.frameId === f.id || state.drag.others.some(o => o.id === f.id)));
 const over = lifted && state.drag._over && state.drag.frameId === f.id ? state.drag._over : null;      // H9: the give at the edge
@@ -2160,6 +2168,11 @@ if (bar) html = html.replace('style="', `style="--moulding:${bar};--moulding-w:$
 else if (bare) html = html.replace('style="', `style="--moulding:#8d887e;--moulding-w:${sw};`);      // an empty poster or canvas: its thin edge
 const outlineSvg = (fillAttr, opts = {}) => {
 const filter = opts.filter || '';
+if (inside) {
+const e = sw / 2, at = `${fillAttr} stroke="${stroke}" stroke-width="${sw}"`;
+return isCirc ? `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, rx - e)}" ry="${Math.max(0, ry - e)}" ${at}/>`
+: `<rect x="${x + e}" y="${y + e}" width="${Math.max(0, w - sw)}" height="${Math.max(0, h - sw)}"${corner ? ` rx="${Math.max(0, corner - e)}"` : ''} ${at}/>`;
+}
 if (isCirc) {
 return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${fillAttr} stroke="${stroke}" stroke-width="${sw}" ${filter}/>`;
 }
@@ -2196,10 +2209,10 @@ html += `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y+h}" stroke="${stroke}" st
 html += `<line x1="${x+w}" y1="${y}" x2="${x}" y2="${y+h}" stroke="${stroke}" stroke-width="0.5" opacity="0.35"/>`;
 }
 }
-const calm = !!window.WandHome && WandHome.calm(f);
+const calm = !!faint || (!!window.WandHome && WandHome.calm(f));
 if (w > 25 && !(asSeen && imageUrl)) {
 const hasVisibleImage = imageUrl && state.showImages;
-const labelBg = hasVisibleImage ? 'rgba(0,0,0,0.45)' : 'none';
+const labelBg = hasVisibleImage ? `rgba(0,0,0,${window.WandHome && WandHome.on() ? 0.62 : 0.45})` : 'none';
 const labelFg = hasVisibleImage ? 'white' : '#212529';
 const subFg = hasVisibleImage ? 'white' : '#495057';
 if (hasVisibleImage) {
@@ -2215,7 +2228,8 @@ html += `<text class="frame-size" x="${x+w/2}" y="${y+h/2 + (name ? fontSize + 1
 }
 }
 const pops = _holePops(f);
-if (state.showDrillPoints && !calm) {
+const holes = !window.WandHome || !WandHome.on() || WandHome._figures || WandHome.shows('back');      // Zuhause: a chosen picture shows its hole with "Rückseite"
+if (state.showDrillPoints && !calm && holes) {
 const mounts = _noHoles(f) ? [] : getFrameHoles(f);
 const st = window.WandHardware ? WandHardware.frameStatus(f) : 'measured';
 const col = st === 'measured' ? '#e63946' : '#d97706';
@@ -2231,7 +2245,7 @@ if (age !== undefined) html += `<circle class="hole-pop" cx="${drill.x}" cy="${d
 }
 }
 const own = !!(window.WandFocus && WandHome.calm() && WandFocus.thing());      // Zuhause: the card says its size, the wall says where it is
-if (state.showDimensions && !calm && !own && w > 40) {
+if (state.showDimensions && !calm && !own && !(window.WandHome && WandHome.calm()) && w > 40) {
 const ls = Math.max(7, scale(2.2)), gap = 8;                        // clear of the border and of the selection ring (4 px)
 html += `<text class="dim-label" x="${x+w/2}" y="${y-gap}" data-alt-y="${y+h+gap+ls}" text-anchor="middle" font-size="${ls}" fill="#555" pointer-events="none">${WandUnits.screenLength(f.width)}</text>`;
 if (h > 25) {
@@ -2240,7 +2254,7 @@ html += `<text class="dim-label" x="${hx}" y="${y+h/2}" data-alt-x="${ax}" data-
         font-size="${ls}" fill="#555" pointer-events="none" transform="rotate(90,${hx},${y+h/2})">${WandUnits.screenLength(f.height)}</text>`;
 }
 }
-if (f.locked) html += WandIcons.at('lock', x + w - 15, y + 3, 12, '#5d606b');
+if (f.locked && !(window.WandHome && WandHome.on())) html += WandIcons.at('lock', x + w - 15, y + 3, 12, '#5d606b');
 if (f.staircaseLineLocked && isStaircaseWall()) {
 const lockIconX = f.locked ? x + w - 18 : x + w - 4;
 html += WandIcons.at('fixed', lockIconX - 11, y + 3, 12, '#b45f06');
@@ -2411,6 +2425,7 @@ for (const [k, g] of bestV) if (!only.has(g.topId) && !only.has(g.botId)) bestV.
 let lines = '';
 let labels = '';
 const fs = Math.max(8, scale(2.0));
+const plate = window.WandHome && WandHome.on() ? (x, y, dir, a, b, gap, label) => WandFocus.tag(x, y, [label], `class="gap-label-click" data-gap-dir="${dir}" data-gap-a="${escHtml(a)}" data-gap-b="${escHtml(b)}" data-gap-val="${gap.toFixed(1)}"`) : null;
 for (const g of bestH.values()) {
 const p1 = toSvg(g.left.right, g.midY), p2 = toSvg(g.right.left, g.midY);
 const my = (p1.y + p2.y) / 2;
@@ -2418,6 +2433,7 @@ const label = g.gap < 0.05 ? '0' : WandUnits.screen(g.gap);
 lines += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="1" stroke-dasharray="3,2"/>`;
 lines += `<line x1="${p1.x}" y1="${p1.y - tickLen}" x2="${p1.x}" y2="${p1.y + tickLen}" stroke="${color}" stroke-width="1"/>`;
 lines += `<line x1="${p2.x}" y1="${p2.y - tickLen}" x2="${p2.x}" y2="${p2.y + tickLen}" stroke="${color}" stroke-width="1"/>`;
+if (plate) { labels += plate((p1.x + p2.x) / 2, my, 'h', g.leftId, g.rightId, g.gap, label); continue; }
 const mx = (p1.x + p2.x) / 2;
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
 labels += `<g class="gap-label-click" data-gap-dir="h" data-gap-a="${escHtml(g.leftId)}" data-gap-b="${escHtml(g.rightId)}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
@@ -2433,6 +2449,7 @@ lines += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${co
 lines += `<line x1="${p1.x - tickLen}" y1="${p1.y}" x2="${p1.x + tickLen}" y2="${p1.y}" stroke="${color}" stroke-width="1"/>`;
 lines += `<line x1="${p2.x - tickLen}" y1="${p2.y}" x2="${p2.x + tickLen}" y2="${p2.y}" stroke="${color}" stroke-width="1"/>`;
 const my = (p1.y + p2.y) / 2;
+if (plate) { labels += plate(mx, my, 'v', g.topId, g.botId, g.gap, label); continue; }
 const rw = Math.max(fs*3.6, 38), rh = fs + 6;
 labels += `<g class="gap-label-click" data-gap-dir="v" data-gap-a="${escHtml(g.topId)}" data-gap-b="${escHtml(g.botId)}" data-gap-val="${g.gap.toFixed(1)}" style="cursor:pointer">`;
 labels += `<rect x="${mx + 3}" y="${my - rh/2}" width="${rw}" height="${rh}" fill="rgba(255,255,255,0.85)" rx="3" stroke="transparent" stroke-width="1"/>`;

@@ -16,8 +16,9 @@ const W = WandFirst, form = () => document.getElementById('home-first'), field =
 const NAME = { width: 'Breite', height: 'Höhe' };
 let typed = {}, tall = null;                 // typed: in the field, not counted yet. tall: the height somebody typed in this visit
 const sure = k => (k === 'width' ? WandReady.widthSure(state) : tall !== null && Math.abs(tall - state.wall.height) < 0.01);
+W.typedHeight = () => sure('height');
 const html = () => `<form id="home-first" novalidate>
-    <div class="first-sizes">${KEYS.map(k => `<label class="first-field" data-of="${k}"><span>${NAME[k]}<i hidden><b>, angenommen</b><b>, etwa</b></i></span><input type="text" inputmode="${WandUnits.tape() ? 'text' : 'decimal'}" enterkeyhint="done" autocomplete="off" data-figure id="first-${k}"></label>`).join('')}<button type="button" class="first-unit" id="first-unit"></button></div>
+    <div class="first-sizes">${KEYS.map(k => `<label class="first-field" data-of="${k}"><span>${NAME[k]}<i hidden><b>, angenommen</b><b>, etwa</b></i></span><input type="text" inputmode="${WandUnits.tape() ? 'text' : 'decimal'}" enterkeyhint="done" autocomplete="off" data-figure id="first-${k}">${WandBlatt.handy() ? [-1, 1].map(d => `<button type="button" class="dg-pm" data-first-step="${k} ${d}" aria-label="${NAME[k]}: ${d > 0 ? 'mehr' : 'weniger'}">${WandIcons.svg(d > 0 ? 'plus' : 'minus', 22)}</button>`).join('') : ''}</label>`).join('')}<button type="button" class="first-unit" id="first-unit"></button></div>
     <div class="first-made"><p id="first-material-q">Woraus ist die Wand?</p><div class="first-seg" role="group" aria-labelledby="first-material-q">${WandStuds.MATERIALS.map(([v, t]) => `<button type="button" data-first-material="${v}">${t}</button>`).join('')}</div></div>
     <div class="first-acts">${WandRoomUI.sheet() ? `<button type="button" class="first-room" id="first-room"${WandPlan.isFree() ? ' aria-label="Ganzer Raum, mit Pass"' : ''}>${WandPlan.isFree() ? WandIcons.svg('lock', 14) : ''}<span>Ganzer Raum</span></button>` : ''}<button type="submit" class="btn btn-primary first-go">Weiter</button></div>
   </form>`;
@@ -95,7 +96,15 @@ if (take()) leave(key); else { const i = form().querySelector('[aria-invalid]') 
 document.addEventListener('click', e => {
 if (!W.on || !e.target.closest) return;
 if (e.target.closest('#btn-blatt-close')) { e.stopPropagation(); if (W.over()) WandBlatt.back(); else W.close(!e.detail); return; }
-const m = e.target.closest('[data-first-material]');
+const m = e.target.closest('[data-first-material]'), step = e.target.closest('[data-first-step]');
+if (step) {                                                      // phone and tablet: one centimetre or one inch, as at every other figure
+e.preventDefault();
+if (!take()) return;
+const [k, d] = step.dataset.firstStep.split(' ');
+field(k).value = WandUnits.formatInputValue(state.wall[k] + d * (WandUnits.isImperial() ? 2.54 : 1));
+typed[k] = true; take();
+return;
+}
 if (e.target.closest('#first-room')) {
 if (!WandPlan.allow('walls')) return;                          // the page with the Pass lies over this one; what is typed stays
 if (!take()) { const i = form().querySelector('[aria-invalid]') || field('width'); i.focus(); i.select(); return; }

@@ -2,7 +2,7 @@ window.WandSchnell = window.WandSchnell || {};
 (function () {
 if (!window.WandHome || !WandHome.on()) return;
 const Q = WandSchnell, B = WandBlatt, byId = id => document.getElementById(id), GAP = 10, GONE_MS = 400;
-const HERE = { bild: ['Zoom', 'Kopie', 'Auswählen', 'Sperren', 'Löschen'], moebel: ['Zoom', 'Kopie', 'Löschen'], einbau: ['Zoom', 'Kopie', 'Löschen'], mehrere: ['Alle', 'Kopie', 'Sperren', 'Löschen'] };
+const HERE = { bild: ['Zoom', 'Kopie', 'Auswählen', 'Sperren', 'Löschen'], moebel: ['Zoom', 'Kopie', 'Löschen'], einbau: ['Zoom', 'Kopie', 'Löschen'], mehrere: ['Alle', 'Kopie', 'Sperren', 'Zoom', 'Löschen'] };
 const SIGN = { Zoom: 'focus', Kopie: 'copy', Auswählen: 'cursor', Sperren: 'lock', Löschen: 'trash', Alle: 'for-all', 'Zu klären': 'warning' };
 const ID = { 'bild Kopie': 'hc-copy', 'bild Löschen': 'hc-delete', 'moebel Zoom': 'btn-focus' };      // the ids of the tiles they replace
 const boxless = thing => thing === 'einbau' && WandRoomPage.live() && !WandFocus.thing();
@@ -40,8 +40,8 @@ const rests = () => typing() || (pulled && !state.isPanning) || !!state.marquee 
 addEventListener('focusin', () => Q.place()); addEventListener('focusout', () => Q.place());
 let shown = '', drawn = '';
 function draw(w) {
-const on = { Zoom: WandFocus.on, Sperren: w.fixed, Alle: w.boxes.length === state.frames.length };
-const html = w.words.map(t => `<button type="button" data-sm="${t}"${ID[`${w.kind} ${t}`] ? ` id="${ID[`${w.kind} ${t}`]}"` : ''}${t in on ? ` aria-pressed="${!!on[t]}"` : ''}${t === 'Löschen' ? ' class="is-bad"' : t === 'Zu klären' ? ' class="is-open"' : ''} title="${t === 'Zu klären' ? escHtml(w.open.map(p => p.text).join(' ')) : t}">${WandIcons.svg(SIGN[t], 20)}<span>${t}</span></button>`).join('');
+const on = { Zoom: WandFocus.on || WandFull.nearOn(), Sperren: w.fixed, Alle: w.boxes.length === state.frames.length };
+const html = w.words.map(t => `<button type="button" data-sm="${t}"${ID[`${w.kind} ${t}`] ? ` id="${ID[`${w.kind} ${t}`]}"` : ''}${t in on ? ` aria-pressed="${!!on[t]}"` : ''}${t === 'Löschen' ? ' class="is-bad"' : t === 'Zu klären' ? ' class="is-open"' : ''} title="${t === 'Zu klären' ? escHtml(w.open.map(p => p.text).join(' ')) : t}">${WandIcons.svg(SIGN[t], 20)}<span>${t === 'Zu klären' ? 'Offen' : t}</span></button>`).join('');
 if (html !== drawn) {
 const at = bar.contains(document.activeElement) && document.activeElement.dataset.sm;
 bar.innerHTML = drawn = html;
@@ -73,7 +73,7 @@ if (rests() || !own.some(q => Math.min(q.r, free.r) - Math.max(q.l, free.l) > Ma
 const g = _wfSeen(), glides = !!(g.x || g.y || g.s);
 const W = bar.offsetWidth, H = bar.offsetHeight, x0 = free.l, x1 = Math.max(x0, free.r - W), y0 = free.t, y1 = Math.max(y0, free.b - H), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wall = px({ x: 0, y: 0, width: state.wall.width, height: state.wall.height }), mid = (all.l + all.r) / 2;
-const signs = glides ? [] : rects('#wall-svg .focus-figures .focus-figure, #wall-svg :is(.size-corner, .zone-handle), #measure-layer text, #wall-svg .gap-label-click', 3), buttons = rects('.view-more button:not([hidden]), #rp-walk button:not([data-off]), #home-warn, .wand-pool-toast.show, #save-state', 4);
+const signs = glides ? [] : rects('#wall-svg .focus-figures .focus-figure, #measure-layer text, #wall-svg .gap-label-click', 3), buttons = rects('.view-more button:not([hidden]), #rp-walk button:not([data-off]), .wand-pool-toast.show, #save-state', 4);
 const things = [...(WandRoomPage.on ? [] : state.frames).map(f => [px(f), 3]), ...WandZones.list(state).filter(z => !WandZones.isArea(z)).map(z => [px(z), 0.3])].filter(([q]) => !own.some(o => o.id === q.id));
 const at = [], put = (name, x, y, rank) => at.push({ name, x: clamp(x, x0, x1), y: clamp(y, y0, y1), rank });
 if (w.kind === 'mehrere') {                                               // it stands still while one ticks more: under the wall, else above it
@@ -143,7 +143,7 @@ if (!(built && WandRoomPage.said(n, null))) showRuleToast(n.furniture && !WandZo
 const chosenZone = () => WandZones.list(state).find(z => z.id === state.ui.selectedZoneId);
 const ACT = {
 'Zu klären': () => { WandWarn.open(); },
-Zoom: () => { WandFull.look(WandFocus.on ? 'ganz' : 'fokus'); },
+Zoom: () => { WandFull.look(WandFocus.on || WandFull.nearOn() ? 'ganz' : 'fokus'); },
 Kopie: k => { if (k === 'moebel' || k === 'einbau') { const z = chosenZone(); if (z) twin(z); } else duplicateSelectedFrames(); },
 Auswählen: () => { const ids = [...state.selectedFrameIds]; WandSelect.start(); _wsSet(ids); },
 Sperren: () => toggleSelectedFramesLocked(),

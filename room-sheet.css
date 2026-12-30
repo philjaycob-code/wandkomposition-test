@@ -1,20 +1,25 @@
 /* ============================================================
    NOKKOU — the room from above: its page (room-sheet.js, jobs 41 and 91)
    One row of buttons, 48 high, over the row of five: the page is 162 px in every state, 218 with a second row.
-   `--n` columns that fill the width, 12 px to the edge of the page. Colours are the roles of the room (theme-home.css, body[data-room]).
+   `--n` columns that fill the width, 16 px to the edge of the page (12 where the page is narrow). Colours are the roles of the room (theme-home.css, body[data-room]).
    ============================================================ */
 @media screen {
   html[data-app="home"] #room-page .rp-pane:nth-child(n) > .rp-scroll:has(> .rs.is-low) { overflow: visible; padding-block: 0; -webkit-mask-image: none; mask-image: none; }      /* the glow is not cut off, nothing scrolls */
   html[data-app="home"] #room-page:has(.rp-pane[data-on] > .rp-scroll > .rs.is-low:only-child) { overflow: visible; }
+  @media (orientation: portrait) and (min-height: 640px) { html[data-app="home"][data-handy] #room-page .rs.is-low { padding-bottom: 12px; } }      /* the room the draft has between the row and the line over the places; not on a low phone */
   html[data-app="home"] .rs.is-low { padding-bottom: 4px; }
-  html[data-app="home"] .rs { margin-inline: -4px; color: var(--ink); }      /* the page has 16 px at its sides, the row 12 */
+  html[data-app="home"] .rs { color: var(--ink); }      /* the page has 16 px at its sides */
   html[data-app="home"] .rs-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
   html[data-app="home"] .rs-row + .rs-row, html[data-app="home"] .rs-row + .rs-strip { margin-top: 8px; }
+  html[data-app="home"] .rs-row.is-at { grid-template-columns: minmax(0, 1fr) 48px 48px minmax(0, 1fr); }      /* a room chosen in the flat: two arrows along its wall */
+  html[data-app="home"] .rs-row.is-askew { grid-template-columns: minmax(0, 1fr) 48px 48px; }
+  html[data-app="home"] .rs-row.is-wrap { display: flex; flex-wrap: wrap; }
+  html[data-app="home"] .rs-row.is-wrap > .rs-b { flex: 1 0 auto; min-width: 44px; padding: 0 8px; }
   html[data-app="home"] .rs-row.is-l { gap: 4px; }
-  html[data-app="home"] .rs-row.is-l { margin-inline: -4px; }
+  html[data-app="home"] .rs-row.is-l { margin-inline: -8px; }
 
-  html[data-app="home"] .rs-b { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 500 14.5px/1.2 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-  html[data-app="home"] .rs-b.is-main { background: var(--room-pick, var(--fill)); color: var(--on-fill); }
+  html[data-app="home"] .rs-b { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0; border: 0; border-radius: calc(15px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); font: 400 15px/1.2 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html[data-app="home"] .rs-b.is-main { background: var(--room-pick, var(--fill)); color: var(--room-desk, var(--on-fill)); font-weight: 600; }
   html[data-app="home"] .rs-b.is-bad { color: var(--bad); }
   html[data-app="home"] .rs-b:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
   html[data-app="home"] .rs-b.has-sign { flex-direction: column; gap: 3px; font-size: 12px; line-height: 14px; }
@@ -33,7 +38,7 @@
   html[data-app="home"] .rs-b.is-main:focus-visible { outline-color: var(--on-fill); outline-offset: -4px; }
 
   /* A figure. Nobody measured it: a broken line. */
-  html[data-app="home"] .rs-f { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 5px; border: 1.5px solid transparent; border-radius: calc(12px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); cursor: text; }
+  html[data-app="home"] .rs-f { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 0 5px; border: 1.5px solid transparent; border-radius: calc(15px * var(--ecke, 1)); background: var(--quiet); color: var(--ink); cursor: text; }
   html[data-app="home"] :is(.rs-f, .rs-b, .rs-fig).is-assumed { border: 1.5px dashed var(--room-soft, var(--text-muted)); }
   html[data-app="home"] .rs-f:focus-within { background: var(--pick); box-shadow: 0 0 12px -2px var(--glow); }
   html[data-app="home"] #room-page :is(.rs-f, .rs-fig) input:nth-child(n) { flex: none; box-sizing: border-box; width: auto; field-sizing: content; min-width: 2ch; max-width: calc(100% - 22px); height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: none; box-shadow: none; color: var(--ink); font: 500 16px/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; text-align: center; }
@@ -51,10 +56,10 @@
   html[data-app="home"] .rs-say { margin: 0; padding: 0 2px 10px; color: var(--text-muted); font: 400 13px/18px var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; }
 
   /* Names, pushed sideways */
-  html[data-app="home"] .rs-strip { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -12px; border-radius: 0; }
+  html[data-app="home"] .rs-strip { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -16px; border-radius: 0; }
   html[data-app="home"] .rs-strip::-webkit-scrollbar { display: none; }
-  html[data-app="home"] .rs-strip > div { display: flex; gap: 8px; width: max-content; min-width: 100%; box-sizing: border-box; padding-inline: 12px; }
-  html[data-app="home"] .rs-strip .rs-b { flex: 1 0 auto; padding: 0 14px; touch-action: pan-x; }
+  html[data-app="home"] .rs-strip > div { display: flex; gap: 8px; width: max-content; min-width: 100%; box-sizing: border-box; padding-inline: 16px; }
+  html[data-app="home"] .rs-strip .rs-b { flex: 1 0 auto; min-width: 44px; padding: 0 14px; touch-action: pan-x; }
 
   /* The floor: its pictures, its tones */
   html[data-app="home"] .rs-p { display: block; box-sizing: border-box; min-width: 0; height: 48px; margin: 0; padding: 4px; border: 0; border-radius: calc(12px * var(--ecke, 1)); background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -88,9 +93,27 @@
   html[data-app="home"] .rs-line.is-pick > .rs-row { flex: none; width: 184px; margin: 4px 0; }
   html[data-app="home"] .rs-line.is-wide { flex-direction: column; align-items: stretch; gap: 0; padding-top: 10px; }
   html[data-app="home"] .rs-line.is-wide > .rs-row { width: auto; margin: 8px 0; }
+  html[data-app="home"] .rs-line.is-wide > .rs-strip { margin-block: 8px; }
+
+  /* On: green with a white knob, as in the draft. The lines go from edge to edge of what stands on them. */
+  html[data-app="home"] #room-page .rs-lines [aria-checked="true"] > .hf-switch { background: #2c7a54; }
+  html[data-app="home"] #room-page .rs-lines [aria-checked="true"] > .hf-switch::after { background: #fff; }
+  html[data-app="home"] .rs-lines { margin-inline: -8px; }
+  html[data-app="home"] .rs-lines > :is(.hf-row, .rs-line) { padding-inline: 8px; background-position: 8px 0; background-size: calc(100% - 16px) 1px; }
+
+  /* Between the page and the row of five: a fine line. In its head "Alles" beside "Fertig". */
+  html[data-app="home"][data-handy] body[data-above][data-mn-page] #home-dock .mn-row[data-row="one"]:nth-child(n)::before { display: block; }
+  html[data-app="home"] body[data-above] #blatt-kopf > :is(.bl-back, .bl-next) { color: var(--room-pick); }
+  html[data-app="home"][data-handy] body[data-above] #blatt-kopf .bl-more:not([hidden]) { display: block; min-width: 0; padding: 0 10px; border: 0; background: none; font: 500 15px/1 var(--font-ui); letter-spacing: -0.02em; }
 
   @media (max-width: 359px), (orientation: landscape) and (min-width: 560px) and (max-width: 639px) {      /* a phone on its side has a page of 270 */
     html[data-app="home"] .rs-b:not(.has-sign) { font-size: 13.5px; }
+    html[data-app="home"] .rs { margin-inline: -4px; }
+    html[data-app="home"] .rs-strip { margin-inline: -12px; }
+    html[data-app="home"] .rs-strip > div { padding-inline: 12px; }
+    html[data-app="home"] .rs-row.is-l { margin-inline: -4px; }
     html[data-app="home"] #room-page .rs-f input[data-figure]:nth-child(n) { font-size: 14px; }
   }
 }
+/* "Wohnung" in the place on top, whole on the smallest phone too */
+@media (max-width: 359px) { html[data-app="home"][data-handy] #btn-ort[data-wide]:has(em:not(:empty)) { padding: 0 2px; font-size: 13px; } }

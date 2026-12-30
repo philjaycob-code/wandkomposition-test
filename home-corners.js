@@ -15,11 +15,10 @@ return f && !f.locked && Math.min(scale(f.width), scale(f.height)) >= WandCorner
 WandCorners.svg = function () {
 const f = _wcOn ? _wcOn.f : WandCorners.frame();
 if (!f) return '';
-const p = toSvg(f.x, f.y), w = scale(f.width), h = scale(f.height), finger = _zoneFinger(), s = finger ? 12 : 9, out = finger ? 22 : 8, inn = finger ? Math.min(10, w / 4, h / 4) : 6;      // the middle stays free to move it
+const p = toSvg(f.x, f.y), w = scale(f.width), h = scale(f.height), finger = _zoneFinger(), out = finger ? 22 : 8, inn = finger ? Math.min(10, w / 4, h / 4) : 6;      // the middle stays free to move it
 let html = '';
 for (const [id, x, y] of [['nw', p.x, p.y], ['ne', p.x + w, p.y], ['sw', p.x, p.y + h], ['se', p.x + w, p.y + h]]) {
 if (!_wcOn) html += `<rect class="size-grip" data-corner="${id}" x="${x - (id.includes('e') ? inn : out)}" y="${y - (id.includes('s') ? inn : out)}" width="${out + inn}" height="${out + inn}"/>`;
-if (!_wcOn || id === _wcOn.corner) html += `<rect class="size-corner" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="3"/>`;
 }
 if (_wcOn && _wcOn.moved) {                                    // in the middle of the picture: a finger lies on the corner
 const q = WandCard.picture(f), text = WandUnits.formatDimensions(q.width, q.height), tw = text.length * 8 + 20, cx = p.x + w / 2, cy = p.y + h / 2;

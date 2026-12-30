@@ -12,19 +12,20 @@ return all[i].holes.map(([x, y]) => `<g class="list-nail" pointer-events="none">
 }).join('') + noDrillFramesSvg(all);
 };
 const _WL_OPEN = { size: 'Grösse noch nicht bestätigt. Antippen und bestätigen.', ask: 'Aufhänger noch nicht gemessen. Antippen und messen.', wire: 'Draht noch nicht gemessen. Antippen und messen.', again: 'Andere Grösse als beim Messen. Antippen und Aufhänger bestätigen.', copy: 'Kopie: Aufhänger noch nicht bestätigt. Antippen und bestätigen.', two: 'Aufhänger noch nicht gemessen. Antippen und messen.', outside: 'Der Aufhänger liegt ausserhalb des Bildes. Antippen und neu messen.' };
+const _WL_DO = { size: 'Grösse bestätigen', ask: 'Messen', wire: 'Draht messen', again: 'Bestätigen', copy: 'Bestätigen', two: 'Messen', outside: 'Neu messen' };
 const _WL_NONE = { up: 'Hängt schon, kein Loch nötig.', rail: 'Hängt an der Galerieschiene.', standing: 'Steht auf der Leiste, kein eigenes Bohrloch.', none: 'Ohne Aufhänger geplant, es zählt die Bildkante.' };
 const _wlRisks = f => (window.WandSafety ? WandSafety.said(WandSafety.check(state, [f], false).findings) : []);
 WandList.html = function (bare) {
 const v = cm => WandUnits.formatValue(cm, 1).replace(/\.0$/, ''), no = WandMounting.numbers(), items = WandList.order().map(f => {
 const up = WandExport.hangs(f, state), high = _wlHigh(f), kind = up ? 'up' : WandNail.later(f) ? 'size' : WandNail.kind(f), pts = up || high ? [] : WandNail.points(f), p = WandCard.picture(f), size = `${WandKind.bare(f) ? WandKind.WORD[WandKind.of(f)] : 'Bild'} ${v(p.width)} × ${v(p.height)} ${WandUnits.unitLabel()}`;
-return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${no.get(f.id)}</span><span class="list-body">
+return `<li><button type="button" class="list-item" data-list-frame="${escHtml(f.id)}"><span class="list-dot" aria-hidden="true">${no.get(f.id)}</span><span class="list-body">${bare ? `<span class="list-name" aria-hidden="true">${WandChecks.autoName(f.name) ? escHtml(f.name) : `${no.get(f.id)} ${escHtml(f.name)}`}</span>` : ''}
       <span class="visually-hidden">Bild ${no.get(f.id)}${WandChecks.autoName(f.name) ? '' : `, ${escHtml(f.name)}`}. </span>
       ${WandExport.noDrill(f, state) ? `<b class="off-note">${WandExport.noDrillText({ noDrill: true })}</b>` : ''}${WandExport.hungElsewhere(f, state) ? `<span class="list-open list-went">${WandExport.ELSEWHERE}.</span>` : ''}
-      ${high ? `<span class="list-open list-risk">${escHtml(high)}</span>` : pts.length ? pts.map(WandNail.figures).join('') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? `<span class="list-open">${_WL_OPEN[kind]}</span>` : `<span>${_WL_NONE[kind]}</span>`}
-      <span class="list-size">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
+      ${high ? `<span class="list-open list-risk">${escHtml(high)}</span>` : pts.length ? pts.map(WandNail.figures).join('').replace(/\.0(?= <small>)/g, bare ? '' : '$&') + _wlRisks(f).map(t => `<span class="list-open list-risk">${escHtml(t)}</span>`).join('') : _WL_OPEN[kind] ? (bare ? `<span class="list-do" aria-hidden="true">${_WL_DO[kind]}</span><span class="visually-hidden">${_WL_OPEN[kind]}</span>` : `<span class="list-open">${_WL_OPEN[kind]}</span>`) : `<span>${_WL_NONE[kind]}</span>`}
+      <span class="list-size${bare && (up || !WandHang.assumed(f)) ? ' visually-hidden' : ''}">${size}${!up && WandHang.assumed(f) ? ', <b>Grösse nur angenommen</b>' : ''}</span></span></button></li>`;
 });
 const list = items.length ? `<ol>${items.join('')}</ol>` : '<p>Noch ist kein Bild an der Wand.</p>';
-return bare ? list : `<header><h2>Abstände</h2><button type="button" class="home-link" data-home="figures">Fertig</button></header>
+return bare ? `${items.length ? '<p class="list-head" aria-hidden="true"><span>Loch</span><span>Von links</span><span>Vom Boden</span></p>' : ''}${list}` : `<header><h2>Abstände</h2><button type="button" class="home-link" data-home="figures">Fertig</button></header>
     ${list}`;
 };
 WandList.lend = function () {

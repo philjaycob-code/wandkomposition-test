@@ -10,12 +10,12 @@ B.MOST = 12;           // so many stand there, the rest is behind "Alle"
 B.at = '';
 const pills = document.createElement('div'), pile = document.createElement('div');
 pills.id = 'blatt-boden'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Unter der Wand');
-pills.innerHTML = `<button type="button" id="btn-wand" class="bo-pill" aria-haspopup="dialog">${ic('roller')}<span>Diese Wand</span></button>`;
+pills.innerHTML = `<button type="button" id="btn-wand" class="bo-pill" aria-haspopup="dialog">${ic('roller')}<span>Wand</span></button>`;
 pile.id = 'blatt-stapel'; pile.setAttribute('role', 'group');
 document.querySelector('.app-body').append(pile, pills);
 B.waiting = () => state.imageAssets.filter(a => WandImagePool.getImageAssetStatus(a.id) === 'unused').reverse();
 const bare = () => !state.frames.length && !WandZones.list(state).some(z => z.kind === 'furniture');
-const design = () => !WandFirst.waits && !WandRoomPage.on && !WandHangMode.on() && !WandSelect.on && !WandHome._sheet && WandHome.view() === 'start' && !WandList.on()
+const design = () => !WandFirst.waits && !(handy() && WandBlatt.rooted() === 'haengen') && !WandRoomPage.on && !WandHangMode.on() && !WandSelect.on && !WandHome._sheet && WandHome.view() === 'start' && !WandList.on()
 && !document.getElementById('blatt')?.checkVisibility();
 const box = () => (window.WandRoomUI && WandRoomUI.fitBox()) || { x: 0, y: 0, width: state.wall.width, height: state.wall.height };
 const handy = () => !!window.WandMenue && WandMenue.on(), quer = () => handy() && WandMenue.geo.quer;      // phone and tablet: the row of the menu has what the pills say (home-menue.js)
@@ -33,13 +33,12 @@ room = Math.floor(end - row - top - 8);
 css.setProperty('--floor-room', `${Math.max(0, room)}px`);
 delete document.body.dataset.floorLater;
 let asks = ask.checkVisibility() ? ask.offsetHeight : 0;
-const warns = !side && (WandWarn.open_().length || WandWarn._done) ? 56 : 0;      // the sign with the number stands between wall and pictures
-if (asks && pile._kind === 'pics' && room - asks - warns - 14 < B.LOW && room - warns - 14 >= B.LOW) { document.body.dataset.floorLater = ''; asks = 0; }
+if (asks && pile._kind === 'pics' && room - asks - 14 < B.LOW && room - 14 >= B.LOW) { document.body.dataset.floorLater = ''; asks = 0; }
 css.setProperty('--floor-ask', `${asks}px`);
 quiet = !asks;
-high = room - asks - warns - 14;
+high = room - asks - 14 - (handy() ? 22 : 0);      // phone and tablet: the pictures lie a little above the menu
 if (pile._kind === 'start') { high -= 52; high = Math.min(92, side && !handy() && innerWidth <= 660 ? Math.floor((high - 8) / 2) : high); }
-else high = Math.min(wide && pile.childElementCount > 6 ? B.MANY : B.HIGH, high);
+else high = Math.min(wide && pile.childElementCount > 6 ? B.MANY : handy() && !side ? 124 : B.HIGH, high);
 pile.hidden = !pile.childElementCount || high < B.LOW;
 css.setProperty('--floor-high', `${Math.max(0, high)}px`);
 if (window.Wand3D && Wand3D.active) at = 'view';

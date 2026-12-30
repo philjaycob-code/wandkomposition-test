@@ -5,18 +5,18 @@ WandFind.PLACES = {
 'moebel': ['Möbel', ''], 'moebel/groesse': ['Möbel', 'Grösse'], 'moebel/modell': ['Möbel', 'Modell'], 'moebel/farbe': ['Möbel', 'Farbe'], 'moebel/lage': ['Möbel', 'Lage'],
 'einbau': ['Fenster, Tür und mehr', ''], 'einbau/groesse': ['Fenster, Tür und mehr', 'Grösse'], 'einbau/lage': ['Fenster, Tür und mehr', 'Lage'], 'einbau/form': ['Fenster, Tür und mehr', 'Form'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Farbe'], 'einbau/leitung': ['Fenster, Tür und mehr', 'Leitung'],
 'plus': ['Neu an die Wand', ''], 'plus/bilder': ['Neu an die Wand', 'Bilder'], 'plus/museum': ['Neu an die Wand', 'Museum'], 'plus/rahmen': ['Neu an die Wand', 'Rahmen'], 'plus/typ': ['Neu an die Wand', 'Rahmentyp'], 'plus/poster': ['Neu an die Wand', 'Poster'], 'plus/leinwand': ['Neu an die Wand', 'Leinwand'], 'plus/moebel': ['Neu an die Wand', 'Möbel'], 'plus/einbauen': ['Neu an die Wand', 'Einbauen'], 'plus/vorlagen': ['Neu an die Wand', 'Vorlagen'],
-'wand': ['Wand', ''], 'wand/farbe': ['Wand', 'Aussehen'], 'wand/boden': ['Wand', 'Boden'], 'wand/linien': ['Wand', 'Linien'], 'wand/ansicht': ['Wand', 'Ansicht'],
+'wand': ['Wand', ''], 'wand/farbe': ['Wand', 'Farbe'], 'wand/boden': ['Wand', 'Boden'], 'wand/linien': ['Wand', 'Linien'], 'wand/ansicht': ['Wand', 'Ansicht'],
 'messen': ['Messen', ''], 'messen/groesse': ['Messen', 'Grösse'], 'messen/decke': ['Messen', 'Decke'], 'messen/waende': ['Messen', 'Wände'], 'messen/boden': ['Messen', 'Boden'], 'messen/material': ['Messen', 'Material'], 'messen/einheit': ['Messen', 'Einheit'],
 'ort': ['Projekt', ''], 'ort/waende': ['Projekt', 'Wände'], 'ort/ideen': ['Projekt', 'Ideen'], 'ort/projekte': ['Projekt', 'Projekte'], 'ort/sichern': ['Projekt', 'Sichern'], 'ort/einstellungen': ['Projekt', 'Einstellen'], 'ort/hilfe': ['Projekt', 'Hilfe'], 'ort/pass': ['Projekt', 'Pass'],
 'kopf': ['Immer da', ''], '3d': ['3D', ''],
-'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Zu klären'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
+'haengen': ['Hängen', ''], 'haengen/drucken': ['Hängen', 'Drucken'], 'haengen/masse': ['Hängen', 'Masse'], 'haengen/womit': ['Hängen', 'Womit'], 'haengen/hoehe': ['Hängen', 'Höhe'], 'haengen/vorher': ['Hängen', 'Prüfen'], 'haengen/reihenfolge': ['Hängen', 'Ablauf'], 'haengen/offen': ['Hängen', 'Offen'], 'haengen/schritte': ['Hängen', 'In den Schritten'],
 };
 WandFind.HANDY = {
 'bild/tauschen': ['Bild', 'Foto'], 'bild/rahmen': ['Bild', 'Aussehen'],
 'mehrere': ['Mehrere', ''], 'mehrere/ausrichten': ['Mehrere', 'Ausrichten'], 'mehrere/verteilen': ['Mehrere', 'Verteilen'], 'mehrere/abstand': ['Mehrere', 'Abstand'], 'mehrere/gruppe': ['Mehrere', 'Gruppe'], 'mehrere/mehr': ['Mehrere', 'Mehr'],
 'moebel/farbe': ['Möbel', 'Aussehen'], 'einbau/farbe': ['Fenster, Tür und mehr', 'Aussehen'],
 'plus': ['Dazu', ''], 'plus/bilder': ['Dazu', 'Bilder'], 'plus/museum': ['Dazu', 'Museum'], 'plus/rahmen': ['Dazu', 'Rahmen'], 'plus/typ': ['Dazu', 'Rahmentyp'], 'plus/poster': ['Dazu', 'Poster'], 'plus/leinwand': ['Dazu', 'Leinwand'], 'plus/moebel': ['Dazu', 'Möbel'], 'plus/einbauen': ['Dazu', 'Einbauen'], 'plus/vorlagen': ['Dazu', 'Vorlagen'],
-'haengen/masse': ['Hängen', 'Tabelle'],
+'haengen/masse': ['Hängen', 'Tabelle'], 'haengen/offen': ['Hängen', 'Zu klären'], 'wand/farbe': ['Wand', 'Aussehen'],
 };
 WandFind.NAMES = {
 'wand:Masse zeigen': 'Abstände zeigen', 'haengen/masse:Alle Masse': 'Tabelle mit allen Massen', 'bild/rueckseite:Von oben': 'Ab Oberkante', 'bild/rueckseite:Von der linken Kante': 'Ab linker Kante',
@@ -40,7 +40,7 @@ for (const r of sorted) r._words = [plain(name(r) === r.name ? r.name : `${name(
 return sorted;
 };
 F.locked = r => WandPlan.isFree() && (F.PASS.has(r.key) || !!(r.locked && r.locked()));
-F.can = r => { if (F.LATER.has(r.key)) return false; if (F.locked(r) && !(F.PASS.has(r.key) && /\/waende:/.test(r.key))) return true; try { return !r.when || !!r.when(); } catch { return false; } };
+F.can = r => { if (F.LATER.has(r.key)) return false; if (F.locked(r) && !(F.PASS.has(r.key) && /\/waende:/.test(r.key)) && !(r.needs === 'picture' && !state.frames.length)) return true; try { return !r.when || !!r.when(); } catch { return false; } };
 function score(r, words) {
 const [name, also, place] = r._words;
 let sum = 0;

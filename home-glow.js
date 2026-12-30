@@ -1,16 +1,16 @@
 window.WandGlow = window.WandGlow || {};
-WandGlow.LAYERS = [{ out: 4, blur: 12, opacity: 0.62 }, { out: 1, blur: 6, opacity: 0.32 }];      // px, the owner's choice ("beide weicher")
-WandGlow.STEPS = [{ out: 11, opacity: 0.1 }, { out: 7.5, opacity: 0.14 }, { out: 4.5, opacity: 0.18 }, { out: 2, opacity: 0.24 }];      // while dragging
-WandGlow._AIR = 40;            // px a blur of 12 reaches (three times 12, and the layer's own 4)
+WandGlow.LAYERS = [{ out: 7, blur: 9, opacity: 0.55 }];      // px: the shadow of the owner's draft, 0 0 18px 7px at 55 % (job 112)
+WandGlow.STEPS = [{ out: 17, opacity: 0.07 }, { out: 11, opacity: 0.12 }, { out: 6, opacity: 0.18 }, { out: 2, opacity: 0.2 }];      // while dragging
+WandGlow._AIR = 34;            // px a blur of 9 reaches (three times 9, and the layer's own 7)
 WandGlow._BEYOND = 120;        // px drawn beyond the screen: a pinch moves the drawing before it is drawn anew
 WandGlow.on = () => !!(window.WandHome && WandHome.on());
 WandGlow.SEEN = 13;            // how far the glow stands off the wall 3 px beside a picture (CIE Lab), at least; the ready-made wall colours have 18 and more
-WandGlow._COVER = 0.41;        // how much of the glow's colour lies there, both layers together
+WandGlow._COVER = 0.37;        // how much of the glow's colour lies there
 const _wgShades = new Map();
 WandGlow.shade = function (wall) {
 if (_wgShades.has(wall)) return _wgShades.get(wall);
 const lum = WandHome.wallLum({ wall: { color: wall } }), usual = lum > 0.36 ? 'on-light' : lum > 0.17 ? 'on-mid' : 'on-dark', css = getComputedStyle(document.documentElement);
-const tones = [['on-light', '--glow'], ['on-mid', '--glow-mid'], ['on-dark', '--glow-dark']].map(([k, v]) => [k, css.getPropertyValue(v).trim()]);
+const tones = [['on-light', '--glow-wall'], ['on-mid', '--glow-mid'], ['on-dark', '--glow-dark']].map(([k, v]) => [k, css.getPropertyValue(v).trim()]);
 if (!window.WandColour || !WandColour.lab || tones.some(([, c]) => !/^#[0-9a-fA-F]{6}$/.test(c))) return usual;
 const at = (c, i) => parseInt(c.slice(i, i + 2), 16), hex = v => Math.round(v).toString(16).padStart(2, '0'), a = WandColour.lab(wall);
 const off = tones.map(([k, c]) => { const b = WandColour.lab('#' + [1, 3, 5].map(i => hex(at(wall, i) * (1 - WandGlow._COVER) + at(c, i) * WandGlow._COVER)).join('')); return [k, Math.hypot(...a.map((v, i) => v - b[i]))]; });
@@ -98,9 +98,8 @@ const s = { ...box, round: false, corner: 6 };
 const line = (width, opacity, more) => _wgShape(s, 0, ` fill="none" stroke="currentColor" stroke-width="${width}" opacity="${opacity}"${more}`);
 return _wgWrap('group', [s], WandGlow._pictures(), 'chosen', ' group-context-outline', blur => (WandGlow.moving() ? line(12, 0.04, '') + line(7, 0.06, '') + line(3, 0.08, '') : line(8, 0.36, blur(4))));
 };
-WandGlow.tick = function (s, over = [], warn = false) {
-const { x, y, w, h } = s, k = warn ? Math.min(0.7, Math.min(w, h) * 0.34 / 16) : Math.min(1, Math.min(w, h) * 0.5 / 17), d = (warn ? 11 : 11.5) * k, r = (warn ? 8 : 8.6) * k, mx = x + w / 2, my = y + h / 2;
-const a = Math.max(0.1, w / 2 - d), b = Math.max(0.1, h / 2 - d), c = s.round ? Math.SQRT1_2 : 1, home = [mx + (warn ? 1 : -1) * a * c, my + b * c];
+WandGlow.corner = function (s, over, d, side = 'right') {
+const { x, y, w, h } = s, r = d / 2, mx = x + w / 2, my = y + h / 2, a = Math.max(0.1, w / 2 - r - 4), b = Math.max(0.1, h / 2 - r - 4), c = s.round ? Math.SQRT1_2 : 1, home = [mx + (side === 'left' ? -1 : 1) * a * c, my - b * c];
 const near = over.filter(q => q.x < x + w && q.x + q.w > x && q.y < y + h && q.y + q.h > y);
 const free = ([px, py]) => !near.some(q => px + r > q.x && px - r < q.x + q.w && py + r > q.y && py - r < q.y + q.h);
 const inside = ([px, py]) => (s.round ? Math.hypot((px - mx) / a, (py - my) / b) : Math.max(Math.abs(px - mx) / a, Math.abs(py - my) / b)) <= 1.001;
@@ -110,5 +109,5 @@ const xs = [home[0], mx, 2 * mx - home[0], ...near.flatMap(q => [q.x - r - 1, q.
 const away = p => Math.hypot(p[0] - home[0], p[1] - home[1]);
 at = xs.flatMap(px => ys.map(py => [px, py])).filter(p => inside(p) && free(p)).sort((p, q) => away(p) - away(q))[0];
 }
-return at ? { cx: at[0], cy: at[1], k } : null;
+return at ? { cx: at[0], cy: at[1], r } : null;
 };

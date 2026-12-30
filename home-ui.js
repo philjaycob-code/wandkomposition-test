@@ -18,9 +18,26 @@ const hex = WandHome.wallFill(d), c = [1, 3, 5].map(i => parseInt(hex.slice(i, i
 return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 WandHome._figures = false;
+WandHome.sees = id => document.getElementById(`toggle-${id}`).checked && (id !== 'drills' || WandHome._figures);
+WandHome.see = function (id) {
+const box = document.getElementById(`toggle-${id}`), on = WandHome.sees(id);
+if (box.checked === on) box.click();
+if (id === 'drills' && !on && !WandHome._figures) WandHome.act('figures');
+};
 WandHome.calm = function (f) {
 if (!WandHome.on() || (WandHome._figures && !(window.WandList && WandList.on()) && !(window.WandRoomPage && WandRoomPage.on))) return false;      // "Dein Raum" never shows the figures of the pictures
 return !(f && state.selectedFrameIds.has(f.id));
+};
+WandHome.shows = function (what) {
+if (!window.WandBlatt || !WandBlatt.at || WandBlatt.level() !== 'page') return false;
+const at = `${WandBlatt.at()} | ${(window.WandMenue && WandMenue.on() && WandMenue.tab()) || ''}`;      // the page of the computer | of phone and tablet
+if (what === 'gaps') return /^(own )?mehrere [Aa]bstand/.test(at);
+return what === 'back' ? /^bild haengen|\| bild Rückseite/.test(at) : /^moebel place|^(own )?einbau lage|\| (moebel|einbau) (Lage|Abstand|Möbel)/.test(at);
+};
+WandHome.follow = function () {
+const now = [WandWarn._hangs(), WandHome.shows('back'), WandHome.shows('keep'), WandHome.shows('gaps')].join();
+if (now === (WandHome._follows || 'false,false,false,false')) return;
+WandHome._follows = now; requestAnimationFrame(() => render());
 };
 WandHome.roomSvg = function (map) {
 const order = ['niche', 'outlet', 'switch', 'window', 'door', 'furniture'];          // a niche is part of the wall: behind everything
